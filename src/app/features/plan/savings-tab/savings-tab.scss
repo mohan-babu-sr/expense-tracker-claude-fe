@@ -196,7 +196,7 @@ app-goal-card {
 .row__icon--month {
   border-radius: v.$radius-sm;
   background: v.$surface-muted;
-  color: var(--app-hero);
+  color: var(--mat-sys-primary); // plain primary (light in dark mode) — --app-hero is only for the hero card
 }
 
 .row__amount {
@@ -221,7 +221,7 @@ app-goal-card {
   display: block;
   height: 100%;
   border-radius: v.$radius-pill;
-  background: var(--app-hero);
+  background: var(--mat-sys-primary);
   @include m.motion(width);
 }
 

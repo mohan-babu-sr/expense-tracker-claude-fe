@@ -36,8 +36,14 @@
   gap: v.$space-3;
   margin-top: v.$space-4;
 
+  // v11 (§20.8): equal halves on wide laptops (the category card then fits doughnut + legend side by side); on
+  // narrow laptops (960–1199px) each chart gets the full width — side by side they'd be ~320px and stack tall.
   @include m.laptop {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include m.narrow-laptop {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

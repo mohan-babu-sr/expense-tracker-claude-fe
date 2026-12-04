@@ -56,7 +56,9 @@
       }
     </ul>
   } @else {
-    <div class="chart-card__canvas">
+    <!-- v11 (§20.8): doughnut beside the legend when the card is wide enough (container query), stacked otherwise -->
+    <div class="cat-body">
+    <div class="chart-card__canvas chart-card__canvas--doughnut">
       <canvas baseChart type="doughnut" [data]="chartData()" [options]="options" aria-hidden="true"></canvas>
       <div class="chart-card__center" aria-hidden="true">
         <span class="chart-card__center-label">Total</span>
@@ -82,5 +84,6 @@
         </li>
       }
     </ul>
+    </div>
   }
 </section>

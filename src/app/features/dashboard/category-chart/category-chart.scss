@@ -11,6 +11,48 @@ $head-height: $toggle-height + 6px;
   display: flex;
   flex-direction: column;
   height: 100%;
+  container-type: inline-size; // v11 (§20.8): the category card lays out by its own width, not the window's
+}
+
+// ---- v11 (§20.8): doughnut + legend. Stacked on narrow cards (phones); side by side on a wide card, centred in
+// whatever height the row gives, so the card no longer stacks 240px of doughnut over a long legend.
+.cat-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@container (min-width: 380px) {
+  .cat-body {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    align-items: center;
+    gap: v.$space-5;
+  }
+
+  .chart-card__canvas--doughnut {
+    height: 160px;
+  }
+
+  .cat-body .cat-legend {
+    margin-top: 0;
+  }
+
+  .chart-card__center-value {
+    font: var(--mat-sys-title-medium); // the hole of a 160px doughnut is ~95px wide
+    font-weight: 700;
+  }
+}
+
+@container (min-width: 440px) {
+  .cat-body {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+
+  .chart-card__canvas--doughnut {
+    height: 180px;
+  }
 }
 
 .chart-card__head {
@@ -180,6 +222,11 @@ $head-height: $toggle-height + 6px;
   align-items: center;
   gap: v.$space-3;
   padding: 0 v.$space-2;
+
+  // A mouse doesn't need 44px rows (R10's minimum is for fingers) — tighter list on laptops (§20.8).
+  @media (hover: hover) and (pointer: fine) {
+    min-height: 36px;
+  }
 }
 
 .cat-legend__dot {
