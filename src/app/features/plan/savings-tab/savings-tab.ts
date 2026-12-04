@@ -7,6 +7,7 @@ import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm
 import { sourceOption } from '../../../shared/constants';
 import { ExtraIncome, Savings, SavingsMonth, Withdrawal } from '../../../shared/models';
 import { monthToDate } from '../../../shared/utils/date.utils';
+import { inrExact } from '../../../shared/utils/money';
 import { ExtraIncomeDialog } from '../extra-income-dialog/extra-income-dialog';
 import { WithdrawalDialog } from '../withdrawal-dialog/withdrawal-dialog';
 import { SalaryPrivacyService } from '../salary-privacy.service';
@@ -73,7 +74,7 @@ export class SavingsTab {
     const label = e.note ? `${this.sourceOption(e.source).label} · ${e.note}` : this.sourceOption(e.source).label;
     ConfirmDialog.open(this.dialog, {
       title: 'Delete this extra income?',
-      message: `${label} · ₹${e.amount} — it comes out of the overall savings.`,
+      message: `${label} · ${inrExact(e.amount)} — it comes out of the overall savings.`,
     })
       .pipe(
         filter(Boolean),
@@ -88,7 +89,7 @@ export class SavingsTab {
   protected remove(w: Withdrawal): void {
     ConfirmDialog.open(this.dialog, {
       title: 'Delete this withdrawal?',
-      message: `${w.reason} · ₹${w.amount} — the amount goes back into the overall savings.`,
+      message: `${w.reason} · ${inrExact(w.amount)} — the amount goes back into the overall savings.`,
     })
       .pipe(
         filter(Boolean),

@@ -8,9 +8,20 @@ import { ExpenseEventsService } from '../../../core/services/expense-events.serv
 import { LayoutService } from '../../../core/services/layout.service';
 import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
-import { Dashboard, Expense } from '../../../shared/models';
+import { Dashboard, Expense, MonthRecap } from '../../../shared/models';
 import { BalancePipe } from '../../../shared/pipes/balance.pipe';
 import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+
+/** Holds the `YYYY-MM` of the recap last dismissed on this device (R32 AC2). */
+const RECAP_DISMISSED_KEY = 'recapDismissed';
+
+function readRecapDismissed(): string | null {
+  try {
+    return localStorage.getItem(RECAP_DISMISSED_KEY);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Dashboard (R7, R8 AC4, R15 AC6): month picker, over-budget banner, summary cards, my balance, doughnut by category,
@@ -33,6 +44,16 @@ export class DashboardPage {
   protected readonly month = signal(currentMonth());
   protected readonly data = signal<Dashboard | null>(null);
   private request?: Subscription;
+
+  /** R32: last month's recap (null outside days 1–7) and the month whose recap I closed on this device. */
+  private readonly recap = signal<MonthRecap | null>(null);
+  private readonly recapDismissed = signal<string | null>(readRecapDismissed());
+  private recapRequest?: Subscription;
+  /** The recap belongs to "now", so it's shown only while the dashboard is on the current month. */
+  protected readonly visibleRecap = computed(() => {
+    const r = this.recap();
+    return r && this.month() === currentMonth() && r.month !== this.recapDismissed() ? r : null;
+  });
 
   /** "November 2026" — also used in the salary banner. */
   protected readonly monthLabel = computed(() =>
@@ -82,6 +103,21 @@ export class DashboardPage {
   protected load(): void {
     this.request?.unsubscribe();
     this.request = this.dashboardService.get(this.month()).subscribe((d) => this.data.set(d));
+    // R32: only on the current month and not yet dismissed — reloaded with the page, so an edit to last month shows.
+    if (this.month() === currentMonth() && this.recapDismissed() !== currentMonth()) {
+      this.recapRequest?.unsubscribe();
+      this.recapRequest = this.dashboardService.recap().subscribe((r) => this.recap.set(r));
+    }
+  }
+
+  /** ✕ on the recap: hidden for that month on this device (R32 AC2). */
+  protected dismissRecap(month: string): void {
+    this.recapDismissed.set(month);
+    try {
+      localStorage.setItem(RECAP_DISMISSED_KEY, month);
+    } catch {
+      // storage blocked (private mode) — hidden until the next reload, which is fine
+    }
   }
 
   protected enterSalary(): void {

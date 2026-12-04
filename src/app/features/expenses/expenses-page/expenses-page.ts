@@ -13,8 +13,10 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
 import { Expense, PageSize } from '../../../shared/models';
-import { fromIsoDate, monthToDate } from '../../../shared/utils/date.utils';
+import { closedMonthEffects } from '../../../shared/utils/closed-month';
+import { currentMonth, fromIsoDate, monthToDate } from '../../../shared/utils/date.utils';
 import { saveBlobResponse } from '../../../shared/utils/download.utils';
+import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
 
@@ -183,10 +185,17 @@ export class ExpensesPage {
 
   /** R4: confirm → delete → "Expense deleted · UNDO" (5 s) → restore on Undo. */
   protected onDelete(expense: Expense): void {
-    const label = [expense.merchant || expense.note || expense.category?.name, `₹${expense.amount}`]
+    const label = [expense.merchant || expense.note || expense.category?.name, inrExact(expense.amount)]
       .filter(Boolean)
       .join(' · ');
-    ConfirmDialog.open(this.dialog, { title: 'Delete expense?', message: label })
+    // R31 AC3: a closed month says what deleting does to it. Undo (below) never asks.
+    const closed = closedMonthEffects(
+      { date: expense.date, amount: expense.amount },
+      null,
+      currentMonth(),
+      this.auth.userMe()?.group?.planStartMonth,
+    );
+    ConfirmDialog.open(this.dialog, { title: 'Delete expense?', message: [label, ...closed].join('\n\n') })
       .pipe(
         filter(Boolean),
         switchMap(() => this.expenseService.delete(expense.id)),

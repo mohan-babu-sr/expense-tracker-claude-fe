@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
@@ -15,14 +15,52 @@ import { ExpenseEventsService } from '../../../core/services/expense-events.serv
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { PAYMENT_METHODS } from '../../constants';
-import { Expense, ExpenseInput, ExpenseUser, PaymentMethod } from '../../models';
-import { currentMonth, fromIsoDate, toIsoDate } from '../../utils/date.utils';
+import { DuplicateMatch, Expense, ExpenseInput, ExpenseUser, PaymentMethod } from '../../models';
+import { InrCurrencyPipe } from '../../pipes/inr-currency.pipe';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { currentMonth, fromIsoDate, monthToDate, toIsoDate } from '../../utils/date.utils';
 import { SalaryDialog } from '../salary-dialog/salary-dialog';
 import { twoDecimals } from '../../utils/validators';
+import { closedMonthEffects } from '../../utils/closed-month';
 
 export interface ExpenseFormData {
   /** Present = edit mode (R3); absent = add (R1). */
   expense?: Expense;
+  /**
+   * Add only (R17 AC3 v10, design §18.3): the signed-in member has no salary for this `YYYY-MM` yet → the form
+   * shows a salary section and saves the salary before the expense.
+   */
+  salaryMonth?: string;
+  /** Add only (R14 AC7 v10, design §18.4): starting values, e.g. from an Upcoming item just marked done. */
+  prefill?: ExpensePrefill;
+}
+
+/**
+ * "Priya added ₹1,200.00 · Swiggy today at 10:42 am." (R30 AC2) — the merchant, or the category when there's
+ * none; "today" / "yesterday" / "3 Dec" from the user's local date.
+ */
+export function duplicateMessage(m: DuplicateMatch, now = new Date()): string {
+  const what = [new InrCurrencyPipe().transform(m.amount), m.merchant || m.categoryName].filter(Boolean).join(' · ');
+  if (!m.createdAt) return `${m.userName} already added ${what}.`;
+  const at = new Date(m.createdAt);
+  const dayKey = (d: Date) => toIsoDate(d);
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const day =
+    dayKey(at) === dayKey(now)
+      ? 'today'
+      : dayKey(at) === dayKey(yesterday)
+        ? 'yesterday'
+        : new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(at);
+  const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }).format(at);
+  return `${m.userName} added ${what} ${day} at ${time}.`;
+}
+
+/** Starting values for a new expense — nothing is saved until the user presses Save. */
+export interface ExpensePrefill {
+  amount: number;
+  categoryId: string;
+  note: string;
 }
 
 /**
@@ -72,19 +110,78 @@ export class ExpenseFormDialog {
   /** New expenses default to the signed-in member (R12 v2). */
   private readonly defaultUserId = this.auth.userMe()?.user.id ?? '';
 
+  /** R14 AC7 v10: pre-filled values for a new expense (ignored when editing). */
+  private readonly prefill = this.data.expense ? undefined : this.data.prefill;
+
   protected readonly form = inject(FormBuilder).group({
-    amount: [this.data.expense?.amount ?? (null as number | null), [Validators.required, Validators.min(0.01), twoDecimals]],
-    categoryId: [this.data.expense?.categoryId ?? '', Validators.required],
+    amount: [
+      this.data.expense?.amount ?? this.prefill?.amount ?? (null as number | null),
+      [Validators.required, Validators.min(0.01), twoDecimals],
+    ],
+    categoryId: [this.data.expense?.categoryId ?? this.prefill?.categoryId ?? '', Validators.required],
     date: [this.data.expense ? fromIsoDate(this.data.expense.date) : new Date(), Validators.required],
     merchant: [this.data.expense?.merchant ?? '', Validators.maxLength(50)],
-    note: [this.data.expense?.note ?? '', Validators.maxLength(200)],
+    note: [this.data.expense?.note ?? this.prefill?.note.slice(0, 200) ?? '', Validators.maxLength(200)],
     paymentMethod: [(this.data.expense?.paymentMethod ?? null) as PaymentMethod | null],
     // Required; same name as the API field, so 400 field errors map onto it directly.
     userId: [this.data.expense?.userId ?? this.defaultUserId, Validators.required],
+    // R17 AC3 v10: my salary for `data.salaryMonth`. Validators only while the section shows (effect below).
+    salary: [null as number | null],
+  });
+
+  // ---- Salary section (R17 AC3 v10, design §18.3) ----------------------------------------------------------
+  private readonly planService = inject(PlanService);
+  protected readonly salaryMonth = this.isEdit ? undefined : this.data.salaryMonth;
+  protected readonly salaryMonthLabel = this.salaryMonth
+    ? new Intl.DateTimeFormat('en-IN', { month: 'long' }).format(monthToDate(this.salaryMonth))
+    : '';
+  /** Set once the salary is stored — the section never comes back in this form. */
+  private readonly salarySaved = signal(false);
+  /** My previous month's salary for "Same as last month" — NEVER rendered until the button is tapped (R22). */
+  protected readonly previousSalary = signal<number | null>(null);
+  private readonly userIdValue = toSignal(this.form.controls.userId.valueChanges, {
+    initialValue: this.form.controls.userId.value,
+  });
+  private readonly dateValue = toSignal(this.form.controls.date.valueChanges, {
+    initialValue: this.form.controls.date.value,
+  });
+  /**
+   * Only while the expense is mine and dated in that month — the server asks for the SPENDER's salary for the
+   * expense's month; any other combination goes through the 409 → salary dialog path as before.
+   */
+  protected readonly showSalary = computed(() => {
+    const date = this.dateValue();
+    return (
+      !!this.salaryMonth &&
+      !this.salarySaved() &&
+      this.userIdValue() === this.defaultUserId &&
+      !!date &&
+      toIsoDate(date).slice(0, 7) === this.salaryMonth
+    );
   });
 
   constructor() {
     if (this.readOnly) this.form.disable();
+    if (this.salaryMonth && this.defaultUserId) {
+      this.planService
+        .previousSalary(this.defaultUserId, this.salaryMonth)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((amount) => this.previousSalary.set(amount));
+    }
+    // A hidden salary field must not block Save.
+    effect(() => {
+      const salary = this.form.controls.salary;
+      salary.setValidators(this.showSalary() ? [Validators.required, Validators.min(0), twoDecimals] : null);
+      salary.updateValueAndValidity();
+    });
+  }
+
+  /** "Same as last month": fills the field (the amount appears only now — R22 privacy). */
+  protected useLastMonthSalary(): void {
+    const amount = this.previousSalary();
+    if (amount === null) return;
+    this.form.controls.salary.setValue(amount);
+    this.form.controls.salary.markAsTouched();
   }
 
   /** Chip shown in the closed category select. */
@@ -117,6 +214,7 @@ export class ExpenseFormDialog {
     isMobile: boolean,
     plan: PlanService,
     me: { id: string; name: string } | null,
+    prefill?: ExpensePrefill,
   ): Observable<Expense | undefined> {
     // Bug fix (T85, design §12.5): the salary check below can take seconds (first request of the day, server
     // waking). A second tap meanwhile used to start a second check → TWO forms stacked (invisible on the phone,
@@ -124,7 +222,7 @@ export class ExpenseFormDialog {
     // the form (or the salary step) is closed.
     if (ExpenseFormDialog.addInProgress) return of(undefined);
     ExpenseFormDialog.addInProgress = true;
-    return ExpenseFormDialog.addFlow(dialog, isMobile, plan, me).pipe(
+    return ExpenseFormDialog.addFlow(dialog, isMobile, plan, me, prefill).pipe(
       finalize(() => (ExpenseFormDialog.addInProgress = false)),
     );
   }
@@ -137,21 +235,16 @@ export class ExpenseFormDialog {
     isMobile: boolean,
     plan: PlanService,
     me: { id: string; name: string } | null,
+    prefill?: ExpensePrefill,
   ): Observable<Expense | undefined> {
-    if (!me) return ExpenseFormDialog.open(dialog, isMobile);
+    if (!me) return ExpenseFormDialog.open(dialog, isMobile, { prefill });
     const month = currentMonth();
+    // v10 (R17 AC3, design §18.3): a missing salary no longer opens a separate dialog first — the form opens
+    // straight away with a salary section at the top.
     return plan.isSalaryMissing(me.id, month).pipe(
       catchError(() => of(false)),
       switchMap((missing) =>
-        missing
-          ? SalaryDialog.open(dialog, {
-              user: me,
-              month,
-              amount: null,
-              isMe: true,
-              reason: 'Enter your salary for this month before adding expenses — the monthly plan needs it.',
-            }).pipe(switchMap((saved) => (saved ? ExpenseFormDialog.open(dialog, isMobile) : of(undefined))))
-          : ExpenseFormDialog.open(dialog, isMobile),
+        ExpenseFormDialog.open(dialog, isMobile, { prefill, ...(missing ? { salaryMonth: month } : {}) }),
       ),
     );
   }
@@ -191,6 +284,11 @@ export class ExpenseFormDialog {
         return 'At most 200 characters';
       case 'userId':
         return 'Choose who spent it';
+      case 'salary':
+        if (e['required']) return 'Salary is required — enter 0 if there was no income';
+        if (e['min']) return 'Salary cannot be negative';
+        if (e['decimals']) return 'Use at most 2 decimals (paise)';
+        return 'Enter a valid amount';
       default:
         return 'Invalid value';
     }
@@ -200,10 +298,11 @@ export class ExpenseFormDialog {
     const user = this.userOptions().find((u) => u.id === userId) ?? { id: userId, name: 'This member' };
     SalaryDialog.open(this.dialog, { user, month, amount: null, isMe: userId === this.defaultUserId, reason })
       .pipe(filter(Boolean))
-      .subscribe(() => this.save());
+      .subscribe(() => this.save(true)); // a closed-month change was already confirmed (or none)
   }
 
-  protected save(): void {
+  /** @param closedMonthConfirmed true once the user said "Save anyway" (R31) — don't ask twice. */
+  protected save(closedMonthConfirmed = false): void {
     if (this.readOnly) return;
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();
@@ -220,6 +319,57 @@ export class ExpenseFormDialog {
       userId: v.userId!,
     };
 
+    // R31 (design §18.6): an edit that changes the amount or month of a closed month asks first.
+    // (Adding into a closed month never asks — recording a forgotten expense is normal, R31 AC4.)
+    const old = this.data.expense;
+    if (old && !closedMonthConfirmed) {
+      const lines = closedMonthEffects(
+        { date: old.date, amount: old.amount },
+        { date: input.date, amount: input.amount },
+        currentMonth(),
+        this.auth.userMe()?.group?.planStartMonth,
+      );
+      if (lines.length) {
+        ConfirmDialog.open(this.dialog, {
+          title: 'Change a closed month?',
+          message: lines.join('\n\n'),
+          confirmText: 'Save anyway',
+          destructive: false,
+        })
+          .pipe(filter(Boolean))
+          .subscribe(() => this.save(true));
+        return;
+      }
+    }
+
+    this.saving.set(true);
+    // R17 AC3 v10: salary first, then the expense — the server refuses the expense without it.
+    if (this.showSalary()) {
+      this.planService
+        .setSalary(this.defaultUserId, this.salaryMonth!, Number(v.salary), skipErrorSnackbar())
+        .subscribe({
+          next: () => {
+            this.salarySaved.set(true); // section hides; PlanService now knows the salary (no more asking)
+            this.saveExpense(input);
+          },
+          error: (err: HttpErrorResponse) => {
+            this.saving.set(false);
+            // The salary API's field is `amount` — show its message under the salary field.
+            const message: string | undefined = err.error?.errors?.amount;
+            if (message) {
+              this.form.controls.salary.setErrors({ server: message });
+              this.form.controls.salary.markAsTouched();
+            } else {
+              this.notification.error(errorMessage(err));
+            }
+          },
+        });
+      return;
+    }
+    this.saveExpense(input);
+  }
+
+  private saveExpense(input: ExpenseInput): void {
     this.saving.set(true);
     const request = this.data.expense
       ? this.expenseService.update(this.data.expense.id, input, skipErrorSnackbar())
@@ -237,6 +387,19 @@ export class ExpenseFormDialog {
         // → ask for it right here, then save again. The form keeps its values.
         if (err.status === 409 && err.error?.code === 'SALARY_REQUIRED') {
           this.askSalaryThenSave(err.error.userId, err.error.month, err.error.message);
+          return;
+        }
+        // R30: someone already recorded this → "Add anyway?" (Cancel keeps the form and its values).
+        if (err.status === 409 && err.error?.code === 'POSSIBLE_DUPLICATE') {
+          ConfirmDialog.open(this.dialog, {
+            title: 'Possible duplicate',
+            message: duplicateMessage(err.error.match as DuplicateMatch),
+            confirmText: 'Add anyway',
+            cancelText: 'Cancel',
+            destructive: false,
+          })
+            .pipe(filter(Boolean))
+            .subscribe(() => this.saveExpense({ ...input, allowDuplicate: true }));
           return;
         }
         // Server validation (400) → show each message under its field (NFR3); otherwise snackbar.

@@ -19,6 +19,7 @@ import { SummaryCards } from './summary-cards/summary-cards';
 import { TrendChart } from './trend-chart/trend-chart';
 import { MyBalanceCard } from './my-balance-card/my-balance-card';
 import { ComingUpCard } from './coming-up-card/coming-up-card';
+import { MonthRecapCard } from './month-recap-card/month-recap-card';
 
 /**
  * Lazy-loaded dashboard feature (design §4/§5, R7, R8 AC4).
@@ -34,6 +35,7 @@ import { ComingUpCard } from './coming-up-card/coming-up-card';
     TrendChart,
     MyBalanceCard,
     ComingUpCard,
+    MonthRecapCard,
   ],
   imports: [SharedModule, DashboardRoutingModule, BaseChartDirective],
   providers: [

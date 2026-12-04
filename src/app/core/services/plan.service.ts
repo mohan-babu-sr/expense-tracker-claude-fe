@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, tap } from 'rxjs';
 import {
   ExtraIncomeInput,
   PlanMonth,
@@ -10,7 +10,8 @@ import {
   Savings,
   WithdrawalInput,
 } from '../../shared/models';
-import { SKIP_ERROR_SNACKBAR } from '../interceptors/http-context.tokens';
+import { addMonths } from '../../shared/utils/date.utils';
+import { SKIP_ERROR_SNACKBAR, SKIP_LOADING } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
 /** /api/plan, /api/regular-items, /api/savings — monthly plan, savings & extra income (R17–R20, design §12.4). */
@@ -48,6 +49,19 @@ export class PlanService {
     // Progress bar ON (T85): on a slow first request the user must see that the Add tap is being handled.
     const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true);
     return this.get(month, context).pipe(map((p) => p.started && p.missing.some((u) => u.id === userId)));
+  }
+
+  /**
+   * `userId`'s salary for the month BEFORE `month`, or null (not entered, before the plan start, or the request
+   * failed) — for the "Same as last month" button (R17 AC3 v10, design §18.3). Quiet: no progress bar, no
+   * snackbar. Callers must not show the amount until the user taps the button (salary privacy, R22).
+   */
+  previousSalary(userId: string, month: string): Observable<number | null> {
+    const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true).set(SKIP_LOADING, true);
+    return this.get(addMonths(month, -1), context).pipe(
+      map((p) => p.salaries.find((s) => s.user.id === userId)?.amount ?? null),
+      catchError(() => of(null)),
+    );
   }
 
   /** This month's amount and/or the Paid tick of one regular entry (R18 AC3). */

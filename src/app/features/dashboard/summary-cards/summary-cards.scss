@@ -19,11 +19,14 @@
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  // v10 (T107): the bars sit beside the label only; total and pill get the full width. Beside the bars the
+  // total was cut off ("₹1,23,45…" at 360px, "₹…" on a 960px laptop) and "12.5% more than 1–30 Nov" overflowed.
   grid-template-areas:
     'label trend'
-    'value trend'
-    'change trend';
+    'value value'
+    'change change';
   align-items: center;
+  container-type: inline-size; // lets the total's font follow the card's width (cqi below)
   gap: v.$space-1 v.$space-4;
   padding: v.$space-5;
   overflow: hidden;
@@ -43,6 +46,8 @@
 
 .hero__label {
   grid-area: label;
+  align-self: end; // sits on the total; the bars rise above it on the right
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: v.$space-2;
@@ -58,8 +63,15 @@
 
 .hero__value {
   @include m.amount-xl;
-  @include m.truncate;
+  @include m.truncate; // last resort only — the font below shrinks first
   grid-area: value;
+  // Full size when the card is wide; on a narrow card (360px phone, 960px laptop) a little smaller so
+  // ₹1,23,45,678.90 still fits. 11cqi = 11% of the card's inner width.
+  font-size: clamp(1.5rem, 11cqi, 2rem);
+
+  @include m.laptop {
+    font-size: clamp(1.5rem, 11cqi, 2.5rem);
+  }
 }
 
 // Change vs last month: a translucent pill. The arrow + words carry the meaning (NFR5), so no red/green on indigo.
@@ -75,7 +87,9 @@
   border-radius: v.$radius-pill;
   background: color-mix(in srgb, var(--mat-sys-on-primary) 16%, transparent);
   font: var(--mat-sys-label-large);
-  white-space: nowrap; // v5.1: one line ("7.2% more than Oct")
+  // v5.1: one line ("7.2% more than Oct"). v10: may wrap as a last resort (huge % on a 960px laptop)
+  // instead of spilling out of the card.
+  text-wrap: balance;
 
   mat-icon {
     flex: none;
@@ -91,7 +105,7 @@
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  height: 84px;
+  height: 64px; // beside the label only (total + pill are full width below)
   align-self: end;
 
   @include m.laptop {
@@ -111,6 +125,17 @@
 
   @include m.laptop {
     width: 16px;
+  }
+}
+
+// v10: a narrow card (960px laptop: the hero is ~270px) keeps phone-sized bars so the label has room.
+@container (max-width: 300px) {
+  .hero__trend {
+    gap: 6px;
+  }
+
+  .hero__bar {
+    width: 10px;
   }
 }
 

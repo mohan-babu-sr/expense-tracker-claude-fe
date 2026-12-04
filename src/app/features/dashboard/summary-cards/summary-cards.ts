@@ -1,6 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 import { Dashboard } from '../../../shared/models';
-import { addMonths, monthToDate } from '../../../shared/utils/date.utils';
+import { monthToDate } from '../../../shared/utils/date.utils';
+
+/** "Oct" (whole month), "1 Nov" (only the 1st) or "1–4 Nov" (days 1…toDay) — R7 AC1 v10. */
+function compareToLabel(month: string, toDay: number | null, fmt: Intl.DateTimeFormat): string {
+  const name = fmt.format(monthToDate(month));
+  if (toDay === null) return name;
+  return toDay === 1 ? `1 ${name}` : `1–${toDay} ${name}`;
+}
 
 /**
  * Summary for the selected month (R7 AC1) — v5 layout (R21 AC4, design §13.5): an indigo hero card with the total,
@@ -27,10 +34,11 @@ export class SummaryCards {
   /**
    * Spending UP is bad news, DOWN is good — shown with an arrow AND words (NFR5).
    * v5.1: names the previous month ("7.2% more than Oct") — shorter, so the pill stays on one line at 360px.
+   * v10 (R7 AC1): the current month is compared with the same days of last month → "7.2% more than 1–4 Nov".
    */
   protected readonly change = computed(() => {
-    const pct = this.data().changeVsPrevPct;
-    const prev = this.shortFmt.format(monthToDate(addMonths(this.data().month, -1)));
+    const { changeVsPrevPct: pct, compareTo } = this.data();
+    const prev = compareToLabel(compareTo.month, compareTo.toDay, this.shortFmt);
     if (pct === null) return { icon: 'remove', text: `No data for ${prev}` };
     if (pct === 0) return { icon: 'trending_flat', text: `Same as ${prev}` };
     const up = pct > 0;

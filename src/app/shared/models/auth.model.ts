@@ -12,6 +12,8 @@ export interface NotifyPrefs {
   upcoming: boolean;
   daysBefore: NotifyDaysBefore;
   budget: boolean;
+  /** Month recap on the 1st (R32, v10). */
+  recap: boolean;
 }
 
 export interface AppUser {
@@ -29,6 +31,8 @@ export interface GroupSummary {
   id: string;
   name: string;
   code: string;
+  /** `YYYY-MM` the monthly plan / savings start (R17 AC3); only in /auth/me (v10, R31). */
+  planStartMonth?: string | null;
 }
 
 /** GET /auth/me for a user. */

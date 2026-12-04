@@ -17,6 +17,13 @@
         <mat-error>{{ amountError() }}</mat-error>
       }
     </mat-form-field>
+    <!-- R17 AC3 v10: my own missing salary only; shows no amount until tapped (R22) -->
+    @if (previousAmount() !== null) {
+      <button mat-stroked-button type="button" class="salary-form__same" (click)="useLastMonth()">
+        <mat-icon>history</mat-icon>
+        Same as last month
+      </button>
+    }
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">

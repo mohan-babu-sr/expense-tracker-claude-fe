@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
@@ -50,6 +51,28 @@ export class SalaryDialog {
   protected readonly form = inject(FormBuilder).group({
     amount: [this.data.amount, [Validators.required, Validators.min(0), twoDecimals]],
   });
+
+  /**
+   * "Same as last month" (R17 AC3 v10, design §18.3): only for MY OWN salary that isn't entered yet — never for
+   * another member's (it would show their salary without a PIN, R22). The amount stays hidden until the tap.
+   */
+  protected readonly previousAmount = signal<number | null>(null);
+
+  constructor() {
+    if (this.data.isMe && this.data.amount === null) {
+      this.planService
+        .previousSalary(this.data.user.id, this.data.month)
+        .pipe(takeUntilDestroyed())
+        .subscribe((amount) => this.previousAmount.set(amount));
+    }
+  }
+
+  protected useLastMonth(): void {
+    const amount = this.previousAmount();
+    if (amount === null) return;
+    this.form.controls.amount.setValue(amount);
+    this.form.controls.amount.markAsTouched();
+  }
 
   static open(dialog: MatDialog, data: SalaryDialogData): Observable<PlanMonth | undefined> {
     return dialog

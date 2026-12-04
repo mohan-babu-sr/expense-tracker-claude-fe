@@ -16,6 +16,46 @@
       </p>
     }
 
+    <!-- R17 AC3 v10 (design §18.3): my salary for this month is missing → ask for it here, saved before the
+         expense. "Same as last month" never shows the amount itself (R22) — only the field does, after the tap. -->
+    @if (showSalary()) {
+      <section class="expense-form__salary" aria-labelledby="salary-title">
+        <div class="expense-form__salary-head">
+          <mat-icon aria-hidden="true">payments</mat-icon>
+          <div>
+            <h3 class="expense-form__salary-title" id="salary-title">Your salary for {{ salaryMonthLabel }}</h3>
+            <p class="expense-form__salary-text">Needed once a month before adding expenses — the plan uses it.</p>
+          </div>
+        </div>
+        <div class="expense-form__salary-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Salary for {{ salaryMonthLabel }}</mat-label>
+            <span matTextPrefix>₹&nbsp;</span>
+            <input
+              matInput
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="0.01"
+              formControlName="salary"
+              autocomplete="off"
+              [attr.cdkFocusInitial]="layout.isMobile() ? null : ''"
+            />
+            <mat-hint>Enter 0 if there was no income</mat-hint>
+            @if (form.controls.salary.invalid) {
+              <mat-error>{{ error('salary') }}</mat-error>
+            }
+          </mat-form-field>
+          @if (previousSalary() !== null) {
+            <button mat-stroked-button type="button" class="expense-form__salary-same" (click)="useLastMonthSalary()">
+              <mat-icon>history</mat-icon>
+              Same as last month
+            </button>
+          }
+        </div>
+      </section>
+    }
+
     <!-- Amount "hero": big centred number on a tinted panel. Laptop focuses it first; the phone doesn't (no
          keyboard popping over the form before the user has seen it — same as before v8.3). -->
     <div class="expense-form__hero">
@@ -32,7 +72,7 @@
           placeholder="0"
           formControlName="amount"
           autocomplete="off"
-          [attr.cdkFocusInitial]="layout.isMobile() ? null : ''"
+          [attr.cdkFocusInitial]="layout.isMobile() || showSalary() ? null : ''"
         />
         @if (form.controls.amount.invalid) {
           <mat-error>{{ error('amount') }}</mat-error>

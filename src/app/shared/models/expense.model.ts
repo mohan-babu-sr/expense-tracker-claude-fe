@@ -39,4 +39,16 @@ export interface ExpenseInput {
   paymentMethod?: PaymentMethod | null;
   /** Must be an active member of the group; missing → the signed-in user (server). */
   userId: string;
+  /** POST only (R30): "Add anyway" after the possible-duplicate warning. */
+  allowDuplicate?: boolean;
+}
+
+/** 409 `POSSIBLE_DUPLICATE` body's `match` (R30, design §18.5). */
+export interface DuplicateMatch {
+  userName: string;
+  amount: number;
+  merchant: string | null;
+  categoryName: string | null;
+  /** ISO timestamp the earlier expense was added. */
+  createdAt: string | null;
 }

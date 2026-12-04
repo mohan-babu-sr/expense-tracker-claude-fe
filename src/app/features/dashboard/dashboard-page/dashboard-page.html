@@ -26,6 +26,11 @@
     </div>
   }
 
+  <!-- R32 AC2 (v10): last month in short, days 1–7 of the current month only, until dismissed -->
+  @if (visibleRecap(); as r) {
+    <app-month-recap-card [recap]="r" (dismiss)="dismissRecap(r.month)" />
+  }
+
   <!-- R7 AC1 + R15 AC6. v8.1 order: hero → My balance → Expenses → Daily average → Top category (R21 AC4).
        The balance card is projected into the summary grid, right after the hero. -->
   <app-summary-cards [data]="d" [hasBalance]="hasLimits()">

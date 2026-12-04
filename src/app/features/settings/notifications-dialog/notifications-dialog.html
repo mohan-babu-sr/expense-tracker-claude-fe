@@ -5,7 +5,7 @@
 
 <mat-dialog-content class="dialog-form">
   <p class="dialog-form__hint">
-    Reminders for upcoming payments and budget warnings — even when the app is closed.
+    Reminders for upcoming payments, budget warnings and a monthly recap — even when the app is closed.
   </p>
 
   <!-- This device (R28 AC1): icon + text for every state (NFR5) -->
@@ -96,6 +96,20 @@
           [checked]="prefs().budget"
           [disabled]="savingPrefs()"
           (change)="setBudget($event.checked)"
+        />
+      </li>
+      <!-- R32 (v10): one notification a month, nothing more -->
+      <li class="pref">
+        <span class="pref__icon" aria-hidden="true"><mat-icon>calendar_month</mat-icon></span>
+        <span class="pref__text">
+          <span class="pref__label" id="pref-recap">Month recap</span>
+          <span class="pref__sub">Once a month, on the 1st: spent, saved and top category</span>
+        </span>
+        <mat-slide-toggle
+          aria-labelledby="pref-recap"
+          [checked]="prefs().recap"
+          [disabled]="savingPrefs()"
+          (change)="setRecap($event.checked)"
         />
       </li>
     </ul>

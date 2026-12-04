@@ -1,0 +1,47 @@
+<section class="recap" aria-labelledby="recap-title">
+  <div class="recap__header">
+    <span class="recap__icon" aria-hidden="true"><mat-icon>calendar_month</mat-icon></span>
+    <h2 class="recap__title" id="recap-title">{{ title() }}</h2>
+    <button mat-icon-button type="button" [attr.aria-label]="'Dismiss ' + title()" (click)="dismiss.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+
+  <dl class="recap__stats">
+    <div class="recap__stat">
+      <dt>Spent</dt>
+      <dd>
+        <span class="recap__value">{{ recap().spent | inrCurrency: false }}</span>
+        @if (change(); as c) {
+          <span class="recap__note" [class.recap__note--up]="c.up">{{ c.text }}</span>
+        }
+      </dd>
+    </div>
+    @if (recap().saved !== null) {
+      <div class="recap__stat">
+        <dt>{{ recap().saved! < 0 ? 'Savings' : 'Saved' }}</dt>
+        <dd>
+          <span class="recap__value" [class.recap__value--short]="recap().saved! < 0">{{
+            recap().saved | savings
+          }}</span>
+        </dd>
+      </div>
+    }
+    @if (recap().topCategory; as top) {
+      <div class="recap__stat">
+        <dt>Top category</dt>
+        <dd>
+          <span class="recap__value recap__value--text">{{ top.name }}</span>
+          <span class="recap__note">{{ top.amount | inrCurrency: false }}</span>
+        </dd>
+      </div>
+    }
+  </dl>
+
+  @if (overText()) {
+    <p class="recap__over">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      <span><strong>Ended over budget:</strong> {{ overText() }}</span>
+    </p>
+  }
+</section>

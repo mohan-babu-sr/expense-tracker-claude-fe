@@ -49,6 +49,65 @@
   }
 }
 
+// ---- Salary section (R17 AC3 v10): primary-tinted so it reads as "do this first" ---------------------------------
+.expense-form__salary {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  margin-top: v.$space-2;
+  padding: v.$space-4;
+  border-radius: v.$radius-lg;
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 24%, transparent);
+}
+
+.expense-form__salary-head {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-3;
+
+  mat-icon {
+    flex: none;
+    color: var(--mat-sys-primary);
+  }
+}
+
+.expense-form__salary-title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.expense-form__salary-text {
+  margin: v.$space-1 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// Phone: field, then a full-width button. Wider: side by side, button lined up with the field (not its hint).
+.expense-form__salary-row {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+
+  @media (min-width: bp.$form-two-col-min) {
+    flex-direction: row;
+    align-items: flex-start;
+
+    mat-form-field {
+      flex: 1;
+    }
+  }
+}
+
+.expense-form__salary-same {
+  flex: none;
+  height: 56px; // same as the outlined field next to it
+
+  @media (max-width: calc(#{bp.$form-two-col-min} - 1px)) {
+    height: 48px;
+  }
+}
+
 // ---- Amount hero: tinted panel, big centred number --------------------------------------------------------------
 .expense-form__hero {
   display: flex;

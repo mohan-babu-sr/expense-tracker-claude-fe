@@ -1,0 +1,112 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// R32: a small, dismissible card — same surface as the other dashboard cards, with a primary-tinted icon tile.
+.recap {
+  @include m.card-surface;
+  margin-bottom: v.$space-4;
+}
+
+.recap__header {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  margin: (-(v.$space-1)) (-(v.$space-2)) v.$space-3 0; // let the ✕ sit in the corner without extra height
+}
+
+.recap__icon {
+  @include m.icon-avatar(36px, 20px);
+  border-radius: v.$radius-sm;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.recap__title {
+  @include m.truncate;
+  flex: 1;
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+// Phone: 2 columns (3rd figure wraps); laptop: one row of up to 3.
+.recap__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-3 v.$space-4;
+  margin: 0;
+
+  @include m.laptop {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.recap__stat {
+  min-width: 0;
+
+  // Phone: the 3rd figure (top category) gets the whole row instead of half of it.
+  &:nth-child(3) {
+    grid-column: 1 / -1;
+
+    @include m.laptop {
+      grid-column: auto;
+    }
+  }
+
+  dt {
+    @include m.eyebrow;
+  }
+
+  dd {
+    display: flex;
+    flex-direction: column;
+    margin: v.$space-1 0 0;
+  }
+}
+
+.recap__value {
+  @include m.amount;
+  @include m.truncate;
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+}
+
+// A long category name wraps rather than being cut off.
+.recap__value--text {
+  font-variant-numeric: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.recap__value--short {
+  color: v.$budget-danger;
+}
+
+.recap__note {
+  @include m.amount;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Spending went up → warning tone; the arrow carries the meaning as well (NFR5).
+.recap__note--up {
+  color: v.$budget-warning;
+}
+
+.recap__over {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: v.$space-3 0 0;
+  padding-top: v.$space-3;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: v.$budget-danger;
+  }
+}

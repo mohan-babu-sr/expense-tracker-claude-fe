@@ -2,12 +2,16 @@ import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription, filter, switchMap, tap } from 'rxjs';
+import { AuthService } from '../../../core/services/auth.service';
 import { LayoutService } from '../../../core/services/layout.service';
+import { PlanService } from '../../../core/services/plan.service';
+import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Upcoming } from '../../../shared/models';
 import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
+import { inrExact } from '../../../shared/utils/money';
 import { daysUntil } from '../../../shared/utils/date.utils';
 import { UpcomingDialog } from '../upcoming-dialog/upcoming-dialog';
 
@@ -33,6 +37,8 @@ export class UpcomingPage {
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly isMobile = inject(LayoutService).isMobile;
+  private readonly planService = inject(PlanService);
+  private readonly auth = inject(AuthService);
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
   private readonly inr = new InrCurrencyPipe();
 
@@ -92,20 +98,36 @@ export class UpcomingPage {
       .subscribe(() => this.load());
   }
 
-  /** R14 AC5 — no confirm (it can be found under Done); a repeating item says when the next one is due. */
+  /**
+   * R14 AC5 — no confirm (it can be found under Done); a repeating item says when the next one is due.
+   * v10 (R14 AC7, design §18.4): the snackbar offers "Record expense" for 8 s → the normal Add form, pre-filled
+   * with the estimated amount, category and title (as the note). Nothing is saved unless the user presses Save.
+   */
   protected markDone(item: Upcoming): void {
-    this.upcomingService.done(item.id).subscribe(({ next }) => {
-      const message = next
-        ? `Marked done · next one due ${this.datePipe.transform(next.dueDate, 'd MMM y')}`
-        : 'Marked done';
-      this.notification.success(message);
-      this.load();
-    });
+    this.upcomingService
+      .done(item.id)
+      .pipe(
+        switchMap(({ next }) => {
+          const message = next
+            ? `Marked done · next one due ${this.datePipe.transform(next.dueDate, 'd MMM y')}`
+            : 'Marked done';
+          this.load();
+          return this.notification.undo(message, 'Record expense', 8000);
+        }),
+        switchMap(() =>
+          ExpenseFormDialog.openAdd(this.dialog, this.isMobile(), this.planService, this.auth.userMe()?.user ?? null, {
+            amount: item.amount,
+            categoryId: item.categoryId,
+            note: item.title,
+          }),
+        ),
+      )
+      .subscribe();
   }
 
   /** R14 AC4 (same flow as R4): confirm → delete → "Item deleted · UNDO" (5 s) → restore on Undo. */
   protected remove(item: Upcoming): void {
-    ConfirmDialog.open(this.dialog, { title: 'Delete upcoming item?', message: `${item.title} · ₹${item.amount}` })
+    ConfirmDialog.open(this.dialog, { title: 'Delete upcoming item?', message: `${item.title} · ${inrExact(item.amount)}` })
       .pipe(
         filter(Boolean),
         switchMap(() => this.upcomingService.delete(item.id)),

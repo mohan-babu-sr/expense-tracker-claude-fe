@@ -16,6 +16,22 @@ export interface MonthAmount {
 }
 
 /** GET /dashboard?month= (design §2, R7, R8 AC4). */
+/** GET /api/dashboard/recap — last month in short, shown days 1–7 (R32 AC1–AC2, design §18.7). No salaries. */
+export interface MonthRecap {
+  /** `YYYY-MM` — the month that ended. */
+  month: string;
+  spent: number;
+  /** vs the month before (full months); null when that month had no spending. */
+  changePct: number | null;
+  /** Actual savings; negative = short; null before the plan start. */
+  saved: number | null;
+  topCategory: { name: string; amount: number } | null;
+  /** e.g. "Food budget", "Overall budget". */
+  overBudget: string[];
+  /** Member names whose balance ended below zero. */
+  overMembers: string[];
+}
+
 export interface Dashboard {
   month: string;
   totalSpent: number;
@@ -24,6 +40,11 @@ export interface Dashboard {
   topCategory: CategoryAmount | null;
   /** null when the previous month had no spending. */
   changeVsPrevPct: number | null;
+  /**
+   * What `changeVsPrevPct` compares with (R7 AC1 v10): the previous month, either days 1…`toDay`
+   * (current month — like with like) or the whole month (`toDay` null, finished months).
+   */
+  compareTo: { month: string; toDay: number | null };
   /** Doughnut chart, largest first. */
   byCategory: CategoryAmount[];
   /** Bar chart, oldest → newest, always 6 entries. */

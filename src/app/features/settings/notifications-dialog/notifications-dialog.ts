@@ -5,7 +5,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { PushService } from '../../../core/services/push.service';
 import { NOTIFY_DAYS_BEFORE, NotifyDaysBefore, NotifyPrefs } from '../../../shared/models';
 
-const DEFAULT_PREFS: NotifyPrefs = { upcoming: true, daysBefore: 3, budget: true };
+const DEFAULT_PREFS: NotifyPrefs = { upcoming: true, daysBefore: 3, budget: true, recap: true };
 
 /**
  * Settings → App → Notifications (R28 AC1–AC2, AC6, design §16.5).
@@ -25,7 +25,8 @@ export class NotificationsDialog {
 
   protected readonly state = this.push.state;
   protected readonly daysOptions = NOTIFY_DAYS_BEFORE;
-  protected readonly prefs = signal<NotifyPrefs>(this.auth.userMe()?.user.notify ?? DEFAULT_PREFS);
+  // Defaults first: a session from an older server may lack `recap` (R32) → shown as on, like the server's default.
+  protected readonly prefs = signal<NotifyPrefs>({ ...DEFAULT_PREFS, ...this.auth.userMe()?.user.notify });
   /** Turn on / off / test in progress. */
   protected readonly busy = signal<'enable' | 'disable' | 'test' | null>(null);
   protected readonly savingPrefs = signal(false);
@@ -86,6 +87,10 @@ export class NotificationsDialog {
 
   protected setBudget(budget: boolean): void {
     this.savePrefs({ ...this.prefs(), budget });
+  }
+
+  protected setRecap(recap: boolean): void {
+    this.savePrefs({ ...this.prefs(), recap });
   }
 
   /** Shows the change at once; a failed save puts the old value back (the interceptor shows the error). */
