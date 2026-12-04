@@ -16,6 +16,6 @@ export class SavingsPipe implements PipeTransform {
 
   transform(value: number | null | undefined): string {
     if (value === null || value === undefined) return '';
-    return value < 0 ? `Short by ${this.inr.transform(-value, false)}` : this.inr.transform(value, false);
+    return value < 0 ? `Short by ${this.inr.transform(-value)}` : this.inr.transform(value);
   }
 }

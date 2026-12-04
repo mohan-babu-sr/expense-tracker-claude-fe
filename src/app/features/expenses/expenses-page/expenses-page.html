@@ -45,7 +45,10 @@
     <app-expense-filters layout="inline" />
   </div>
 }
-<app-active-filter-chips />
+<!-- Phone only: the sheet hides the filters, so the chips show what's on. On laptop the pills already do (v11). -->
+@if (isMobile()) {
+  <app-active-filter-chips />
+}
 
 @if (loaded()) {
   @if (total() > 0) {
@@ -53,7 +56,7 @@
     <div class="summary" role="status">
       <span class="summary__count">{{ total() }} {{ total() === 1 ? 'expense' : 'expenses' }}</span>
       <span class="summary__total">
-        Total <strong>{{ totalAmount() | inrCurrency }}</strong>
+        Total <strong [appCountUp]="totalAmount()" [splitPaise]="true"></strong>
       </span>
     </div>
 

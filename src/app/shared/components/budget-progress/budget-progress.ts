@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { BudgetLevel } from '../../models';
 
-const STATUS_TEXT: Record<BudgetLevel, { icon: string; label: string }> = {
+export const STATUS_TEXT: Record<BudgetLevel, { icon: string; label: string }> = {
   ok: { icon: 'check_circle', label: 'On track' },
   warning: { icon: 'warning', label: 'Near limit' },
   danger: { icon: 'error', label: 'Over budget' },
@@ -27,6 +27,8 @@ export class BudgetProgress {
   readonly budget = input.required<number>();
   readonly percent = input.required<number>();
   readonly status = input.required<BudgetLevel>();
+  /** v11 (R39 AC4): just the bar — for cards that write the amounts + status in their own layout. */
+  readonly compact = input(false);
 
   /** The bar can't go past 100%; the text still shows e.g. 110%. */
   protected readonly barValue = computed(() => Math.min(this.percent(), 100));

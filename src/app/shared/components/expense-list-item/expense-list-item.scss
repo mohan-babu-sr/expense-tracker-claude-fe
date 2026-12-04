@@ -125,7 +125,18 @@
   font-weight: 700;
 }
 
-// R23: someone else's expense — a quiet lock in place of the ⋮ menu.
-.expense-item__lock {
-  color: var(--mat-sys-on-surface-variant);
+// v11 (R41 AC1, AC3): category badge + the payer's small avatar tucked on its bottom-right corner, ringed in the
+// card colour so it reads as a separate token.
+.expense-item__badge {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.expense-item__payer {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px v.$surface-card;
 }

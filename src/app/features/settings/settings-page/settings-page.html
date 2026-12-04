@@ -29,6 +29,8 @@
     }
   }
 
+  <!-- v11 (R41 AC5): the groups flow into two columns on wide screens (one on phones) -->
+  <div class="settings__groups">
   <!-- ===== Account ===== -->
   <section class="group" aria-labelledby="account-title">
     <h2 class="group__label" id="account-title">Account</h2>
@@ -128,7 +130,8 @@
 
         @for (p of g.members; track p.id) {
           <li class="list-row list-row--static">
-            <span class="list-row__avatar" aria-hidden="true">{{ initials(p.name) }}</span>
+            <!-- v11 (R41 AC1): the member's colour, as everywhere (pending requests above stay neutral) -->
+            <app-member-avatar [userId]="p.id" [name]="p.name" size="lg" />
             <span class="list-row__text">
               <span class="list-row__label">
                 {{ p.name }}
@@ -269,6 +272,8 @@
       }
     </ul>
   </section>
+
+  </div>
 
   <button mat-stroked-button type="button" class="signout" (click)="signOut()">
     <mat-icon>logout</mat-icon>

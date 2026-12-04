@@ -46,7 +46,8 @@ export class ExpenseTable {
   /** R33 AC4. */
   readonly addAgain = output<Expense>();
 
-  protected readonly columns = ['user', 'category', 'description', 'paymentMethod', 'amount', 'actions'];
+  /** v11 (R41 AC2): what first (category + merchant), then who, how, how much. */
+  protected readonly columns = ['description', 'user', 'paymentMethod', 'amount', 'actions'];
   protected readonly pageSizeOptions = [10, 25, 50];
   /** R23: Edit/Delete only on the signed-in member's own expenses; others get a lock that opens them read-only. */
   protected readonly auth = inject(AuthService);

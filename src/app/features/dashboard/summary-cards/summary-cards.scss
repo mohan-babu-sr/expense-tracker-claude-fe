@@ -1,43 +1,42 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-// Phone: hero full width, then a 2-column tile grid (top category spans both).
-// Laptop: hero on the left (2 rows), tiles on the right.
+// v11 (design §20.2): phone — hero, then My balance, stacked. Laptop — hero | My balance, equal height;
+// without My balance the hero spans the full width.
 .cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: v.$space-3;
+  grid-template-columns: minmax(0, 1fr);
+  gap: v.$space-4;
 
   @include m.laptop {
-    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
-    grid-template-rows: auto auto;
+    gap: v.$space-5;
   }
 }
 
-// ---- Hero: theme primary (indigo) with a soft sheen made from theme tokens — no hard-coded colours.
-// v10.1 (T114, design §19.1): one column at every width — label, total and pill top-left; the 6-month mini chart
-// runs full width along the bottom (margin-top: auto), so when the laptop row makes the card taller the extra
-// space sits between them instead of leaving an empty corner beside floating bars.
+.cards--balance {
+  @include m.laptop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// ---- Hero: --app-hero (indigo; deep indigo in dark mode, R39 AC6) with a soft sheen from theme tokens.
 .hero {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: v.$space-1;
+  gap: v.$space-2;
   min-width: 0;
   container-type: inline-size; // lets the total's font follow the card's width (cqi below)
   padding: v.$space-5;
   overflow: hidden;
   border-radius: v.$radius-lg;
   background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--mat-sys-on-primary) 16%, transparent), transparent 55%),
-    var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--app-on-hero) 14%, transparent), transparent 55%),
+    var(--app-hero);
+  color: var(--app-on-hero);
   box-shadow: v.$shadow-raised;
 
   @include m.laptop {
-    grid-column: 1;
-    grid-row: 1 / span 2;
     padding: v.$space-6;
   }
 }
@@ -62,12 +61,12 @@
   @include m.amount-xl;
   @include m.truncate; // last resort only — the font below shrinks first
   align-self: stretch;
-  // Full size when the card is wide; on a narrow card (360px phone, 960px laptop) a little smaller so
-  // ₹1,23,45,678.90 still fits. 11cqi = 11% of the card's inner width.
-  font-size: clamp(1.5rem, 11cqi, 2rem);
+  // Full size when the card is wide; on a narrow card a little smaller so ₹1,23,45,678.90 still fits.
+  font-size: clamp(1.75rem, 12cqi, 2.25rem);
+  line-height: 1.15;
 
   @include m.laptop {
-    font-size: clamp(1.5rem, 11cqi, 2.75rem);
+    font-size: clamp(2rem, 10cqi, 3rem);
   }
 }
 
@@ -77,10 +76,9 @@
   align-items: center;
   gap: v.$space-1;
   max-width: 100%;
-  margin-top: v.$space-1;
   padding: 2px v.$space-3 2px v.$space-2;
   border-radius: v.$radius-pill;
-  background: color-mix(in srgb, var(--mat-sys-on-primary) 16%, transparent);
+  background: color-mix(in srgb, var(--app-on-hero) 16%, transparent);
   font: var(--mat-sys-label-large);
   text-wrap: balance; // may wrap as a last resort instead of spilling out of the card
 
@@ -92,157 +90,135 @@
   }
 }
 
-// Mini 6-month trend: plain CSS bars (Chart.js isn't needed for 6 decorative bars). Six equal columns across the
-// card's full width — each bar centred over its month letter, all standing on one faint baseline.
-// No column gap, so the per-column baselines join into one continuous line; the bars keep their own spacing.
-// On a tall laptop card the chart takes the spare height (flex-grow) instead of leaving an empty band.
-.hero__trend {
-  flex: 1 0 auto;
-  align-self: stretch;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  margin-top: auto; // pushed to the bottom of a tall card
-  padding-top: v.$space-4;
+// ---- Two quiet stats, separated by a hairline — no boxes (spacious, R39).
+.hero__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2 v.$space-5;
+  margin-top: v.$space-2;
 }
 
-.hero__bar {
-  display: grid;
-  grid-template-rows: minmax(56px, 1fr) auto;
-  justify-items: center;
+.stat {
+  display: flex;
+  align-items: baseline;
   gap: v.$space-1;
   min-width: 0;
 
-  @include m.laptop {
-    grid-template-rows: minmax(96px, 1fr) auto;
+  & + & {
+    padding-left: v.$space-5;
+    border-left: 1px solid color-mix(in srgb, var(--app-on-hero) 25%, transparent);
   }
 }
 
-.hero__bar-fill {
-  align-self: end;
-  width: min(28px, 60%);
-  min-height: 4px;
-  border-radius: 6px 6px 2px 2px; // small, so a short bar (start of the month) stays a bar, not a dome
-  background: color-mix(in srgb, var(--mat-sys-on-primary) 30%, transparent);
-  @include m.motion(height);
-}
-
-.hero__bar--current .hero__bar-fill {
-  background: var(--mat-sys-on-primary);
-}
-
-.hero__bar-label {
-  width: 100%;
-  padding-top: v.$space-1;
-  border-top: 1px solid color-mix(in srgb, var(--mat-sys-on-primary) 25%, transparent);
-  text-align: center;
-  font: var(--mat-sys-label-small);
-  opacity: 0.75;
-}
-
-.hero__bar--current .hero__bar-label {
-  font-weight: 700;
-  opacity: 1;
-}
-
-// ---- Stat tiles
-.tile {
-  @include m.card-surface;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas:
-    'icon label'
-    'value value';
-  align-items: center;
-  gap: v.$space-2;
-  min-width: 0;
-
-  // Phone: half-width tiles are narrow, so the icon goes above the label (label gets the full width).
-  @include m.mobile {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'icon'
-      'label'
-      'value';
-    gap: v.$space-1;
-
-    .tile__icon {
-      margin-bottom: v.$space-1;
-    }
-  }
-
-  @include m.laptop {
-    gap: v.$space-3;
-  }
-}
-
-.tile--wide {
-  grid-column: 1 / -1;
-
-  @include m.laptop {
-    grid-column: 2 / span 2;
-  }
-}
-
-// ---- v8.1 (R21 AC4): My balance between the hero and the tiles.
-// Phone: full width under the hero. Laptop: hero | balance on row 1, the three tiles on row 2.
-.balance-slot {
-  display: grid; // the projected card stretches to the row height
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-.cards--balance {
-  @include m.laptop {
-    .hero {
-      grid-row: 1;
-    }
-
-    .balance-slot {
-      grid-column: 2 / span 2;
-      grid-row: 1;
-    }
-
-    .tile--wide {
-      grid-column: auto;
-    }
-  }
-}
-
-.tile__icon {
-  @include m.icon-avatar(32px, 18px);
-  grid-area: icon;
-  border-radius: v.$radius-sm;
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-}
-
-.tile__label {
-  @include m.truncate;
-  grid-area: label;
-  font: var(--mat-sys-label-large);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.tile__value {
+.stat__value {
   @include m.amount;
-  @include m.truncate;
-  grid-area: value;
-  font: var(--mat-sys-headline-small);
+  font: var(--mat-sys-title-medium);
   font-weight: 700;
 }
 
-.tile__value--chip {
+.stat__label {
+  font: var(--mat-sys-body-medium);
+  opacity: 0.8;
+}
+
+// ---- Spending pace (R39 AC2): at the bottom of the card (margin-top: auto) when the laptop row makes it taller.
+.pace {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  align-self: stretch;
+  margin-top: auto;
+  padding-top: v.$space-4;
+}
+
+.pace__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: v.$space-1 v.$space-3;
-  font: var(--mat-sys-title-medium);
-  white-space: normal;
 }
 
-.tile__sub {
+.pace__text {
   @include m.amount;
-  font: var(--mat-sys-body-large);
-  font-weight: 600;
-  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+.pace__status {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: 2px v.$space-3 2px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: color-mix(in srgb, var(--app-on-hero) 16%, transparent);
+  font: var(--mat-sys-label-large);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+// Over budget: the theme's error container — icon + words say it too (NFR5).
+.pace__status--over {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.pace__track {
+  position: relative;
+  height: 10px;
+  border-radius: v.$radius-pill;
+  background: color-mix(in srgb, var(--app-on-hero) 20%, transparent);
+}
+
+.pace__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--app-on-hero);
+  transform-origin: left;
+  animation: pace-fill 700ms cubic-bezier(0.2, 0, 0, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.pace__fill--over {
+  background: var(--mat-sys-error-container);
+}
+
+// "Where you should be by today": a thin upright tick that rises above and below the track.
+.pace__marker {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--app-on-hero);
+  box-shadow: 0 0 0 2px var(--app-hero);
+}
+
+.pace__day {
+  font: var(--mat-sys-label-medium);
+  opacity: 0.8;
+}
+
+@keyframes pace-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+// ---- My balance slot: the projected card stretches to the row height.
+.balance-slot {
+  display: grid;
+  min-width: 0;
 }

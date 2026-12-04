@@ -1,57 +1,64 @@
 <div class="cards" [class.cards--balance]="hasBalance()">
-  <!-- v5 hero (R21 AC4): the month's total, change vs last month and a mini 6-month trend -->
+  <!-- v11 hero (R39 AC1–AC3, design §20.2): the month's total, change vs last month, two stats and the spending pace.
+       The 6-month trend and the top category have their own charts below — each thing said once. -->
   <section class="hero" aria-labelledby="hero-label">
     <span class="hero__label" id="hero-label">
       <mat-icon aria-hidden="true">payments</mat-icon>
       Spent in {{ monthName() }}
     </span>
-    <span class="hero__value" data-testid="total-spent" [appCountUp]="data().totalSpent"></span>
-    <span class="hero__change">
-      <mat-icon aria-hidden="true">{{ change().icon }}</mat-icon>
-      {{ change().text }}
-    </span>
+    <span class="hero__value" data-testid="total-spent" [appCountUp]="data().totalSpent" [splitPaise]="true"></span>
+    <!-- Hidden when there is nothing to compare with (R39 AC1) -->
+    @if (change(); as c) {
+      <span class="hero__change">
+        <mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>
+        {{ c.text }}
+      </span>
+    }
 
-    <!-- Decorative: the same 6 months are in the "Last 6 months" chart below, with labels and values. -->
-    <div class="hero__trend" aria-hidden="true">
-      @for (bar of trend(); track bar.month) {
-        <span class="hero__bar" [class.hero__bar--current]="bar.current">
-          <span class="hero__bar-fill" [style.height.%]="bar.height"></span>
-          <span class="hero__bar-label">{{ bar.label }}</span>
-        </span>
-      }
+    <div class="hero__stats">
+      <span class="stat">
+        <strong class="stat__value" data-testid="count" [appCountUp]="data().count" countFormat="int"></strong>
+        <span class="stat__label">{{ data().count === 1 ? 'expense' : 'expenses' }}</span>
+      </span>
+      <span class="stat">
+        <strong class="stat__value" data-testid="avg-per-day" [appCountUp]="data().avgPerDay"></strong>
+        <span class="stat__label">a day on average</span>
+      </span>
     </div>
+
+    <!-- R39 AC2: how much of the family budget is used vs how much of the month has gone -->
+    @if (pace(); as p) {
+      <div class="pace" data-testid="pace">
+        <div class="pace__head">
+          <span class="pace__text">
+            <strong>{{ p.spent | inrCurrency }}</strong> of {{ p.budget | inrCurrency }} · {{ p.percent }}%
+          </span>
+          <span class="pace__status" [class.pace__status--over]="p.status === 'over'" data-testid="pace-status">
+            <mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>
+            {{ p.label }}
+          </span>
+        </div>
+        <div class="pace__track" role="img" [attr.aria-label]="p.aria">
+          <span class="pace__fill" [class.pace__fill--over]="p.status === 'over'" [style.width.%]="p.fill"></span>
+          @if (p.marker !== null) {
+            <span class="pace__marker" [style.left.%]="p.marker"></span>
+          }
+        </div>
+        @if (p.dayText) {
+          <span class="pace__day">{{ p.dayText }}</span>
+        }
+      </div>
+    } @else if (dayText(); as day) {
+      <div class="pace" data-testid="pace">
+        <span class="pace__day">{{ day }}</span>
+      </div>
+    }
   </section>
 
-  <!-- v8.1: My balance (projected by the dashboard page) sits right after the hero -->
+  <!-- v8.1: My balance (projected by the dashboard page) sits beside the hero on laptop, under it on phones -->
   @if (hasBalance()) {
     <div class="balance-slot">
       <ng-content />
     </div>
   }
-
-  <div class="tile">
-    <span class="tile__icon" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span>
-    <span class="tile__label">Expenses</span>
-    <span class="tile__value" data-testid="count" [appCountUp]="data().count" countFormat="int"></span>
-  </div>
-
-  <div class="tile">
-    <span class="tile__icon" aria-hidden="true"><mat-icon>calendar_today</mat-icon></span>
-    <!-- Shorter wording than "Average per day" so it fits the half-width tile at 360px (same number). -->
-    <span class="tile__label">Daily average</span>
-    <span class="tile__value" [appCountUp]="data().avgPerDay"></span>
-  </div>
-
-  <div class="tile tile--wide">
-    <span class="tile__icon" aria-hidden="true"><mat-icon>emoji_events</mat-icon></span>
-    <span class="tile__label">Top category</span>
-    @if (data().topCategory; as top) {
-      <span class="tile__value tile__value--chip">
-        <app-category-chip [category]="top.category" />
-        <span class="tile__sub" [appCountUp]="top.amount"></span>
-      </span>
-    } @else {
-      <span class="tile__value">—</span>
-    }
-  </div>
 </div>

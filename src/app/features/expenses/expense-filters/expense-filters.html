@@ -26,51 +26,122 @@
     }
   </div>
 
-  <!-- Categories (multi) + payment method (R6 AC2) -->
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field">
-    <mat-label>Categories</mat-label>
-    <mat-select [formControl]="categoryIds" multiple (selectionChange)="onCategoriesChange($event.value)">
-      <!-- Closed select: plain comma-separated names (the chip icons use [fontIcon], so no ligature text leaks) -->
-      <mat-select-trigger>{{ selectedCategoryNames() }}</mat-select-trigger>
+  @if (layout() === 'inline') {
+    <!-- v11 (R41 AC2, design §20.6): search + pill filters in one row; an active pill shows its value -->
+    <label class="search-pill">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input type="search" [formControl]="search" autocomplete="off" placeholder="Search expenses" aria-label="Search note or merchant" />
+    </label>
+
+    <button type="button" class="pill" [class.pill--active]="categoryPill()" [matMenuTriggerFor]="categoryMenu" data-testid="pill-category"
+      [attr.aria-label]="'Categories' + (categoryPill() ? ': ' + selectedCategoryNames() : '')">
+      <mat-icon aria-hidden="true">category</mat-icon>
+      <span class="pill__text">{{ categoryPill() ?? 'Category' }}</span>
+      <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
+    </button>
+    <mat-menu #categoryMenu="matMenu" class="filter-menu">
       @for (c of categories(); track c.id) {
-        <mat-option [value]="c.id"><app-category-chip [category]="c" /></mat-option>
+        <button mat-menu-item type="button" role="menuitemcheckbox" [attr.aria-checked]="isCategorySelected(c.id)" (click)="toggleCategory(c.id, $event)">
+          <app-category-chip [category]="c" />
+          @if (isCategorySelected(c.id)) {
+            <span class="filter-menu__check" aria-hidden="true"><mat-icon>check</mat-icon></span>
+          }
+        </button>
       }
-    </mat-select>
-  </mat-form-field>
+    </mat-menu>
 
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field">
-    <mat-label>Payment</mat-label>
-    <mat-select [formControl]="paymentMethod" (selectionChange)="onPaymentChange($event.value)">
-      <mat-option [value]="null">Any</mat-option>
+    <button type="button" class="pill" [class.pill--active]="paymentPill()" [matMenuTriggerFor]="paymentMenu" data-testid="pill-payment"
+      [attr.aria-label]="'Payment' + (paymentPill() ? ': ' + paymentPill() : '')">
+      <mat-icon aria-hidden="true">payments</mat-icon>
+      <span class="pill__text">{{ paymentPill() ?? 'Payment' }}</span>
+      <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
+    </button>
+    <mat-menu #paymentMenu="matMenu" class="filter-menu">
+      <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="!paymentPill()" (click)="onPaymentChange(null)">Any</button>
       @for (p of paymentMethods; track p.value) {
-        <mat-option [value]="p.value">{{ p.label }}</mat-option>
+        <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="paymentPill() === p.label" (click)="onPaymentChange(p.value)">
+          {{ p.label }}
+          @if (paymentPill() === p.label) {
+            <span class="filter-menu__check" aria-hidden="true"><mat-icon>check</mat-icon></span>
+          }
+        </button>
       }
-    </mat-select>
-  </mat-form-field>
+    </mat-menu>
 
-  <!-- Who spent it (R12 AC4, R13 AC9: group members) -->
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field filters__field--user">
-    <mat-label>User</mat-label>
-    <mat-select [formControl]="user" (selectionChange)="onUserChange($event.value)">
-      <mat-option [value]="null">Everyone</mat-option>
+    <button type="button" class="pill" [class.pill--active]="userPill()" [matMenuTriggerFor]="userMenu" data-testid="pill-user"
+      [attr.aria-label]="'Spent by' + (userPill() ? ': ' + userPill() : '')">
+      <mat-icon aria-hidden="true">group</mat-icon>
+      <span class="pill__text">{{ userPill() ?? 'Everyone' }}</span>
+      <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
+    </button>
+    <mat-menu #userMenu="matMenu" class="filter-menu">
+      <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="!userPill()" (click)="onUserChange(null)">Everyone</button>
       @for (u of members(); track u.id) {
-        <mat-option [value]="u.id">{{ u.name }}</mat-option>
+        <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="userPill() === u.name" (click)="onUserChange(u.id)">
+          <span class="filter-menu__member">
+            <app-member-avatar [userId]="u.id" [name]="u.name" size="sm" />
+            {{ u.name }}
+          </span>
+          @if (userPill() === u.name) {
+            <span class="filter-menu__check" aria-hidden="true"><mat-icon>check</mat-icon></span>
+          }
+        </button>
       }
-    </mat-select>
-  </mat-form-field>
+    </mat-menu>
 
-  <!-- Search note / merchant (R6 AC3) -->
-  @if (showSearch()) {
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__search">
-      <mat-icon matIconPrefix>search</mat-icon>
-      <mat-label>Search note or merchant</mat-label>
-      <input matInput type="search" [formControl]="search" autocomplete="off" />
+    @if (canClear()) {
+      <!-- Icon-only so the bar stays on one row; the label + tooltip say what it does -->
+      <button mat-icon-button type="button" class="filters__clear-icon" (click)="clear()" aria-label="Clear filters" matTooltip="Clear filters">
+        <mat-icon>filter_alt_off</mat-icon>
+      </button>
+    }
+  } @else {
+    <!-- Categories (multi) + payment method (R6 AC2) -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field">
+      <mat-label>Categories</mat-label>
+      <mat-select [formControl]="categoryIds" multiple (selectionChange)="onCategoriesChange($event.value)">
+        <!-- Closed select: plain comma-separated names (the chip icons use [fontIcon], so no ligature text leaks) -->
+        <mat-select-trigger>{{ selectedCategoryNames() }}</mat-select-trigger>
+        @for (c of categories(); track c.id) {
+          <mat-option [value]="c.id"><app-category-chip [category]="c" /></mat-option>
+        }
+      </mat-select>
     </mat-form-field>
-  }
 
-  <!-- R6 AC4 -->
-  <button mat-button type="button" class="filters__clear" (click)="clear()" [disabled]="!canClear()">
-    <mat-icon>filter_alt_off</mat-icon>
-    Clear filters
-  </button>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field">
+      <mat-label>Payment</mat-label>
+      <mat-select [formControl]="paymentMethod" (selectionChange)="onPaymentChange($event.value)">
+        <mat-option [value]="null">Any</mat-option>
+        @for (p of paymentMethods; track p.value) {
+          <mat-option [value]="p.value">{{ p.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <!-- Who spent it (R12 AC4, R13 AC9: group members) -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field filters__field--user">
+      <mat-label>User</mat-label>
+      <mat-select [formControl]="user" (selectionChange)="onUserChange($event.value)">
+        <mat-option [value]="null">Everyone</mat-option>
+        @for (u of members(); track u.id) {
+          <mat-option [value]="u.id">{{ u.name }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <!-- Search note / merchant (R6 AC3) -->
+    @if (showSearch()) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__search">
+        <mat-icon matIconPrefix>search</mat-icon>
+        <mat-label>Search note or merchant</mat-label>
+        <input matInput type="search" [formControl]="search" autocomplete="off" />
+      </mat-form-field>
+    }
+
+    <!-- R6 AC4 -->
+    <button mat-button type="button" class="filters__clear" (click)="clear()" [disabled]="!canClear()">
+      <mat-icon>filter_alt_off</mat-icon>
+      Clear filters
+    </button>
+  }
 </div>

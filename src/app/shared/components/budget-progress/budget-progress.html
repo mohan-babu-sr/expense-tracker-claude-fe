@@ -1,10 +1,12 @@
 <div class="budget-progress" [class]="'budget-progress--' + status()">
-  <div class="budget-progress__top">
-    <div class="budget-progress__label"><ng-content /></div>
-    <span class="budget-progress__amounts">
-      {{ spent() | inrCurrency: false }} / {{ budget() | inrCurrency: false }} · {{ percent() }}%
-    </span>
-  </div>
+  @if (!compact()) {
+    <div class="budget-progress__top">
+      <div class="budget-progress__label"><ng-content /></div>
+      <span class="budget-progress__amounts">
+        {{ spent() | inrCurrency }} / {{ budget() | inrCurrency }} · {{ percent() }}%
+      </span>
+    </div>
+  }
 
   <mat-progress-bar
     mode="determinate"
@@ -12,15 +14,18 @@
     [attr.aria-label]="'Budget used ' + percent() + '%'"
   />
 
-  <div class="budget-progress__status">
-    <mat-icon aria-hidden="true">{{ statusText().icon }}</mat-icon>
-    <span>
-      {{ statusText().label }}
-      @if (status() === 'danger') {
-        · {{ overBy() | inrCurrency: false }} over
-      } @else {
-        · {{ left() | inrCurrency: false }} left
-      }
-    </span>
-  </div>
+  <!-- compact (v11, My balance): bar only — the card writes the amounts and status itself, once -->
+  @if (!compact()) {
+    <div class="budget-progress__status">
+      <mat-icon aria-hidden="true">{{ statusText().icon }}</mat-icon>
+      <span>
+        {{ statusText().label }}
+        @if (status() === 'danger') {
+          · {{ overBy() | inrCurrency }} over
+        } @else {
+          · {{ left() | inrCurrency }} left
+        }
+      </span>
+    </div>
+  }
 </div>

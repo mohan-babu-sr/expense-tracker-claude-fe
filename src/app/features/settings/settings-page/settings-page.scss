@@ -8,7 +8,27 @@
   gap: v.$space-5;
 
   @include m.laptop {
-    max-width: 720px;
+    max-width: 1100px;
+  }
+}
+
+// v11 (R41 AC5, design §20.7): CSS columns, not a grid — groups have very different heights, and columns fill
+// top-to-bottom (Account, Group… then Manage, App), keeping the reading order with no ragged gaps. A column is at
+// least 360px wide, so a narrow laptop (≈ 650px content) stays one column.
+.settings__groups {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+
+  @include m.laptop {
+    display: block;
+    columns: 2 360px;
+    column-gap: v.$space-5;
+
+    > * {
+      break-inside: avoid;
+      margin-bottom: v.$space-5;
+    }
   }
 }
 
@@ -19,16 +39,17 @@
   gap: v.$space-4;
   padding: v.$space-5 v.$space-4;
   border-radius: v.$radius-lg;
+  // v11 (R39 AC6): --app-hero stays deep indigo in dark mode (M3's dark primary is pale).
   background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--mat-sys-on-primary) 16%, transparent), transparent 55%),
-    var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--app-on-hero) 16%, transparent), transparent 55%),
+    var(--app-hero);
+  color: var(--app-on-hero);
   box-shadow: v.$shadow-raised;
 }
 
 .profile__avatar {
   @include m.icon-avatar(56px, 28px);
-  background: color-mix(in srgb, var(--mat-sys-on-primary) 20%, transparent);
+  background: color-mix(in srgb, var(--app-on-hero) 20%, transparent);
   font: var(--mat-sys-title-large);
   font-weight: 700;
 }
@@ -66,8 +87,8 @@
 
 .profile__edit {
   flex: none;
-  color: var(--mat-sys-on-primary);
-  background: color-mix(in srgb, var(--mat-sys-on-primary) 14%, transparent);
+  color: var(--app-on-hero);
+  background: color-mix(in srgb, var(--app-on-hero) 14%, transparent);
 }
 
 // ---- Groups ----
@@ -317,4 +338,10 @@ a.list-row {
 .signout {
   align-self: stretch;
   min-height: 48px;
+
+  // v11: on the wide two-column page a full-width button would be a 1100px bar — natural size instead.
+  @include m.laptop {
+    align-self: flex-start;
+    min-width: 200px;
+  }
 }

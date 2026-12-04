@@ -4,11 +4,11 @@
     class="upcoming-item__main"
     (click)="edit.emit(item())"
     [disabled]="isDone()"
-    [attr.aria-label]="'Edit ' + item().title + ', ' + (item().amount | inrCurrency: false) + ', ' + (item().dueDate | daysLeft)"
+    [attr.aria-label]="'Edit ' + item().title + ', ' + (item().amount | inrCurrency) + ', ' + (item().dueDate | daysLeft)"
   >
     <app-category-chip class="upcoming-item__avatar" [category]="item().category" mode="avatar" />
     <span class="upcoming-item__title">{{ item().title }}</span>
-    <span class="upcoming-item__amount">{{ item().amount | inrCurrency: false }}</span>
+    <span class="upcoming-item__amount">{{ item().amount | inrCurrency }}</span>
     <span class="upcoming-item__meta">{{ meta() }}</span>
     @if (isDone()) {
       <span class="due-badge due-badge--done">

@@ -55,7 +55,7 @@
           } @else {
             <div class="no-limit">
               <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
-              <span class="no-limit__text">Spent {{ m.spent | inrCurrency: false }} · {{ m.balance | balance }}</span>
+              <span class="no-limit__text">Spent {{ m.spent | inrCurrency }} · {{ m.balance | balance }}</span>
             </div>
           }
           @if (isOwner()) {
@@ -90,8 +90,8 @@
         <p class="summary-row">
           <mat-icon aria-hidden="true">category</mat-icon>
           <span>
-            <strong>{{ s.spentTotal | inrCurrency: false }}</strong> of
-            <strong>{{ s.budgetTotal | inrCurrency: false }}</strong> spent across category budgets ·
+            <strong>{{ s.spentTotal | inrCurrency }}</strong> of
+            <strong>{{ s.budgetTotal | inrCurrency }}</strong> spent across category budgets ·
             <strong>{{ s.left | balance }}</strong>
           </span>
         </p>
@@ -100,11 +100,11 @@
           <p class="summary-row" [class.summary-row--danger]="s.unused < s.over.amount">
             <mat-icon aria-hidden="true">{{ s.unused >= s.over.amount ? 'info' : 'error' }}</mat-icon>
             <span>
-              {{ overSubject(s.over.names) }} <strong>{{ s.over.amount | inrCurrency: false }}</strong> over —
+              {{ overSubject(s.over.names) }} <strong>{{ s.over.amount | inrCurrency }}</strong> over —
               @if (s.unused >= s.over.amount) {
-                covered by <strong>{{ s.unused | inrCurrency: false }}</strong> unused in the other categories.
+                covered by <strong>{{ s.unused | inrCurrency }}</strong> unused in the other categories.
               } @else {
-                more than the <strong>{{ s.unused | inrCurrency: false }}</strong> unused in the other categories.
+                more than the <strong>{{ s.unused | inrCurrency }}</strong> unused in the other categories.
               }
             </span>
           </p>
@@ -114,15 +114,15 @@
           @case ('equal') {
             <p class="summary-row summary-row--ok">
               <mat-icon aria-hidden="true">check_circle</mat-icon>
-              <span>Category budgets add up to the family total ({{ overall()!.budget | inrCurrency: false }}).</span>
+              <span>Category budgets add up to the family total ({{ overall()!.budget | inrCurrency }}).</span>
             </p>
           }
           @case ('short') {
             <p class="summary-row">
               <mat-icon aria-hidden="true">info</mat-icon>
               <span>
-                <strong>{{ s.diff | inrCurrency: false }}</strong> of the family total
-                ({{ overall()!.budget | inrCurrency: false }}) isn't in any category budget.
+                <strong>{{ s.diff | inrCurrency }}</strong> of the family total
+                ({{ overall()!.budget | inrCurrency }}) isn't in any category budget.
               </span>
             </p>
           }
@@ -130,8 +130,8 @@
             <p class="summary-row summary-row--warning">
               <mat-icon aria-hidden="true">warning</mat-icon>
               <span>
-                Category budgets are <strong>{{ s.diff | inrCurrency: false }}</strong> more than the family total
-                ({{ overall()!.budget | inrCurrency: false }}).
+                Category budgets are <strong>{{ s.diff | inrCurrency }}</strong> more than the family total
+                ({{ overall()!.budget | inrCurrency }}).
               </span>
             </p>
           }
@@ -139,7 +139,7 @@
         @if (s.unbudgetedSpent) {
           <p class="summary-row">
             <mat-icon aria-hidden="true">info</mat-icon>
-            <span><strong>{{ s.unbudgetedSpent | inrCurrency: false }}</strong> was spent in categories without a budget.</span>
+            <span><strong>{{ s.unbudgetedSpent | inrCurrency }}</strong> was spent in categories without a budget.</span>
           </p>
         }
       </div>
@@ -184,12 +184,17 @@
 }
 
 <!-- Member name (+ "You" chip) — used both with and without a limit -->
+<!-- v11 (R41 AC4): colour avatar + name, "You" / "Owner" as quiet text — the same height on every card -->
 <ng-template #person let-m>
   <span class="person">
-    <mat-icon aria-hidden="true">{{ m.user.role === 'owner' ? 'shield_person' : 'person' }}</mat-icon>
-    <span class="person__name">{{ m.user.name }}</span>
-    @if (m.user.id === myId()) {
-      <span class="you-chip">You</span>
-    }
+    <app-member-avatar [userId]="m.user.id" [name]="m.user.name" size="lg" />
+    <span class="person__text">
+      <span class="person__name">{{ m.user.name }}</span>
+      @if (m.user.id === myId() || m.user.role === 'owner') {
+        <span class="person__tag">
+          {{ m.user.id === myId() ? 'You' : '' }}{{ m.user.id === myId() && m.user.role === 'owner' ? ' · ' : '' }}{{ m.user.role === 'owner' ? 'Owner' : '' }}
+        </span>
+      }
+    </span>
   </span>
 </ng-template>

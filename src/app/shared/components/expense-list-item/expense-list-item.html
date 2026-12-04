@@ -18,7 +18,13 @@
     (click)="edit.emit(expense())"
     [attr.aria-label]="(mine() ? 'Edit ' : 'View ') + title() + ', ' + (expense().amount | inrCurrency)"
   >
-    <app-category-chip [category]="expense().category" mode="avatar" />
+    <!-- v11 (R41 AC1, AC3): who paid, as a small colour avatar on the category badge (groups with 2+ members) -->
+    <span class="expense-item__badge">
+      <app-category-chip [category]="expense().category" mode="avatar" />
+      @if (showPayer()) {
+        <app-member-avatar class="expense-item__payer" [userId]="expense().user?.id ?? null" [name]="ownerName()" size="sm" />
+      }
+    </span>
 
     <span class="expense-item__text">
       <span class="expense-item__title">{{ title() }}</span>
@@ -31,16 +37,17 @@
   </button>
 
   @if (showActions() && !mine()) {
-    <!-- R23 AC2: not mine → no Edit/Delete; the lock says why. v10.1: it opens a menu with View + Add again (R33). -->
+    <!-- R23 AC2: not mine → no Edit/Delete; v10.1: View + Add again (R33). v11 (R41 AC3): the same ⋮ as my rows —
+         the avatar shows whose it is, and the label still says why it can't be changed. -->
     <button
       mat-icon-button
       type="button"
-      class="expense-item__lock"
+      class="expense-item__others"
       [matMenuTriggerFor]="othersMenu"
       [attr.aria-label]="'More actions for ' + title() + ' — only ' + ownerName() + ' can change it'"
       [matTooltip]="'Only ' + ownerName() + ' can change this'"
     >
-      <mat-icon>lock</mat-icon>
+      <mat-icon>more_vert</mat-icon>
     </button>
     <mat-menu #othersMenu="matMenu" xPosition="before">
       <button mat-menu-item (click)="edit.emit(expense())">

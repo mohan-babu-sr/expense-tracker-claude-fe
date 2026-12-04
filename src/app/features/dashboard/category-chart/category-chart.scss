@@ -44,9 +44,61 @@ $head-height: $toggle-height + 6px;
 }
 
 // Bar chart: grows to the card's height, so it lines up with the category card beside it on laptop.
-.chart-card__canvas--fill {
-  flex: 1;
-  min-height: 240px;
+.chart-card__canvas--trend {
+  flex: 1; // takes what the row leaves (the category card beside it is usually taller), never less than this
+  min-height: 200px;
+}
+
+// ---- v11 (R39 AC5): Last N months — a quiet stats line under the bars.
+.trend-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-3 v.$space-6;
+  margin: v.$space-4 0 0;
+  padding-top: v.$space-4;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.trend-stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  dt {
+    font: var(--mat-sys-label-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  dd {
+    @include m.amount;
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+    font-weight: 700;
+  }
+}
+
+.trend-stats__item dt {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+}
+
+// The dashed average line's legend: same colour (tertiary) and dash as on the chart.
+.trend-stats__swatch {
+  width: 16px;
+  border-top: 2px dashed var(--mat-sys-tertiary);
+}
+
+.trend-stats__note {
+  font: var(--mat-sys-label-medium);
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Spending more than usual: the "+" and the words say it; a warm colour only underlines it (NFR5).
+.trend-stats__up {
+  color: v.$budget-warning;
 }
 
 // Total in the middle of the doughnut (the legend is HTML below, so the canvas is the doughnut only).
@@ -154,33 +206,33 @@ $head-height: $toggle-height + 6px;
   text-align: right;
 }
 
-// ---- By member: member colours from theme tokens (never a category colour, so they can't be confused)
+// ---- By member: the shared member colours (styles.scss --member-N, same as the avatars) — never a category colour.
 .member--0 {
-  background: var(--mat-sys-primary);
+  background: var(--member-0);
 }
 
 .member--1 {
-  background: var(--mat-sys-tertiary);
+  background: var(--member-1);
 }
 
 .member--2 {
-  background: var(--mat-sys-secondary);
+  background: var(--member-2);
 }
 
 .member--3 {
-  background: var(--mat-sys-error);
+  background: var(--member-3);
 }
 
 .member--4 {
-  background: color-mix(in srgb, var(--mat-sys-primary) 50%, var(--mat-sys-surface));
+  background: var(--member-4);
 }
 
 .member--5 {
-  background: color-mix(in srgb, var(--mat-sys-tertiary) 50%, var(--mat-sys-surface));
+  background: var(--member-5);
 }
 
 .member--x {
-  background: var(--mat-sys-outline);
+  background: var(--member-x);
 }
 
 .member-dot {

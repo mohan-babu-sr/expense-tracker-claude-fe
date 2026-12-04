@@ -14,8 +14,8 @@
           {{ s.overall | savings }}
         </p>
         <p class="overall__line">
-          Saved {{ s.savedTotal | savings }} in finished months + extra income {{ s.extraTotal | inrCurrency: false }}
-          − withdrawn {{ s.withdrawnTotal | inrCurrency: false }}
+          Saved {{ s.savedTotal | savings }} in finished months + extra income {{ s.extraTotal | inrCurrency }}
+          − withdrawn {{ s.withdrawnTotal | inrCurrency }}
         </p>
         @if (s.thisMonth; as t) {
           <p class="overall__month">
@@ -45,7 +45,7 @@
       <section class="card" aria-labelledby="extra-title">
         <h2 class="card__title" id="extra-title">
           Extra income
-          <span class="card__total">{{ s.extraTotal | inrCurrency: false }}</span>
+          <span class="card__total">{{ s.extraTotal | inrCurrency }}</span>
         </h2>
         @if (s.extraIncome.length) {
           <ul class="rows">
@@ -62,7 +62,7 @@
                   </span>
                   <span class="row__meta">{{ e.date | date: 'd MMM y' }} · by {{ e.recordedBy.name }}</span>
                 </div>
-                <span class="row__amount row__amount--in">+{{ e.amount | inrCurrency: false }}</span>
+                <span class="row__amount row__amount--in">+{{ e.amount | inrCurrency }}</span>
                 <button mat-icon-button type="button" (click)="removeExtra(e)" [attr.aria-label]="'Delete extra income ' + src.label" matTooltip="Delete">
                   <mat-icon>delete</mat-icon>
                 </button>
@@ -81,7 +81,7 @@
       <section class="card" aria-labelledby="withdrawals-title">
         <h2 class="card__title" id="withdrawals-title">
           Withdrawals
-          <span class="card__total">{{ s.withdrawnTotal | inrCurrency: false }}</span>
+          <span class="card__total">{{ s.withdrawnTotal | inrCurrency }}</span>
         </h2>
         @if (s.withdrawals.length) {
           <ul class="rows">
@@ -92,7 +92,7 @@
                   <span class="row__name">{{ w.reason }}</span>
                   <span class="row__meta">{{ w.date | date: 'd MMM y' }} · by {{ w.recordedBy.name }}</span>
                 </div>
-                <span class="row__amount row__amount--out">−{{ w.amount | inrCurrency: false }}</span>
+                <span class="row__amount row__amount--out">−{{ w.amount | inrCurrency }}</span>
                 <button mat-icon-button type="button" (click)="remove(w)" [attr.aria-label]="'Delete withdrawal ' + w.reason" matTooltip="Delete">
                   <mat-icon>delete</mat-icon>
                 </button>
@@ -139,12 +139,12 @@
                   @if (hidden()) {
                     <span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span>
                   } @else {
-                    {{ m.salaryTotal | inrCurrency: false }}
+                    {{ m.salaryTotal | inrCurrency }}
                   }
-                  · Regular {{ m.regularTotal | inrCurrency: false }} · Spent
-                  {{ m.spent | inrCurrency: false }}
+                  · Regular {{ m.regularTotal | inrCurrency }} · Spent
+                  {{ m.spent | inrCurrency }}
                   @if (m.extra) {
-                    · <span class="extra">Extra +{{ m.extra | inrCurrency: false }}</span>
+                    · <span class="extra">Extra +{{ m.extra | inrCurrency }}</span>
                   }
                 </span>
                 <!-- v5.1: how much of the salary was saved (decorative — the amount on the right says it in words) -->

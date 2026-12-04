@@ -13,28 +13,35 @@
         </td>
       </ng-container>
 
-      <ng-container matColumnDef="user">
-        <th mat-header-cell *matHeaderCellDef>User</th>
-        <td mat-cell *matCellDef="let e" class="nowrap">{{ e.user?.name ?? '—' }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="category">
-        <th mat-header-cell *matHeaderCellDef>Category</th>
-        <td mat-cell *matCellDef="let e"><app-category-chip [category]="e.category" /></td>
-      </ng-container>
-
+      <!-- v11 (R41 AC2, design §20.6): the row leads with WHAT — category badge, merchant, then category · note -->
       <ng-container matColumnDef="description">
-        <th mat-header-cell *matHeaderCellDef>Merchant / Note</th>
+        <th mat-header-cell *matHeaderCellDef>Expense</th>
         <td mat-cell *matCellDef="let e" class="description">
-          <span class="description__merchant">{{ e.merchant || '—' }}</span>
-          @if (e.note) {
-            <span class="description__note">{{ e.note }}</span>
-          }
+          <span class="description__inner">
+            <!-- aria-hidden: the category is named in the line under the merchant — read once -->
+            <app-category-chip [category]="e.category" mode="avatar" aria-hidden="true" />
+            <span class="description__text">
+              <span class="description__merchant">{{ e.merchant || e.category?.name || 'Expense' }}</span>
+              <span class="description__note">
+                {{ e.category?.name ?? 'No category' }}{{ e.note ? ' · ' + e.note : '' }}
+              </span>
+            </span>
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="user">
+        <th mat-header-cell *matHeaderCellDef>Paid by</th>
+        <td mat-cell *matCellDef="let e" class="nowrap">
+          <span class="payer">
+            <app-member-avatar [userId]="e.user?.id ?? null" [name]="e.user?.name ?? '?'" size="sm" />
+            <span class="payer__name">{{ auth.isMine(e) ? 'You' : (e.user?.name ?? '—') }}</span>
+          </span>
         </td>
       </ng-container>
 
       <ng-container matColumnDef="paymentMethod">
-        <th mat-header-cell *matHeaderCellDef>Payment</th>
+        <th mat-header-cell *matHeaderCellDef>Method</th>
         <td mat-cell *matCellDef="let e" class="nowrap">{{ (e.paymentMethod | paymentMethodLabel) || '—' }}</td>
       </ng-container>
 
@@ -45,6 +52,7 @@
 
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+        <!-- Actions appear on row hover / keyboard focus (R41 AC2); always shown on touch screens (no hover) -->
         <td mat-cell *matCellDef="let e" class="actions">
           <!-- R33 AC4: copy any expense as a new one of mine, dated today -->
           <button mat-icon-button type="button" (click)="addAgain.emit(e)" [attr.aria-label]="'Add again ' + (e.merchant || e.note || 'expense')" matTooltip="Add again">

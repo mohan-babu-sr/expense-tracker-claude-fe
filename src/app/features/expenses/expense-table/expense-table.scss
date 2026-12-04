@@ -66,10 +66,39 @@
   }
 }
 
+.description__inner {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+  padding: v.$space-2 0;
+}
+
+.description__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .description__merchant,
 .description__note {
   @include m.truncate;
   display: block;
+}
+
+.description__merchant {
+  font-weight: 600;
+}
+
+// v11 (R41 AC1): who paid — their colour avatar + name ("You" for mine).
+.payer {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+}
+
+.payer__name {
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .description__note {
@@ -88,6 +117,21 @@
   width: 152px; // Add again + Edit + Delete (v10.1)
   text-align: right;
   white-space: nowrap;
+}
+
+// v11 (R41 AC2): actions fade in on row hover or when a button in the row has keyboard focus, so the table reads
+// calm. Only where the device can hover — touch screens always show them. opacity (not display/visibility) keeps
+// the buttons in the tab order, so Tab still reaches them.
+@media (hover: hover) {
+  .expense-table .actions > * {
+    opacity: 0;
+    @include m.motion(opacity);
+  }
+
+  .expense-table tr:hover .actions > *,
+  .expense-table tr:focus-within .actions > * {
+    opacity: 1;
+  }
 }
 
 // ---- R34: day header rows — a muted band with the date left and the whole day's total right.

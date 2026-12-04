@@ -24,6 +24,7 @@ $side-nav-width: 240px;
 $content-max-width: 1200px;
 $auth-content-width: 440px; // Welcome / sign-in / register column (design §8.5)
 $touch-target: 44px; // R10 / NFR5 minimum tap size
+$toolbar-height-mobile: 56px; // Material's phone toolbar (sticky) — things that stick go just below it (v11)
 
 // Budget status colors (R8 AC3). Defined as CSS custom properties in styles.scss
 // so they follow the Material theme; reference them through these variables.
@@ -43,3 +44,15 @@ $shadow-raised: var(--app-shadow-raised); // floating bar, hero card, menus
 $motion-fast: 120ms;
 $motion-base: 200ms;
 $motion-easing: cubic-bezier(0.2, 0, 0, 1); // M3 "standard"
+
+// v11 (R41 AC1, design §20.4): member colours — avatars + the By-member chart. The theme only has indigo, amber and
+// red (and red means "over budget"), so six distinct hues live here: (light tone, dark tone). Light tones carry
+// white initials (theme on-primary, contrast ≥ 4.5:1), dark tones dark ones (theme surface). Emitted as --member-N / --on-member-N in styles.scss.
+$member-colors: (
+  0: (#4d44e3, #c3c0ff), // indigo (= theme primary)
+  1: (#855300, #ffb95f), // amber (= theme tertiary)
+  2: (#00696f, #4fd8e0), // teal
+  3: (#a4206a, #ffb0cd), // pink
+  4: (#2e6c00, #8fd66a), // green
+  5: (#00629e, #9ccaff), // blue
+);

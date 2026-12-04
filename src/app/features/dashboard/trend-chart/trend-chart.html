@@ -1,12 +1,45 @@
 <section class="chart-card" aria-labelledby="trend-chart-title">
   <div class="chart-card__head">
-    <h2 class="chart-card__title" id="trend-chart-title">Last 6 months</h2>
+    <h2 class="chart-card__title" id="trend-chart-title">
+      {{ months().length === 6 ? 'Last 6 months' : 'Last ' + months().length + ' months' }}
+    </h2>
   </div>
-  <div class="chart-card__canvas chart-card__canvas--fill">
-    <canvas baseChart type="bar" [data]="chartData()" [options]="options" role="img" aria-label="Bar chart of spending in the last 6 months"></canvas>
+  <div class="chart-card__canvas chart-card__canvas--trend">
+    <canvas
+      baseChart
+      type="bar"
+      [data]="chartData()"
+      [options]="options()"
+      [plugins]="plugins"
+      role="img"
+      aria-label="Bar chart of monthly spending"
+    ></canvas>
   </div>
+
+  <!-- v11 (R39 AC5): the numbers behind the picture, in words -->
+  @if (stats(); as s) {
+    <dl class="trend-stats" data-testid="trend-stats">
+      <div class="trend-stats__item">
+        <dt><span class="trend-stats__swatch" aria-hidden="true"></span>Average</dt>
+        <dd>{{ s.average | inrCurrency: false }}</dd>
+      </div>
+      <div class="trend-stats__item">
+        <dt>Highest</dt>
+        <dd>{{ s.highest.amount | inrCurrency: false }} <span class="trend-stats__note">{{ s.highest.label }}</span></dd>
+      </div>
+      @if (s.vsAvg !== null) {
+        <div class="trend-stats__item">
+          <dt>{{ s.current }} vs average</dt>
+          <dd [class.trend-stats__up]="s.vsAvg > 0">
+            {{ s.vsAvg > 0 ? '+' : '' }}{{ s.vsAvg }}%
+          </dd>
+        </div>
+      }
+    </dl>
+  }
+
   <ul class="cdk-visually-hidden">
-    @for (m of data(); track m.month) {
+    @for (m of months(); track m.month) {
       <li>{{ monthName(m.month) }}: {{ m.amount | inrCurrency }}</li>
     }
   </ul>

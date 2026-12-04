@@ -1,10 +1,9 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { ChartConfiguration } from 'chart.js';
 import { CategoryAmount, CategoryMemberAmount, MemberBudget } from '../../../shared/models';
+import { GroupService } from '../../../core/services/group.service';
+import { memberColorIndex } from '../../../shared/utils/member-color';
 import { formatInr, resolveThemeColor } from '../chart-utils';
-
-/** Member colours come from theme tokens (`.member--0` … in the SCSS); more members than this wrap around. */
-const MEMBER_COLOURS = 6;
 
 export interface MemberSlice {
   userId: string;
@@ -44,6 +43,10 @@ export class CategoryChart {
   /** Category id tapped (slice, legend item or member bar) → the page opens Expenses (R36 AC2). */
   readonly openCategory = output<string>();
 
+  /** v11 (R41 AC1): colour = place in the group's A–Z list — the same as the member's avatar everywhere. */
+  private readonly group = inject(GroupService);
+  private readonly groupIds = computed(() => this.group.members().map((m) => m.id));
+
   protected readonly view = signal<'all' | 'member'>('all');
   /** A split by member only means something with two or more members. */
   protected readonly canSplit = computed(() => this.members().length > 1 && this.data().length > 0);
@@ -53,7 +56,7 @@ export class CategoryChart {
 
   /** Members in a fixed order (as the API lists them) so each keeps one colour; former members last. */
   protected readonly legend = computed(() => {
-    const known = this.members().map((m, i) => ({ userId: m.user.id, name: m.user.name, colour: i % MEMBER_COLOURS }));
+    const known = this.members().map((m) => ({ userId: m.user.id, name: m.user.name, colour: memberColorIndex(m.user.id, this.groupIds()) }));
     const spenders = new Set(this.byMember().map((r) => r.userId));
     const list = known.filter((m) => spenders.has(m.userId));
     if ([...spenders].some((id) => !known.some((m) => m.userId === id))) {
@@ -63,7 +66,7 @@ export class CategoryChart {
   });
 
   protected readonly memberRows = computed<MemberRow[]>(() => {
-    const names = new Map(this.members().map((m, i) => [m.user.id, { name: m.user.name, colour: i % MEMBER_COLOURS }]));
+    const names = new Map(this.members().map((m) => [m.user.id, { name: m.user.name, colour: memberColorIndex(m.user.id, this.groupIds()) }]));
     const max = Math.max(...this.data().map((d) => d.amount), 0);
     return this.data().map((d) => {
       const id = d.category?.id ?? null;

@@ -11,7 +11,7 @@
     <div class="recap__stat">
       <dt>Spent</dt>
       <dd>
-        <span class="recap__value">{{ recap().spent | inrCurrency: false }}</span>
+        <span class="recap__value">{{ recap().spent | inrCurrency }}</span>
         @if (change(); as c) {
           <span class="recap__note" [class.recap__note--up]="c.up">{{ c.text }}</span>
         }
@@ -32,7 +32,7 @@
         <dt>Top category</dt>
         <dd>
           <span class="recap__value recap__value--text">{{ top.name }}</span>
-          <span class="recap__note">{{ top.amount | inrCurrency: false }}</span>
+          <span class="recap__note">{{ top.amount | inrCurrency }}</span>
         </dd>
       </div>
     }

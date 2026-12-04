@@ -35,7 +35,7 @@
               @if (hidden()) {
                 <span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span>
               } @else {
-                {{ p.salaryTotal | inrCurrency: false }}
+                {{ p.salaryTotal | inrCurrency }}
               }
             </span>
             <button
@@ -76,7 +76,7 @@
               } @else if (hidden()) {
                 <span class="row__amount"><span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span></span>
               } @else {
-                <span class="row__amount">{{ s.amount | inrCurrency: false }}</span>
+                <span class="row__amount">{{ s.amount | inrCurrency }}</span>
               }
               <!-- R22 AC4: no Edit on a hidden salary (the dialog would show it); entering a missing one is fine -->
               @if (!s.former && (s.amount === null || !hidden())) {
@@ -99,7 +99,7 @@
       <section class="card card--wide" aria-labelledby="regular-title">
         <h2 class="card__title" id="regular-title">
           Regular expenses
-          <span class="card__total">{{ p.regularTotal | inrCurrency: false }}</span>
+          <span class="card__total">{{ p.regularTotal | inrCurrency }}</span>
         </h2>
         @if (p.regular.length) {
           @if (isFuture()) {
@@ -149,7 +149,7 @@
                     }
                   </span>
                 </div>
-                <span class="row__amount">{{ e.amount | inrCurrency: false }}</span>
+                <span class="row__amount">{{ e.amount | inrCurrency }}</span>
                 @if (e.id && !e.paidAt) {
                   <button
                     mat-icon-button

@@ -1,6 +1,7 @@
 // Global styles — design §6.
 // Component styles should use `@use 'variables' as v;` / `@use 'mixins' as m;`
 // (resolved via angular.json → stylePreprocessorOptions.includePaths).
+@use 'sass:list';
 @use '@angular/material' as mat;
 @use 'theme-colors' as theme; // indigo #4F46E5 + amber #F59E0B palettes, generated (design §13.2)
 @use 'variables' as v;
@@ -36,6 +37,18 @@ html {
   --app-bg: light-dark(var(--mat-sys-surface-container-low), var(--mat-sys-surface));
   --app-card: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container));
   --app-card-muted: light-dark(var(--mat-sys-surface-container), var(--mat-sys-surface-container-high));
+  // v11 (R39 AC6, design §20.2): hero cards (dashboard total, Plan → Savings). M3's dark primary is a pale lavender,
+  // so in dark mode the hero uses primary-container — still a deep indigo — with its matching text colour.
+  --app-hero: light-dark(var(--mat-sys-primary), var(--mat-sys-primary-container));
+  --app-on-hero: light-dark(var(--mat-sys-on-primary), var(--mat-sys-on-primary-container));
+  // v11 (R41 AC1, design §20.4): one colour per member, everywhere (avatars, By-member chart). Index = the member's
+  // place in the group's A–Z list (shared/utils/member-color.ts), wrapping after 6. Hues: v.$member-colors.
+  @each $i, $pair in v.$member-colors {
+    --member-#{$i}: light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
+    --on-member-#{$i}: light-dark(var(--mat-sys-on-primary), var(--mat-sys-surface)); // white | dark
+  }
+  --member-x: var(--mat-sys-outline);
+  --on-member-x: var(--mat-sys-surface);
   --app-shadow-card:
     0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent),
     0 6px 20px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent);
@@ -329,4 +342,41 @@ canvas {
   from {
     transform: translateY(100%);
   }
+}
+
+// ---------------------------------------------------------------------------
+// v11 (T128, R40 AC2, design §20.1): paise in big totals — the count-up directive splits "₹2,300.50" into
+// `.money__rupees` + `.money__paise`. Global because the spans are created in code (no component style scope).
+// ---------------------------------------------------------------------------
+.money__paise {
+  font-size: 0.6em;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+// ---------------------------------------------------------------------------
+// v11 (T132, R41 AC2, design §20.6): Expenses filter-pill menus (overlay panels → global). The tick sits at the
+// row's end (wrapped in a span: Material moves a direct <mat-icon> child to the leading slot).
+// ---------------------------------------------------------------------------
+.mat-mdc-menu-panel.filter-menu {
+  min-width: 220px; // two classes beat Material's own single-class min-width
+
+  .mat-mdc-menu-item-text {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    width: 100%;
+  }
+}
+
+.filter-menu__check {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--mat-sys-primary);
+}
+
+.filter-menu__member {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
 }

@@ -44,6 +44,99 @@ mat-button-toggle-group {
   min-width: 200px;
 }
 
+// ---- v11 (R41 AC2, design §20.6) laptop bar: a pill search box + pill filter buttons, all 44px tall (R10 AC4).
+.search-pill {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: v.$space-2;
+  min-width: 180px;
+  height: v.$touch-target;
+  padding: 0 v.$space-4;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-pill;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface-variant);
+  cursor: text;
+  @include m.motion(border-color, box-shadow);
+
+  &:hover {
+    border-color: var(--mat-sys-outline);
+  }
+
+  &:focus-within {
+    border-color: var(--mat-sys-primary);
+    box-shadow: 0 0 0 1px var(--mat-sys-primary);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: none; // the pill shows focus (focus-within above)
+    background: transparent;
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-large);
+
+    &::placeholder {
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  max-width: 220px;
+  height: v.$touch-target;
+  padding: 0 v.$space-3 0 v.$space-4;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-pill;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+  @include m.motion(background-color, border-color);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, v.$surface-card);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.pill__text {
+  @include m.truncate;
+}
+
+// A filter is on: tonal fill, and the pill reads its value ("Food +2", "UPI", "Abhinaya").
+.pill--active {
+  border-color: transparent;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+
+  mat-icon {
+    color: inherit;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-secondary-container) 8%, var(--mat-sys-secondary-container));
+  }
+}
+
 // Stacked (mobile bottom sheet): every control full width, one per row.
 :host(.stacked) {
   .filters,

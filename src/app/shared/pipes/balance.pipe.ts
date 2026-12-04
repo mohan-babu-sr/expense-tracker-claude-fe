@@ -18,6 +18,6 @@ export class BalancePipe implements PipeTransform {
 
   transform(balance: number | null | undefined): string {
     if (balance === null || balance === undefined) return 'No limit';
-    return balance < 0 ? `Over by ${this.inr.transform(-balance, false)}` : `${this.inr.transform(balance, false)} left`;
+    return balance < 0 ? `Over by ${this.inr.transform(-balance)}` : `${this.inr.transform(balance)} left`;
   }
 }

@@ -144,33 +144,29 @@
   }
 }
 
-// Member label inside budget-progress (or the no-limit row).
+// Member label inside budget-progress (or the no-limit row). v11 (R41 AC4): avatar + name, tag on its own
+// small line — no chip, so every card's head is the same height.
 .person {
   display: inline-flex;
   align-items: center;
-  gap: v.$space-2;
+  gap: v.$space-3;
   min-width: 0;
-  font: var(--mat-sys-title-small);
+}
 
-  mat-icon {
-    flex: none;
-    color: var(--mat-sys-primary);
-  }
+.person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .person__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include m.truncate;
+  font: var(--mat-sys-title-small);
 }
 
-.you-chip {
-  flex: none;
-  padding: 0 v.$space-2;
-  border-radius: v.$radius-sm;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+.person__tag {
   font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .no-limit {

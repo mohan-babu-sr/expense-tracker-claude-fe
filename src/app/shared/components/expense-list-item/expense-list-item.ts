@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, inject, input, output } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { GroupService } from '../../../core/services/group.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { Expense } from '../../models';
 import { PaymentMethodLabelPipe } from '../../pipes/payment-method-label.pipe';
@@ -13,7 +14,8 @@ import { PaymentMethodLabelPipe } from '../../pipes/payment-method-label.pipe';
  *
  * Title = merchant, else note, else category name. Tapping the row emits `edit`;
  * the ⋮ menu (when `showActions`) offers Edit / Delete.
- * R23: someone else's expense has no menu — a lock button instead, and tapping opens it read-only.
+ * R23: someone else's expense has no Edit/Delete — its ⋮ offers View + Add again, and tapping opens it read-only.
+ * v11 (R41 AC1, AC3): a small payer avatar on the category badge (instead of the old lock icon).
  */
 @Component({
   selector: 'app-expense-list-item',
@@ -36,6 +38,9 @@ export class ExpenseListItem {
   /** R23: only the member it belongs to may change it. */
   protected readonly mine = computed(() => this.auth.isMine(this.expense()));
   protected readonly ownerName = computed(() => this.expense().user?.name ?? 'its member');
+  /** v11: the payer avatar only means something when the group has 2+ members. */
+  private readonly group = inject(GroupService);
+  protected readonly showPayer = computed(() => this.group.members().length > 1);
   /** R35 AC2: swipe left = Delete, right = Edit — phone, own expenses, rows with actions only. */
   private readonly isMobile = inject(LayoutService).isMobile;
   protected readonly canSwipe = computed(() => this.showActions() && this.mine() && this.isMobile());

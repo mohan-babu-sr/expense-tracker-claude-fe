@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
-import { BudgetLevel, MemberBudget } from '../../../shared/models';
+import { STATUS_TEXT } from '../../../shared/components/budget-progress/budget-progress';
+import { MemberBudget } from '../../../shared/models';
 import { currentMonth } from '../../../shared/utils/date.utils';
 
 /** "Safe to spend today" (R15 AC6 v8.3): whole rupees per day for the days left, today included. */
@@ -9,11 +10,10 @@ export interface SafeToSpend {
   days: number;
 }
 
-const STATUS_ICON: Record<BudgetLevel, string> = { ok: 'check_circle', warning: 'warning', danger: 'error' };
-
 /**
  * "My balance" (R15 AC6): the signed-in member's balance for the dashboard month (big number + progress),
- * and a compact list of the other members' balances. The dashboard only shows it when a limit is set.
+ * and a compact list of the other members' balances. v11 (R39 AC4, design §20.3): each number once — big balance,
+ * "spent of limit", one bar, a status chip + Safe to spend chip; others as avatar · name · bar · balance rows. The dashboard only shows it when a limit is set.
  * Follows the dashboard month because the members' rows come from GET /dashboard?month=.
  */
 @Component({
@@ -47,7 +47,13 @@ export class MyBalanceCard {
   });
   protected readonly others = computed(() => this.members().filter((m) => m.user.id !== this.myId()));
 
-  protected icon(m: MemberBudget): string {
-    return m.status ? STATUS_ICON[m.status] : 'remove';
+  /** The API sends one decimal (24.3); the chip shows whole percent. */
+  protected pct(m: MemberBudget): number {
+    return Math.round(m.percent ?? 0);
+  }
+
+  /** Same words + icons as the Budgets page bars (R8 AC3, NFR5). */
+  protected status(m: MemberBudget): { icon: string; label: string } {
+    return m.status ? STATUS_TEXT[m.status] : { icon: 'remove', label: 'No limit' };
   }
 }

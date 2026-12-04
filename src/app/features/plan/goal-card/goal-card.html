@@ -33,7 +33,7 @@
       <div class="goal__text">
         <p class="goal__name">{{ g.name }}</p>
         <p class="goal__progress">
-          <strong>{{ saved() | inrCurrency: false }}</strong> of {{ g.target | inrCurrency: false }} · {{ pct() }}%
+          <strong>{{ saved() | inrCurrency }}</strong> of {{ g.target | inrCurrency }} · {{ pct() }}%
         </p>
         @if (reached()) {
           <!-- R37 AC3 -->
@@ -44,20 +44,20 @@
         } @else if (passed()) {
           <p class="goal__status goal__status--late">
             <mat-icon aria-hidden="true">event_busy</mat-icon>
-            <span>Target month passed ({{ targetDate(g.targetMonth!) | date: 'MMM y' }}) · {{ remaining() | inrCurrency: false }} to go</span>
+            <span>Target month passed ({{ targetDate(g.targetMonth!) | date: 'MMM y' }}) · {{ remaining() | inrCurrency }} to go</span>
           </p>
         } @else if (monthly(); as perMonth) {
           <p class="goal__status">
             <mat-icon aria-hidden="true">trending_up</mat-icon>
             <span>
-              Save <strong>{{ perMonth | inrCurrency: false }}</strong> a month to reach it by
+              Save <strong>{{ perMonth | inrCurrency }}</strong> a month to reach it by
               {{ targetDate(g.targetMonth!) | date: 'MMM y' }}
             </span>
           </p>
         } @else {
           <p class="goal__status">
             <mat-icon aria-hidden="true">flag</mat-icon>
-            <span>{{ remaining() | inrCurrency: false }} to go</span>
+            <span>{{ remaining() | inrCurrency }} to go</span>
           </p>
         }
         @if (g.updatedBy) {

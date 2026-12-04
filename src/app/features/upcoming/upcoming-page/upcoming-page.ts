@@ -73,7 +73,7 @@ export class UpcomingPage {
   protected readonly subtitle = computed(() =>
     this.status() === 'done'
       ? 'Last 50 items marked done'
-      : `Next 30 days: ${this.inr.transform(this.next30Total(), false)} (overdue included)`,
+      : `Next 30 days: ${this.inr.transform(this.next30Total())} (overdue included)`,
   );
 
   constructor() {

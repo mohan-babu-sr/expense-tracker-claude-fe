@@ -14,6 +14,14 @@
   padding: 0 v.$space-2;
   @include m.eyebrow;
   font-weight: 700;
+
+  // v11 (R41 AC3): the day stays visible while its rows scroll — sticks just under the phone toolbar, on the page
+  // colour so rows slide underneath cleanly. (The phone list only; the laptop table has its own day rows.)
+  position: sticky;
+  top: v.$toolbar-height-mobile;
+  z-index: 1;
+  padding-block: v.$space-2;
+  background: v.$surface-page;
 }
 
 .day__total {

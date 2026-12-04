@@ -24,3 +24,17 @@ const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
 
 /** ₹1,23,457 — compact rupees for axis ticks and tooltips. */
 export const formatInr = (value: number) => inr.format(value);
+
+const inrShort = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
+
+/** ₹12.4K / ₹1.2L — short rupees for labels on bars and axis ticks (v11, design §20.5). */
+export const formatInrShort = (value: number) => inrShort.format(value);
+
+/** Is the page in dark mode right now? Reads the theme's surface colour (the app's Light / Dark / System setting
+ *  decides it via `color-scheme`, so matchMedia alone would be wrong when the user forces a theme). */
+export function isDarkTheme(): boolean {
+  const m = resolveThemeColor('--mat-sys-surface', 'rgb(255, 255, 255)').match(/\d+(\.\d+)?/g);
+  if (!m) return false;
+  const [r, g, b] = m.map(Number);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+}

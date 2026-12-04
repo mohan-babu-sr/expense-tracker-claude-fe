@@ -52,6 +52,7 @@ import { PinPromptDialog } from './components/pin-prompt-dialog/pin-prompt-dialo
 import { PasskeySetupDialog } from './components/passkey-setup-dialog/passkey-setup-dialog';
 import { Skeleton } from './components/skeleton/skeleton';
 import { Celebrate } from './components/celebrate/celebrate';
+import { MemberAvatar } from './components/member-avatar/member-avatar';
 
 /** Every Angular Material module the app uses (design §4). Features never import these directly. */
 const MATERIAL_MODULES = [
@@ -115,6 +116,7 @@ const DECLARATIONS = [
   CountUpDirective, // v10.3 (R38 AC1): dashboard numbers count up
   Skeleton, // v10.2 (R36 AC1): loading placeholders
   Celebrate, // v10.3 (R38 AC3): a short confetti burst
+  MemberAvatar, // v11 (R41 AC1): initials in the member's colour
 ];
 
 /**
@@ -124,7 +126,7 @@ const DECLARATIONS = [
  * otherwise every lazy module importing SharedModule would get its own service instance.
  */
 @NgModule({
-  declarations: [...DECLARATIONS],
+  declarations: DECLARATIONS,
   imports: [...ANGULAR_MODULES, ...MATERIAL_MODULES],
   exports: [...ANGULAR_MODULES, ...MATERIAL_MODULES, ...DECLARATIONS],
 })

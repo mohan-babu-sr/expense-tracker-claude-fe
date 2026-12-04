@@ -125,12 +125,12 @@ app-goal-card {
 // v5.1 (R21 AC11, design §13.8)
 // ---------------------------------------------------------------------------
 
-// Overall savings = hero card (same recipe as the dashboard hero: primary + a soft sheen from theme tokens).
+// Overall savings = hero card (same recipe as the dashboard hero: --app-hero + a soft sheen; v11 deep indigo in dark).
 .overall {
   background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--mat-sys-on-primary) 16%, transparent), transparent 55%),
-    var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--app-on-hero) 16%, transparent), transparent 55%),
+    var(--app-hero);
+  color: var(--app-on-hero);
   box-shadow: v.$shadow-raised;
 
   .card__title {
@@ -144,14 +144,14 @@ app-goal-card {
 
   &,
   mat-icon {
-    color: var(--mat-sys-on-primary);
+    color: var(--app-on-hero);
   }
 }
 
 // Short overall on indigo: keep the readable on-primary colour; the "Short by" words + error icon say it (NFR5).
 .overall .overall__big--short,
 .overall .overall__big--short mat-icon {
-  color: var(--mat-sys-on-primary);
+  color: var(--app-on-hero);
 }
 
 .overall .overall__line,
@@ -168,12 +168,12 @@ app-goal-card {
 .overall .overall__actions {
   @include mat.button-overrides(
     (
-      filled-container-color: var(--mat-sys-on-primary),
-      filled-label-text-color: var(--mat-sys-primary),
-      outlined-label-text-color: var(--mat-sys-on-primary),
-      outlined-outline-color: color-mix(in srgb, var(--mat-sys-on-primary) 60%, transparent),
-      outlined-disabled-label-text-color: color-mix(in srgb, var(--mat-sys-on-primary) 55%, transparent),
-      outlined-disabled-outline-color: color-mix(in srgb, var(--mat-sys-on-primary) 30%, transparent),
+      filled-container-color: var(--app-on-hero),
+      filled-label-text-color: var(--app-hero),
+      outlined-label-text-color: var(--app-on-hero),
+      outlined-outline-color: color-mix(in srgb, var(--app-on-hero) 60%, transparent),
+      outlined-disabled-label-text-color: color-mix(in srgb, var(--app-on-hero) 55%, transparent),
+      outlined-disabled-outline-color: color-mix(in srgb, var(--app-on-hero) 30%, transparent),
     )
   );
 }
@@ -196,7 +196,7 @@ app-goal-card {
 .row__icon--month {
   border-radius: v.$radius-sm;
   background: v.$surface-muted;
-  color: var(--mat-sys-primary);
+  color: var(--app-hero);
 }
 
 .row__amount {
@@ -221,7 +221,7 @@ app-goal-card {
   display: block;
   height: 100%;
   border-radius: v.$radius-pill;
-  background: var(--mat-sys-primary);
+  background: var(--app-hero);
   @include m.motion(width);
 }
 

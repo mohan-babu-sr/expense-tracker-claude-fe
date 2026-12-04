@@ -17,7 +17,8 @@ type PeriodMode = 'month' | 'range';
  * the single source of truth, and these controls are re-synced whenever it changes
  * (e.g. a chip was removed or "Clear" was pressed).
  *
- *   layout="inline"  → one wrapping row (laptop filter bar)
+ *   layout="inline"  → laptop bar: period, a pill search box and Category / Payment / Member pills that open menus
+ *                      (v11, R41 AC2, design §20.6) — an active pill shows its value, so no separate chips row
  *   layout="stacked" → full-width fields (mobile bottom sheet)
  */
 @Component({
@@ -61,6 +62,22 @@ export class ExpenseFilters {
       .join(', '),
   );
 
+  /** v11 pills: the value when set, the filter's name otherwise. */
+  private readonly selectedPayment = signal<PaymentMethod | null>(null);
+  private readonly selectedUser = signal<string | null>(null);
+  protected readonly categoryPill = computed(() => {
+    const names = this.selectedCategoryNames().split(', ').filter(Boolean);
+    return names.length ? (names.length > 1 ? `${names[0]} +${names.length - 1}` : names[0]) : null;
+  });
+  protected readonly paymentPill = computed(() => {
+    const p = this.selectedPayment();
+    return p ? (this.paymentMethods.find((m) => m.value === p)?.label ?? p) : null;
+  });
+  protected readonly userPill = computed(() => {
+    const id = this.selectedUser();
+    return id ? (this.members().find((m) => m.id === id)?.name ?? 'Former member') : null;
+  });
+
   constructor() {
     // Service → controls (emitEvent: false so syncing doesn't write back and loop).
     this.filters.filter$.pipe(takeUntilDestroyed()).subscribe((f) => {
@@ -81,7 +98,9 @@ export class ExpenseFilters {
       this.categoryIds.setValue(f.categoryIds ?? [], { emitEvent: false });
       this.selectedIds.set(f.categoryIds ?? []);
       this.paymentMethod.setValue(f.paymentMethod ?? null, { emitEvent: false });
+      this.selectedPayment.set(f.paymentMethod ?? null);
       this.user.setValue(f.userId ?? null, { emitEvent: false });
+      this.selectedUser.set(f.userId ?? null);
       if ((f.q ?? '') !== this.search.value.trim()) this.search.setValue(f.q ?? '', { emitEvent: false });
       this.canClear.set(!isDefaultFilter(f));
     });
@@ -110,6 +129,17 @@ export class ExpenseFilters {
 
   protected onCategoriesChange(ids: string[]): void {
     this.filters.setCategories(ids);
+  }
+
+  /** Category menu (inline bar): tick / untick one category; the menu stays open for more. */
+  protected isCategorySelected(id: string): boolean {
+    return this.selectedIds().includes(id);
+  }
+
+  protected toggleCategory(id: string, event: Event): void {
+    event.stopPropagation(); // keep the menu open
+    const ids = this.selectedIds();
+    this.filters.setCategories(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
   }
 
   protected onPaymentChange(value: PaymentMethod | null): void {

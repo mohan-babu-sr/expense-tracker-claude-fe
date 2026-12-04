@@ -1,7 +1,7 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-// Status colors come from the shared budget variables (R8 AC3) — always with an icon + words (NFR5).
+// Status colors come from the shared budget variables (R8 AC3) — always with an icon or words too (NFR5).
 @mixin status-colors {
   --status-color: var(--mat-sys-on-surface-variant);
 
@@ -24,11 +24,12 @@
   min-width: 0;
 }
 
+// v11 (R39 AC4, design §20.3): calm and spacious — one idea per row, generous gaps.
 .balance {
   @include m.card-surface;
   display: flex;
   flex-direction: column;
-  gap: v.$space-2;
+  gap: v.$space-4;
   height: 100%;
   box-sizing: border-box;
 }
@@ -37,6 +38,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: -(v.$space-2); // the title row sits a little closer to the big number
 
   > a {
     flex: none;
@@ -50,92 +52,149 @@
   font-weight: 700;
 }
 
-.balance__big {
+// ---- Mine
+.mine {
   @include status-colors;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: v.$space-2;
-  margin: 0;
-  font: var(--mat-sys-headline-small);
-  font-variant-numeric: tabular-nums;
+}
 
-  mat-icon {
-    flex: none;
-    color: var(--status-color);
+.mine__big {
+  @include m.amount;
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+// Over budget: the big words carry the status colour ("Over by ₹767" — words + colour, NFR5).
+.mine--danger .mine__big {
+  color: var(--status-color);
+}
+
+.mine__sub,
+.balance__none {
+  @include m.amount;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  strong {
+    color: var(--mat-sys-on-surface);
+    font-weight: 600;
   }
 }
 
-.balance__of,
-.balance__none {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+.mine app-budget-progress {
+  margin-top: v.$space-1;
 }
 
-// R15 AC6 v8.3 "Safe to spend": a quiet hint line, the amount bold + tabular like the other numbers.
-.balance__safe {
+.mine__chips {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: v.$space-2;
-  margin: 0;
+  margin-top: v.$space-1;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-height: 28px;
+  padding: 2px v.$space-3 2px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: var(--app-card-muted);
   color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  font: var(--mat-sys-label-large);
 
   mat-icon {
     flex: none;
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
     color: var(--mat-sys-primary);
   }
 
   strong {
+    @include m.amount;
     color: var(--mat-sys-on-surface);
-    font-variant-numeric: tabular-nums;
   }
 }
 
+.chip--status {
+  background: color-mix(in srgb, var(--status-color) 12%, transparent);
+  color: var(--status-color);
+
+  mat-icon {
+    color: inherit;
+  }
+}
+
+// ---- Other members: avatar · name · bar · balance in fixed columns, so the values line up (no floating amounts).
 .others {
   display: grid;
-  gap: v.$space-1;
-  margin: v.$space-2 0 0;
-  padding: v.$space-2 0 0;
+  gap: v.$space-3;
+  margin: auto 0 0; // a tall laptop card: the list sits at the bottom
+  padding: v.$space-4 0 0;
   border-top: 1px solid var(--mat-sys-outline-variant);
   list-style: none;
-
-  @include m.laptop {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    column-gap: v.$space-5;
-  }
 }
 
 .others__row {
   @include status-colors;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'avatar name value'
+    'avatar bar  bar';
   align-items: center;
-  justify-content: space-between;
-  gap: v.$space-3;
-  min-height: 32px;
+  column-gap: v.$space-3;
+  row-gap: v.$space-1;
   font: var(--mat-sys-body-medium);
+
+  // Wider cards: one line — the bar gets its own column.
+  @include m.laptop {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 120px) minmax(96px, auto);
+    grid-template-areas: 'avatar name bar value';
+  }
+
+  app-member-avatar {
+    grid-area: avatar;
+  }
 }
 
 .others__name {
+  @include m.truncate;
+  grid-area: name;
+  font-weight: 500;
+}
+
+.others__bar {
+  grid-area: bar;
+  position: relative;
+  height: 6px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+.others__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--status-color);
 }
 
 .others__value {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: v.$space-1;
-  font-variant-numeric: tabular-nums;
+  @include m.amount;
+  grid-area: value;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--mat-sys-on-surface-variant);
+}
 
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-    color: var(--status-color);
-  }
+.others__row--danger .others__value {
+  color: var(--status-color);
+  font-weight: 600;
 }
