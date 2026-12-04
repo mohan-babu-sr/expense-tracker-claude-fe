@@ -9,8 +9,11 @@ import { ExtraIncome, Savings, SavingsMonth, Withdrawal } from '../../../shared/
 import { monthToDate } from '../../../shared/utils/date.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExtraIncomeDialog } from '../extra-income-dialog/extra-income-dialog';
+import { GoalDialog } from '../goal-dialog/goal-dialog';
 import { WithdrawalDialog } from '../withdrawal-dialog/withdrawal-dialog';
 import { SalaryPrivacyService } from '../salary-privacy.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RefreshService } from '../../../core/services/refresh.service';
 
 /**
  * Plan → Savings (R19 AC3–AC6, R20):
@@ -40,6 +43,10 @@ export class SavingsTab {
   protected readonly sourceOption = sourceOption;
 
   constructor() {
+    // R35 AC1: pull to refresh in the installed app
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
     this.load();
   }
 
@@ -60,6 +67,31 @@ export class SavingsTab {
     if (m.salaryTotal <= 0) return 0;
     if (m.actual < 0) return 6;
     return Math.min(100, Math.round((m.actual / m.salaryTotal) * 100));
+  }
+
+  /** R37: set (no goal yet) or edit the group's goal. */
+  protected editGoal(): void {
+    GoalDialog.open(this.dialog, { goal: this.savings()?.goal ?? null })
+      .pipe(filter(Boolean))
+      .subscribe((updated) => this.savings.set(updated));
+  }
+
+  protected removeGoal(): void {
+    const g = this.savings()?.goal;
+    if (!g) return;
+    ConfirmDialog.open(this.dialog, {
+      title: 'Remove the savings goal?',
+      message: `${g.name} · ${inrExact(g.target)} — your savings stay as they are.`,
+      confirmText: 'Remove',
+    })
+      .pipe(
+        filter(Boolean),
+        switchMap(() => this.planService.deleteGoal()),
+      )
+      .subscribe(() => {
+        this.notification.success('Goal removed');
+        this.load();
+      });
   }
 
   protected addExtra(): void {

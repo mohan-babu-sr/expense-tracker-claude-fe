@@ -5,7 +5,7 @@
       <mat-icon aria-hidden="true">payments</mat-icon>
       Spent in {{ monthName() }}
     </span>
-    <span class="hero__value" data-testid="total-spent">{{ data().totalSpent | inrCurrency }}</span>
+    <span class="hero__value" data-testid="total-spent" [appCountUp]="data().totalSpent"></span>
     <span class="hero__change">
       <mat-icon aria-hidden="true">{{ change().icon }}</mat-icon>
       {{ change().text }}
@@ -32,14 +32,14 @@
   <div class="tile">
     <span class="tile__icon" aria-hidden="true"><mat-icon>receipt_long</mat-icon></span>
     <span class="tile__label">Expenses</span>
-    <span class="tile__value" data-testid="count">{{ data().count }}</span>
+    <span class="tile__value" data-testid="count" [appCountUp]="data().count" countFormat="int"></span>
   </div>
 
   <div class="tile">
     <span class="tile__icon" aria-hidden="true"><mat-icon>calendar_today</mat-icon></span>
     <!-- Shorter wording than "Average per day" so it fits the half-width tile at 360px (same number). -->
     <span class="tile__label">Daily average</span>
-    <span class="tile__value">{{ data().avgPerDay | inrCurrency }}</span>
+    <span class="tile__value" [appCountUp]="data().avgPerDay"></span>
   </div>
 
   <div class="tile tile--wide">
@@ -48,7 +48,7 @@
     @if (data().topCategory; as top) {
       <span class="tile__value tile__value--chip">
         <app-category-chip [category]="top.category" />
-        <span class="tile__sub">{{ top.amount | inrCurrency }}</span>
+        <span class="tile__sub" [appCountUp]="top.amount"></span>
       </span>
     } @else {
       <span class="tile__value">—</span>

@@ -22,12 +22,17 @@ interface DateGroup {
 })
 export class ExpenseCardList {
   readonly expenses = input.required<Expense[]>();
+  /** R34 AC2: whole-day totals from the server (also the expenses not loaded yet). */
+  readonly dayTotals = input<Record<string, number>>({});
+  /** R38 AC5: the just-added expense slides in. */
+  readonly newId = input<string | null>(null);
   readonly hasMore = input(false);
   readonly loadingMore = input(false);
 
   readonly loadMore = output<void>();
   readonly edit = output<Expense>();
   readonly delete = output<Expense>();
+  readonly addAgain = output<Expense>();
 
   protected readonly groups = computed<DateGroup[]>(() => {
     const today = todayIso();
@@ -47,6 +52,9 @@ export class ExpenseCardList {
       group.items.push(e);
       group.total = Math.round((group.total + e.amount) * 100) / 100;
     }
+    // The server's figure covers the whole day; the loaded sum is only the fallback (older server).
+    const server = this.dayTotals();
+    for (const g of groups) g.total = server[g.date] ?? g.total;
     return groups;
   });
 }

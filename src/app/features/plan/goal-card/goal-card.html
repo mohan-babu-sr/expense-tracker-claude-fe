@@ -1,0 +1,79 @@
+<section class="card goal" [class.goal--done]="reached()" aria-labelledby="goal-title">
+  <div class="card__title">
+    <h2 class="card__heading" id="goal-title">Savings goal</h2>
+    @if (goal()) {
+      <span class="card__side">
+        <button mat-icon-button type="button" (click)="edit.emit()" aria-label="Edit savings goal" matTooltip="Edit">
+          <mat-icon>edit</mat-icon>
+        </button>
+        <button mat-icon-button type="button" (click)="remove.emit()" aria-label="Remove savings goal" matTooltip="Remove">
+          <mat-icon>delete</mat-icon>
+        </button>
+      </span>
+    }
+  </div>
+
+  @if (goal(); as g) {
+    <div class="goal__body">
+      <!-- R37 AC2: ring = progress (capped at 100%); the % is also in words beside it (NFR5) -->
+      <div class="ring" role="img" [attr.aria-label]="pct() + '% of ' + g.name + ' saved'">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring__track" cx="60" cy="60" r="52" />
+          <circle class="ring__fill" cx="60" cy="60" r="52" pathLength="100" [style.stroke-dashoffset]="100 - pct()" />
+        </svg>
+        <span class="ring__pct" aria-hidden="true">
+          @if (reached()) {
+            <mat-icon>check</mat-icon>
+          } @else {
+            <span>{{ pct() }}<small>%</small></span>
+          }
+        </span>
+      </div>
+
+      <div class="goal__text">
+        <p class="goal__name">{{ g.name }}</p>
+        <p class="goal__progress">
+          <strong>{{ saved() | inrCurrency: false }}</strong> of {{ g.target | inrCurrency: false }} · {{ pct() }}%
+        </p>
+        @if (reached()) {
+          <!-- R37 AC3 -->
+          <p class="goal__status goal__status--done" role="status">
+            <mat-icon aria-hidden="true">celebration</mat-icon>
+            <span>Goal reached 🎉</span>
+          </p>
+        } @else if (passed()) {
+          <p class="goal__status goal__status--late">
+            <mat-icon aria-hidden="true">event_busy</mat-icon>
+            <span>Target month passed ({{ targetDate(g.targetMonth!) | date: 'MMM y' }}) · {{ remaining() | inrCurrency: false }} to go</span>
+          </p>
+        } @else if (monthly(); as perMonth) {
+          <p class="goal__status">
+            <mat-icon aria-hidden="true">trending_up</mat-icon>
+            <span>
+              Save <strong>{{ perMonth | inrCurrency: false }}</strong> a month to reach it by
+              {{ targetDate(g.targetMonth!) | date: 'MMM y' }}
+            </span>
+          </p>
+        } @else {
+          <p class="goal__status">
+            <mat-icon aria-hidden="true">flag</mat-icon>
+            <span>{{ remaining() | inrCurrency: false }} to go</span>
+          </p>
+        }
+        @if (g.updatedBy) {
+          <p class="goal__meta">Set by {{ g.updatedBy.name }}</p>
+        }
+      </div>
+    </div>
+    <app-celebrate [show]="celebrate()" />
+  } @else {
+    <div class="goal__empty">
+      <span class="goal__empty-icon" aria-hidden="true"><mat-icon>flag</mat-icon></span>
+      <p>Saving for something? Set one goal — a trip, a car, an emergency fund — and see how close you are.</p>
+      <button mat-flat-button type="button" (click)="edit.emit()">
+        <mat-icon>add</mat-icon>
+        Set a goal
+      </button>
+    </div>
+  }
+</section>

@@ -1,0 +1,45 @@
+@switch (variant()) {
+  @case ('dashboard') {
+    <div class="sk-dash">
+      <div class="sk-block sk-dash__hero">
+        <span class="sk-line sk-line--40 sk-line--on-primary"></span>
+        <span class="sk-line sk-line--big sk-line--60 sk-line--on-primary"></span>
+        <span class="sk-dash__bars">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <span class="sk-dash__bar sk-line--on-primary"></span>
+          }
+        </span>
+      </div>
+      <div class="sk-block sk-dash__tile"><span class="sk-line sk-line--40"></span><span class="sk-line sk-line--big sk-line--60"></span></div>
+      <div class="sk-block sk-dash__tile"><span class="sk-line sk-line--40"></span><span class="sk-line sk-line--big sk-line--60"></span></div>
+      <div class="sk-block sk-dash__tile sk-dash__tile--wide"><span class="sk-line sk-line--40"></span><span class="sk-line sk-line--big sk-line--60"></span></div>
+      <div class="sk-block sk-dash__chart"><span class="sk-circle"></span></div>
+      <div class="sk-block sk-dash__chart"><span class="sk-line sk-line--40"></span></div>
+    </div>
+  }
+  @case ('cards') {
+    <div class="sk-cards">
+      @for (i of items(); track i) {
+        <div class="sk-block sk-card">
+          <span class="sk-line sk-line--40"></span>
+          <span class="sk-line sk-line--big sk-line--60"></span>
+          <span class="sk-line sk-line--bar"></span>
+        </div>
+      }
+    </div>
+  }
+  @default {
+    <div class="sk-block sk-list">
+      @for (i of items(); track i) {
+        <div class="sk-row">
+          <span class="sk-avatar"></span>
+          <span class="sk-row__text">
+            <span class="sk-line" [class.sk-line--60]="i % 2 === 0" [class.sk-line--40]="i % 2 === 1"></span>
+            <span class="sk-line sk-line--small sk-line--40"></span>
+          </span>
+          <span class="sk-line sk-row__amount"></span>
+        </div>
+      }
+    </div>
+  }
+}

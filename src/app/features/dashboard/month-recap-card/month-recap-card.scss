@@ -93,6 +93,24 @@
   color: v.$budget-warning;
 }
 
+.recap__good {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: v.$space-3 0 0;
+  padding-top: v.$space-3;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: v.$budget-ok;
+  }
+}
+
 .recap__over {
   display: flex;
   align-items: flex-start;

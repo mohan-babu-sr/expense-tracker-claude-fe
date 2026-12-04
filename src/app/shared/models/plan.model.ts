@@ -128,6 +128,23 @@ export interface ExtraIncome {
   recordedBy: NamedUser;
 }
 
+/** The group's one savings goal (R37, design §19.6). */
+export interface SavingsGoal {
+  name: string;
+  target: number;
+  /** `YYYY-MM`; null = no deadline. */
+  targetMonth: string | null;
+  updatedBy: { id: string; name: string } | null;
+  updatedAt: string;
+}
+
+/** PUT /savings/goal body. */
+export interface SavingsGoalInput {
+  name: string;
+  target: number;
+  targetMonth: string | null;
+}
+
 export interface ExtraIncomeInput {
   amount: number;
   date: string;
@@ -150,4 +167,6 @@ export interface Savings {
   /** Newest first. */
   extraIncome: ExtraIncome[];
   withdrawals: Withdrawal[];
+  /** R37: null when the group has no goal. */
+  goal: SavingsGoal | null;
 }

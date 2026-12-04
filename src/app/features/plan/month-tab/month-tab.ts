@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { celebrateOnce, haptic } from '../../../shared/utils/motion';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
@@ -11,6 +12,7 @@ import { PlanMonth, RegularEntry, SalaryRow } from '../../../shared/models';
 import { addMonths, currentMonth, monthToDate } from '../../../shared/utils/date.utils';
 import { RegularEntryDialog, RegularEntryDialogData } from '../regular-entry-dialog/regular-entry-dialog';
 import { SalaryPrivacyService } from '../salary-privacy.service';
+import { RefreshService } from '../../../core/services/refresh.service';
 
 const monthName = (m: string) =>
   new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(monthToDate(m));
@@ -32,6 +34,8 @@ export class MonthTab {
   private readonly planService = inject(PlanService);
   private readonly dialog = inject(MatDialog);
   private readonly auth = inject(AuthService);
+  /** R38 AC3: confetti when the last regular item of the month is ticked. */
+  protected readonly celebrate = signal(false);
   private readonly myId = computed(() => this.auth.userMe()?.user.id ?? null);
   /** R22: every salary (mine too) + totals hidden until the PIN is entered (state shared with the Savings tab). */
   protected readonly privacy = inject(SalaryPrivacyService);
@@ -67,6 +71,10 @@ export class MonthTab {
   protected readonly everyLabel = everyLabel;
 
   constructor() {
+    // R35 AC1: pull to refresh in the installed app
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
     // v5: any Add (header button, phone bar, empty state) → refresh (design §13.3).
     inject(ExpenseEventsService)
       .added$.pipe(takeUntilDestroyed())
@@ -106,6 +114,13 @@ export class MonthTab {
       next: (updated) => {
         this.replaceEntry(updated);
         this.busyEntry.set(null);
+        haptic();
+        // R38 AC3: the tick that completes the month's checklist → confetti, once per month on this device.
+        const list = this.plan()?.regular ?? [];
+        const group = this.auth.userMe()?.user.groupId;
+        if (updated.paidAt && list.length && list.every((e) => e.paidAt) && celebrateOnce(`regular:${group}:${this.month()}`)) {
+          this.celebrate.set(true);
+        }
       },
       error: () => this.busyEntry.set(null), // snackbar from the error interceptor
     });

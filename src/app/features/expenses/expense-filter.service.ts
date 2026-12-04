@@ -58,9 +58,15 @@ export class ExpenseFilterService {
 
   constructor() {
     // Filters hold member ids, so a different account on this browser starts from the default.
+    // Only on a real CHANGE: an effect also runs once at creation, and that first run would wipe a
+    // dashboard link (R36 AC2) applied by the Expenses page that created this service.
+    let lastAccount: string | null | undefined;
     effect(() => {
-      this.accountId();
-      untracked(() => this.clear());
+      const id = this.accountId();
+      untracked(() => {
+        if (lastAccount !== undefined && id !== lastAccount) this.clear();
+        lastAccount = id;
+      });
     });
   }
 
@@ -101,6 +107,16 @@ export class ExpenseFilterService {
 
   setSearch(q: string): void {
     this.set({ ...this.value, q });
+  }
+
+  /**
+   * R36 AC2 / AC4: a link from the dashboard ("Food in Dec", "3 Dec") shows exactly that — any older filters
+   * (search, member…) are dropped so they can't hide the rows, and it's ONE emit, so ONE fetch.
+   */
+  applyLink(link: { month?: string; date?: string; categoryId?: string }): void {
+    const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : { month: link.month ?? currentMonth() };
+    if (link.categoryId) f.categoryIds = [link.categoryId];
+    this.set(f);
   }
 
   /** R6 AC4: back to the current month with nothing else. */

@@ -1,0 +1,83 @@
+import { DestroyRef, Directive, ElementRef, Renderer2, effect, inject, input, untracked } from '@angular/core';
+import { BalancePipe } from '../pipes/balance.pipe';
+import { InrCurrencyPipe } from '../pipes/inr-currency.pipe';
+import { prefersReducedMotion } from '../utils/motion';
+
+/** How the number is written — the same pipes the templates use, so the final text is identical. */
+export type CountUpFormat = 'inr' | 'inr0' | 'int' | 'balance';
+
+const DURATION_MS = 600;
+const inr = new InrCurrencyPipe();
+const balance = new BalancePipe();
+
+function format(value: number, kind: CountUpFormat): string {
+  switch (kind) {
+    case 'inr':
+      return inr.transform(value);
+    case 'inr0':
+      return inr.transform(value, false);
+    case 'balance':
+      return balance.transform(value);
+    default:
+      return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(value);
+  }
+}
+
+/**
+ * Counts a number up to its value (R38 AC1, design §19.7): `<span [appCountUp]="d.totalSpent"></span>`.
+ * From 0 the first time, from the previous value after a change (e.g. another month); ease-out, ≤ 600 ms.
+ * Reduce motion → the final text at once (R38 AC6). The host's text is written by the directive — leave it empty.
+ * While counting, `aria-busy` tells screen readers the text is updating, so they read the final value.
+ */
+@Directive({
+  selector: '[appCountUp]',
+  standalone: false,
+})
+export class CountUpDirective {
+  readonly appCountUp = input.required<number>();
+  readonly countFormat = input<CountUpFormat>('inr');
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly renderer = inject(Renderer2);
+  private shown: number | null = null;
+  private frame = 0;
+
+  constructor() {
+    effect(() => {
+      const to = this.appCountUp();
+      const kind = this.countFormat();
+      untracked(() => this.run(to, kind));
+    });
+    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
+  }
+
+  private run(to: number, kind: CountUpFormat): void {
+    cancelAnimationFrame(this.frame);
+    const from = this.shown ?? 0;
+    const finish = () => {
+      this.shown = to;
+      this.write(format(to, kind));
+      this.renderer.removeAttribute(this.host, 'aria-busy');
+    };
+    if (!Number.isFinite(to) || from === to || prefersReducedMotion()) return finish();
+
+    // Paise only when the target has them; the 'int' / 'inr0' formats round anyway.
+    const step = kind === 'inr' && !Number.isInteger(to) ? 100 : 1;
+    const start = performance.now();
+    this.renderer.setAttribute(this.host, 'aria-busy', 'true');
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / DURATION_MS);
+      if (t >= 1) return finish();
+      const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic: fast, then settles
+      const value = Math.round((from + (to - from) * eased) * step) / step;
+      this.shown = value;
+      this.write(format(value, kind));
+      this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  private write(text: string): void {
+    this.renderer.setProperty(this.host, 'textContent', text);
+  }
+}

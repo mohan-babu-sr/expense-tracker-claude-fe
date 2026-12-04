@@ -44,10 +44,14 @@ import { ExpenseFormDialog } from './components/expense-form-dialog/expense-form
 import { AddExpenseButton } from './components/add-expense-button/add-expense-button';
 import { UpcomingItem } from './components/upcoming-item/upcoming-item';
 import { SavingsPipe } from './pipes/savings.pipe';
+import { SwipeActionsDirective } from './directives/swipe-actions.directive';
+import { CountUpDirective } from './directives/count-up.directive';
 import { PlanSummary } from './components/plan-summary/plan-summary';
 import { SalaryDialog } from './components/salary-dialog/salary-dialog';
 import { PinPromptDialog } from './components/pin-prompt-dialog/pin-prompt-dialog';
 import { PasskeySetupDialog } from './components/passkey-setup-dialog/passkey-setup-dialog';
+import { Skeleton } from './components/skeleton/skeleton';
+import { Celebrate } from './components/celebrate/celebrate';
 
 /** Every Angular Material module the app uses (design §4). Features never import these directly. */
 const MATERIAL_MODULES = [
@@ -107,6 +111,10 @@ const DECLARATIONS = [
   SalaryDialog, // v4 (R17): Plan page, dashboard banner, salary-first expense flow
   PinPromptDialog, // v6 (R22): re-enter the sign-in PIN (Plan salary privacy); v7 (R27): or fingerprint / Face ID
   PasskeySetupDialog, // v7 (R26 AC3, AC6): Settings and the offer after a PIN sign-in
+  SwipeActionsDirective, // v10.1 (R35 AC2): swipe a phone row to edit / delete
+  CountUpDirective, // v10.3 (R38 AC1): dashboard numbers count up
+  Skeleton, // v10.2 (R36 AC1): loading placeholders
+  Celebrate, // v10.3 (R38 AC3): a short confetti burst
 ];
 
 /**

@@ -43,5 +43,12 @@
       <mat-icon aria-hidden="true">warning</mat-icon>
       <span><strong>Ended over budget:</strong> {{ overText() }}</span>
     </p>
+  } @else {
+    <!-- R38 AC3: the good news gets words + an icon (and confetti once) -->
+    <p class="recap__good">
+      <mat-icon aria-hidden="true">verified</mat-icon>
+      <span><strong>Under budget all month</strong> 🎉</span>
+    </p>
   }
+  <app-celebrate [show]="celebrate()" />
 </section>

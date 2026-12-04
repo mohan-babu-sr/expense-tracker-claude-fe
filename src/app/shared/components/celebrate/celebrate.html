@@ -1,0 +1,15 @@
+@if (visible()) {
+  <div class="confetti" aria-hidden="true">
+    @for (p of pieces; track $index) {
+      <span
+        class="confetti__piece"
+        [class]="'confetti__piece confetti__piece--c' + p.colour"
+        [class.confetti__piece--wide]="p.wide"
+        [style.left.%]="p.left"
+        [style.--drift.px]="p.drift"
+        [style.--spin.deg]="p.spin"
+        [style.animation-delay.ms]="p.delay"
+      ></span>
+    }
+  </div>
+}

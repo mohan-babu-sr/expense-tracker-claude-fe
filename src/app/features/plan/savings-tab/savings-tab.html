@@ -7,7 +7,7 @@
   } @else {
     <div class="layout">
       <!-- R19 AC4 -->
-      <section class="card card--wide overall" aria-labelledby="overall-title">
+      <section class="card overall" aria-labelledby="overall-title">
         <h2 class="card__title" id="overall-title">Overall savings</h2>
         <p class="overall__big" [class.overall__big--short]="s.overall < 0">
           <mat-icon aria-hidden="true">{{ s.overall < 0 ? 'error' : 'savings' }}</mat-icon>
@@ -37,6 +37,9 @@
           </button>
         </div>
       </section>
+
+      <!-- R37: the group's one goal — beside Overall on laptop (have vs aiming for), below it on phones -->
+      <app-goal-card [goal]="s.goal" [overall]="s.overall" (edit)="editGoal()" (remove)="removeGoal()" />
 
       <!-- R20 AC4 -->
       <section class="card" aria-labelledby="extra-title">
@@ -161,4 +164,6 @@
       </section>
     </div>
   }
+} @else {
+  <app-skeleton variant="cards" [count]="3" />
 }

@@ -22,6 +22,7 @@ import { currentMonth, fromIsoDate, monthToDate, toIsoDate } from '../../utils/d
 import { SalaryDialog } from '../salary-dialog/salary-dialog';
 import { twoDecimals } from '../../utils/validators';
 import { closedMonthEffects } from '../../utils/closed-month';
+import { haptic } from '../../utils/motion';
 
 export interface ExpenseFormData {
   /** Present = edit mode (R3); absent = add (R1). */
@@ -56,12 +57,20 @@ export function duplicateMessage(m: DuplicateMatch, now = new Date()): string {
   return `${m.userName} added ${what} ${day} at ${time}.`;
 }
 
-/** Starting values for a new expense — nothing is saved until the user presses Save. */
+/**
+ * Starting values for a new expense — nothing is saved until the user presses Save.
+ * Upcoming → Record expense (R14 AC7) and Add again (R33 AC4). Date is always today, spender always me.
+ */
 export interface ExpensePrefill {
-  amount: number;
-  categoryId: string;
-  note: string;
+  amount?: number;
+  categoryId?: string;
+  note?: string | null;
+  merchant?: string | null;
+  paymentMethod?: PaymentMethod | null;
 }
+
+/** R33 AC3: the phone's quick amounts under the number. */
+export const QUICK_AMOUNTS = [50, 100, 200, 500] as const;
 
 /**
  * Add / edit expense form (R1, R3) — shared because Dashboard AND Expenses open it.
@@ -120,9 +129,11 @@ export class ExpenseFormDialog {
     ],
     categoryId: [this.data.expense?.categoryId ?? this.prefill?.categoryId ?? '', Validators.required],
     date: [this.data.expense ? fromIsoDate(this.data.expense.date) : new Date(), Validators.required],
-    merchant: [this.data.expense?.merchant ?? '', Validators.maxLength(50)],
-    note: [this.data.expense?.note ?? this.prefill?.note.slice(0, 200) ?? '', Validators.maxLength(200)],
-    paymentMethod: [(this.data.expense?.paymentMethod ?? null) as PaymentMethod | null],
+    merchant: [this.data.expense?.merchant ?? this.prefill?.merchant ?? '', Validators.maxLength(50)],
+    note: [this.data.expense?.note ?? this.prefill?.note?.slice(0, 200) ?? '', Validators.maxLength(200)],
+    paymentMethod: [
+      (this.data.expense?.paymentMethod ?? this.prefill?.paymentMethod ?? null) as PaymentMethod | null,
+    ],
     // Required; same name as the API field, so 400 field errors map onto it directly.
     userId: [this.data.expense?.userId ?? this.defaultUserId, Validators.required],
     // R17 AC3 v10: my salary for `data.salaryMonth`. Validators only while the section shows (effect below).
@@ -162,6 +173,7 @@ export class ExpenseFormDialog {
 
   constructor() {
     if (this.readOnly) this.form.disable();
+    if (!this.isEdit) this.fillPaymentMethod();
     if (this.salaryMonth && this.defaultUserId) {
       this.planService
         .previousSalary(this.defaultUserId, this.salaryMonth)
@@ -174,6 +186,58 @@ export class ExpenseFormDialog {
       salary.setValidators(this.showSalary() ? [Validators.required, Validators.min(0), twoDecimals] : null);
       salary.updateValueAndValidity();
     });
+  }
+
+  // ---- Quick amounts (R33 AC3): phone, Add only --------------------------------------------------------------
+  protected readonly quickAmounts = QUICK_AMOUNTS;
+  protected readonly showQuickAmounts = computed(() => !this.isEdit && this.layout.isMobile());
+  protected readonly amountValue = toSignal(this.form.controls.amount.valueChanges, {
+    initialValue: this.form.controls.amount.value,
+  });
+
+  protected setQuickAmount(amount: number): void {
+    const control = this.form.controls.amount;
+    control.setValue(amount);
+    control.markAsDirty();
+    control.markAsTouched();
+  }
+
+  // ---- Smart fill on Add (R33 AC1–AC2, design §19.2) --------------------------------------------------------
+  /** Category that was filled in from the merchant, and the merchant's name for the hint. */
+  private readonly hinted = signal<{ categoryId: string; merchant: string } | null>(null);
+  /** "From your last Swiggy expense" — only while the category is still the one we filled in. */
+  protected readonly categoryHint = computed(() => {
+    const h = this.hinted();
+    return h && h.categoryId === this.categoryIdValue() ? `From your last ${h.merchant} expense` : '';
+  });
+  private lastHintMerchant = '';
+
+  /** Add only: start with my last payment method, unless one is already there (prefill / user). */
+  private fillPaymentMethod(): void {
+    this.expenseService
+      .hints()
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((h) => {
+        const pm = this.form.controls.paymentMethod;
+        if (h?.paymentMethod && !pm.value && pm.pristine) pm.setValue(h.paymentMethod);
+      });
+  }
+
+  /** Merchant picked from the list or typed and left: fill the category if it's still empty (Add only). */
+  protected suggestCategory(): void {
+    const merchant = (this.form.controls.merchant.value ?? '').trim();
+    if (this.isEdit || this.readOnly || !merchant || this.form.controls.categoryId.value) return;
+    if (merchant.toLowerCase() === this.lastHintMerchant) return; // same name again (blur after picking)
+    this.lastHintMerchant = merchant.toLowerCase();
+    this.expenseService
+      .hints(merchant)
+      .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
+      .subscribe((h) => {
+        const category = this.form.controls.categoryId;
+        if (!h?.categoryId || category.value || !this.categories().some((c) => c.id === h.categoryId)) return;
+        category.setValue(h.categoryId);
+        this.hinted.set({ categoryId: h.categoryId, merchant });
+      });
   }
 
   /** "Same as last month": fills the field (the amount appears only now — R22 privacy). */
@@ -255,7 +319,14 @@ export class ExpenseFormDialog {
    */
   static open(dialog: MatDialog, isMobile: boolean, data: ExpenseFormData = {}): Observable<Expense | undefined> {
     const config: MatDialogConfig<ExpenseFormData> = isMobile
-      ? { data, width: '100vw', maxWidth: '100vw', height: '100dvh', panelClass: 'full-screen-dialog' }
+      ? {
+          data,
+          width: '100vw',
+          maxWidth: '100vw',
+          height: '100dvh',
+          panelClass: ['full-screen-dialog', 'slide-up-dialog'], // R38 AC5: slides up (styles.scss)
+          enterAnimationDuration: '0ms', // Material's own scale-in would fight the slide
+        }
       : { data, width: '720px', maxWidth: 'calc(100vw - 32px)' };
     return dialog
       .open<ExpenseFormDialog, ExpenseFormData, Expense>(ExpenseFormDialog, { ...config, autoFocus: 'first-tabbable' })
@@ -378,6 +449,7 @@ export class ExpenseFormDialog {
     request.subscribe({
       next: (saved) => {
         this.notification.success(this.isEdit ? 'Expense updated' : 'Expense added'); // R1 AC3
+        haptic(); // R38 AC4
         if (!this.isEdit) this.expenseEvents.notifyAdded(saved); // v5: pages refresh, whichever Add was used
         this.dialogRef.close(saved);
       },

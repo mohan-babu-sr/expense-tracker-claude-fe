@@ -1,4 +1,5 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { celebrateOnce } from '../../../shared/utils/motion';
 import { MonthRecap } from '../../../shared/models';
 import { addMonths, monthToDate } from '../../../shared/utils/date.utils';
 
@@ -37,4 +38,17 @@ export class MonthRecapCard {
     const { overBudget, overMembers } = this.recap();
     return [...overBudget, ...overMembers].join(', ');
   });
+
+  /** R38 AC3: a month that ended with nothing over budget → confetti, once per recap month on this device. */
+  protected readonly celebrate = signal(false);
+
+  constructor() {
+    effect(() => {
+      const r = this.recap();
+      const under = !this.overText();
+      untracked(() => {
+        if (under && celebrateOnce(`recap:${r.month}`)) this.celebrate.set(true);
+      });
+    });
+  }
 }

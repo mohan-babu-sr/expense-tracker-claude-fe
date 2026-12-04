@@ -10,6 +10,8 @@ export interface PaginatedResponse<T> {
 /** GET /expenses also returns the sum of all matching expenses (R2 AC3). */
 export interface ExpensePage<T> extends PaginatedResponse<T> {
   totalAmount: number;
+  /** R34 AC2: whole-day totals (same filters) for the days on this page; missing from older servers. */
+  dayTotals?: Record<string, number>;
 }
 
 export type PageSize = 10 | 25 | 50;

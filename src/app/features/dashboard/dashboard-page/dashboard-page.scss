@@ -41,9 +41,20 @@
   }
 }
 
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: v.$space-3;
+  margin-top: v.$space-4;
+
+  @include m.laptop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: stretch;
+  }
+}
+
 .recent {
   @include m.card-surface;
-  margin-top: v.$space-4;
 }
 
 .recent__header {

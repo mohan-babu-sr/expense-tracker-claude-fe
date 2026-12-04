@@ -44,6 +44,14 @@ export interface ExpenseInput {
 }
 
 /** 409 `POSSIBLE_DUPLICATE` body's `match` (R30, design §18.5). */
+/** GET /expenses/hints (R33 AC1–AC2): what the Add form may fill in. */
+export interface ExpenseHints {
+  /** Category of the group's latest expense with that merchant. */
+  categoryId: string | null;
+  /** My latest payment method. */
+  paymentMethod: PaymentMethod | null;
+}
+
 export interface DuplicateMatch {
   userName: string;
   amount: number;

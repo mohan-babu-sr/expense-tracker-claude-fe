@@ -32,6 +32,12 @@
   gap: v.$space-2;
 }
 
+// Overall + goal share the first row on laptop: same height.
+.overall,
+app-goal-card {
+  align-self: stretch;
+}
+
 .overall__big {
   display: flex;
   align-items: center;

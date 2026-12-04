@@ -1,0 +1,196 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// R36 AC1: grey shapes from theme tokens only; a soft light sweep across them (reduced motion → static).
+:host {
+  display: block;
+}
+
+.sk-block {
+  @include m.card-surface;
+}
+
+%shape {
+  display: block;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--mat-sys-surface) 55%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+
+  // `animation` OUTSIDE @media: Angular renames component @keyframes and only fixes references in plain rules.
+  animation: sk-shimmer 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes sk-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
+}
+
+.sk-line {
+  @extend %shape;
+  height: 12px;
+  width: 80%;
+}
+
+.sk-line--small {
+  height: 10px;
+}
+
+.sk-line--big {
+  height: 28px;
+}
+
+.sk-line--bar {
+  height: 8px;
+  width: 100%;
+}
+
+.sk-line--40 {
+  width: 40%;
+}
+
+.sk-line--60 {
+  width: 60%;
+}
+
+.sk-circle {
+  @extend %shape;
+  width: 140px;
+  height: 140px;
+  margin: v.$space-4 auto;
+  border-radius: 50%;
+}
+
+.sk-avatar {
+  @extend %shape;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+// ---- list
+.sk-list {
+  display: grid;
+  gap: v.$space-4;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.sk-row__text {
+  display: grid;
+  flex: 1;
+  gap: v.$space-2;
+  min-width: 0;
+}
+
+.sk-row__amount {
+  width: 64px;
+}
+
+// ---- cards
+.sk-cards {
+  display: grid;
+  gap: v.$space-3;
+
+  @include m.laptop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sk-card {
+  display: grid;
+  gap: v.$space-3;
+}
+
+// ---- dashboard: same grid as the real summary cards (hero spans 2 rows on laptop)
+.sk-dash {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-3;
+
+  @include m.laptop {
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sk-dash__hero {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: v.$space-3;
+  min-height: 180px;
+  background: var(--mat-sys-primary);
+
+  @include m.laptop {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+}
+
+.sk-line--on-primary {
+  background-color: color-mix(in srgb, var(--mat-sys-on-primary) 22%, transparent);
+}
+
+.sk-dash__bars {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: v.$space-3;
+  height: 64px;
+  margin-top: auto;
+}
+
+.sk-dash__bar {
+  @extend %shape;
+  height: 60%;
+  border-radius: 6px 6px 2px 2px;
+
+  &:nth-child(2n) {
+    height: 85%;
+  }
+}
+
+.sk-dash__tile {
+  display: grid;
+  gap: v.$space-3;
+}
+
+.sk-dash__tile--wide {
+  grid-column: 1 / -1;
+
+  @include m.laptop {
+    grid-column: 2 / span 2;
+  }
+}
+
+.sk-dash__chart {
+  grid-column: 1 / -1;
+  min-height: 200px;
+
+  @include m.laptop {
+    grid-column: span 1;
+
+    &:last-child {
+      grid-column: 2 / span 2;
+    }
+  }
+}

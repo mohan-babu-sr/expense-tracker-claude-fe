@@ -78,6 +78,22 @@
           <mat-error>{{ error('amount') }}</mat-error>
         }
       </mat-form-field>
+      @if (showQuickAmounts()) {
+        <ul class="expense-form__quick" aria-label="Quick amounts">
+          @for (q of quickAmounts; track q) {
+            <li>
+              <button
+                type="button"
+                class="expense-form__quick-btn"
+                [attr.aria-pressed]="amountValue() === q"
+                (click)="setQuickAmount(q)"
+              >
+                ₹{{ q }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
     </div>
 
     <div class="expense-form__grid">
@@ -94,6 +110,11 @@
         </mat-select>
         @if (form.controls.categoryId.invalid) {
           <mat-error>{{ error('categoryId') }}</mat-error>
+        }
+        @if (categoryHint()) {
+          <mat-hint class="expense-form__auto-hint">
+            <mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ categoryHint() }}
+          </mat-hint>
         }
       </mat-form-field>
 
@@ -139,8 +160,17 @@
       <!-- Merchant with suggestions (R1 AC1a) -->
       <mat-form-field appearance="outline" class="expense-form__wide">
         <mat-label>Shop / Merchant (optional)</mat-label>
-        <input matInput formControlName="merchant" maxlength="50" [matAutocomplete]="merchantAuto" autocomplete="off" placeholder="e.g. Swiggy, Big Bazaar, Amazon" />
-        <mat-autocomplete #merchantAuto="matAutocomplete" autoActiveFirstOption="false">
+        <input
+          matInput
+          formControlName="merchant"
+          maxlength="50"
+          [matAutocomplete]="merchantAuto"
+          autocomplete="off"
+          placeholder="e.g. Swiggy, Big Bazaar, Amazon"
+          (blur)="suggestCategory()"
+        />
+        <!-- R33 AC1: a known merchant fills an empty category -->
+        <mat-autocomplete #merchantAuto="matAutocomplete" autoActiveFirstOption="false" (optionSelected)="suggestCategory()">
           @for (m of merchantOptions$ | async; track m) {
             <mat-option [value]="m">{{ m }}</mat-option>
           }

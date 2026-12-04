@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, inject, input, output } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { Expense } from '../../models';
 import { PaymentMethodLabelPipe } from '../../pipes/payment-method-label.pipe';
 
@@ -28,11 +29,16 @@ export class ExpenseListItem {
 
   readonly edit = output<Expense>();
   readonly delete = output<Expense>();
+  /** R33 AC4: copy as a new expense of mine, dated today. */
+  readonly addAgain = output<Expense>();
 
   private readonly auth = inject(AuthService);
   /** R23: only the member it belongs to may change it. */
   protected readonly mine = computed(() => this.auth.isMine(this.expense()));
   protected readonly ownerName = computed(() => this.expense().user?.name ?? 'its member');
+  /** R35 AC2: swipe left = Delete, right = Edit — phone, own expenses, rows with actions only. */
+  private readonly isMobile = inject(LayoutService).isMobile;
+  protected readonly canSwipe = computed(() => this.showActions() && this.mine() && this.isMobile());
 
   protected readonly title = computed(() => {
     const e = this.expense();

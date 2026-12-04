@@ -2,10 +2,15 @@
   <!-- Scroll container: if columns ever don't fit, the TABLE scrolls sideways, never the page (R10 AC4).
        tabindex + role + label make the scroll area keyboard-reachable and announced. -->
   <div class="table-scroll" tabindex="0" role="region" aria-label="Expenses table">
-    <table mat-table [dataSource]="expenses()" class="expense-table" aria-label="Expenses">
-      <ng-container matColumnDef="date">
-        <th mat-header-cell *matHeaderCellDef>Date</th>
-        <td mat-cell *matCellDef="let e" class="nowrap">{{ e.date | date: 'd MMM y' }}</td>
+    <table mat-table [dataSource]="rows()" class="expense-table" aria-label="Expenses">
+      <!-- R34: day header row — date + that whole day's total, across the full width -->
+      <ng-container matColumnDef="day">
+        <td mat-cell *matCellDef="let d" [attr.colspan]="columns.length" class="day">
+          <span class="day__inner">
+            <span class="day__label">{{ d.label }}</span>
+            <span class="day__total">{{ d.total | inrCurrency }}</span>
+          </span>
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="user">
@@ -41,6 +46,10 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
         <td mat-cell *matCellDef="let e" class="actions">
+          <!-- R33 AC4: copy any expense as a new one of mine, dated today -->
+          <button mat-icon-button type="button" (click)="addAgain.emit(e)" [attr.aria-label]="'Add again ' + (e.merchant || e.note || 'expense')" matTooltip="Add again">
+            <mat-icon>content_copy</mat-icon>
+          </button>
           @if (auth.isMine(e)) {
             <button mat-icon-button type="button" (click)="edit.emit(e)" [attr.aria-label]="'Edit ' + (e.merchant || e.note || 'expense')" matTooltip="Edit">
               <mat-icon>edit</mat-icon>
@@ -65,7 +74,8 @@
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['day']; when: isDay" class="day-row"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns; when: isExpense" [class.row--new]="row.id === newId()"></tr>
     </table>
   </div>
 

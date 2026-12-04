@@ -9,6 +9,13 @@ export interface CategoryAmount {
   amount: number;
 }
 
+/** R36 AC3: one member's spending in one category for the month (design §19.5). */
+export interface CategoryMemberAmount {
+  categoryId: string;
+  userId: string;
+  amount: number;
+}
+
 export interface MonthAmount {
   /** `YYYY-MM` */
   month: string;
@@ -47,6 +54,10 @@ export interface Dashboard {
   compareTo: { month: string; toDay: number | null };
   /** Doughnut chart, largest first. */
   byCategory: CategoryAmount[];
+  /** "By member" split of `byCategory` (R36 AC3); unordered. */
+  byCategoryMember: CategoryMemberAmount[];
+  /** R36 AC4 calendar: days of the month WITH spending, oldest first (`date` = `YYYY-MM-DD`). */
+  byDay: { date: string; amount: number }[];
   /** Bar chart, oldest → newest, always 6 entries. */
   last6Months: MonthAmount[];
   /** 5 most recent expenses of the month. */

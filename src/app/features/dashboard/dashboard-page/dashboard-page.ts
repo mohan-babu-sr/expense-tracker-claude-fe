@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
@@ -11,6 +12,7 @@ import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-di
 import { Dashboard, Expense, MonthRecap } from '../../../shared/models';
 import { BalancePipe } from '../../../shared/pipes/balance.pipe';
 import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+import { RefreshService } from '../../../core/services/refresh.service';
 
 /** Holds the `YYYY-MM` of the recap last dismissed on this device (R32 AC2). */
 const RECAP_DISMISSED_KEY = 'recapDismissed';
@@ -40,10 +42,20 @@ export class DashboardPage {
   private readonly isMobile = inject(LayoutService).isMobile;
   private readonly balance = new BalancePipe();
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly month = signal(currentMonth());
   protected readonly data = signal<Dashboard | null>(null);
   private request?: Subscription;
+
+  /** R38 AC5: id of the expense just added — its row slides in (`.row--new`, styles.scss), then the mark clears. */
+  protected readonly newId = signal<string | null>(null);
+  private newTimer?: ReturnType<typeof setTimeout>;
+  private markNew(id: string): void {
+    clearTimeout(this.newTimer);
+    this.newId.set(id);
+    this.newTimer = setTimeout(() => this.newId.set(null), 1500);
+  }
 
   /** R32: last month's recap (null outside days 1–7) and the month whose recap I closed on this device. */
   private readonly recap = signal<MonthRecap | null>(null);
@@ -90,10 +102,17 @@ export class DashboardPage {
   });
 
   constructor() {
+    // R35 AC1: pull to refresh in the installed app
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
     // v5: any Add (header button, phone bar, empty state) → refresh (design §13.3).
     inject(ExpenseEventsService)
       .added$.pipe(takeUntilDestroyed())
-      .subscribe(() => this.load());
+      .subscribe((e) => {
+        this.markNew(e.id);
+        this.load();
+      });
     effect(() => {
       this.month();
       untracked(() => this.load());
@@ -126,6 +145,16 @@ export class DashboardPage {
     SalaryDialog.open(this.dialog, { user: me, month: this.month(), amount: null, isMe: true })
       .pipe(filter(Boolean))
       .subscribe(() => this.load());
+  }
+
+  /** R36 AC2: a category on the chart → Expenses filtered to it and to the dashboard's month (design §19.5). */
+  protected openCategory(categoryId: string): void {
+    this.router.navigate(['/expenses'], { queryParams: { category: categoryId, month: this.month() } });
+  }
+
+  /** R36 AC4: a calendar day → Expenses for just that day. */
+  protected openDay(date: string): void {
+    this.router.navigate(['/expenses'], { queryParams: { date } });
   }
 
   /** Tap a recent expense → edit it; numbers refresh after saving (R3 AC2). */

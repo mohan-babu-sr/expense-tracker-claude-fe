@@ -8,6 +8,70 @@
   min-width: 0;
 }
 
+// ---- R35 AC2: swipe on the phone. The row (opaque card surface) slides over a layer that shows Edit on the left
+// (revealed by a right swipe) or Delete on the right (left swipe); colour + icon + word (NFR5).
+.swipe-wrap--on {
+  position: relative;
+  overflow: hidden;
+  border-radius: v.$radius-md;
+}
+
+.swipe-under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 v.$space-4;
+  font: var(--mat-sys-label-large);
+  visibility: hidden;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-2;
+    opacity: 0.6;
+    @include m.motion(opacity);
+  }
+}
+
+.swipe-wrap--on:has(.swipe-right) .swipe-under {
+  visibility: visible;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  .swipe-under__delete {
+    visibility: hidden;
+  }
+}
+
+.swipe-wrap--on:has(.swipe-left) .swipe-under {
+  visibility: visible;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  .swipe-under__edit {
+    visibility: hidden;
+  }
+}
+
+// Past the trigger point: the label goes solid — "let go now".
+.swipe-wrap--on:has(.swipe-ready) .swipe-under span {
+  opacity: 1;
+}
+
+.expense-item.swipe-enabled {
+  position: relative;
+  touch-action: pan-y; // the browser may scroll vertically; sideways is ours
+  background: v.$surface-card;
+  transform: translateX(var(--swipe-x, 0px));
+  @include m.motion(transform); // snap back smoothly (no transition while the finger drags — see .swiping)
+
+  &.swiping {
+    transition: none;
+  }
+}
+
 // The whole row is one big tap target (R10: ≥ 44px) — a real <button> for keyboard users.
 .expense-item__main {
   @include m.touch-target;

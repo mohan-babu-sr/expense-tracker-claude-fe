@@ -1,0 +1,46 @@
+<section class="cal" aria-labelledby="cal-title">
+  <div class="cal__head">
+    <h2 class="cal__title" id="cal-title">Daily spending</h2>
+    @if (busiest(); as b) {
+      <span class="cal__busiest">Busiest: {{ b }}</span>
+    }
+  </div>
+
+  <div class="cal__grid" role="list">
+    @for (w of weekdays; track $index) {
+      <abbr class="cal__weekday" [title]="w[1]" aria-hidden="true">{{ w[0] }}</abbr>
+    }
+    @for (blank of leading(); track $index) {
+      <span class="cal__blank" aria-hidden="true"></span>
+    }
+    @for (d of days(); track d.date) {
+      <span role="listitem" class="cal__cell">
+        <button
+          type="button"
+          class="cal__day"
+          [class]="'cal__day cal__day--l' + d.level"
+          [class.cal__day--today]="d.today"
+          [class.cal__day--future]="d.future"
+          [disabled]="d.future"
+          [attr.aria-label]="d.label + (d.today ? ', today' : '')"
+          [attr.aria-current]="d.today ? 'date' : null"
+          [title]="d.label"
+          (click)="openDay.emit(d.date)"
+        >
+          <span class="cal__num" aria-hidden="true">{{ d.day }}</span>
+          @if (d.short) {
+            <span class="cal__amt" aria-hidden="true">{{ d.short }}</span>
+          }
+        </button>
+      </span>
+    }
+  </div>
+
+  <div class="cal__foot" aria-hidden="true">
+    <span>Less</span>
+    @for (l of levels; track l) {
+      <span class="cal__swatch" [class]="'cal__swatch cal__day--l' + l"></span>
+    }
+    <span>More</span>
+  </div>
+</section>

@@ -1,6 +1,8 @@
 <section class="chart-card" aria-labelledby="trend-chart-title">
-  <h2 class="chart-card__title" id="trend-chart-title">Last 6 months</h2>
-  <div class="chart-card__canvas">
+  <div class="chart-card__head">
+    <h2 class="chart-card__title" id="trend-chart-title">Last 6 months</h2>
+  </div>
+  <div class="chart-card__canvas chart-card__canvas--fill">
     <canvas baseChart type="bar" [data]="chartData()" [options]="options" role="img" aria-label="Bar chart of spending in the last 6 months"></canvas>
   </div>
   <ul class="cdk-visually-hidden">

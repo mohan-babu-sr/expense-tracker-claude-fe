@@ -2,6 +2,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
 import { PageEvent } from '@angular/material/paginator';
 import { Subscription, filter, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -19,6 +20,8 @@ import { saveBlobResponse } from '../../../shared/utils/download.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
+import { RefreshService } from '../../../core/services/refresh.service';
+import { haptic } from '../../../shared/utils/motion';
 
 /** Mobile "Load more" fetches this many at a time. */
 const MOBILE_PAGE_SIZE: PageSize = 25;
@@ -52,6 +55,8 @@ export class ExpensesPage {
   protected readonly items = signal<Expense[]>([]);
   protected readonly total = signal(0);
   protected readonly totalAmount = signal(0);
+  /** R34 AC2: `YYYY-MM-DD` → that whole day's total (current filters), from the server. */
+  protected readonly dayTotals = signal<Record<string, number>>({});
   /** 0-based (MatPaginator convention); the API is 1-based. */
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal<PageSize>(10);
@@ -73,11 +78,28 @@ export class ExpensesPage {
 
   private request?: Subscription;
 
+  /** R38 AC5: id of the expense just added — its row slides in (`.row--new`, styles.scss), then the mark clears. */
+  protected readonly newId = signal<string | null>(null);
+  private newTimer?: ReturnType<typeof setTimeout>;
+  private markNew(id: string): void {
+    clearTimeout(this.newTimer);
+    this.newId.set(id);
+    this.newTimer = setTimeout(() => this.newId.set(null), 1500);
+  }
+
   constructor() {
+    this.applyDashboardLink();
+    // R35 AC1: pull to refresh in the installed app
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.reload());
     // v5: any Add (header button, phone bar, empty state) → refresh (design §13.3).
     inject(ExpenseEventsService)
       .added$.pipe(takeUntilDestroyed())
-      .subscribe(() => this.reload());
+      .subscribe((e) => {
+        this.markNew(e.id);
+        this.reload();
+      });
     // Reload from page 1 when the filters change (R6) or the layout switches (table ↔ cards page differently).
     effect(() => {
       this.filter();
@@ -95,6 +117,26 @@ export class ExpensesPage {
       this.request?.unsubscribe();
       clearTimeout(this.searchTimer);
     });
+  }
+
+  /**
+   * R36 AC2 / AC4 (design §19.5): `/expenses?category=…&month=YYYY-MM` or `?date=YYYY-MM-DD` from the dashboard.
+   * Read ONCE, handed to the filter service, then removed from the URL (replaceUrl) — so a reload or Back
+   * doesn't re-apply it over filters changed since. Runs before the first load, so only one fetch happens.
+   */
+  private applyDashboardLink(): void {
+    const route = inject(ActivatedRoute);
+    const q = route.snapshot.queryParamMap;
+    const month = q.get('month') ?? undefined;
+    const date = q.get('date') ?? undefined;
+    const categoryId = q.get('category') ?? undefined;
+    if (!month && !date && !categoryId) return;
+    this.filterService.applyLink({
+      month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
+      date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
+      categoryId: categoryId && /^[a-f\d]{24}$/i.test(categoryId) ? categoryId : undefined,
+    });
+    inject(Router).navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
   }
 
   /** Fresh load from page 1 (after filter change, add, edit, delete, undo). */
@@ -125,6 +167,8 @@ export class ExpensesPage {
     this.request = this.expenseService.list(this.filter(), this.pageIndex() + 1, size).subscribe({
       next: (res) => {
         this.items.set(append ? [...this.items(), ...res.items] : res.items);
+        // R34: whole-day totals; "Load more" adds the new page's days to the ones already known.
+        this.dayTotals.set(append ? { ...this.dayTotals(), ...res.dayTotals } : (res.dayTotals ?? {}));
         this.total.set(res.total);
         this.totalAmount.set(res.totalAmount);
         this.loaded.set(true);
@@ -176,6 +220,17 @@ export class ExpensesPage {
     ExpenseFormDialog.openAdd(this.dialog, this.isMobile(), this.planService, this.auth.userMe()?.user ?? null).subscribe();
   }
 
+  /** R33 AC4: a new expense with the same values — today, spent by me. Same Add flow (salary first, duplicates). */
+  protected onAddAgain(e: Expense): void {
+    ExpenseFormDialog.openAdd(this.dialog, this.isMobile(), this.planService, this.auth.userMe()?.user ?? null, {
+      amount: e.amount,
+      categoryId: e.categoryId,
+      merchant: e.merchant,
+      note: e.note,
+      paymentMethod: e.paymentMethod,
+    }).subscribe();
+  }
+
   /** R3: same form as add, pre-filled. */
   protected onEdit(expense: Expense): void {
     ExpenseFormDialog.open(this.dialog, this.isMobile(), { expense })
@@ -199,7 +254,10 @@ export class ExpensesPage {
       .pipe(
         filter(Boolean),
         switchMap(() => this.expenseService.delete(expense.id)),
-        tap(() => this.reload()),
+        tap(() => {
+          haptic(); // R38 AC4
+          this.reload();
+        }),
         switchMap(() => this.notification.undo('Expense deleted')),
         switchMap(() => this.expenseService.restore(expense.id)),
       )

@@ -10,6 +10,8 @@ import { RegularEntryDialog } from './regular-entry-dialog/regular-entry-dialog'
 import { RegularItemDialog } from './regular-item-dialog/regular-item-dialog';
 import { WithdrawalDialog } from './withdrawal-dialog/withdrawal-dialog';
 import { ExtraIncomeDialog } from './extra-income-dialog/extra-income-dialog';
+import { GoalCard } from './goal-card/goal-card';
+import { GoalDialog } from './goal-dialog/goal-dialog';
 
 /** Lazy-loaded Plan feature (R17–R19, design §12.5). Imports ONLY SharedModule for UI (CLAUDE.md). */
 @NgModule({
@@ -22,6 +24,8 @@ import { ExtraIncomeDialog } from './extra-income-dialog/extra-income-dialog';
     RegularItemDialog,
     WithdrawalDialog,
     ExtraIncomeDialog,
+    GoalCard,
+    GoalDialog,
   ],
   imports: [SharedModule, PlanRoutingModule],
 })

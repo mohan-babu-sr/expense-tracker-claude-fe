@@ -52,4 +52,6 @@
       <app-empty-state icon="task_alt" title="Nothing done yet" message="Items you mark as done appear here." />
     }
   }
+} @else {
+  <app-skeleton variant="list" [count]="4" />
 }

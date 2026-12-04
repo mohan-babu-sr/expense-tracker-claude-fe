@@ -60,21 +60,27 @@
     @if (isMobile()) {
       <app-expense-card-list
         [expenses]="items()"
+        [dayTotals]="dayTotals()"
+        [newId]="newId()"
         [hasMore]="hasMore()"
         [loadingMore]="loadingMore()"
         (loadMore)="onLoadMore()"
         (edit)="onEdit($event)"
         (delete)="onDelete($event)"
+        (addAgain)="onAddAgain($event)"
       />
     } @else {
       <app-expense-table
         [expenses]="items()"
+        [dayTotals]="dayTotals()"
+        [newId]="newId()"
         [total]="total()"
         [pageIndex]="pageIndex()"
         [pageSize]="pageSize()"
         (page)="onPage($event)"
         (edit)="onEdit($event)"
         (delete)="onDelete($event)"
+        (addAgain)="onAddAgain($event)"
       />
     }
   } @else if (activeFilterCount() > 0) {
@@ -96,4 +102,6 @@
       (action)="onAdd()"
     />
   }
+} @else {
+  <app-skeleton variant="list" />
 }

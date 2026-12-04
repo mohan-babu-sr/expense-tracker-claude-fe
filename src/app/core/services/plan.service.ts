@@ -8,6 +8,7 @@ import {
   RegularItem,
   RegularItemInput,
   Savings,
+  SavingsGoalInput,
   WithdrawalInput,
 } from '../../shared/models';
 import { addMonths } from '../../shared/utils/date.utils';
@@ -105,6 +106,15 @@ export class PlanService {
 
   deleteExtraIncome(id: string): Observable<void> {
     return this.http.delete<void>(`${this.savingsUrl}/extra-income/${id}`);
+  }
+
+  /** R37: set or change the group's one goal (upsert); returns the updated savings. 400s carry field errors. */
+  setGoal(input: SavingsGoalInput, context?: HttpContext): Observable<Savings> {
+    return this.http.put<Savings>(`${this.savingsUrl}/goal`, input, { context });
+  }
+
+  deleteGoal(): Observable<void> {
+    return this.http.delete<void>(`${this.savingsUrl}/goal`);
   }
 
   private remember(plan: PlanMonth): void {

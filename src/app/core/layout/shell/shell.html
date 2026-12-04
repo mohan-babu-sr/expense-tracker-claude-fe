@@ -20,6 +20,20 @@
   </mat-sidenav>
 
   <mat-sidenav-content class="shell__body">
+    <!-- R35 AC1: pull-to-refresh indicator (installed app). Follows the finger; spins while refreshing. -->
+    @if (pull() > 0) {
+      <div
+        class="ptr"
+        [class.ptr--ready]="pull() >= threshold"
+        [class.ptr--spin]="refreshing()"
+        [style.--ptr-y.px]="pull()"
+        role="status"
+      >
+        <mat-icon aria-hidden="true" [style.--ptr-turn.deg]="pull() * 3">refresh</mat-icon>
+        <span class="cdk-visually-hidden">{{ refreshing() ? 'Refreshing' : 'Release to refresh' }}</span>
+      </div>
+    }
+
     @if (isMobile() && !bare()) {
       <app-top-toolbar (menu)="drawerOpen.set(true)" />
     }

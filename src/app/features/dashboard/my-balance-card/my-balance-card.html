@@ -8,7 +8,7 @@
     @if (m.limit !== null) {
       <p class="balance__big" [class]="'balance__big--' + m.status">
         <mat-icon aria-hidden="true">{{ icon(m) }}</mat-icon>
-        {{ m.balance | balance }}
+        <span [appCountUp]="m.balance!" countFormat="balance"></span>
       </p>
       <app-budget-progress [spent]="m.spent" [budget]="m.limit" [percent]="m.percent!" [status]="m.status!">
         <span class="balance__of">of {{ m.limit | inrCurrency: false }} this month</span>

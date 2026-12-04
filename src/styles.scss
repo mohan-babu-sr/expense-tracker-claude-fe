@@ -289,3 +289,44 @@ canvas {
     border-radius: 999px,
   )
 );
+
+// ---------------------------------------------------------------------------
+// v10.3 (R38 AC5, design §19.7) — global on purpose (component styles rename @keyframes).
+// A just-added expense slides in with a brief highlight. `backwards` fill: the start state applies at once and
+// nothing is held after the end, so the row's own background / hover come back.
+// The phone's full-screen Add form slides up (Material's scale-in is turned off for it: enterAnimationDuration 0).
+// Reduce motion → neither (R38 AC6).
+// ---------------------------------------------------------------------------
+@media (prefers-reduced-motion: no-preference) {
+  .row--new {
+    animation: row-new 900ms v.$motion-easing backwards;
+  }
+
+  .slide-up-dialog .mat-mdc-dialog-surface {
+    animation: slide-up 320ms v.$motion-easing backwards;
+  }
+}
+
+@keyframes row-new {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
+  }
+
+  35% {
+    opacity: 1;
+    transform: none;
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}

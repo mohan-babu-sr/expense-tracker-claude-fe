@@ -15,19 +15,17 @@
 }
 
 // ---- Hero: theme primary (indigo) with a soft sheen made from theme tokens — no hard-coded colours.
+// v10.1 (T114, design §19.1): one column at every width — label, total and pill top-left; the 6-month mini chart
+// runs full width along the bottom (margin-top: auto), so when the laptop row makes the card taller the extra
+// space sits between them instead of leaving an empty corner beside floating bars.
 .hero {
   grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  // v10 (T107): the bars sit beside the label only; total and pill get the full width. Beside the bars the
-  // total was cut off ("₹1,23,45…" at 360px, "₹…" on a 960px laptop) and "12.5% more than 1–30 Nov" overflowed.
-  grid-template-areas:
-    'label trend'
-    'value value'
-    'change change';
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: v.$space-1;
+  min-width: 0;
   container-type: inline-size; // lets the total's font follow the card's width (cqi below)
-  gap: v.$space-1 v.$space-4;
   padding: v.$space-5;
   overflow: hidden;
   border-radius: v.$radius-lg;
@@ -45,51 +43,12 @@
 }
 
 .hero__label {
-  grid-area: label;
-  align-self: end; // sits on the total; the bars rise above it on the right
-  min-width: 0;
   display: flex;
   align-items: center;
   gap: v.$space-2;
+  max-width: 100%;
   font: var(--mat-sys-label-large);
   opacity: 0.9;
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
-}
-
-.hero__value {
-  @include m.amount-xl;
-  @include m.truncate; // last resort only — the font below shrinks first
-  grid-area: value;
-  // Full size when the card is wide; on a narrow card (360px phone, 960px laptop) a little smaller so
-  // ₹1,23,45,678.90 still fits. 11cqi = 11% of the card's inner width.
-  font-size: clamp(1.5rem, 11cqi, 2rem);
-
-  @include m.laptop {
-    font-size: clamp(1.5rem, 11cqi, 2.5rem);
-  }
-}
-
-// Change vs last month: a translucent pill. The arrow + words carry the meaning (NFR5), so no red/green on indigo.
-.hero__change {
-  grid-area: change;
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-1;
-  max-width: 100%;
-  margin-top: v.$space-1;
-  padding: 2px v.$space-3 2px v.$space-2;
-  border-radius: v.$radius-pill;
-  background: color-mix(in srgb, var(--mat-sys-on-primary) 16%, transparent);
-  font: var(--mat-sys-label-large);
-  // v5.1: one line ("7.2% more than Oct"). v10: may wrap as a last resort (huge % on a 960px laptop)
-  // instead of spilling out of the card.
-  text-wrap: balance;
 
   mat-icon {
     flex: none;
@@ -99,51 +58,71 @@
   }
 }
 
-// Mini 6-month trend: plain CSS bars (Chart.js isn't needed for 6 decorative bars).
-.hero__trend {
-  grid-area: trend;
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 64px; // beside the label only (total + pill are full width below)
-  align-self: end;
+.hero__value {
+  @include m.amount-xl;
+  @include m.truncate; // last resort only — the font below shrinks first
+  align-self: stretch;
+  // Full size when the card is wide; on a narrow card (360px phone, 960px laptop) a little smaller so
+  // ₹1,23,45,678.90 still fits. 11cqi = 11% of the card's inner width.
+  font-size: clamp(1.5rem, 11cqi, 2rem);
 
   @include m.laptop {
-    gap: v.$space-2;
-    height: 120px;
+    font-size: clamp(1.5rem, 11cqi, 2.75rem);
   }
+}
+
+// Change vs last month: a translucent pill. The arrow + words carry the meaning (NFR5), so no red/green on indigo.
+.hero__change {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  max-width: 100%;
+  margin-top: v.$space-1;
+  padding: 2px v.$space-3 2px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: color-mix(in srgb, var(--mat-sys-on-primary) 16%, transparent);
+  font: var(--mat-sys-label-large);
+  text-wrap: balance; // may wrap as a last resort instead of spilling out of the card
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+// Mini 6-month trend: plain CSS bars (Chart.js isn't needed for 6 decorative bars). Six equal columns across the
+// card's full width — each bar centred over its month letter, all standing on one faint baseline.
+// No column gap, so the per-column baselines join into one continuous line; the bars keep their own spacing.
+// On a tall laptop card the chart takes the spare height (flex-grow) instead of leaving an empty band.
+.hero__trend {
+  flex: 1 0 auto;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-top: auto; // pushed to the bottom of a tall card
+  padding-top: v.$space-4;
 }
 
 .hero__bar {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
+  display: grid;
+  grid-template-rows: minmax(56px, 1fr) auto;
+  justify-items: center;
   gap: v.$space-1;
-  width: 10px;
-  height: 100%;
+  min-width: 0;
 
   @include m.laptop {
-    width: 16px;
-  }
-}
-
-// v10: a narrow card (960px laptop: the hero is ~270px) keeps phone-sized bars so the label has room.
-@container (max-width: 300px) {
-  .hero__trend {
-    gap: 6px;
-  }
-
-  .hero__bar {
-    width: 10px;
+    grid-template-rows: minmax(96px, 1fr) auto;
   }
 }
 
 .hero__bar-fill {
-  width: 100%;
+  align-self: end;
+  width: min(28px, 60%);
   min-height: 4px;
-  border-radius: v.$radius-pill;
-  background: color-mix(in srgb, var(--mat-sys-on-primary) 35%, transparent);
+  border-radius: 6px 6px 2px 2px; // small, so a short bar (start of the month) stays a bar, not a dome
+  background: color-mix(in srgb, var(--mat-sys-on-primary) 30%, transparent);
   @include m.motion(height);
 }
 
@@ -152,8 +131,17 @@
 }
 
 .hero__bar-label {
+  width: 100%;
+  padding-top: v.$space-1;
+  border-top: 1px solid color-mix(in srgb, var(--mat-sys-on-primary) 25%, transparent);
+  text-align: center;
   font: var(--mat-sys-label-small);
-  opacity: 0.8;
+  opacity: 0.75;
+}
+
+.hero__bar--current .hero__bar-label {
+  font-weight: 700;
+  opacity: 1;
 }
 
 // ---- Stat tiles

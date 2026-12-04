@@ -172,6 +172,55 @@
   font: var(--mat-sys-headline-medium);
 }
 
+// R33 AC3 (phone, Add only): quick amounts under the number — pill buttons, ≥ 44px tap height.
+.expense-form__quick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: v.$space-2;
+  margin: v.$space-1 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expense-form__quick-btn {
+  @include m.amount;
+  @include m.touch-target;
+  @include m.motion(background-color, color);
+  padding: 0 v.$space-4;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-pill;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+// R33 AC1: "From your last Swiggy expense" under the category.
+.expense-form__auto-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}
+
 // ---- Fields: 1 column on narrow screens, 2 from $form-two-col-min -------------------------------------------
 .expense-form__grid {
   display: grid;

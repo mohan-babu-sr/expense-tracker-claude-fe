@@ -14,6 +14,9 @@ import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
 import { inrExact } from '../../../shared/utils/money';
 import { daysUntil } from '../../../shared/utils/date.utils';
 import { UpcomingDialog } from '../upcoming-dialog/upcoming-dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RefreshService } from '../../../core/services/refresh.service';
+import { haptic } from '../../../shared/utils/motion';
 
 interface UpcomingGroup {
   key: 'overdue' | 'next30' | 'later';
@@ -74,6 +77,10 @@ export class UpcomingPage {
   );
 
   constructor() {
+    // R35 AC1: pull to refresh in the installed app
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
     effect(() => {
       this.status();
       untracked(() => this.load());
@@ -108,6 +115,7 @@ export class UpcomingPage {
       .done(item.id)
       .pipe(
         switchMap(({ next }) => {
+          haptic(); // R38 AC4
           const message = next
             ? `Marked done · next one due ${this.datePipe.transform(next.dueDate, 'd MMM y')}`
             : 'Marked done';

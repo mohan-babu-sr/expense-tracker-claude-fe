@@ -1,6 +1,10 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
+// Compact All | By member switch; + the global segmented track's 3px padding top and bottom.
+$toggle-height: 34px;
+$head-height: $toggle-height + 6px;
+
 // Shared look for both chart cards (trend-chart uses the same class names).
 .chart-card {
   @include m.card-surface;
@@ -9,21 +13,46 @@
   height: 100%;
 }
 
+.chart-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2 v.$space-3;
+  min-height: $head-height; // = the toggle's height, so titles line up across the two cards side by side
+  margin-bottom: v.$space-3;
+}
+
 .chart-card__title {
-  margin: 0 0 v.$space-3;
+  margin: 0;
   font: var(--mat-sys-title-medium);
   font-weight: 700;
 }
 
-.chart-card__canvas {
-  position: relative;
-  height: 300px;
+.view-toggle {
+  --mat-button-toggle-height: #{$toggle-height};
+  font: var(--mat-sys-label-large);
 }
 
-// Total in the middle of the doughnut (above the legend, so offset upward a little).
+.chart-card__canvas {
+  position: relative;
+  height: 220px;
+
+  @include m.laptop {
+    height: 240px;
+  }
+}
+
+// Bar chart: grows to the card's height, so it lines up with the category card beside it on laptop.
+.chart-card__canvas--fill {
+  flex: 1;
+  min-height: 240px;
+}
+
+// Total in the middle of the doughnut (the legend is HTML below, so the canvas is the doughnut only).
 .chart-card__center {
   position: absolute;
-  inset: 0 0 64px;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -37,8 +66,9 @@
 }
 
 .chart-card__center-value {
+  @include m.amount;
   font: var(--mat-sys-title-large);
-  font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 
 .chart-card__empty {
@@ -47,5 +77,201 @@
   place-items: center;
   min-height: 160px;
   margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+%list-reset {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Rows the user can tap: full width, quiet hover/focus tint (R36 AC2).
+%tap-row {
+  @include m.motion(background-color);
+  width: 100%;
+  border: 0;
+  border-radius: v.$radius-sm;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: v.$surface-muted;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// ---- All: legend as buttons — dot · name · amount · %
+.cat-legend {
+  @extend %list-reset;
+  display: grid;
+  gap: 2px;
+  margin-top: v.$space-3;
+}
+
+.cat-legend__item {
+  @extend %tap-row;
+  @include m.touch-target;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 3.5ch;
+  align-items: center;
+  gap: v.$space-3;
+  padding: 0 v.$space-2;
+}
+
+.cat-legend__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mat-sys-outline);
+}
+
+.cat-legend__name {
+  @include m.truncate;
+  font: var(--mat-sys-body-medium);
+}
+
+.cat-legend__amount {
+  @include m.amount;
+  font: var(--mat-sys-label-large);
+}
+
+.cat-legend__pct {
+  @include m.amount;
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  text-align: right;
+}
+
+// ---- By member: member colours from theme tokens (never a category colour, so they can't be confused)
+.member--0 {
+  background: var(--mat-sys-primary);
+}
+
+.member--1 {
+  background: var(--mat-sys-tertiary);
+}
+
+.member--2 {
+  background: var(--mat-sys-secondary);
+}
+
+.member--3 {
+  background: var(--mat-sys-error);
+}
+
+.member--4 {
+  background: color-mix(in srgb, var(--mat-sys-primary) 50%, var(--mat-sys-surface));
+}
+
+.member--5 {
+  background: color-mix(in srgb, var(--mat-sys-tertiary) 50%, var(--mat-sys-surface));
+}
+
+.member--x {
+  background: var(--mat-sys-outline);
+}
+
+.member-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.member-legend {
+  @extend %list-reset;
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2 v.$space-4;
+  margin-bottom: v.$space-3;
+}
+
+.member-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  font: var(--mat-sys-label-large);
+}
+
+.member-rows {
+  @extend %list-reset;
+  display: grid;
+  gap: v.$space-1;
+}
+
+.member-row {
+  @extend %tap-row;
+  display: grid;
+  gap: 6px;
+  padding: v.$space-2;
+}
+
+.member-row__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: v.$space-3;
+}
+
+.member-row__name {
+  @include m.truncate;
+  font: var(--mat-sys-body-medium);
+  font-weight: 600;
+}
+
+.member-row__amount {
+  @include m.amount;
+  font: var(--mat-sys-label-large);
+}
+
+.member-row__track {
+  display: block;
+  height: 10px;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+  overflow: hidden;
+}
+
+// The bar's length compares categories; segments inside split it by member (2px gaps between them).
+.member-row__bar {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+  min-width: 6px;
+  border-radius: v.$radius-pill;
+  overflow: hidden;
+}
+
+.member-row__seg {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+}
+
+.member-row__split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px v.$space-3;
+}
+
+.member-row__who {
+  @include m.amount;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: var(--mat-sys-label-medium);
   color: var(--mat-sys-on-surface-variant);
 }

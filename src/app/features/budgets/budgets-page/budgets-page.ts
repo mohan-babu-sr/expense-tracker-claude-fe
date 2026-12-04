@@ -11,6 +11,7 @@ import { currentMonth } from '../../../shared/utils/date.utils';
 import { BudgetDialog, BudgetDialogData, BudgetDialogResult } from '../budget-dialog/budget-dialog';
 import { MemberLimitDialog, MemberLimitDialogData } from '../member-limit-dialog/member-limit-dialog';
 import { categorySummary, overSubject } from '../category-summary';
+import { RefreshService } from '../../../core/services/refresh.service';
 
 /**
  * Budgets page (R8, R15): pick a month, see
@@ -62,6 +63,10 @@ export class BudgetsPage {
   );
 
   constructor() {
+    // R35 AC1: pull to refresh in the installed app
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
     // v5: any Add (header button, phone bar, empty state) → refresh (design §13.3).
     inject(ExpenseEventsService)
       .added$.pipe(takeUntilDestroyed())

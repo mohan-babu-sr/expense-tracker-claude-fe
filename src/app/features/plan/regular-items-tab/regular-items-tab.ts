@@ -9,6 +9,8 @@ import { everyLabel } from '../../../shared/constants';
 import { RegularItem } from '../../../shared/models';
 import { monthToDate } from '../../../shared/utils/date.utils';
 import { RegularItemDialog } from '../regular-item-dialog/regular-item-dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RefreshService } from '../../../core/services/refresh.service';
 
 const monthShort = (m: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(monthToDate(m));
 
@@ -36,6 +38,10 @@ export class RegularItemsTab {
   );
 
   constructor() {
+    // R35 AC1: pull to refresh in the installed app
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
     this.load();
   }
 

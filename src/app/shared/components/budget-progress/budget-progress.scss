@@ -28,6 +28,43 @@
         track-shape: v.$radius-pill,
       )
     );
+    border-radius: v.$radius-pill;
+  }
+
+  // R38 AC2 / AC6: the bar fills from empty when shown (Material sets the final scaleX inline; a keyframe with
+  // only `from` animates up to it), and at ≥ 80% (warning / danger) it pulses once after filling.
+  // `animation` OUTSIDE @media: Angular renames component @keyframes and only fixes references in plain rules.
+  // Material's inner element: ::ng-deep, but only under THIS component's bar.
+  mat-progress-bar ::ng-deep .mdc-linear-progress__primary-bar {
+    animation: bp-fill 700ms v.$motion-easing both;
+  }
+
+  &--warning mat-progress-bar,
+  &--danger mat-progress-bar {
+    animation: bp-pulse 900ms ease-out 700ms 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    mat-progress-bar,
+    mat-progress-bar ::ng-deep .mdc-linear-progress__primary-bar {
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes bp-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes bp-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--status-color) 55%, transparent);
+  }
+
+  100% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--status-color) 0%, transparent);
   }
 }
 

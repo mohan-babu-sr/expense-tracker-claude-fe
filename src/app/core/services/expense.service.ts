@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Expense, ExpenseFilter, ExpenseInput, ExpensePage, PageSize } from '../../shared/models';
+import { Expense, ExpenseFilter, ExpenseHints, ExpenseInput, ExpensePage, PageSize } from '../../shared/models';
 import { SKIP_ERROR_SNACKBAR, skipLoading } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
@@ -62,6 +62,17 @@ export class ExpenseService {
   merchants(q: string): Observable<string[]> {
     return this.http.get<string[]>(`${this.url}/merchants`, {
       params: { q },
+      context: skipLoading().set(SKIP_ERROR_SNACKBAR, true),
+    });
+  }
+
+  /**
+   * What the Add form can fill in (R33): the category last used with `merchant`, and my last payment method.
+   * Quiet like `merchants()` — a failure just means nothing is filled in.
+   */
+  hints(merchant?: string): Observable<ExpenseHints> {
+    return this.http.get<ExpenseHints>(`${this.url}/hints`, {
+      params: merchant ? { merchant } : {},
       context: skipLoading().set(SKIP_ERROR_SNACKBAR, true),
     });
   }

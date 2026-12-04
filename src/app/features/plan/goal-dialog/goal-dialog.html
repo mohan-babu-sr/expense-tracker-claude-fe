@@ -1,0 +1,44 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2 mat-dialog-title>{{ data.goal ? 'Edit savings goal' : 'Set a savings goal' }}</h2>
+
+  <mat-dialog-content class="goal-form">
+    <mat-form-field appearance="outline">
+      <mat-label>What are you saving for?</mat-label>
+      <input matInput formControlName="name" maxlength="40" autocomplete="off" placeholder="e.g. Goa trip, New car" />
+      <mat-hint align="end">{{ form.controls.name.value?.length ?? 0 }} / 40</mat-hint>
+      @if (form.controls.name.invalid) {
+        <mat-error>{{ error('name') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" floatLabel="always">
+      <mat-label>Target amount</mat-label>
+      <span matTextPrefix>₹&nbsp;</span>
+      <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="target" autocomplete="off" />
+      @if (form.controls.target.invalid) {
+        <mat-error>{{ error('target') }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Reach it by (optional)</mat-label>
+      <mat-select formControlName="targetMonth">
+        <mat-option [value]="null">No target month</mat-option>
+        @for (m of months; track m.value) {
+          <mat-option [value]="m.value">{{ m.label }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>With a month, you'll see how much to save each month.</mat-hint>
+      @if (form.controls.targetMonth.invalid) {
+        <mat-error>{{ error('targetMonth') }}</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">
+      {{ busy() ? 'Saving…' : data.goal ? 'Save' : 'Set goal' }}
+    </button>
+  </mat-dialog-actions>
+</form>

@@ -6,7 +6,7 @@
     </h2>
     <div class="day__card">
       @for (e of group.items; track e.id) {
-        <app-expense-list-item [expense]="e" [showDate]="false" (edit)="edit.emit($event)" (delete)="delete.emit($event)" />
+        <app-expense-list-item [expense]="e" [showDate]="false" [class.row--new]="e.id === newId()" (edit)="edit.emit($event)" (delete)="delete.emit($event)" (addAgain)="addAgain.emit($event)" />
       }
     </div>
   </section>

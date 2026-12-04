@@ -46,24 +46,34 @@
 
   <!-- R7 AC2 + AC3 -->
   <div class="charts">
-    <app-category-chart [data]="d.byCategory" />
+    <app-category-chart
+      [data]="d.byCategory"
+      [byMember]="d.byCategoryMember"
+      [members]="d.members"
+      (openCategory)="openCategory($event)"
+    />
     <app-trend-chart [data]="d.last6Months" />
   </div>
 
-  <!-- R7 AC4 -->
-  <section class="recent" aria-labelledby="recent-title">
-    <div class="recent__header">
-      <h2 class="recent__title" id="recent-title">Recent expenses</h2>
-      <a mat-button routerLink="/expenses">View all</a>
-    </div>
-    @if (d.recent.length) {
-      <div class="recent__list">
-        @for (e of d.recent; track e.id) {
-          <app-expense-list-item [expense]="e" [showActions]="false" (edit)="onEdit($event)" />
-        }
+  <!-- R36 AC4 calendar + R7 AC4 recent: side by side on laptop, stacked on phones -->
+  <div class="lower">
+    <app-spend-calendar [month]="month()" [byDay]="d.byDay" (openDay)="openDay($event)" />
+    <section class="recent" aria-labelledby="recent-title">
+      <div class="recent__header">
+        <h2 class="recent__title" id="recent-title">Recent expenses</h2>
+        <a mat-button routerLink="/expenses">View all</a>
       </div>
-    } @else {
-      <app-empty-state icon="receipt_long" title="No expenses this month" message="Add an expense to see it here." />
-    }
-  </section>
+      @if (d.recent.length) {
+        <div class="recent__list">
+          @for (e of d.recent; track e.id) {
+            <app-expense-list-item [expense]="e" [showActions]="false" [class.row--new]="e.id === newId()" (edit)="onEdit($event)" />
+          }
+        </div>
+      } @else {
+        <app-empty-state icon="receipt_long" title="No expenses this month" message="Add an expense to see it here." />
+      }
+    </section>
+  </div>
+} @else {
+  <app-skeleton variant="dashboard" />
 }

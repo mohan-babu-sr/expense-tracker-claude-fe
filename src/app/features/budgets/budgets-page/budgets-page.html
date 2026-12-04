@@ -179,6 +179,8 @@
       <app-empty-state icon="savings" title="No category budgets yet" message="The group owner hasn't set any yet." />
     }
   </section>
+} @else {
+  <app-skeleton variant="cards" [count]="4" />
 }
 
 <!-- Member name (+ "You" chip) — used both with and without a limit -->

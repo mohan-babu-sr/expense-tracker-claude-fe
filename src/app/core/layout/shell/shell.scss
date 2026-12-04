@@ -32,6 +32,52 @@
   box-shadow: v.$shadow-raised;
 }
 
+// R35 AC1: no rubber-band bounce at the top of the page — our own pull indicator replaces it.
+.shell__body {
+  overscroll-behavior-y: contain;
+}
+
+// Pull-to-refresh indicator: a round chip that slides down with the finger (--ptr-y from the template) and turns
+// with the pull (--ptr-turn); primary when far enough to refresh; spins while refreshing.
+.ptr {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface-variant);
+  box-shadow: v.$shadow-raised;
+  transform: translate(-50%, calc(var(--ptr-y, 0px) - 8px));
+
+  mat-icon {
+    transform: rotate(var(--ptr-turn, 0deg));
+  }
+}
+
+.ptr--ready {
+  color: var(--mat-sys-primary);
+}
+
+// `animation` OUTSIDE @media: Angular renames component @keyframes and only fixes references in plain rules.
+.ptr--spin mat-icon {
+  animation: ptr-spin 0.7s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes ptr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 // Mobile-first: content padding; extra bottom space so the floating bar (plus its raised Add button) never covers
 // the last item of a list.
 .shell__content {

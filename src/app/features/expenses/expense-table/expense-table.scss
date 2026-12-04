@@ -85,9 +85,40 @@
 }
 
 .actions {
-  width: 104px;
+  width: 152px; // Add again + Edit + Delete (v10.1)
   text-align: right;
   white-space: nowrap;
+}
+
+// ---- R34: day header rows — a muted band with the date left and the whole day's total right.
+.expense-table .day-row {
+  height: auto;
+}
+
+.expense-table .day {
+  padding-top: v.$space-3;
+  padding-bottom: v.$space-2;
+  background: v.$surface-muted;
+  border-bottom: none;
+}
+
+.day__inner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: v.$space-3;
+}
+
+.day__label {
+  @include m.eyebrow;
+  color: var(--mat-sys-on-surface);
+}
+
+.day__total {
+  @include m.amount;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 // R23: someone else's expense.
