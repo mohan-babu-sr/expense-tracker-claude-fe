@@ -23,6 +23,18 @@ $head-height: $toggle-height + 6px;
   justify-content: center;
 }
 
+// §20.9: in the laptop two-column row the card has a fixed height (contain: size, dashboard-page.scss) — the body
+// takes what is left and scrolls if a long list ever needs more. On phones it is simply as tall as its content.
+.cat-body,
+.member-body {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.member-body {
+  flex: 1;
+}
+
 @container (min-width: 380px) {
   .cat-body {
     display: grid;
@@ -42,6 +54,43 @@ $head-height: $toggle-height + 6px;
   .chart-card__center-value {
     font: var(--mat-sys-title-medium); // the hole of a 160px doughnut is ~95px wide
     font-weight: 700;
+  }
+
+  // §20.9: compact By member rows — name · bar · amount on one line, the per-member split under the bar — so
+  // switching from All doesn't need more height than the doughnut view. The top member key is dropped: every
+  // row already names its members next to their colour dots.
+  .chart-card .member-legend {
+    display: none;
+  }
+
+  .chart-card .member-row {
+    grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) 5.5rem; // fixed amount column: the bars line up
+    grid-template-areas: 'name track amount' '. split split';
+    align-items: center;
+    column-gap: v.$space-3;
+    row-gap: 2px;
+    padding: v.$space-1 v.$space-2;
+  }
+
+  .chart-card .member-row__top {
+    display: contents;
+  }
+
+  .chart-card .member-row__name {
+    grid-area: name;
+  }
+
+  .chart-card .member-row__amount {
+    grid-area: amount;
+    text-align: right;
+  }
+
+  .chart-card .member-row__track {
+    grid-area: track;
+  }
+
+  .chart-card .member-row__split {
+    grid-area: split;
   }
 }
 
@@ -86,9 +135,10 @@ $head-height: $toggle-height + 6px;
 }
 
 // Bar chart: grows to the card's height, so it lines up with the category card beside it on laptop.
+// §20.9: a fixed height (.chart-card__canvas: 220 / 240px), no longer flex: 1 — Chart.js grows a canvas with its
+// box but never shrinks it back, so a canvas that followed the row stayed tall after By member → All.
 .chart-card__canvas--trend {
-  flex: 1; // takes what the row leaves (the category card beside it is usually taller), never less than this
-  min-height: 200px;
+  flex: none;
 }
 
 // ---- v11 (R39 AC5): Last N months — a quiet stats line under the bars.

@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { filter, switchMap, tap } from 'rxjs';
+import { APP_VERSION } from '../../../core/app-version';
 import { AppUpdateService } from '../../../core/services/app-update.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
@@ -192,6 +193,7 @@ export class SettingsPage {
 
   // ---- Check for update (R24, design §14.3) ----
   protected readonly checkingUpdate = signal(false);
+  protected readonly appVersion = APP_VERSION; // R24 AC3: which version is running
 
   protected checkForUpdate(): void {
     this.checkingUpdate.set(true);

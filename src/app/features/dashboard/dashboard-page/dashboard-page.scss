@@ -47,6 +47,14 @@
   }
 }
 
+// §20.9: side by side, the trend card alone sets the row's height; the category card's content no longer counts
+// (contain: size), so switching All ↔ By member never resizes the row — its body scrolls if it needs more.
+@include m.wide-laptop {
+  .charts > app-category-chart {
+    contain: size;
+  }
+}
+
 .lower {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

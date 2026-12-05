@@ -20,6 +20,8 @@
     <p class="chart-card__empty">No spending this month.</p>
   } @else if (showMembers()) {
     <!-- Who spent what: one bar per category, largest first; names + amounts are text, not colour alone (NFR5) -->
+    <!-- §20.9: one scrolling body, so a long list never makes the card taller than its row on laptop -->
+    <div class="member-body">
     <ul class="member-legend" aria-label="Members">
       @for (m of legend(); track m.userId) {
         <li class="member-legend__item">
@@ -55,6 +57,7 @@
         </li>
       }
     </ul>
+    </div>
   } @else {
     <!-- v11 (§20.8): doughnut beside the legend when the card is wide enough (container query), stacked otherwise -->
     <div class="cat-body">

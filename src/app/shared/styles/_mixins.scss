@@ -26,6 +26,13 @@
 }
 
 /// Minimum 44×44px tap area (R10, NFR5).
+// Wide laptops (≥ 1200px): content area wide enough for two chart cards side by side (§20.8–20.9).
+@mixin wide-laptop {
+  @media (min-width: bp.$wide-laptop-min) {
+    @content;
+  }
+}
+
 @mixin touch-target {
   min-width: v.$touch-target;
   min-height: v.$touch-target;
