@@ -1,7 +1,8 @@
 import { Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { BehaviorSubject, Observable, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
-import { ExpenseFilter, PaymentMethod } from '../../shared/models';
+import { GroupService } from '../../core/services/group.service';
+import { CountedFilter, ExpenseFilter, PaymentMethod } from '../../shared/models';
 import { currentMonth } from '../../shared/utils/date.utils';
 
 /** R6 AC1 / AC4: the default is "this month, no other filters". */
@@ -21,6 +22,7 @@ export function countActiveFilters(f: ExpenseFilter): number {
   if (f.paymentMethod) n++;
   if (f.userId) n++;
   if (f.q?.trim()) n++;
+  if (f.counted && f.counted !== 'all') n++;
   return n;
 }
 
@@ -37,6 +39,7 @@ function normalize(f: ExpenseFilter): ExpenseFilter {
   if (f.paymentMethod) out.paymentMethod = f.paymentMethod;
   if (f.userId) out.userId = f.userId;
   if (f.q?.trim()) out.q = f.q.trim();
+  if (f.counted === 'yes' || f.counted === 'no') out.counted = f.counted; // 'all' is the default → left out
   return out;
 }
 
@@ -66,6 +69,16 @@ export class ExpenseFilterService {
       untracked(() => {
         if (lastAccount !== undefined && id !== lastAccount) this.clear();
         lastAccount = id;
+      });
+    });
+
+    // R42 AC6: the Counted filter only exists while a category is left out — when it goes (none, or the
+    // owner turned R43 AC1 off), a leftover "Not counted" filter would hide rows for no visible reason.
+    const excluded = inject(GroupService).excludedCategoryId;
+    effect(() => {
+      if (excluded()) return;
+      untracked(() => {
+        if (this.value.counted) this.setCounted('all');
       });
     });
   }
@@ -109,13 +122,19 @@ export class ExpenseFilterService {
     this.set({ ...this.value, q });
   }
 
+  /** R42 AC6 (v12): All / Counted / Not counted. */
+  setCounted(counted: CountedFilter): void {
+    this.set({ ...this.value, counted });
+  }
+
   /**
    * R36 AC2 / AC4: a link from the dashboard ("Food in Dec", "3 Dec") shows exactly that — any older filters
    * (search, member…) are dropped so they can't hide the rows, and it's ONE emit, so ONE fetch.
    */
-  applyLink(link: { month?: string; date?: string; categoryId?: string }): void {
+  applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter }): void {
     const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : { month: link.month ?? currentMonth() };
     if (link.categoryId) f.categoryIds = [link.categoryId];
+    if (link.counted) f.counted = link.counted; // R42 AC8: the hero's "+ ₹X not counted" link
     this.set(f);
   }
 

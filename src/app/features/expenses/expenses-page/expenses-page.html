@@ -55,9 +55,20 @@
     <!-- Total of ALL expenses matching the current filter, not just this page (R2 AC3) -->
     <div class="summary" role="status">
       <span class="summary__count">{{ total() }} {{ total() === 1 ? 'expense' : 'expenses' }}</span>
-      <span class="summary__total">
-        Total <strong [appCountUp]="totalAmount()" [splitPaise]="true"></strong>
-      </span>
+      <!-- R42 AC6–AC7 (v12): "Not counted · ₹X" when filtered to them; else the counted total + a muted
+           "+ ₹Y not counted" so that money never silently disappears -->
+      @if (onlyNotCounted()) {
+        <span class="summary__total">
+          Not counted <strong [appCountUp]="notCountedAmount()" [splitPaise]="true"></strong>
+        </span>
+      } @else {
+        <span class="summary__total">
+          Total <strong [appCountUp]="totalAmount()" [splitPaise]="true"></strong>
+          @if (notCountedAmount() > 0) {
+            <span class="summary__not-counted">+ {{ notCountedAmount() | inrCurrency }} not counted</span>
+          }
+        </span>
+      }
     </div>
 
     @if (isMobile()) {

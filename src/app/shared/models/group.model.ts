@@ -16,4 +16,14 @@ export interface CurrentGroup {
   /** Active members, A–Z. They are the "Spent by" choices for expenses (R13 AC9). */
   members: GroupMember[];
   pending: GroupMember[];
+  /** R42 (v12): the not-counted category, or null. */
+  notCountedCategoryId?: string | null;
+  /** R43 AC1 (v12): owner's switch — false = it counts like any other category. */
+  excludeNotCounted?: boolean;
+}
+
+/** PUT /groups/current/settings (R43 AC1) — owner only. */
+export interface GroupSettings {
+  notCountedCategoryId: string | null;
+  excludeNotCounted: boolean;
 }

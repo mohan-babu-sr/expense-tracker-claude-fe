@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { AuthService } from '../../../core/services/auth.service';
+import { GroupService } from '../../../core/services/group.service';
 import { Expense } from '../../../shared/models';
 import { addDaysIso, fromIsoDate, todayIso } from '../../../shared/utils/date.utils';
 
@@ -51,6 +52,8 @@ export class ExpenseTable {
   protected readonly pageSizeOptions = [10, 25, 50];
   /** R23: Edit/Delete only on the signed-in member's own expenses; others get a lock that opens them read-only. */
   protected readonly auth = inject(AuthService);
+  /** R42 AC5 (v12): which rows are "not counted". */
+  protected readonly group = inject(GroupService);
 
   /** Expenses arrive newest first, so a day header goes before the first row of each new date. */
   protected readonly rows = computed<TableRow[]>(() => {

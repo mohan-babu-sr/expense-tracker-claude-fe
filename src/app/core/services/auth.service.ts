@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, firstValueFrom, map, of, retry, tap, throwError, timer } from 'rxjs';
-import { Me, NotifyPrefs, RegisterInput, UserMe } from '../../shared/models';
+import { Me, NotifyPrefs, RegisterInput, SafeToSpendMode, UserMe, UserPrefs } from '../../shared/models';
 import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
@@ -49,6 +49,8 @@ export class AuthService {
    * the real rule, so a member who edits this in DevTools still can't change anything.
    */
   readonly isOwner = computed(() => this.userMe()?.user.role === 'owner');
+  /** R43 AC2 (v12): how Safe to spend treats upcoming payments — personal; missing (older server) = 'ignore'. */
+  readonly safeToSpend = computed<SafeToSpendMode>(() => this.userMe()?.user.prefs?.safeToSpend ?? 'ignore');
 
   /**
    * Loads `Me` once (started at app start; guards await it). Retries while the server wakes up — unless the
@@ -148,6 +150,16 @@ export class AuthService {
   setNotify(notify: NotifyPrefs): void {
     const me = this.state();
     if (me?.kind === 'user') this.state.set({ ...me, user: { ...me.user, notify } });
+  }
+
+  /** PUT /me/prefs (R43 AC2), then keeps `me.user.prefs` in step — no extra /me request. */
+  updatePrefs(prefs: UserPrefs): Observable<UserPrefs> {
+    return this.http.put<UserPrefs>(`${API_URL}/me/prefs`, prefs).pipe(
+      tap((saved) => {
+        const me = this.state();
+        if (me?.kind === 'user') this.state.set({ ...me, user: { ...me.user, prefs: saved } });
+      }),
+    );
   }
 
   /**

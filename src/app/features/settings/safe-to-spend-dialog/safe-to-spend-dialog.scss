@@ -1,0 +1,23 @@
+@use 'variables' as v;
+
+// One option per row, label + one-line explanation (R43 AC2).
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+}
+
+.choice {
+  padding: v.$space-1 0;
+}
+
+.choice__label {
+  display: block;
+  font: var(--mat-sys-body-large);
+}
+
+.choice__sub {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

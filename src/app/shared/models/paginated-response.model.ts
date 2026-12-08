@@ -12,6 +12,8 @@ export interface ExpensePage<T> extends PaginatedResponse<T> {
   totalAmount: number;
   /** R34 AC2: whole-day totals (same filters) for the days on this page; missing from older servers. */
   dayTotals?: Record<string, number>;
+  /** R42 AC6–AC7 (v12): not-counted part of the matching expenses (`totalAmount` is counted only). */
+  notCountedAmount?: number;
 }
 
 export type PageSize = 10 | 25 | 50;

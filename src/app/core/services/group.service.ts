@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Observable, switchMap, tap } from 'rxjs';
-import { CurrentGroup } from '../../shared/models';
+import { CurrentGroup, GroupSettings } from '../../shared/models';
 import { SKIP_ERROR_SNACKBAR, skipLoading } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { AuthService } from './auth.service';
@@ -27,6 +27,26 @@ export class GroupService {
   /** Drives the badge on the Settings nav item (R13 AC7). */
   readonly pendingCount = computed(() => this.pending().length);
 
+  /**
+   * R42 / R43 AC1 (v12, design §21.4). Until GET /groups/current has loaded, /auth/me's group carries the same two
+   * fields, so rows are marked from the very first paint.
+   */
+  private readonly countFields = computed(() => this.state() ?? this.auth.userMe()?.group ?? null);
+  /** THE not-counted category (whatever the setting) — the Categories switch and Settings show it. */
+  readonly notCountedCategoryId = computed(() => this.countFields()?.notCountedCategoryId ?? null);
+  /** Owner's setting (R43 AC1); missing = on (the server default). */
+  readonly excludeNotCounted = computed(() => this.countFields()?.excludeNotCounted !== false);
+  /**
+   * The single client-side truth: the category whose expenses are muted, chipped and left out — null when there is
+   * none or the setting is off (then everything looks and counts as before).
+   */
+  readonly excludedCategoryId = computed(() => (this.excludeNotCounted() ? this.notCountedCategoryId() : null));
+
+  /** True when this category's expenses are currently "not counted". */
+  isExcluded(categoryId: string | null | undefined): boolean {
+    return !!categoryId && categoryId === this.excludedCategoryId();
+  }
+
   /** Id of the signed-in ACTIVE member, else null. A string, so renaming yourself doesn't re-trigger a load. */
   private readonly activeMemberId = computed(() => {
     const m = this.auth.userMe();
@@ -51,6 +71,13 @@ export class GroupService {
   refresh(): Observable<CurrentGroup> {
     const context = skipLoading().set(SKIP_ERROR_SNACKBAR, true);
     return this.http.get<CurrentGroup>(this.url, { context }).pipe(tap((g) => this.state.set(g)));
+  }
+
+  /** R43 AC1 (owner only): leave the not-counted category out of totals or not. Then reloads the group. */
+  updateSettings(excludeNotCounted: boolean): Observable<CurrentGroup> {
+    return this.http
+      .put<GroupSettings>(`${this.url}/settings`, { excludeNotCounted })
+      .pipe(switchMap(() => this.refresh()));
   }
 
   /** Pending → active member; then reloads so the lists and badge update. */

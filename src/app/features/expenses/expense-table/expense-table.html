@@ -21,7 +21,13 @@
             <!-- aria-hidden: the category is named in the line under the merchant — read once -->
             <app-category-chip [category]="e.category" mode="avatar" aria-hidden="true" />
             <span class="description__text">
-              <span class="description__merchant">{{ e.merchant || e.category?.name || 'Expense' }}</span>
+              <span class="description__head">
+                <span class="description__merchant">{{ e.merchant || e.category?.name || 'Expense' }}</span>
+                <!-- R42 AC5 (v12): listed, left out of totals -->
+                @if (group.isExcluded(e.categoryId)) {
+                  <app-not-counted-chip />
+                }
+              </span>
               <span class="description__note">
                 {{ e.category?.name ?? 'No category' }}{{ e.note ? ' · ' + e.note : '' }}
               </span>
@@ -83,7 +89,12 @@
 
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
       <tr mat-row *matRowDef="let row; columns: ['day']; when: isDay" class="day-row"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns; when: isExpense" [class.row--new]="row.id === newId()"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: columns; when: isExpense"
+        [class.row--new]="row.id === newId()"
+        [class.row--not-counted]="group.isExcluded(row.categoryId)"
+      ></tr>
     </table>
   </div>
 

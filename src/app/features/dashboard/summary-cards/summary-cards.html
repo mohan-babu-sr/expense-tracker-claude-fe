@@ -26,6 +26,21 @@
       </span>
     </div>
 
+    <!-- R42 AC8 (v12, idea A): the not-counted money is visible, not silently gone — opens those expenses -->
+    @if (data().notCounted?.amount; as amount) {
+      <a
+        class="hero__not-counted"
+        data-testid="hero-not-counted"
+        routerLink="/expenses"
+        [queryParams]="{ month: data().month, counted: 'no' }"
+        [attr.aria-label]="'Plus ' + (amount | inrCurrency) + ' not counted in ' + monthName() + ' — show those expenses'"
+      >
+        <mat-icon aria-hidden="true">money_off</mat-icon>
+        + {{ amount | inrCurrency }} not counted
+        <mat-icon class="hero__not-counted-go" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    }
+
     <!-- R39 AC2: how much of the family budget is used vs how much of the month has gone -->
     @if (pace(); as p) {
       <div class="pace" data-testid="pace">

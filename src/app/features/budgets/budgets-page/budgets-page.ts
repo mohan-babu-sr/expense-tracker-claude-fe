@@ -88,7 +88,8 @@ export class BudgetsPage {
   protected openDialog(existing?: BudgetStatus): void {
     const data: BudgetDialogData = {
       existing,
-      categories: this.categories(),
+      // R42 AC3 (v12): the not-counted category can't have a budget (its spending is never tracked).
+      categories: this.categories().filter((c) => !c.notCounted),
       budgetedCategoryIds: this.items().map((i) => i.category!.id),
     };
     this.dialog

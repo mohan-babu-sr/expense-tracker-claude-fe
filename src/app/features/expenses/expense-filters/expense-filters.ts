@@ -5,7 +5,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
 import { PAYMENT_METHODS } from '../../../shared/constants';
-import { PaymentMethod } from '../../../shared/models';
+import { CountedFilter, PaymentMethod } from '../../../shared/models';
 import { currentMonth, fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
 import { ExpenseFilterService, isDefaultFilter } from '../expense-filter.service';
 
@@ -38,7 +38,20 @@ export class ExpenseFilters {
 
   protected readonly paymentMethods = PAYMENT_METHODS;
   /** Group members (R13 AC9). */
-  protected readonly members = inject(GroupService).members;
+  private readonly group = inject(GroupService);
+  protected readonly members = this.group.members;
+  /** R42 AC6 (v12): the Counted filter shows only while a category is actually left out of totals. */
+  protected readonly showCounted = computed(() => !!this.group.excludedCategoryId());
+  protected readonly counted = signal<CountedFilter>('all');
+  protected readonly countedOptions: { value: CountedFilter; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'yes', label: 'Counted' },
+    { value: 'no', label: 'Not counted' },
+  ];
+  /** Pill text when active ("Not counted"), null for All. */
+  protected readonly countedPill = computed(() =>
+    this.counted() === 'all' ? null : (this.countedOptions.find((o) => o.value === this.counted())?.label ?? null),
+  );
   protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
   protected readonly today = new Date();
   protected readonly maxMonth = currentMonth();
@@ -101,6 +114,7 @@ export class ExpenseFilters {
       this.selectedPayment.set(f.paymentMethod ?? null);
       this.user.setValue(f.userId ?? null, { emitEvent: false });
       this.selectedUser.set(f.userId ?? null);
+      this.counted.set(f.counted ?? 'all');
       if ((f.q ?? '') !== this.search.value.trim()) this.search.setValue(f.q ?? '', { emitEvent: false });
       this.canClear.set(!isDefaultFilter(f));
     });
@@ -148,6 +162,10 @@ export class ExpenseFilters {
 
   protected onUserChange(value: string | null): void {
     this.filters.setUser(value ?? undefined);
+  }
+
+  protected onCountedChange(value: CountedFilter): void {
+    this.filters.setCounted(value);
   }
 
   protected clear(): void {

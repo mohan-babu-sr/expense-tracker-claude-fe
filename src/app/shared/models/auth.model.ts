@@ -16,6 +16,14 @@ export interface NotifyPrefs {
   recap: boolean;
 }
 
+/** Safe to spend and upcoming payments (R43 AC2, v12): don't include / show a separate line / subtract them. */
+export type SafeToSpendMode = 'ignore' | 'show' | 'subtract';
+
+/** Personal app preferences (v12) — PUT /me/prefs. */
+export interface UserPrefs {
+  safeToSpend: SafeToSpendMode;
+}
+
 export interface AppUser {
   id: string;
   name: string;
@@ -25,6 +33,8 @@ export interface AppUser {
   status: UserStatus;
   /** Notification choices (R28); the server fills defaults. */
   notify: NotifyPrefs;
+  /** v12 (R43 AC2); missing from an older server → treat as defaults. */
+  prefs?: UserPrefs;
 }
 
 export interface GroupSummary {
@@ -33,6 +43,9 @@ export interface GroupSummary {
   code: string;
   /** `YYYY-MM` the monthly plan / savings start (R17 AC3); only in /auth/me (v10, R31). */
   planStartMonth?: string | null;
+  /** R42 / R43 AC1 (v12) — also in /auth/me so the app knows it from start-up. */
+  notCountedCategoryId?: string | null;
+  excludeNotCounted?: boolean;
 }
 
 /** GET /auth/me for a user. */

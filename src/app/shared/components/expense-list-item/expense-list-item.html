@@ -8,6 +8,7 @@
 }
 <div
   class="expense-item"
+  [class.expense-item--not-counted]="notCounted()"
   [appSwipeActions]="canSwipe()"
   (swipeLeft)="delete.emit(expense())"
   (swipeRight)="edit.emit(expense())"
@@ -16,7 +17,7 @@
     type="button"
     class="expense-item__main"
     (click)="edit.emit(expense())"
-    [attr.aria-label]="(mine() ? 'Edit ' : 'View ') + title() + ', ' + (expense().amount | inrCurrency)"
+    [attr.aria-label]="(mine() ? 'Edit ' : 'View ') + title() + ', ' + (expense().amount | inrCurrency) + (notCounted() ? ', not counted' : '')"
   >
     <!-- v11 (R41 AC1, AC3): who paid, as a small colour avatar on the category badge (groups with 2+ members) -->
     <span class="expense-item__badge">
@@ -33,7 +34,13 @@
       }
     </span>
 
-    <span class="expense-item__amount">{{ expense().amount | inrCurrency }}</span>
+    <!-- R42 AC5 (v12): a not-counted row is muted and says so in words under the amount -->
+    <span class="expense-item__end">
+      <span class="expense-item__amount">{{ expense().amount | inrCurrency }}</span>
+      @if (notCounted()) {
+        <app-not-counted-chip />
+      }
+    </span>
   </button>
 
   @if (showActions() && !mine()) {

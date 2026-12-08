@@ -6,6 +6,9 @@
     <div class="category-form__preview" [style.--category-color]="preview().color" aria-hidden="true">
       <span class="category-form__preview-icon"><mat-icon [fontIcon]="preview().icon" /></span>
       <span class="category-form__preview-name">{{ preview().name }}</span>
+      @if (!form.controls.countInTotals.value) {
+        <app-not-counted-chip />
+      }
     </div>
 
     <mat-form-field appearance="outline">
@@ -16,6 +19,25 @@
         <mat-error>{{ nameError() }}</mat-error>
       }
     </mat-form-field>
+
+    <!-- R42 AC1 (v12): one category can hold money that wasn't yours — listed, but left out of totals -->
+    <div class="count-toggle">
+      <mat-slide-toggle formControlName="countInTotals" aria-describedby="count-toggle-hint">
+        Count in spending totals
+      </mat-slide-toggle>
+      <p class="count-toggle__hint" id="count-toggle-hint">
+        @if (isSystem) {
+          "Other" is always counted.
+        } @else if (!isOwner()) {
+          Only the group owner can change this.
+        } @else {
+          Turn off for money that wasn’t yours — e.g. cash from parents. These expenses still show in your list.
+        }
+        @if (!form.controls.countInTotals.value && !excludeOn()) {
+          <span class="count-toggle__off">Leaving it out is turned off in Settings → Spending, so it counts for now.</span>
+        }
+      </p>
+    </div>
 
     <!-- Native radios: keyboard (arrow keys) + screen readers work out of the box; formControlName binds them. -->
     <fieldset class="picker">

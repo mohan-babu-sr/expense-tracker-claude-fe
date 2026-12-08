@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { filter, switchMap } from 'rxjs';
 import { CategoryService } from '../../../core/services/category.service';
+import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Category } from '../../../shared/models';
@@ -25,6 +26,8 @@ export class CategoriesPage {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** R43 AC1: the "Not counted" badge only while the setting leaves it out. */
+  protected readonly excludeOn = inject(GroupService).excludeNotCounted;
   protected readonly categories = signal<Category[]>([]);
   protected readonly loaded = signal(false);
   /** v6 header summary (R25 AC2): "10 categories · 2 custom". */
@@ -53,7 +56,11 @@ export class CategoriesPage {
   }
 
   protected openDialog(category?: Category): void {
-    const data: CategoryDialogData = { category, existingNames: this.categories().map((c) => c.name) };
+    const data: CategoryDialogData = {
+      category,
+      existingNames: this.categories().map((c) => c.name),
+      notCountedName: this.categories().find((c) => c.notCounted)?.name ?? null, // R42 AC2: Switch dialog
+    };
     this.dialog
       .open<CategoryDialog, CategoryDialogData, Category>(CategoryDialog, {
         data,

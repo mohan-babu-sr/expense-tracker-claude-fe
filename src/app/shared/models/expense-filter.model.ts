@@ -17,4 +17,8 @@ export interface ExpenseFilter {
   userId?: string;
   /** Search text in note or merchant. */
   q?: string;
+  /** R42 AC6 (v12): all (default) / yes = counted only / no = only the not-counted category. */
+  counted?: CountedFilter;
 }
+
+export type CountedFilter = 'all' | 'yes' | 'no';

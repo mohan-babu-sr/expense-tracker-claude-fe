@@ -177,6 +177,50 @@
         </li>
       </ul>
     </section>
+
+    <!-- ===== Spending (v12, R43, design §21.7) ===== -->
+    <section class="group" aria-labelledby="spending-title">
+      <h2 class="group__label" id="spending-title">Spending</h2>
+      <ul class="group-list">
+        <!-- R43 AC1: group setting, owner only (members see it read-only) -->
+        <li class="list-row list-row--static">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>money_off</mat-icon></span>
+          <span class="list-row__text">
+            <span class="list-row__label" id="exclude-label">Leave out not-counted expenses</span>
+            <span class="list-row__sub list-row__sub--wrap" id="exclude-sub" data-testid="exclude-sub">
+              @if (notCountedName(); as name) {
+                Category: {{ name }} · <a routerLink="/categories">change in Categories</a>
+              } @else {
+                No category yet — <a routerLink="/categories">choose one in Categories</a>
+              }
+              @if (!isOwner()) {
+                <span class="list-row__note">Only the group owner can change this.</span>
+              }
+            </span>
+          </span>
+          <mat-slide-toggle
+            data-testid="exclude-toggle"
+            aria-labelledby="exclude-label"
+            aria-describedby="exclude-sub"
+            [checked]="excludeOn()"
+            [disabled]="!isOwner() || savingExclude()"
+            (change)="setExclude($event.checked)"
+          />
+        </li>
+
+        <!-- R43 AC2: personal -->
+        <li>
+          <button type="button" class="list-row" data-testid="sts-row" (click)="openSafeToSpend()">
+            <span class="list-row__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
+            <span class="list-row__text">
+              <span class="list-row__label">Safe to spend</span>
+              <span class="list-row__sub">{{ safeToSpendLabel() }}</span>
+            </span>
+            <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+          </button>
+        </li>
+      </ul>
+    </section>
   }
 
   <!-- ===== App: theme (R11), Check for update (R24), install (R16 AC6) ===== -->

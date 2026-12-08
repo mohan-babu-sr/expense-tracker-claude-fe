@@ -122,3 +122,25 @@
     visibility: visible;
   }
 }
+
+// R42 AC1 (v12): the "Count in spending totals" switch, in the same soft panel as the pickers.
+.count-toggle {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
+
+.count-toggle__hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.count-toggle__off {
+  display: block;
+  margin-top: v.$space-1;
+  font-weight: 600;
+}

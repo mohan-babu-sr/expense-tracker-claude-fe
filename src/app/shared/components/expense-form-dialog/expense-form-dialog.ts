@@ -111,6 +111,8 @@ export class ExpenseFormDialog {
    * blank — the server accepts an unchanged member.
    */
   private readonly members = inject(GroupService).members;
+  /** R42 AC7 (v12): the not-counted category (null = none / setting off) — picker badge, hint, snackbar. */
+  protected readonly excludedId = inject(GroupService).excludedCategoryId;
   protected readonly userOptions = computed<ExpenseUser[]>(() => {
     const list: ExpenseUser[] = this.members().map(({ id, name }) => ({ id, name }));
     const own = this.data.expense?.user;
@@ -252,6 +254,7 @@ export class ExpenseFormDialog {
   private readonly categoryIdValue = toSignal(this.form.controls.categoryId.valueChanges, {
     initialValue: this.form.controls.categoryId.value,
   });
+  protected readonly isNotCounted = computed(() => !!this.excludedId() && this.categoryIdValue() === this.excludedId());
   protected readonly selectedCategory = computed(() =>
     this.categories().find((c) => c.id === this.categoryIdValue()),
   );
@@ -448,7 +451,9 @@ export class ExpenseFormDialog {
 
     request.subscribe({
       next: (saved) => {
-        this.notification.success(this.isEdit ? 'Expense updated' : 'Expense added'); // R1 AC3
+        // R1 AC3; R42 AC7: say it when the expense won't count, so nobody wonders why totals didn't move.
+        const message = this.isEdit ? 'Expense updated' : 'Expense added';
+        this.notification.success(this.isNotCounted() ? `${message} · not counted in totals` : message);
         haptic(); // R38 AC4
         if (!this.isEdit) this.expenseEvents.notifyAdded(saved); // v5: pages refresh, whichever Add was used
         this.dialogRef.close(saved);

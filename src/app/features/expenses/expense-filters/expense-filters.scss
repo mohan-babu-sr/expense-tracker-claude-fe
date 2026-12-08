@@ -2,12 +2,13 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-// Inline (laptop): one row that wraps when the window is narrower.
+// Inline (laptop): one row that wraps when the window is narrower. v12: 8px gaps (was 12) so the extra
+// "Counted" pill (R42 AC6) still fits one row at 1440px.
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: v.$space-3;
+  gap: v.$space-2;
 }
 
 // Material's default toggle is 40px tall → raise to the 44px touch minimum (R10 AC4).
@@ -23,7 +24,7 @@ mat-button-toggle-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: v.$space-3;
+  gap: v.$space-2;
 }
 
 .filters__range {
@@ -47,10 +48,10 @@ mat-button-toggle-group {
 // ---- v11 (R41 AC2, design §20.6) laptop bar: a pill search box + pill filter buttons, all 44px tall (R10 AC4).
 .search-pill {
   display: flex;
-  flex: 1 1 200px;
+  flex: 1 1 140px; // v12: basis was 200px — wrapping uses the basis, so this is what lets the Counted pill fit
   align-items: center;
   gap: v.$space-2;
-  min-width: 180px;
+  min-width: 140px; // v12: was 180px
   height: v.$touch-target;
   padding: 0 v.$space-4;
   border: 1px solid var(--mat-sys-outline-variant);
@@ -167,4 +168,24 @@ mat-button-toggle-group {
     @include m.touch-target;
     align-self: flex-start;
   }
+}
+
+// R42 AC6 (v12): segmented Counted filter in the stacked (phone sheet) layout.
+.filters__counted {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+
+  mat-button-toggle-group {
+    width: 100%;
+  }
+
+  mat-button-toggle {
+    flex: 1;
+  }
+}
+
+.filters__counted-label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
 }

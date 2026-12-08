@@ -281,3 +281,13 @@
     color: var(--mat-sys-primary);
   }
 }
+
+// R42 AC7 (v12): category option = chip + optional "Not counted" badge on the right.
+.expense-form__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  width: 100%;
+  min-width: 0;
+}

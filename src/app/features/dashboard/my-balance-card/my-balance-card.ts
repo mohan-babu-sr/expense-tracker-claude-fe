@@ -2,12 +2,17 @@ import { Component, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { STATUS_TEXT } from '../../../shared/components/budget-progress/budget-progress';
 import { MemberBudget } from '../../../shared/models';
+import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
 import { currentMonth } from '../../../shared/utils/date.utils';
+
+const inr = new InrCurrencyPipe();
 
 /** "Safe to spend today" (R15 AC6 v8.3): whole rupees per day for the days left, today included. */
 export interface SafeToSpend {
   perDay: number;
   days: number;
+  /** R43 AC2 (v12): muted line under the chips about upcoming payments; null = none. */
+  dueNote: string | null;
 }
 
 /**
@@ -26,6 +31,8 @@ export class MyBalanceCard {
   readonly members = input.required<MemberBudget[]>();
   /** The dashboard month (YYYY-MM) — "Safe to spend" only makes sense for the current one. */
   readonly month = input.required<string>();
+  /** R43 AC2 (v12): the family's open Upcoming items due by month end (dashboard `dueThisMonth`). */
+  readonly due = input(0);
 
   private readonly auth = inject(AuthService);
   private readonly myId = computed(() => this.auth.userMe()?.user.id ?? null);
@@ -43,7 +50,17 @@ export class MyBalanceCard {
     const today = new Date();
     const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
     const days = daysInMonth - today.getDate() + 1;
-    return { perDay: Math.floor(m.balance / days), days };
+
+    // R43 AC2 (design §21.6): the member's own choice; nothing due → behaves like "ignore".
+    const mode = this.auth.safeToSpend();
+    const due = this.due();
+    const dueText = inr.transform(due);
+    if (mode === 'ignore' || due <= 0) return { perDay: Math.floor(m.balance / days), days, dueNote: null };
+    if (mode === 'show') return { perDay: Math.floor(m.balance / days), days, dueNote: `${dueText} due before month end` };
+    const left = m.balance - due; // 'subtract'
+    return left > 0
+      ? { perDay: Math.floor(left / days), days, dueNote: `After setting aside ${dueText} due before month end` }
+      : { perDay: 0, days, dueNote: `${dueText} due before month end — more than your balance` };
   });
   protected readonly others = computed(() => this.members().filter((m) => m.user.id !== this.myId()));
 

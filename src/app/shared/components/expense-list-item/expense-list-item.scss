@@ -125,6 +125,33 @@
   font-weight: 700;
 }
 
+// R42 AC5 (v12): amount + the "Not counted" chip stacked on the right.
+.expense-item__end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+// Muted, still readable (on-surface-variant passes AA on every card surface) — no opacity, no strikethrough.
+.expense-item--not-counted {
+  .expense-item__title,
+  .expense-item__amount {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .expense-item__amount {
+    font-weight: 500;
+  }
+
+  // The category badge is decoration (the name is in the text) → it may fade.
+  app-category-chip {
+    filter: saturate(0.4);
+    opacity: 0.75;
+  }
+}
+
 // v11 (R41 AC1, AC3): category badge + the payer's small avatar tucked on its bottom-right corner, ringed in the
 // card colour so it reads as a separate token.
 .expense-item__badge {

@@ -97,6 +97,23 @@
   margin-top: v.$space-1;
 }
 
+// R43 AC2 (v12): one muted line about upcoming payments.
+.mine__due {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    font-size: 16px;
+  }
+}
+
 .chip {
   display: inline-flex;
   align-items: center;

@@ -25,6 +25,10 @@
                 @if (category.isSystem) {
                   <span class="category-card__badge"><mat-icon aria-hidden="true">lock</mat-icon> System</span>
                 }
+                <!-- R42 AC7: the badge shows while the category is actually left out (R43 AC1 on) -->
+                @if (category.notCounted && excludeOn()) {
+                  <app-not-counted-chip />
+                }
               </span>
             </span>
           </button>

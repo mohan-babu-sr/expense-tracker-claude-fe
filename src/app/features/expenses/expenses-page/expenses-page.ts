@@ -55,6 +55,10 @@ export class ExpensesPage {
   protected readonly items = signal<Expense[]>([]);
   protected readonly total = signal(0);
   protected readonly totalAmount = signal(0);
+  /** R42 AC6–AC7 (v12): not-counted part of the matching expenses (`totalAmount` is counted only). */
+  protected readonly notCountedAmount = signal(0);
+  /** The loaded list is "Not counted" only → the total line shows that sum instead. Set per response. */
+  protected readonly onlyNotCounted = signal(false);
   /** R34 AC2: `YYYY-MM-DD` → that whole day's total (current filters), from the server. */
   protected readonly dayTotals = signal<Record<string, number>>({});
   /** 0-based (MatPaginator convention); the API is 1-based. */
@@ -130,11 +134,13 @@ export class ExpensesPage {
     const month = q.get('month') ?? undefined;
     const date = q.get('date') ?? undefined;
     const categoryId = q.get('category') ?? undefined;
-    if (!month && !date && !categoryId) return;
+    const counted = q.get('counted') ?? undefined; // R42 AC8 (v12): `?counted=no` from the dashboard
+    if (!month && !date && !categoryId && !counted) return;
     this.filterService.applyLink({
       month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
       date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
       categoryId: categoryId && /^[a-f\d]{24}$/i.test(categoryId) ? categoryId : undefined,
+      counted: counted === 'yes' || counted === 'no' ? counted : undefined,
     });
     inject(Router).navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
   }
@@ -164,13 +170,16 @@ export class ExpensesPage {
     this.request?.unsubscribe();
     const size = this.isMobile() ? MOBILE_PAGE_SIZE : this.pageSize();
     this.loadingMore.set(append);
-    this.request = this.expenseService.list(this.filter(), this.pageIndex() + 1, size).subscribe({
+    const requested = this.filter();
+    this.request = this.expenseService.list(requested, this.pageIndex() + 1, size).subscribe({
       next: (res) => {
         this.items.set(append ? [...this.items(), ...res.items] : res.items);
         // R34: whole-day totals; "Load more" adds the new page's days to the ones already known.
         this.dayTotals.set(append ? { ...this.dayTotals(), ...res.dayTotals } : (res.dayTotals ?? {}));
         this.total.set(res.total);
         this.totalAmount.set(res.totalAmount);
+        this.notCountedAmount.set(res.notCountedAmount ?? 0);
+        this.onlyNotCounted.set(requested.counted === 'no');
         this.loaded.set(true);
         this.loadingMore.set(false);
       },

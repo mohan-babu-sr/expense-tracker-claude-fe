@@ -36,6 +36,16 @@
         </dd>
       </div>
     }
+    <!-- R42 AC9 (v12, idea B): money that wasn't ours, kept out of "Spent" -->
+    @if (recap().notCounted; as nc) {
+      <div class="recap__stat" data-testid="recap-not-counted">
+        <dt>Not counted</dt>
+        <dd>
+          <span class="recap__value">{{ nc.amount | inrCurrency }}</span>
+          <span class="recap__note">{{ nc.categoryName }}</span>
+        </dd>
+      </div>
+    }
   </dl>
 
   @if (overText()) {

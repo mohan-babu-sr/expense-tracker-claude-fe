@@ -35,6 +35,13 @@
             </span>
           }
         </div>
+        <!-- R43 AC2 (v12): upcoming payments, per the member's Settings → Safe to spend choice -->
+        @if (safeToSpend()?.dueNote; as note) {
+          <p class="mine__due" data-testid="safe-to-spend-due">
+            <mat-icon aria-hidden="true">event_upcoming</mat-icon>
+            {{ note }}
+          </p>
+        }
       </div>
     } @else {
       <p class="balance__none">You don't have a monthly limit. Spent {{ m.spent | inrCurrency }}.</p>

@@ -121,6 +121,38 @@
   opacity: 0.8;
 }
 
+// R42 AC8 (v12): a quiet link under the stats — same hero text colour, 44px tall touch target on the phone.
+.hero__not-counted {
+  @include m.touch-target;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: v.$space-1;
+  margin-left: -(v.$space-2);
+  padding: 0 v.$space-2;
+  border-radius: v.$radius-pill;
+  color: inherit;
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+  opacity: 0.9;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--app-on-hero) 12%, transparent);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-on-hero);
+    outline-offset: 2px;
+  }
+}
+
 // ---- Spending pace (R39 AC2): at the bottom of the card (margin-top: auto) when the laptop row makes it taller.
 .pace {
   display: flex;

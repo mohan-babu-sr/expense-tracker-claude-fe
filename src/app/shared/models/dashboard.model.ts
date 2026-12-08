@@ -37,6 +37,8 @@ export interface MonthRecap {
   overBudget: string[];
   /** Member names whose balance ended below zero. */
   overMembers: string[];
+  /** R42 AC9 (v12): spending in the not-counted category that month; null when none (or an older server). */
+  notCounted?: { amount: number; categoryName: string } | null;
 }
 
 export interface Dashboard {
@@ -72,4 +74,8 @@ export interface Dashboard {
   comingUp: { items: Upcoming[]; total: number };
   /** Salary banner for the dashboard month (R17 AC4). The Monthly plan card was removed (R19 AC7). */
   plan: DashboardPlan;
+  /** R42 AC8 (v12): the selected month's not-counted spending — "+ ₹2,300 not counted". Missing on older servers. */
+  notCounted?: { amount: number; count: number };
+  /** R43 AC2 (v12): the family's open Upcoming items due by the end of the CURRENT month (0 for other months). */
+  dueThisMonth?: number;
 }

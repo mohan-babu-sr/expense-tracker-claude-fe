@@ -1,0 +1,32 @@
+<div class="dialog-head" mat-dialog-title>
+  <span class="dialog-head__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
+  <span>Safe to spend</span>
+</div>
+
+<mat-dialog-content class="dialog-form">
+  <p class="dialog-form__hint" id="sts-hint">
+    How “Safe to spend” on your balance card treats your family’s upcoming payments due before the month ends.
+    Only for you.
+  </p>
+
+  <mat-radio-group
+    class="choices"
+    aria-labelledby="sts-hint"
+    [value]="choice()"
+    (change)="choice.set($event.value)"
+  >
+    @for (o of options; track o.value) {
+      <mat-radio-button class="choice" [value]="o.value" [attr.data-testid]="'sts-' + o.value">
+        <span class="choice__label">{{ o.label }}</span>
+        <span class="choice__sub">{{ o.sub }}</span>
+      </mat-radio-button>
+    }
+  </mat-radio-group>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Cancel</button>
+  <button mat-flat-button type="button" [disabled]="saving()" (click)="save()">
+    {{ saving() ? 'Saving…' : 'Save' }}
+  </button>
+</mat-dialog-actions>

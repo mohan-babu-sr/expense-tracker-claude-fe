@@ -105,13 +105,25 @@
             <app-category-chip [category]="selectedCategory()" />
           </mat-select-trigger>
           @for (c of categories(); track c.id) {
-            <mat-option [value]="c.id"><app-category-chip [category]="c" /></mat-option>
+            <mat-option [value]="c.id">
+              <span class="expense-form__option">
+                <app-category-chip [category]="c" />
+                <!-- R42 AC7: see before saving that this one isn't counted -->
+                @if (c.id === excludedId()) {
+                  <app-not-counted-chip />
+                }
+              </span>
+            </mat-option>
           }
         </mat-select>
         @if (form.controls.categoryId.invalid) {
           <mat-error>{{ error('categoryId') }}</mat-error>
         }
-        @if (categoryHint()) {
+        @if (isNotCounted()) {
+          <mat-hint class="expense-form__auto-hint">
+            <mat-icon aria-hidden="true">money_off</mat-icon>Not counted in totals
+          </mat-hint>
+        } @else if (categoryHint()) {
           <mat-hint class="expense-form__auto-hint">
             <mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ categoryHint() }}
           </mat-hint>

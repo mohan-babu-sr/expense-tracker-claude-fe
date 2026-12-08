@@ -16,6 +16,9 @@ import { GroupMember } from '../../../shared/models';
 import { ChangePinDialog } from '../change-pin-dialog/change-pin-dialog';
 import { EditNameDialog } from '../edit-name-dialog/edit-name-dialog';
 import { NotificationsDialog } from '../notifications-dialog/notifications-dialog';
+import { SAFE_TO_SPEND_OPTIONS, SafeToSpendDialog } from '../safe-to-spend-dialog/safe-to-spend-dialog';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { CategoryService } from '../../../core/services/category.service';
 import { PasskeysDialog } from '../passkeys-dialog/passkeys-dialog';
 
 interface ThemeOption {
@@ -179,6 +182,38 @@ export class SettingsPage {
 
   protected openNotifications(): void {
     NotificationsDialog.open(this.dialog);
+  }
+
+  // ---- Spending (v12, R43, design §21.7) ----
+  protected readonly isOwner = this.auth.isOwner;
+  protected readonly excludeOn = this.groupService.excludeNotCounted;
+  protected readonly savingExclude = signal(false);
+  private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  protected readonly notCountedName = computed(() => {
+    const id = this.groupService.notCountedCategoryId();
+    return id ? (this.categories().find((c) => c.id === id)?.name ?? null) : null;
+  });
+  protected readonly safeToSpendLabel = computed(
+    () => SAFE_TO_SPEND_OPTIONS.find((o) => o.value === this.auth.safeToSpend())?.label ?? '',
+  );
+
+  /** R43 AC1 (owner): the server is the truth — on error the group (and so the toggle) is re-read. */
+  protected setExclude(on: boolean): void {
+    this.savingExclude.set(true);
+    this.groupService.updateSettings(on).subscribe({
+      next: () => {
+        this.savingExclude.set(false);
+        this.notification.success(on ? 'Not-counted expenses are left out of totals' : 'Not-counted expenses now count in totals');
+      },
+      error: () => {
+        this.savingExclude.set(false);
+        this.groupService.refresh().subscribe({ error: () => undefined });
+      },
+    });
+  }
+
+  protected openSafeToSpend(): void {
+    SafeToSpendDialog.open(this.dialog);
   }
 
   // ---- App (R16 AC6) ----

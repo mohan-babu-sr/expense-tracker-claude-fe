@@ -72,11 +72,20 @@
   @include m.eyebrow;
 }
 
+// R42 AC7 (v12): small and muted next to the total — informs, doesn't compete.
+.summary__not-counted {
+  font: var(--mat-sys-label-medium);
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
 .summary__total {
   @include m.amount;
   display: inline-flex;
+  flex-wrap: wrap; // R42 AC7: "+ ₹Y not counted" drops under the total on a narrow phone
   align-items: baseline;
-  gap: v.$space-2;
+  justify-content: flex-end;
+  gap: v.$space-1 v.$space-2;
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface-variant);
 

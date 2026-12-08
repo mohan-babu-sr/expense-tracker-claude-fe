@@ -30,7 +30,7 @@
     <!-- v11 (R41 AC2, design §20.6): search + pill filters in one row; an active pill shows its value -->
     <label class="search-pill">
       <mat-icon aria-hidden="true">search</mat-icon>
-      <input type="search" [formControl]="search" autocomplete="off" placeholder="Search expenses" aria-label="Search note or merchant" />
+      <input type="search" [formControl]="search" autocomplete="off" placeholder="Search" aria-label="Search note or merchant" />
     </label>
 
     <button type="button" class="pill" [class.pill--active]="categoryPill()" [matMenuTriggerFor]="categoryMenu" data-testid="pill-category"
@@ -89,6 +89,26 @@
       }
     </mat-menu>
 
+    <!-- R42 AC6 (v12): All / Counted / Not counted — only while a category is left out of totals -->
+    @if (showCounted()) {
+      <button type="button" class="pill" [class.pill--active]="countedPill()" [matMenuTriggerFor]="countedMenu" data-testid="pill-counted"
+        [attr.aria-label]="'Counted' + (countedPill() ? ': ' + countedPill() : '')">
+        <mat-icon aria-hidden="true">money_off</mat-icon>
+        <span class="pill__text">{{ countedPill() ?? 'Counted' }}</span>
+        <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
+      </button>
+      <mat-menu #countedMenu="matMenu" class="filter-menu">
+        @for (o of countedOptions; track o.value) {
+          <button mat-menu-item type="button" role="menuitemradio" [attr.aria-checked]="counted() === o.value" (click)="onCountedChange(o.value)">
+            {{ o.label }}
+            @if (counted() === o.value) {
+              <span class="filter-menu__check" aria-hidden="true"><mat-icon>check</mat-icon></span>
+            }
+          </button>
+        }
+      </mat-menu>
+    }
+
     @if (canClear()) {
       <!-- Icon-only so the bar stays on one row; the label + tooltip say what it does -->
       <button mat-icon-button type="button" class="filters__clear-icon" (click)="clear()" aria-label="Clear filters" matTooltip="Clear filters">
@@ -128,6 +148,23 @@
         }
       </mat-select>
     </mat-form-field>
+
+    <!-- R42 AC6 (v12): segmented All / Counted / Not counted (phone filter sheet) -->
+    @if (showCounted()) {
+      <div class="filters__counted">
+        <span class="filters__counted-label" id="counted-label">Counted in totals</span>
+        <mat-button-toggle-group
+          aria-labelledby="counted-label"
+          [value]="counted()"
+          (change)="onCountedChange($event.value)"
+          hideSingleSelectionIndicator
+        >
+          @for (o of countedOptions; track o.value) {
+            <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+      </div>
+    }
 
     <!-- Search note / merchant (R6 AC3) -->
     @if (showSearch()) {

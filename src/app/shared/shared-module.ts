@@ -20,6 +20,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
@@ -53,6 +54,7 @@ import { PasskeySetupDialog } from './components/passkey-setup-dialog/passkey-se
 import { Skeleton } from './components/skeleton/skeleton';
 import { Celebrate } from './components/celebrate/celebrate';
 import { MemberAvatar } from './components/member-avatar/member-avatar';
+import { NotCountedChip } from './components/not-counted-chip/not-counted-chip';
 
 /** Every Angular Material module the app uses (design §4). Features never import these directly. */
 const MATERIAL_MODULES = [
@@ -82,6 +84,7 @@ const MATERIAL_MODULES = [
   MatBadgeModule,
   MatButtonToggleModule,
   MatSlideToggleModule, // Settings → Notifications (R28)
+  MatRadioModule, // Settings → Safe to spend choices (R43 AC2, v12)
 ];
 
 const ANGULAR_MODULES = [
@@ -117,6 +120,7 @@ const DECLARATIONS = [
   Skeleton, // v10.2 (R36 AC1): loading placeholders
   Celebrate, // v10.3 (R38 AC3): a short confetti burst
   MemberAvatar, // v11 (R41 AC1): initials in the member's colour
+  NotCountedChip, // v12 (R42 AC5): "Not counted" marker on rows, categories and the picker
 ];
 
 /**

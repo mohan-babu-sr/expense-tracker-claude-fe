@@ -90,6 +90,31 @@
   font-weight: 600;
 }
 
+// R42 AC5 (v12): merchant + "Not counted" chip on one line; the merchant truncates first.
+.description__head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-width: 0;
+}
+
+// Muted, still AA-readable (on-surface-variant) — no opacity on text, no strikethrough (it reads as deleted).
+.row--not-counted {
+  .description__merchant,
+  .amount {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .amount {
+    font-weight: 500;
+  }
+
+  app-category-chip {
+    filter: saturate(0.4);
+    opacity: 0.75;
+  }
+}
+
 // v11 (R41 AC1): who paid — their colour avatar + name ("You" for mine).
 .payer {
   display: inline-flex;

@@ -68,6 +68,11 @@ export class ActiveFilterChips {
     if (f.q) {
       chips.push({ key: 'q', icon: 'search', label: `“${f.q}”`, remove: () => s.setSearch('') });
     }
+    if (f.counted === 'yes' || f.counted === 'no') {
+      // R42 AC6 (v12)
+      const label = f.counted === 'no' ? 'Not counted' : 'Counted';
+      chips.push({ key: 'counted', icon: 'money_off', label, remove: () => s.setCounted('all') });
+    }
     return chips;
   });
 

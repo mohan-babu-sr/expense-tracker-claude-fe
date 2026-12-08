@@ -41,6 +41,8 @@ export class ExpenseListItem {
   /** v11: the payer avatar only means something when the group has 2+ members. */
   private readonly group = inject(GroupService);
   protected readonly showPayer = computed(() => this.group.members().length > 1);
+  /** R42 AC5 (v12): listed, but left out of totals → muted row + "Not counted" chip. */
+  protected readonly notCounted = computed(() => this.group.isExcluded(this.expense().categoryId));
   /** R35 AC2: swipe left = Delete, right = Edit — phone, own expenses, rows with actions only. */
   private readonly isMobile = inject(LayoutService).isMobile;
   protected readonly canSwipe = computed(() => this.showActions() && this.mine() && this.isMobile());

@@ -227,6 +227,17 @@ a.list-row {
 
 .list-row__sub--wrap {
   white-space: normal;
+
+  // v12 (R43 AC1): "change in Categories" link inside the subtitle
+  a {
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+  }
+}
+
+.list-row__note {
+  display: block;
+  margin-top: 2px;
 }
 
 .list-row__chevron {
