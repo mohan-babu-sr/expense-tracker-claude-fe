@@ -1,0 +1,47 @@
+<div class="rte" [class.rte--focused]="focused()">
+  <!-- mousedown preventDefault: tapping a button keeps the cursor (and the phone keyboard) in the sheet -->
+  <div class="rte__bar" role="toolbar" aria-label="Formatting" (mousedown)="$event.preventDefault()">
+    @for (group of groups; track $index) {
+      <div class="rte__group">
+        @for (tool of group; track tool.id) {
+          <button
+            mat-icon-button
+            type="button"
+            class="rte__btn"
+            [class.rte__btn--on]="state().active[tool.id]"
+            [attr.aria-pressed]="tool.toggle ? !!state().active[tool.id] : null"
+            [attr.aria-label]="tool.label"
+            [matTooltip]="tool.keys ? tool.label + ' (' + tool.keys + ')' : tool.label"
+            matTooltipShowDelay="400"
+            [disabled]="isDisabled(tool)"
+            (click)="run(tool)"
+          >
+            <mat-icon>{{ tool.icon }}</mat-icon>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- R44 AC3: the link under the cursor — Open (new tab) / Edit / Remove. No open-on-tap inside the sheet. -->
+  @if (state().link; as href) {
+    <div class="rte__linkbar" (mousedown)="$event.preventDefault()">
+      <mat-icon aria-hidden="true">link</mat-icon>
+      <a class="rte__href" [href]="href" target="_blank" rel="noopener noreferrer nofollow">
+        {{ href }}
+        <mat-icon aria-hidden="true">open_in_new</mat-icon>
+        <span class="cdk-visually-hidden">(opens in a new tab)</span>
+      </a>
+      <button mat-button type="button" (click)="openLink()">Edit</button>
+      <button mat-button type="button" (click)="removeLink()">Remove</button>
+    </div>
+  }
+
+  <div #host class="rte__sheet"></div>
+
+  @if (showCount()) {
+    <p class="rte__count" [class.rte__count--full]="count() >= maxLength()" aria-live="polite">
+      {{ count() | number }} / {{ maxLength() | number }} characters
+    </p>
+  }
+</div>

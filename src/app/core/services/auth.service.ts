@@ -5,6 +5,7 @@ import { Me, NotifyPrefs, RegisterInput, SafeToSpendMode, UserMe, UserPrefs } fr
 import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
+import { clearNoteDrafts } from '../../shared/utils/note-drafts';
 
 /** Where a person belongs (design §8.5): signed out → Welcome, admin → admin panel, waiting → pending page. */
 export function homeUrl(me: Me | null): string {
@@ -200,6 +201,7 @@ export class AuthService {
   /** Forget the account locally (after logout, or when the server says the session ended). */
   clear(): void {
     this.state.set(null);
+    clearNoteDrafts(); // R44: unsaved (maybe private) note text must not outlive the session on this device
   }
 
   private fetchMe(): Observable<Me> {

@@ -4,14 +4,15 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { SalaryPrivacyService } from '../salary-privacy.service';
 
-export type PlanTab = 'month' | 'regular' | 'savings';
-const TABS: readonly PlanTab[] = ['month', 'regular', 'savings'];
+export type PlanTab = 'month' | 'regular' | 'savings' | 'notes';
+const TABS: readonly PlanTab[] = ['month', 'regular', 'savings', 'notes'];
 
 /**
- * Plan page (R17–R19, design §12.5): three views behind a segmented switch —
+ * Plan page (R17–R19, design §12.5): four views behind a segmented switch —
  *   Month    salaries, the formula and the regular checklist for one month
  *   Regular  the regular item templates
  *   Savings  overall savings, history and withdrawals
+ *   Notes    a shared + a private notepad per month (R44, v13)
  * The view lives in the URL (`/plan?tab=savings`), so the dashboard can link straight to it and Back works.
  * A button toggle instead of mat-tab-group: same look as Upcoming's Open/Done, and no extra Material module.
  */
@@ -43,6 +44,8 @@ export class PlanPage {
         return 'Must-pay items set aside first each month';
       case 'savings':
         return 'What the group has saved so far';
+      case 'notes':
+        return 'A notepad for each month';
       default:
         return 'Salary − regular − limits = savings';
     }

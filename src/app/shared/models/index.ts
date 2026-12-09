@@ -10,3 +10,4 @@ export * from './group.model';
 export * from './paginated-response.model';
 export * from './upcoming.model';
 export * from './plan.model';
+export * from './note.model';

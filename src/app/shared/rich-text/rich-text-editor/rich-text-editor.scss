@@ -1,0 +1,237 @@
+// Notepad (R44, design §22.4). ViewEncapsulation.None → everything lives under `.rte`.
+// The parent sets the sheet colour with `--rte-paper` (default: the card colour).
+@use 'variables' as v;
+@use 'mixins' as m;
+
+app-rich-text-editor {
+  display: block;
+}
+
+.rte {
+  --rte-bg: var(--rte-paper, #{v.$surface-card});
+  display: flex;
+  flex-direction: column;
+}
+
+// ---- formatting bar: one row that scrolls sideways on a phone; sticks under the phone toolbar / page top
+.rte__bar {
+  position: sticky;
+  top: v.$toolbar-height-mobile;
+  z-index: 2;
+  display: flex;
+  gap: v.$space-1;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: v.$space-1;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  background: var(--rte-bg);
+  border-radius: v.$radius-lg v.$radius-lg 0 0;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include m.laptop {
+    top: 0;
+    flex-wrap: wrap;
+  }
+}
+
+.rte__group {
+  display: flex;
+  flex: none;
+
+  & + & {
+    padding-left: v.$space-1;
+    border-left: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.rte__btn.mat-mdc-icon-button {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.rte__btn--on.mat-mdc-icon-button {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+// ---- link bar
+.rte__linkbar {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-width: 0;
+  padding: v.$space-1 v.$space-3;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  background: var(--rte-bg);
+  font: var(--mat-sys-body-medium);
+
+  > mat-icon {
+    flex: none;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.rte__href {
+  @include m.truncate;
+  flex: 1;
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    vertical-align: -3px;
+  }
+}
+
+// ---- the sheet
+.rte__sheet {
+  background: var(--rte-bg);
+  border-radius: 0 0 v.$radius-lg v.$radius-lg;
+}
+
+.rte__content {
+  min-height: 50vh; // a real page to write on, growing with the text (R44 AC4)
+  padding: v.$space-4;
+  outline: none;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  font-size: 16px; // ≥ 16px: iOS doesn't zoom in on focus
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  caret-color: var(--mat-sys-primary);
+
+  @include m.laptop {
+    padding: v.$space-5 v.$space-6;
+  }
+
+  > * + * {
+    margin-top: 0.6em;
+  }
+
+  > h2:first-child,
+  > h3:first-child {
+    margin-top: 0;
+  }
+
+  p,
+  h2,
+  h3,
+  ul,
+  ol,
+  blockquote {
+    margin: 0;
+  }
+
+  h2 {
+    margin-top: 1em;
+    font: var(--mat-sys-title-large);
+    font-weight: 700;
+  }
+
+  h3 {
+    margin-top: 0.8em;
+    font: var(--mat-sys-title-medium);
+    font-weight: 700;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.5em;
+  }
+
+  li > p {
+    margin: 0;
+  }
+
+  a {
+    color: var(--mat-sys-primary);
+    text-decoration: underline;
+    cursor: text;
+  }
+
+  mark {
+    padding: 0 0.15em;
+    border-radius: 3px;
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+
+  blockquote {
+    padding-left: v.$space-3;
+    border-left: 3px solid var(--mat-sys-outline);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  hr {
+    margin-block: 1em;
+    border: none;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+
+    &.ProseMirror-selectednode {
+      border-top-color: var(--mat-sys-primary);
+    }
+  }
+
+  // checklists
+  ul[data-type='taskList'] {
+    padding-left: 0.25em;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: v.$space-2;
+
+      > label {
+        flex: none;
+        display: flex;
+        align-items: center;
+        height: 1.6em; // = line height → the box lines up with the first line
+
+        input {
+          width: 18px;
+          height: 18px;
+          margin: 0;
+          accent-color: var(--mat-sys-primary);
+          cursor: pointer;
+        }
+      }
+
+      > div {
+        flex: 1;
+        min-width: 0;
+      }
+
+      &[data-checked='true'] > div {
+        color: var(--mat-sys-on-surface-variant);
+        text-decoration: line-through;
+      }
+    }
+  }
+
+  // placeholder on the empty sheet (Placeholder extension)
+  p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.rte__count {
+  margin: v.$space-2 0 0;
+  text-align: right;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.rte__count--full {
+  color: var(--mat-sys-error);
+  font-weight: 700;
+}

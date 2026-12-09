@@ -41,6 +41,15 @@ html {
   // so in dark mode the hero uses primary-container — still a deep indigo — with its matching text colour.
   --app-hero: light-dark(var(--mat-sys-primary), var(--mat-sys-primary-container));
   --app-on-hero: light-dark(var(--mat-sys-on-primary), var(--mat-sys-on-primary-container));
+  // v13 (R44, design §22.5): month-note "paper" — a soft sticky-note amber (shared) / indigo (private) tint of the card.
+  --app-note: light-dark(
+    color-mix(in srgb, var(--mat-sys-tertiary-container) 55%, var(--app-card)),
+    color-mix(in srgb, var(--mat-sys-tertiary) 10%, var(--app-card))
+  );
+  --app-note-private: light-dark(
+    color-mix(in srgb, var(--mat-sys-primary-container) 45%, var(--app-card)),
+    color-mix(in srgb, var(--mat-sys-primary) 10%, var(--app-card))
+  );
   // v11 (R41 AC1, design §20.4): one colour per member, everywhere (avatars, By-member chart). Index = the member's
   // place in the group's A–Z list (shared/utils/member-color.ts), wrapping after 6. Hues: v.$member-colors.
   @each $i, $pair in v.$member-colors {

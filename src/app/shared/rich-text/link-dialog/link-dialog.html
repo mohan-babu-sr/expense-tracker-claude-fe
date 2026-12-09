@@ -1,0 +1,37 @@
+<form [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2 mat-dialog-title>{{ data.href ? 'Edit link' : 'Add link' }}</h2>
+
+  <mat-dialog-content class="link-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Web address, email or phone</mat-label>
+      <input
+        matInput
+        formControlName="href"
+        type="text"
+        inputmode="url"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="example.com"
+      />
+      @if (form.controls.href.hasError('required')) {
+        <mat-error>Enter an address</mat-error>
+      } @else if (form.controls.href.hasError('link')) {
+        <mat-error>Enter a web address like example.com, an email or a phone number</mat-error>
+      }
+    </mat-form-field>
+
+    @if (data.askText) {
+      <mat-form-field appearance="outline">
+        <mat-label>Text to show (optional)</mat-label>
+        <input matInput formControlName="text" maxlength="200" autocomplete="off" />
+        <mat-hint>Leave empty to show the address</mat-hint>
+      </mat-form-field>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit">{{ data.href ? 'Save' : 'Add' }}</button>
+  </mat-dialog-actions>
+</form>
