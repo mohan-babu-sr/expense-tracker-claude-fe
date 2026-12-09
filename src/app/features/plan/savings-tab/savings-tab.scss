@@ -228,3 +228,8 @@ app-goal-card {
 .share__fill--short {
   background: v.$budget-danger;
 }
+
+// R22 AC5 v13.5: a hidden figure inside the hero card keeps the card's text colour (contrast)
+.overall .masked {
+  color: inherit;
+}

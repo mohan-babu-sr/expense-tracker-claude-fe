@@ -13,7 +13,7 @@ app-rich-text-editor {
   flex-direction: column;
 }
 
-// ---- formatting bar: one row that scrolls sideways on a phone; sticks under the phone toolbar / page top
+// ---- formatting bar: sticks under the phone toolbar / at the page top (laptop: every tool; phone: quick tools)
 .rte__bar {
   position: sticky;
   top: v.$toolbar-height-mobile;
@@ -36,6 +36,26 @@ app-rich-text-editor {
     top: 0;
     flex-wrap: wrap;
   }
+}
+
+// v13.1 (R44 AC3): phone bar = 5 quick tools + More, spread across the width — nothing to scroll.
+.rte__bar--compact {
+  justify-content: space-between;
+  gap: 0; // space-between spreads them; a fixed gap made "More" overflow at 360px
+  overflow-x: visible;
+
+  .rte__btn.mat-mdc-icon-button {
+    width: 44px; // ≥ 44px tap target (R10 AC4); 5 × 44 + More fits 328px
+    height: 44px;
+    padding: 10px;
+  }
+}
+
+.rte__more.mat-mdc-button {
+  flex: none;
+  min-width: 0;
+  height: 44px; // ≥ 44px tap target
+  padding-inline: 8px 12px;
 }
 
 .rte__group {
@@ -91,6 +111,12 @@ app-rich-text-editor {
 .rte__sheet {
   background: var(--rte-bg);
   border-radius: 0 0 v.$radius-lg v.$radius-lg;
+}
+
+// v13.4 (UX-PLAN-006): show where the typing goes — the text area itself has no outline.
+.rte--focused .rte__sheet {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: -2px;
 }
 
 .rte__content {
@@ -187,10 +213,22 @@ app-rich-text-editor {
       gap: v.$space-2;
 
       > label {
+        position: relative;
         flex: none;
         display: flex;
         align-items: center;
         height: 1.6em; // = line height → the box lines up with the first line
+
+        // v13.4 (UX-PLAN-005): 18 px to look at, 44 px to tap — an invisible square around the box is part of the label
+        &::after {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: v.$touch-target;
+          height: v.$touch-target;
+          transform: translate(-50%, -50%);
+        }
 
         input {
           width: 18px;

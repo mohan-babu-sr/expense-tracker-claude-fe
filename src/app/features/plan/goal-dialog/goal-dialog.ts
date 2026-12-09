@@ -8,7 +8,7 @@ import { skipErrorSnackbar } from '../../../core/interceptors/http-context.token
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { Savings, SavingsGoal } from '../../../shared/models';
-import { addMonths, currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { twoDecimals } from '../../../shared/utils/validators';
 
@@ -39,12 +39,11 @@ export class GoalDialog {
 
   protected readonly busy = signal(false);
   protected readonly months: { value: string; label: string }[] = (() => {
-    const fmt = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' });
     const now = currentMonth();
     const list = Array.from({ length: MONTHS_AHEAD }, (_, i) => addMonths(now, i));
     const stored = this.data.goal?.targetMonth;
-    const options = list.map((m) => ({ value: m, label: fmt.format(monthToDate(m)) }));
-    if (stored && stored < now) options.unshift({ value: stored, label: `${fmt.format(monthToDate(stored))} (passed)` });
+    const options = list.map((m) => ({ value: m, label: monthLabel(m) }));
+    if (stored && stored < now) options.unshift({ value: stored, label: `${monthLabel(stored)} (passed)` });
     return options;
   })();
 

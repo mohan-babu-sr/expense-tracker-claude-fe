@@ -15,8 +15,8 @@
             type="button"
             class="category-card__main"
             (click)="openDialog(category)"
-            [attr.aria-label]="'Edit ' + category.name"
           >
+            <!-- v13.2 (NFR5, WCAG 2.5.3): named by what it shows; ", edit" follows as hidden text -->
             <span class="category-card__avatar" aria-hidden="true"><mat-icon [fontIcon]="category.icon" /></span>
             <span class="category-card__text">
               <span class="category-card__name">{{ category.name }}</span>
@@ -31,6 +31,7 @@
                 }
               </span>
             </span>
+            <span class="cdk-visually-hidden">, edit</span>
           </button>
 
           <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + category.name">

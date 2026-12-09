@@ -7,12 +7,12 @@ import { PlanService } from '../../../core/services/plan.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { everyLabel } from '../../../shared/constants';
 import { RegularItem } from '../../../shared/models';
-import { monthToDate } from '../../../shared/utils/date.utils';
+import { monthLabel } from '../../../shared/utils/date.utils';
 import { RegularItemDialog } from '../regular-item-dialog/regular-item-dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RefreshService } from '../../../core/services/refresh.service';
 
-const monthShort = (m: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(monthToDate(m));
+const monthShort = (m: string) => monthLabel(m, 'short');
 
 /**
  * Plan → Regular (R18 AC1–AC2, AC5): the templates — rent, maintenance, LIC, subscriptions…
@@ -32,6 +32,8 @@ export class RegularItemsTab {
   private readonly isMobile = inject(LayoutService).isMobile;
 
   protected readonly items = signal<RegularItem[] | null>(null);
+  /** v13.3 (UX-PLAN-001): first load failed → error state with Try again. */
+  protected readonly loadError = signal(false);
   protected readonly everyLabel = everyLabel;
   protected readonly monthlyTotal = computed(() =>
     (this.items() ?? []).filter((i) => i.every === 1 && i.nextDue).reduce((s, i) => s + i.amount, 0),
@@ -45,8 +47,12 @@ export class RegularItemsTab {
     this.load();
   }
 
-  private load(): void {
-    this.planService.listItems().subscribe((list) => this.items.set(list));
+  protected load(): void {
+    this.loadError.set(false);
+    this.planService.listItems().subscribe({
+      next: (list) => this.items.set(list),
+      error: () => this.loadError.set(!this.items()),
+    });
   }
 
   /** "From Nov 2026 · until Mar 2028". */

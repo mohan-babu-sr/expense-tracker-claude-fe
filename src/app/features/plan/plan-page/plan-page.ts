@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, Type, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
@@ -50,6 +50,26 @@ export class PlanPage {
         return 'Salary − regular − limits = savings';
     }
   });
+
+  /** v13.5 (design §24.3): the Notes view's module, imported the first time Notes is shown. */
+  protected readonly notes = signal<{ component: Type<unknown>; module: Type<unknown> } | null>(null);
+
+  protected readonly notesError = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (this.tab() === 'notes') untracked(() => this.loadNotes());
+    });
+  }
+
+  protected loadNotes(): void {
+    if (this.notes()) return;
+    this.notesError.set(false);
+    import('../notes-module').then(
+      ({ NotesModule }) => this.notes.set({ component: NotesModule.entry, module: NotesModule }),
+      () => this.notesError.set(true),
+    );
+  }
 
   protected select(tab: PlanTab): void {
     void this.router.navigate([], {

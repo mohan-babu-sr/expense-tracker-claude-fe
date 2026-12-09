@@ -11,7 +11,6 @@ import {
   SavingsGoalInput,
   WithdrawalInput,
 } from '../../shared/models';
-import { addMonths } from '../../shared/utils/date.utils';
 import { SKIP_ERROR_SNACKBAR, SKIP_LOADING } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
@@ -49,7 +48,21 @@ export class PlanService {
     if (this.salaryKnown.has(`${userId}:${month}`)) return of(false);
     // Progress bar ON (T85): on a slow first request the user must see that the Add tap is being handled.
     const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true);
-    return this.get(month, context).pipe(map((p) => p.started && p.missing.some((u) => u.id === userId)));
+    // v13.3 (ARCH-EXP-003): the small salary-status check, not the whole month plan.
+    return this.salaryStatus(userId, month, context).pipe(
+      map((s) => {
+        if (!s.missing) this.salaryKnown.add(`${userId}:${month}`);
+        return s.missing;
+      }),
+    );
+  }
+
+  /** GET /plan/salary-status — `previousAmount` only comes back for the signed-in member's own salary (R22). */
+  private salaryStatus(userId: string, month: string, context: HttpContext) {
+    return this.http.get<{ started: boolean; missing: boolean; previousAmount: number | null }>(`${this.url}/salary-status`, {
+      params: { month, userId },
+      context,
+    });
   }
 
   /**
@@ -59,8 +72,8 @@ export class PlanService {
    */
   previousSalary(userId: string, month: string): Observable<number | null> {
     const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true).set(SKIP_LOADING, true);
-    return this.get(addMonths(month, -1), context).pipe(
-      map((p) => p.salaries.find((s) => s.user.id === userId)?.amount ?? null),
+    return this.salaryStatus(userId, month, context).pipe(
+      map((s) => s.previousAmount),
       catchError(() => of(null)),
     );
   }

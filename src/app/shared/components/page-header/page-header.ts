@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /**
  * Page title + optional subtitle + projected actions (NFR6). Used at the top of every page:
@@ -10,6 +10,8 @@ import { Component, input } from '@angular/core';
 @Component({
   selector: 'app-page-header',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-header.html',
   styleUrl: './page-header.scss',
 })

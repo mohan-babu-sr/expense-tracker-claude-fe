@@ -4,13 +4,20 @@
   <div class="table-scroll" tabindex="0" role="region" aria-label="Expenses table">
     <table mat-table [dataSource]="rows()" class="expense-table" aria-label="Expenses">
       <!-- R34: day header row — date + that whole day's total, across the full width -->
-      <ng-container matColumnDef="day">
-        <td mat-cell *matCellDef="let d" [attr.colspan]="columns.length" class="day">
-          <span class="day__inner">
-            <span class="day__label">{{ d.label }}</span>
-            <span class="day__total">{{ d.total | inrCurrency }}</span>
-          </span>
+      <!-- R34 day header. v13.4 (UX-EXP-005): the day total sits in the Amount column, so it lines up with the
+           amounts under it; the date spans the columns before it. -->
+      <ng-container matColumnDef="dayLabel">
+        <td mat-cell *matCellDef="let d" [attr.colspan]="columns.length - 2" class="day">
+          <span class="day__label">{{ d.label }}</span>
         </td>
+      </ng-container>
+      <ng-container matColumnDef="dayTotal">
+        <td mat-cell *matCellDef="let d" class="day day--total">
+          <span class="day__total">{{ d.total | inrCurrency }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="dayEnd">
+        <td mat-cell *matCellDef="let d" class="day"></td>
       </ng-container>
 
       <!-- v11 (R41 AC2, design §20.6): the row leads with WHAT — category badge, merchant, then category · note -->
@@ -64,7 +71,7 @@
           <button mat-icon-button type="button" (click)="addAgain.emit(e)" [attr.aria-label]="'Add again ' + (e.merchant || e.note || 'expense')" matTooltip="Add again">
             <mat-icon>content_copy</mat-icon>
           </button>
-          @if (auth.isMine(e)) {
+          @if (auth.canChange(e)) {
             <button mat-icon-button type="button" (click)="edit.emit(e)" [attr.aria-label]="'Edit ' + (e.merchant || e.note || 'expense')" matTooltip="Edit">
               <mat-icon>edit</mat-icon>
             </button>
@@ -78,8 +85,8 @@
               type="button"
               class="lock"
               (click)="edit.emit(e)"
-              [attr.aria-label]="'View ' + (e.merchant || e.note || 'expense') + ' — only ' + (e.user?.name ?? 'its member') + ' can change it'"
-              [matTooltip]="'Only ' + (e.user?.name ?? 'its member') + ' can change this'"
+              [attr.aria-label]="'View ' + (e.merchant || e.note || 'expense') + ' — ' + auth.lockText(e)"
+              [matTooltip]="auth.lockText(e)"
             >
               <mat-icon>lock</mat-icon>
             </button>
@@ -88,7 +95,7 @@
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: ['day']; when: isDay" class="day-row"></tr>
+      <tr mat-row *matRowDef="let row; columns: dayColumns; when: isDay" class="day-row"></tr>
       <tr
         mat-row
         *matRowDef="let row; columns: columns; when: isExpense"

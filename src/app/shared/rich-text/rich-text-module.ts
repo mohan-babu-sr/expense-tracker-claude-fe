@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { SharedModule } from '../shared-module';
+import { FormatSheet } from './format-sheet/format-sheet';
 import { LinkDialog } from './link-dialog/link-dialog';
 import { RichTextEditor } from './rich-text-editor/rich-text-editor';
 
@@ -9,7 +10,7 @@ import { RichTextEditor } from './rich-text-editor/rich-text-editor';
  * shown (today: PlanModule), and the editor stays in that lazy chunk. It lives in shared/ because it is reusable.
  */
 @NgModule({
-  declarations: [RichTextEditor, LinkDialog],
+  declarations: [RichTextEditor, LinkDialog, FormatSheet], // FormatSheet: v13.1 phone More panel
   imports: [SharedModule],
   exports: [RichTextEditor],
 })

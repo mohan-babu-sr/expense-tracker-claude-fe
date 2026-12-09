@@ -10,7 +10,9 @@ import { NotificationService } from '../../../core/services/notification.service
 import { PlanService } from '../../../core/services/plan.service';
 import { NamedUser, PlanMonth } from '../../models';
 import { applyServerErrors } from '../../utils/server-errors';
-import { monthToDate } from '../../utils/date.utils';
+import { closedMonthSavingsEffect } from '../../utils/closed-month';
+import { currentMonth, monthLabel } from '../../utils/date.utils';
+import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { twoDecimals } from '../../utils/validators';
 
 export interface SalaryDialogData {
@@ -41,11 +43,10 @@ export class SalaryDialog {
   private readonly dialogRef = inject<MatDialogRef<SalaryDialog, PlanMonth>>(MatDialogRef);
   private readonly planService = inject(PlanService);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
 
   protected readonly busy = signal(false);
-  protected readonly monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(
-    monthToDate(this.data.month),
-  );
+  protected readonly monthLabel = monthLabel(this.data.month);
   protected readonly title = this.data.isMe ? 'Your salary' : `${this.data.user.name}'s salary`;
 
   protected readonly form = inject(FormBuilder).group({
@@ -94,10 +95,19 @@ export class SalaryDialog {
     return 'Enter a valid amount';
   }
 
-  protected save(): void {
+  /** @param confirmed true once the user said "Save anyway" for a closed month (R31 v13.3) — don't ask twice. */
+  protected save(confirmed = false): void {
     if (this.form.invalid || this.busy()) return;
-    this.busy.set(true);
     const amount = Number(this.form.getRawValue().amount);
+    // R31 v13.3 (owner Q9): CHANGING a closed month's salary changes its savings → ask. Entering a missing one doesn't
+    // ask (like a forgotten expense, R31 AC4).
+    const effect = this.data.amount === null ? null : closedMonthSavingsEffect(this.data.month, amount - this.data.amount, currentMonth());
+    if (effect && !confirmed) {
+      ConfirmDialog.open(this.dialog, { title: 'Change a closed month?', message: effect, confirmText: 'Save anyway', destructive: false })
+        .subscribe((ok) => ok && this.save(true));
+      return;
+    }
+    this.busy.set(true);
     this.planService.setSalary(this.data.user.id, this.data.month, amount, skipErrorSnackbar()).subscribe({
       next: (plan) => {
         this.notification.success('Salary saved');

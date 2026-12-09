@@ -12,33 +12,18 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
-import { ChainedCommands, Editor, Extension } from '@tiptap/core';
+import { Editor, Extension } from '@tiptap/core';
 import Highlight from '@tiptap/extension-highlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import { EditorState } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
+import { LayoutService } from '../../../core/services/layout.service';
+import { FormatSheet } from '../format-sheet/format-sheet';
 import { LinkDialog } from '../link-dialog/link-dialog';
-
-/** One toolbar button. `icon` names are quoted so `npm run icons` adds them to the icon font subset. */
-interface Tool {
-  id: string;
-  icon: string;
-  label: string;
-  keys?: string;
-  /** Shows pressed (aria-pressed) while the cursor is in this format. */
-  toggle?: boolean;
-  run: (chain: ChainedCommands) => ChainedCommands;
-}
-
-interface ToolbarState {
-  active: Record<string, boolean>;
-  canUndo: boolean;
-  canRedo: boolean;
-  /** Address of the link under the cursor, or null. */
-  link: string | null;
-}
+import { QUICK_TOOL_IDS, Tool, ToolbarState, isToolDisabled } from '../rich-text-tools';
 
 const EMPTY: ToolbarState = { active: {}, canUndo: false, canRedo: false, link: null };
 const ALLOWED_SCHEMES = ['http', 'https', 'mailto', 'tel'];
@@ -64,6 +49,9 @@ const ALLOWED_SCHEMES = ['http', 'https', 'mailto', 'tel'];
 export class RichTextEditor {
   private readonly dialog = inject(MatDialog);
   private readonly zone = inject(NgZone);
+  private readonly sheet = inject(MatBottomSheet);
+  /** v13.1 (R44 AC3): phone → short bar + More panel; laptop → the full bar. */
+  protected readonly isMobile = inject(LayoutService).isMobile;
 
   readonly label = input('Note');
   readonly placeholder = input('Start typing…');
@@ -111,6 +99,38 @@ export class RichTextEditor {
     ],
   ];
 
+  /** v13.4 (UX-PLAN-004): names of the groups above, for screen readers (role="group"). */
+  protected readonly groupLabels = ['History', 'Text', 'Headings', 'Lists', 'Insert'];
+
+  /**
+   * v13.4 (UX-PLAN-006, design §23.6): the laptop toolbar is ONE Tab stop — arrow keys / Home / End move between
+   * the tools (roving tabindex). This is the tool that gets Tab; a disabled one falls back to Bold.
+   */
+  private readonly rovingId = signal('bold');
+
+  protected tabIndexOf(tool: Tool): number {
+    const current = this.groups.flat().find((t) => t.id === this.rovingId());
+    const id = current && !this.isDisabled(current) ? current.id : 'bold';
+    return tool.id === id ? 0 : -1;
+  }
+
+  protected onBarKey(event: KeyboardEvent): void {
+    if (this.isMobile() || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    const bar = event.currentTarget as HTMLElement;
+    const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('button.rte__btn:not([disabled])'));
+    if (!buttons.length) return;
+    const i = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    const next =
+      event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (i + step + buttons.length) % buttons.length;
+    event.preventDefault();
+    buttons[next].focus();
+    this.rovingId.set(buttons[next].dataset['tool'] ?? 'bold');
+  }
+
+  /** v13.1: the phone bar's buttons, in QUICK_TOOL_IDS order. */
+  protected readonly quick: Tool[] = QUICK_TOOL_IDS.map((id) => this.groups.flat().find((t) => t.id === id)!);
+
   constructor() {
     afterNextRender(() => this.create());
     inject(DestroyRef).onDestroy(() => {
@@ -152,6 +172,7 @@ export class RichTextEditor {
 
   protected run(tool: Tool): void {
     if (!this.editor) return;
+    this.rovingId.set(tool.id);
     if (tool.id === 'link') {
       this.openLink();
       return;
@@ -160,8 +181,18 @@ export class RichTextEditor {
   }
 
   protected isDisabled(tool: Tool): boolean {
-    const s = this.state();
-    return (tool.id === 'undo' && !s.canUndo) || (tool.id === 'redo' && !s.canRedo);
+    return isToolDisabled(tool, this.state());
+  }
+
+  /** v13.1 phone: every option in a panel from the bottom; the picked one runs at the cursor (design §22.4). */
+  protected openMore(): void {
+    if (!this.editor) return;
+    FormatSheet.open(this.sheet, { groups: this.groups, groupLabels: this.groupLabels, state: this.state() }).subscribe(
+      (tool) => {
+        if (tool) this.run(tool);
+        else this.editor?.commands.focus(); // v13.4 (UX-PLAN-004): ✕ / Esc / backdrop → back to the text
+      },
+    );
   }
 
   /** Add a link (to the selection, or with its own text) or edit the one under the cursor. */

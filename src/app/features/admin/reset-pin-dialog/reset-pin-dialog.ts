@@ -8,7 +8,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AdminUser } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { PIN_PATTERN } from '../../../shared/utils/validators';
+import { PIN_PATTERN, notEasyPin } from '../../../shared/utils/validators';
 
 /**
  * "Forgot PIN" (R13 AC4, AC6): the admin sets a new PIN and tells the person (no SMS).
@@ -28,7 +28,7 @@ export class ResetPinDialog {
 
   protected readonly saving = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    pin: ['', [Validators.required, Validators.pattern(PIN_PATTERN)]],
+    pin: ['', [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin]],
   });
 
   protected save(): void {

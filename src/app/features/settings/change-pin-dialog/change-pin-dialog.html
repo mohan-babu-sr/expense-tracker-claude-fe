@@ -20,6 +20,8 @@
       <input matInput type="password" inputmode="numeric" autocomplete="new-password" formControlName="newPin" maxlength="6" />
       @if (form.controls.newPin.hasError('server')) {
         <mat-error>{{ form.controls.newPin.getError('server') }}</mat-error>
+      } @else if (form.controls.newPin.hasError('easyPin')) {
+        <mat-error>Too easy to guess — avoid 1111 or 1234</mat-error>
       } @else {
         <mat-error>PIN must be 4 to 6 digits</mat-error>
       }

@@ -1,12 +1,15 @@
 @if (items(); as list) {
   <section class="card" aria-labelledby="items-title">
-    <h2 class="card__title" id="items-title">
-      <span>Regular items</span>
-      <button mat-flat-button type="button" (click)="add()">
-        <mat-icon>add</mat-icon>
-        Add item
-      </button>
-    </h2>
+    <!-- v13.4 (UX-PLAN-008): the button sits next to the heading, not inside it; empty → the empty state's one action -->
+    <div class="card__title">
+      <h2 class="card__heading" id="items-title">Regular items</h2>
+      @if (list.length) {
+        <button mat-flat-button type="button" (click)="add()">
+          <mat-icon>add</mat-icon>
+          Add item
+        </button>
+      }
+    </div>
 
     @if (list.length) {
       <p class="card__hint">
@@ -48,6 +51,16 @@
       />
     }
   </section>
+} @else if (loadError()) {
+  <!-- v13.3 (UX-PLAN-001): a failed first load says so, with a way to try again -->
+  <app-empty-state
+    icon="cloud_off"
+    title="Couldn't load regular items"
+    message="Check your connection and try again. The server may take a moment to wake up."
+    actionLabel="Try again"
+    actionIcon="refresh"
+    (action)="load()"
+  />
 } @else {
   <app-skeleton variant="list" [count]="5" />
 }

@@ -10,7 +10,7 @@ import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 import {
   GROUP_CODE_PATTERN,
-  PIN_PATTERN,
+  PIN_PATTERN, notEasyPin,
   indianMobile,
   normalizeMobile,
   sameAs,
@@ -35,7 +35,7 @@ export class RegisterPage {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(40)]],
     mobile: ['', [Validators.required, indianMobile]],
-    pin: ['', [Validators.required, Validators.pattern(PIN_PATTERN)]],
+    pin: ['', [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin]],
     confirmPin: ['', [Validators.required, sameAs('pin')]],
     group: inject(FormBuilder).nonNullable.group({
       mode: ['create' as GroupMode],

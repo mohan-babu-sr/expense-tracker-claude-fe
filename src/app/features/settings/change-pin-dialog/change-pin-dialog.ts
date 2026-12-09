@@ -9,7 +9,7 @@ import { skipErrorSnackbar } from '../../../core/interceptors/http-context.token
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { PIN_PATTERN, sameAs } from '../../../shared/utils/validators';
+import { PIN_PATTERN, notEasyPin, sameAs } from '../../../shared/utils/validators';
 
 /**
  * Settings → Account → Change PIN (R13 AC4; v6 layout R25 AC1, design §14.4). Same validation and server-error
@@ -29,7 +29,7 @@ export class ChangePinDialog {
   protected readonly saving = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     currentPin: ['', Validators.required],
-    newPin: ['', [Validators.required, Validators.pattern(PIN_PATTERN)]],
+    newPin: ['', [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin]],
     confirmPin: ['', [Validators.required, sameAs('newPin')]],
   });
 

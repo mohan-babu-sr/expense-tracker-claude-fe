@@ -53,3 +53,28 @@ export function clearNoteDrafts(): void {
     /* ignore */
   }
 }
+
+export interface StoredNoteDraft {
+  key: string;
+  month: string;
+  scope: string;
+  draft: NoteDraft;
+}
+
+/** Every draft of this user in this group — what the background sync sends (design §22.5 v13.2). */
+export function listNoteDrafts(userId: string, groupId: string): StoredNoteDraft[] {
+  const prefix = `${PREFIX}${userId}:${groupId}:`;
+  const found: StoredNoteDraft[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      const [month, scope] = key.slice(prefix.length).split(':');
+      const draft = readNoteDraft(key);
+      if (month && scope && draft) found.push({ key, month, scope, draft });
+    }
+  } catch {
+    /* storage blocked → nothing to send */
+  }
+  return found;
+}

@@ -39,6 +39,8 @@ export class SavingsTab {
   protected readonly hidden = computed(() => !this.privacy.revealed());
 
   protected readonly savings = signal<Savings | null>(null);
+  /** v13.3 (UX-PLAN-001): first load failed → error state with Try again. */
+  protected readonly loadError = signal(false);
   protected readonly monthDate = monthToDate;
   protected readonly sourceOption = sourceOption;
 
@@ -50,8 +52,12 @@ export class SavingsTab {
     this.load();
   }
 
-  private load(): void {
-    this.planService.getSavings().subscribe((s) => this.savings.set(s));
+  protected load(): void {
+    this.loadError.set(false);
+    this.planService.getSavings().subscribe({
+      next: (s) => this.savings.set(s),
+      error: () => this.loadError.set(!this.savings()),
+    });
   }
 
   protected withdraw(): void {

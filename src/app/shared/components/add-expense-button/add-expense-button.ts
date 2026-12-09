@@ -1,9 +1,6 @@
-import { Component, computed, inject } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
-import { AuthService } from '../../../core/services/auth.service';
+import { Component, inject } from '@angular/core';
 import { LayoutService } from '../../../core/services/layout.service';
-import { PlanService } from '../../../core/services/plan.service';
-import { ExpenseFormDialog } from '../expense-form-dialog/expense-form-dialog';
+import { AddExpenseFlow } from '../expense-form-dialog/add-expense-flow.service';
 
 /**
  * Laptop "Add expense" button for <app-page-header> (R10 AC3). v5: renders nothing on the phone — the bottom bar's
@@ -17,14 +14,11 @@ import { ExpenseFormDialog } from '../expense-form-dialog/expense-form-dialog';
   styleUrl: './add-expense-button.scss',
 })
 export class AddExpenseButton {
-  private readonly dialog = inject(MatDialog);
   protected readonly isMobile = inject(LayoutService).isMobile;
-  private readonly plan = inject(PlanService);
-  private readonly auth = inject(AuthService);
-  private readonly me = computed(() => this.auth.userMe()?.user ?? null);
+  private readonly addFlow = inject(AddExpenseFlow);
 
-  /** Salary first (R17 AC3): openAdd asks for this month's salary when it's missing, then opens the form. */
+  /** Salary first (R17 AC3) — AddExpenseFlow adds the salary section when it's missing. */
   protected open(): void {
-    ExpenseFormDialog.openAdd(this.dialog, this.isMobile(), this.plan, this.me()).subscribe();
+    this.addFlow.open().subscribe();
   }
 }

@@ -1,5 +1,5 @@
 <div class="toolbar">
-  <app-month-picker [month]="pickerMonth()" (monthChange)="changeMonth($event)" [max]="maxMonth" />
+  <app-month-picker [month]="pickerMonth()" (monthChange)="changeMonth($event)" [max]="maxMonth" [min]="minMonth()" />
   <!-- R44 AC2: the group's note or my own -->
   <mat-button-toggle-group
     class="scope"
@@ -15,7 +15,7 @@
 
 <div class="actions">
   <!-- R44 AC5: save status -->
-  <p class="status" [class.status--bad]="status() === 'offline' || status() === 'error' || status() === 'conflict'" role="status">
+  <p class="status" [class.status--bad]="status() === 'offline' || status() === 'error' || status() === 'conflict' || status() === 'loadError'" role="status">
     @switch (status()) {
       @case ('dirty') {
         <mat-icon aria-hidden="true">edit</mat-icon><span>Unsaved changes</span>
@@ -32,13 +32,17 @@
       @case ('conflict') {
         <mat-icon aria-hidden="true">warning</mat-icon><span>Not saved — someone else changed this note</span>
       }
+      @case ('loadError') {
+        <mat-icon aria-hidden="true">cloud_off</mat-icon><span>Couldn't load this note</span>
+        <button mat-button type="button" (click)="retry()">Try again</button>
+      }
       @case ('error') {
         <mat-icon aria-hidden="true">error</mat-icon><span>Not saved — {{ errorText() }}</span>
         <button mat-button type="button" (click)="retry()">Try again</button>
       }
       @default {
         @if (isPrivate()) {
-          <mat-icon aria-hidden="true">lock</mat-icon><span>Only you can see this note</span>
+          <mat-icon aria-hidden="true">lock</mat-icon><span>Your private note</span>
         } @else {
           <mat-icon aria-hidden="true">group</mat-icon><span>Everyone in the group can see and edit this</span>
         }
@@ -62,7 +66,7 @@
   </span>
 </div>
 
-<section class="paper" [class.paper--private]="isPrivate()" [class.paper--loading]="loading()" [attr.inert]="loading() ? '' : null">
+<section class="paper" [class.paper--private]="isPrivate()" [class.paper--loading]="loading()" [attr.inert]="loading() || status() === 'loadError' ? '' : null">
   <app-rich-text-editor
     [label]="isPrivate() ? 'Private note' : 'Shared note'"
     [placeholder]="isPrivate() ? 'Your own notes for this month — only you can see them…' : 'Plans, reminders, links, to-dos for this month…'"
@@ -70,6 +74,9 @@
   />
 </section>
 
-@if (!isPrivate() && note()?.updatedBy; as by) {
+@if (isPrivate()) {
+  <!-- R44 AC5 (v13.3, UX-PLAN-003): always under the private sheet, also while typing -->
+  <p class="meta"><mat-icon aria-hidden="true" class="meta__icon">lock</mat-icon> Only you can see this note</p>
+} @else if (note()?.updatedBy; as by) {
   <p class="meta">Last edited by {{ by.name }} · {{ note()!.updatedAt | date: 'd MMM, h:mm a' }}</p>
 }

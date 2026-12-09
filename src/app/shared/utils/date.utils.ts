@@ -54,3 +54,16 @@ export function monthToDate(month: string): Date {
   const [y, m] = month.split('-').map(Number);
   return new Date(y, m - 1, 1);
 }
+
+const MONTH_FORMATS = {
+  long: new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }),
+  short: new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }),
+};
+
+/**
+ * '2026-11' → "November 2026" (long) or "Nov 2026" (short). One place for month labels (v13.4, ARCH-PLAN-005);
+ * the formatters are created once.
+ */
+export function monthLabel(month: string, style: 'long' | 'short' = 'long'): string {
+  return MONTH_FORMATS[style].format(monthToDate(month));
+}

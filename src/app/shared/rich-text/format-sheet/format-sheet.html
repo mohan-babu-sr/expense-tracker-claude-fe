@@ -1,0 +1,24 @@
+<div class="sheet__head">
+  <h2 class="sheet__title">Formatting</h2>
+  <button mat-icon-button type="button" (click)="close()" aria-label="Close">
+    <mat-icon>close</mat-icon>
+  </button>
+</div>
+
+@for (group of data.groups; track $index; let gi = $index) {
+  <div class="sheet__grid" role="group" [attr.aria-label]="data.groupLabels[gi]">
+    @for (tool of group; track tool.id) {
+      <button
+        type="button"
+        class="sheet__item"
+        [class.sheet__item--on]="data.state.active[tool.id]"
+        [attr.aria-pressed]="tool.toggle ? !!data.state.active[tool.id] : null"
+        [disabled]="disabled(tool)"
+        (click)="pick(tool)"
+      >
+        <mat-icon aria-hidden="true">{{ tool.icon }}</mat-icon>
+        <span>{{ tool.label }}</span>
+      </button>
+    }
+  </div>
+}

@@ -171,11 +171,9 @@
   border-bottom: none;
 }
 
-.day__inner {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: v.$space-3;
+.day--total {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .day__label {

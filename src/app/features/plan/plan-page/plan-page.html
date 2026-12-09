@@ -21,7 +21,22 @@
     <app-savings-tab />
   }
   @case ('notes') {
-    <app-notes-tab />
+    <!-- v13.5 (design §24.3): loaded on first use — its own chunk -->
+    @if (notes(); as n) {
+      <ng-container *ngComponentOutlet="n.component; ngModule: n.module" />
+    } @else if (notesError()) {
+      <!-- NFR2 v13.3 style: the chunk couldn't be fetched (offline, server deploy in between) -->
+      <app-empty-state
+        icon="cloud_off"
+        title="Couldn't load notes"
+        message="Check your connection and try again."
+        actionLabel="Try again"
+        actionIcon="refresh"
+        (action)="loadNotes()"
+      />
+    } @else {
+      <app-skeleton variant="cards" [count]="1" />
+    }
   }
   @default {
     <app-month-tab (manageRegular)="select('regular')" />

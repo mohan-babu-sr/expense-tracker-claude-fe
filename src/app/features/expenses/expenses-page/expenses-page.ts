@@ -6,16 +6,17 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PageEvent } from '@angular/material/paginator';
 import { Subscription, filter, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { GroupService } from '../../../core/services/group.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { ExpenseService } from '../../../core/services/expense.service';
-import { PlanService } from '../../../core/services/plan.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
+import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
 import { Expense, PageSize } from '../../../shared/models';
 import { closedMonthEffects } from '../../../shared/utils/closed-month';
-import { currentMonth, fromIsoDate, monthToDate } from '../../../shared/utils/date.utils';
+import { currentMonth, fromIsoDate, monthLabel, monthToDate } from '../../../shared/utils/date.utils';
 import { saveBlobResponse } from '../../../shared/utils/download.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
@@ -42,11 +43,12 @@ export class ExpensesPage {
   private readonly expenseService = inject(ExpenseService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
-  private readonly planService = inject(PlanService);
   private readonly auth = inject(AuthService);
+  private readonly groups = inject(GroupService); // R31 × R42: is a deleted expense counted?
   protected readonly isMobile = inject(LayoutService).isMobile;
 
   private readonly filterService = inject(ExpenseFilterService);
+  private readonly addFlow = inject(AddExpenseFlow);
   private readonly bottomSheet = inject(MatBottomSheet);
   protected readonly filter = toSignal(this.filterService.filter$, { initialValue: defaultFilter() });
   protected readonly activeFilterCount = computed(() => countActiveFilters(this.filter()));
@@ -65,6 +67,8 @@ export class ExpensesPage {
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal<PageSize>(10);
   protected readonly loaded = signal(false);
+  /** v13.3 (UX-EXP-003): the list couldn't load → "Couldn't load — Try again", never a fake "No expenses yet". */
+  protected readonly loadError = signal(false);
   protected readonly loadingMore = signal(false);
 
   protected readonly hasMore = computed(() => this.items().length < this.total());
@@ -92,6 +96,7 @@ export class ExpensesPage {
   }
 
   constructor() {
+    this.filterService.followCurrentMonth(); // R6 AC1 v13.4: before the first load
     this.applyDashboardLink();
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
@@ -103,6 +108,7 @@ export class ExpensesPage {
       .subscribe((e) => {
         this.markNew(e.id);
         this.reload();
+        this.sayWhereItWent(e);
       });
     // Reload from page 1 when the filters change (R6) or the layout switches (table ↔ cards page differently).
     effect(() => {
@@ -145,6 +151,17 @@ export class ExpensesPage {
     inject(Router).navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
   }
 
+  /**
+   * R1 AC3 v13.4 (FLOW-EXP-003): an expense outside the current filter (e.g. dated last month) wouldn't appear —
+   * say where it went, with Show. Replaces the form's "Expense added" snackbar.
+   */
+  private sayWhereItWent(e: Expense): void {
+    if (this.filterService.matches(e)) return;
+    this.notification
+      .undo(`Expense added to ${monthLabel(e.date.slice(0, 7))}`, 'Show', 6000)
+      .subscribe(() => this.filterService.showMonth(e.date.slice(0, 7)));
+  }
+
   /** Fresh load from page 1 (after filter change, add, edit, delete, undo). */
   protected reload(): void {
     this.pageIndex.set(0);
@@ -181,13 +198,21 @@ export class ExpensesPage {
         this.notCountedAmount.set(res.notCountedAmount ?? 0);
         this.onlyNotCounted.set(requested.counted === 'no');
         this.loaded.set(true);
+        this.loadError.set(false);
         this.loadingMore.set(false);
       },
       error: () => {
-        this.loaded.set(true);
         this.loadingMore.set(false);
+        // "Load more" failing keeps what is shown (the snackbar says why); a page load shows the error state.
+        if (!append) this.loadError.set(true);
       },
     });
+  }
+
+  protected retryLoad(): void {
+    this.loadError.set(false);
+    this.loaded.set(false);
+    this.load(false);
   }
 
   /** Mobile: filters in a bottom sheet (R6 AC5). */
@@ -226,12 +251,12 @@ export class ExpensesPage {
   /** Empty-state "Add expense" button (R2 AC4) — salary first, like the header button (R17 AC3). */
   protected onAdd(): void {
     // The list refreshes via ExpenseEventsService (constructor), like every other Add.
-    ExpenseFormDialog.openAdd(this.dialog, this.isMobile(), this.planService, this.auth.userMe()?.user ?? null).subscribe();
+    this.addFlow.open().subscribe();
   }
 
   /** R33 AC4: a new expense with the same values — today, spent by me. Same Add flow (salary first, duplicates). */
   protected onAddAgain(e: Expense): void {
-    ExpenseFormDialog.openAdd(this.dialog, this.isMobile(), this.planService, this.auth.userMe()?.user ?? null, {
+    this.addFlow.open({
       amount: e.amount,
       categoryId: e.categoryId,
       merchant: e.merchant,
@@ -254,7 +279,7 @@ export class ExpensesPage {
       .join(' · ');
     // R31 AC3: a closed month says what deleting does to it. Undo (below) never asks.
     const closed = closedMonthEffects(
-      { date: expense.date, amount: expense.amount },
+      { date: expense.date, amount: expense.amount, counted: !this.groups.isExcluded(expense.categoryId) },
       null,
       currentMonth(),
       this.auth.userMe()?.group?.planStartMonth,

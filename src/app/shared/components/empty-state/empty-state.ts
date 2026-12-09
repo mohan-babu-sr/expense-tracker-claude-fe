@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 /**
  * Friendly "nothing here yet" block with an optional call-to-action (R2 AC4, NFR6).
@@ -10,6 +10,8 @@ import { Component, input, output } from '@angular/core';
 @Component({
   selector: 'app-empty-state',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './empty-state.html',
   styleUrl: './empty-state.scss',
 })

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { celebrateOnce } from '../../../shared/utils/motion';
 import { SavingsGoal } from '../../../shared/models';
@@ -20,6 +20,8 @@ function monthsFrom(a: string, b: string): number {
 @Component({
   selector: 'app-goal-card',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './goal-card.html',
   styleUrl: './goal-card.scss',
 })

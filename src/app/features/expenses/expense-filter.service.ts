@@ -2,7 +2,7 @@ import { Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { BehaviorSubject, Observable, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { GroupService } from '../../core/services/group.service';
-import { CountedFilter, ExpenseFilter, PaymentMethod } from '../../shared/models';
+import { CountedFilter, Expense, ExpenseFilter, PaymentMethod } from '../../shared/models';
 import { currentMonth } from '../../shared/utils/date.utils';
 
 /** R6 AC1 / AC4: the default is "this month, no other filters". */
@@ -58,6 +58,12 @@ export class ExpenseFilterService {
   private readonly subject = new BehaviorSubject<ExpenseFilter>(defaultFilter());
   private readonly userMe = inject(AuthService).userMe;
   private readonly accountId = computed(() => this.userMe()?.user.id ?? null);
+  private readonly excludedId = inject(GroupService).excludedCategoryId;
+  /**
+   * R6 AC1 v13.4 (FLOW-EXP-004): false while the month is still the automatic "this month" — then it follows the
+   * calendar (`followCurrentMonth`). Any month / range / link the user chose sets it.
+   */
+  private monthChosen = false;
 
   constructor() {
     // Filters hold member ids, so a different account on this browser starts from the default.
@@ -97,11 +103,13 @@ export class ExpenseFilterService {
   }
 
   setMonth(month: string): void {
+    this.monthChosen = true;
     const { from, to, ...rest } = this.value;
     this.set({ ...rest, month });
   }
 
   setRange(from: string, to: string): void {
+    this.monthChosen = true;
     const { month, ...rest } = this.value;
     this.set({ ...rest, from, to });
   }
@@ -132,6 +140,7 @@ export class ExpenseFilterService {
    * (search, member…) are dropped so they can't hide the rows, and it's ONE emit, so ONE fetch.
    */
   applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter }): void {
+    this.monthChosen = true;
     const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : { month: link.month ?? currentMonth() };
     if (link.categoryId) f.categoryIds = [link.categoryId];
     if (link.counted) f.counted = link.counted; // R42 AC8: the hero's "+ ₹X not counted" link
@@ -140,6 +149,39 @@ export class ExpenseFilterService {
 
   /** R6 AC4: back to the current month with nothing else. */
   clear(): void {
+    this.monthChosen = false;
     this.set(defaultFilter());
+  }
+
+  /** R1 AC3 v13.4 (FLOW-EXP-003): "Show" on "Expense added to November" — that month, nothing else. */
+  showMonth(month: string): void {
+    this.monthChosen = true;
+    this.set({ month });
+  }
+
+  /**
+   * R6 AC1 v13.4 (FLOW-EXP-004): the app stayed open into a new month → an untouched default month moves on.
+   * Called when the Expenses page is shown.
+   */
+  followCurrentMonth(): void {
+    const now = currentMonth();
+    if (!this.monthChosen && this.value.month && this.value.month !== now) this.set({ ...this.value, month: now });
+  }
+
+  /** Would this expense be in the list with the current filters? Same rules as the server's list filter. */
+  matches(e: Expense): boolean {
+    const f = this.value;
+    if (f.month && !e.date.startsWith(f.month)) return false;
+    if (f.from && e.date < f.from) return false;
+    if (f.to && e.date > f.to) return false;
+    if (f.categoryIds?.length && !f.categoryIds.includes(e.categoryId)) return false;
+    if (f.paymentMethod && e.paymentMethod !== f.paymentMethod) return false;
+    if (f.userId && e.userId !== f.userId) return false;
+    const q = f.q?.trim().toLowerCase();
+    if (q && !`${e.note ?? ''} ${e.merchant ?? ''}`.toLowerCase().includes(q)) return false;
+    const notCounted = e.categoryId === this.excludedId();
+    if (f.counted === 'yes' && notCounted) return false;
+    if (f.counted === 'no' && !notCounted) return false;
+    return true;
   }
 }

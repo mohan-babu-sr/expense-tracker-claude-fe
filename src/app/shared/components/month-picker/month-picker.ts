@@ -7,6 +7,7 @@ import { addMonths, currentMonth, monthToDate } from '../../utils/date.utils';
  *   <app-month-picker [(month)]="selectedMonth" />
  *
  * Next is disabled after `max` (default: current month) — no point browsing empty future months.
+ * Previous is disabled before `min` when one is given (v13.2: Notes start at the plan start month).
  */
 @Component({
   selector: 'app-month-picker',
@@ -18,13 +19,18 @@ export class MonthPicker {
   /** `YYYY-MM`. `model()` = an input that can also write back (two-way binding). */
   readonly month = model(currentMonth());
   readonly max = input(currentMonth());
+  readonly min = input<string | null | undefined>(null);
 
   protected readonly date = computed(() => monthToDate(this.month()));
   // 'YYYY-MM' strings compare correctly as text.
   protected readonly canGoNext = computed(() => this.month() < this.max());
+  protected readonly canGoPrevious = computed(() => {
+    const min = this.min();
+    return !min || this.month() > min;
+  });
 
   protected previous(): void {
-    this.month.set(addMonths(this.month(), -1));
+    if (this.canGoPrevious()) this.month.set(addMonths(this.month(), -1));
   }
 
   protected next(): void {

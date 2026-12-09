@@ -5,20 +5,21 @@ import { MatDialog } from '@angular/material/dialog';
 import { Subscription, filter } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
+import { NoteDraftSync } from '../../../core/services/note-draft-sync.service';
 import { NoteService } from '../../../core/services/note.service';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { MonthNote, NoteConflict, NoteScope } from '../../../shared/models';
 import { RichTextEditor } from '../../../shared/rich-text/rich-text-editor/rich-text-editor';
-import { addMonths, currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
 import { noteDraftKey, readNoteDraft, removeNoteDraft, writeNoteDraft } from '../../../shared/utils/note-drafts';
 import { NoteConflictDialog } from '../note-conflict-dialog/note-conflict-dialog';
 
-type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'offline' | 'error' | 'conflict';
+type SaveStatus = 'idle' | 'dirty' | 'saving' | 'saved' | 'offline' | 'error' | 'conflict' | 'loadError';
 
 /** R44 AC5: autosave this long after the last keystroke. */
 const AUTOSAVE_MS = 1500;
-const shortMonth = (m: string) => new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'numeric' }).format(monthToDate(m));
+const shortMonth = (m: string) => monthLabel(m, 'short');
 
 /**
  * Plan → Notes (R44, design §22.5): one long sheet per month, shared with the group or private to me.
@@ -29,7 +30,9 @@ const shortMonth = (m: string) => new Intl.DateTimeFormat('en-IN', { month: 'sho
  *  - every save first writes a draft to this device and removes it on success (shared/utils/note-drafts.ts), so
  *    offline / leaving / closing never loses text: the next visit restores it;
  *  - the server only saves when its version still matches ours; otherwise 409 → the conflict dialog (R44 AC6);
- *  - switching month or Shared/Private, leaving the tab and hiding the page all flush a pending save first.
+ *  - switching month or Shared/Private, leaving the tab and hiding the page all flush a pending save first; if a
+ *    save is still on its way, the newer text goes straight to that note's draft (v13.2 — it used to be dropped)
+ *    and NoteDraftSync sends it once the running save is back;
  * `gen` counts loads: a save that returns after the user moved on only updates that note's draft, never the
  * sheet now on screen.
  */
@@ -43,9 +46,12 @@ export class NotesTab {
   private readonly notes = inject(NoteService);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly drafts = inject(NoteDraftSync);
   private readonly editor = viewChild.required(RichTextEditor);
 
   protected readonly maxMonth = addMonths(currentMonth(), 12);
+  /** R44 AC1 v13.2: notes start at the group's plan start month (the server refuses earlier saves). */
+  protected readonly minMonth = computed(() => this.auth.userMe()?.group?.planStartMonth ?? null);
   /** What the picker / toggle show; `month` / `scope` = the note actually loaded. */
   protected readonly pickerMonth = signal(currentMonth());
   protected readonly month = signal(currentMonth());
@@ -92,6 +98,7 @@ export class NotesTab {
     window.addEventListener('beforeunload', onBeforeUnload);
     destroyRef.onDestroy(() => {
       this.flush(); // leaving the tab / page: the request still completes after this component is gone
+      this.drafts.active = null;
       clearTimeout(this.timer);
       this.loadSub?.unsubscribe();
       document.removeEventListener('visibilitychange', onVisibility);
@@ -122,6 +129,7 @@ export class NotesTab {
 
   private load(): void {
     const gen = ++this.gen;
+    this.drafts.active = this.draftKey(); // the background sync leaves this note to us
     clearTimeout(this.timer);
     this.dirty = false;
     this.loading.set(true);
@@ -138,8 +146,11 @@ export class NotesTab {
         if (gen !== this.gen) return;
         this.loading.set(false);
         this.note.set(null);
-        this.status.set('error');
-        this.errorText.set("Couldn't load this note");
+        // v13.3 (UX-PLAN-002): never leave the previous note (maybe the private one) on the sheet — empty it and keep
+        // it locked until Try again loads this one.
+        this.editor().setContent('');
+        this.empty.set(true);
+        this.status.set('loadError');
       },
     });
   }
@@ -190,7 +201,7 @@ export class NotesTab {
   // ---- saving ----------------------------------------------------------------------------------------------
 
   protected onEdit(): void {
-    if (this.loading()) return;
+    if (this.loading() || this.status() === 'loadError') return;
     this.dirty = true;
     this.empty.set(this.editor().isEmpty());
     if (this.status() !== 'conflict') this.status.set('dirty');
@@ -201,7 +212,18 @@ export class NotesTab {
   /** Save now if there is anything unsaved (switching, leaving, page hidden). */
   private flush(): void {
     clearTimeout(this.timer);
-    if (this.dirty && this.status() !== 'conflict') this.save();
+    if (!this.dirty || this.status() === 'conflict') return;
+    if (this.saving) this.keepAsDraft();
+    else this.save();
+  }
+
+  /**
+   * A save is still on its way and the user moves on (or the page goes away): the text typed since then would be
+   * lost — keep it as this note's draft, based on the same version as the running save (design §22.5 v13.2).
+   */
+  private keepAsDraft(): void {
+    const key = this.draftKey();
+    if (key) writeNoteDraft(key, { html: this.editor().getHTML(), base: this.version });
   }
 
   protected save(): void {
@@ -211,7 +233,10 @@ export class NotesTab {
     const html = this.editor().getHTML();
     const base = this.version;
     const { month, scope, gen } = { month: this.month(), scope: this.scope(), gen: this.gen };
-    if (key) writeNoteDraft(key, { html, base });
+    if (key) {
+      writeNoteDraft(key, { html, base });
+      this.drafts.markBusy(key);
+    }
 
     this.saving = true;
     this.dirty = false;
@@ -219,8 +244,17 @@ export class NotesTab {
     this.notes.save(month, scope, html, base).subscribe({
       next: (n) => {
         this.saving = false;
-        if (key && readNoteDraft(key)?.html === html) removeNoteDraft(key);
-        if (gen !== this.gen) return; // user moved on; the draft logic above is all that matters
+        if (key) {
+          this.drafts.markIdle(key);
+          const draft = readNoteDraft(key);
+          if (draft?.html === html) removeNoteDraft(key);
+          // Newer text kept while this save was on its way: it builds on the version we just saved, not a conflict.
+          else if (draft && draft.base === base) writeNoteDraft(key, { html: draft.html, base: n.version });
+        }
+        if (gen !== this.gen) {
+          this.drafts.sync(); // user moved on → send that newer text in the background
+          return;
+        }
         this.version = n.version;
         this.note.set({ ...n, previousHasText: this.note()?.previousHasText });
         if (this.dirty) this.save(); // typed while saving → send the newer text
@@ -228,6 +262,7 @@ export class NotesTab {
       },
       error: (err: HttpErrorResponse) => {
         this.saving = false;
+        if (key) this.drafts.markIdle(key);
         if (gen !== this.gen) return; // the draft stays → restored / resolved on the next visit
         this.dirty = true;
         if (err.status === 409 && (err.error as NoteConflict)?.note) {

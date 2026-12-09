@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, LOCALE_ID, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID, output } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -20,6 +20,8 @@ import { PaymentMethodLabelPipe } from '../../pipes/payment-method-label.pipe';
 @Component({
   selector: 'app-expense-list-item',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './expense-list-item.html',
   styleUrl: './expense-list-item.scss',
 })
@@ -35,8 +37,10 @@ export class ExpenseListItem {
   readonly addAgain = output<Expense>();
 
   private readonly auth = inject(AuthService);
-  /** R23: only the member it belongs to may change it. */
+  /** R23: only the member it belongs to may change it (or the owner, for a former member's — R23 AC5 v13.4). */
   protected readonly mine = computed(() => this.auth.isMine(this.expense()));
+  protected readonly editable = computed(() => this.auth.canChange(this.expense()));
+  protected readonly lockText = computed(() => this.auth.lockText(this.expense()));
   protected readonly ownerName = computed(() => this.expense().user?.name ?? 'its member');
   /** v11: the payer avatar only means something when the group has 2+ members. */
   private readonly group = inject(GroupService);
@@ -45,7 +49,7 @@ export class ExpenseListItem {
   protected readonly notCounted = computed(() => this.group.isExcluded(this.expense().categoryId));
   /** R35 AC2: swipe left = Delete, right = Edit — phone, own expenses, rows with actions only. */
   private readonly isMobile = inject(LayoutService).isMobile;
-  protected readonly canSwipe = computed(() => this.showActions() && this.mine() && this.isMobile());
+  protected readonly canSwipe = computed(() => this.showActions() && this.editable() && this.isMobile());
 
   protected readonly title = computed(() => {
     const e = this.expense();
@@ -59,7 +63,7 @@ export class ExpenseListItem {
   protected readonly meta = computed(() => {
     const e = this.expense();
     return [
-      e.user?.name,
+      this.mine() ? 'You' : e.user?.name, // R1 AC6 v13.4: same as the laptop table
       e.category?.name,
       e.paymentMethod ? this.paymentLabel.transform(e.paymentMethod) : null,
       this.showDate() ? this.datePipe.transform(e.date, 'd MMM') : null,

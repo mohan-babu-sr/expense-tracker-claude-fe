@@ -12,7 +12,7 @@
       <!-- R23 AC2 -->
       <p class="expense-form__locked">
         <mat-icon aria-hidden="true">lock</mat-icon>
-        <span>Only {{ ownerName }} can edit or delete this expense.</span>
+        <span>{{ lockText }}.</span>
       </p>
     }
 
@@ -141,9 +141,9 @@
         }
       </mat-form-field>
 
-      <!-- Who spent it (R13 AC9): a group member, defaults to the signed-in member -->
+      <!-- Who paid (R13 AC9): a group member, defaults to the signed-in member. R1 AC6 v13.4: "Paid by" everywhere -->
       <mat-form-field appearance="outline">
-        <mat-label>User</mat-label>
+        <mat-label>Paid by</mat-label>
         <mat-select formControlName="userId">
           @for (u of userOptions(); track u.id) {
             <mat-option [value]="u.id">{{ u.name }}</mat-option>

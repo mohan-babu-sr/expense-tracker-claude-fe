@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
@@ -27,6 +27,8 @@ const dayYearFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'nu
 @Component({
   selector: 'app-expense-table',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './expense-table.html',
   styleUrl: './expense-table.scss',
 })
@@ -49,6 +51,8 @@ export class ExpenseTable {
 
   /** v11 (R41 AC2): what first (category + merchant), then who, how, how much. */
   protected readonly columns = ['description', 'user', 'paymentMethod', 'amount', 'actions'];
+  /** Day header row: date over description…method, total under Amount, nothing under the actions (v13.4). */
+  protected readonly dayColumns = ['dayLabel', 'dayTotal', 'dayEnd'];
   protected readonly pageSizeOptions = [10, 25, 50];
   /** R23: Edit/Delete only on the signed-in member's own expenses; others get a lock that opens them read-only. */
   protected readonly auth = inject(AuthService);

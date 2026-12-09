@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
 import { PAYMENT_METHOD_MAP } from '../../../shared/constants';
@@ -32,6 +33,7 @@ export class ActiveFilterChips {
   private readonly filter = toSignal(this.filters.filter$, { initialValue: defaultFilter() });
   private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
   private readonly members = inject(GroupService).members;
+  private readonly auth = inject(AuthService);
 
   protected readonly chips = computed<FilterChip[]>(() => {
     const f = this.filter();
@@ -61,8 +63,9 @@ export class ActiveFilterChips {
     }
 
     if (f.userId) {
-      const name = this.members().find((u) => u.id === f.userId)?.name ?? 'Member';
-      chips.push({ key: 'user', icon: 'person', label: name, remove: () => s.setUser(undefined) });
+      // R1 AC6 v13.4: "Paid by: Asha" / "Paid by: You"
+      const name = f.userId === this.auth.userMe()?.user.id ? 'You' : (this.members().find((u) => u.id === f.userId)?.name ?? 'a former member');
+      chips.push({ key: 'user', icon: 'person', label: `Paid by: ${name}`, remove: () => s.setUser(undefined) });
     }
 
     if (f.q) {

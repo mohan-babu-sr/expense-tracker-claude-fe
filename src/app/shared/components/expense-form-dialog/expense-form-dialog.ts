@@ -3,7 +3,7 @@ import { Component, DestroyRef, computed, effect, inject, signal } from '@angula
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
-import { Observable, catchError, debounceTime, distinctUntilChanged, filter, finalize, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, debounceTime, distinctUntilChanged, filter, of, startWith, switchMap } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { AuthService } from '../../../core/services/auth.service';
@@ -20,7 +20,7 @@ import { InrCurrencyPipe } from '../../pipes/inr-currency.pipe';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { currentMonth, fromIsoDate, monthToDate, toIsoDate } from '../../utils/date.utils';
 import { SalaryDialog } from '../salary-dialog/salary-dialog';
-import { twoDecimals } from '../../utils/validators';
+import { maxAmount, twoDecimals } from '../../utils/validators';
 import { closedMonthEffects } from '../../utils/closed-month';
 import { haptic } from '../../utils/motion';
 
@@ -98,15 +98,16 @@ export class ExpenseFormDialog {
   protected readonly isEdit = !!this.data.expense;
   private readonly auth = inject(AuthService);
   /** R23 AC2: someone else's expense opens as "Expense details" — every field disabled, Close only. */
-  protected readonly readOnly = this.isEdit && !this.auth.isMine(this.data.expense);
-  protected readonly ownerName = this.data.expense?.user?.name ?? 'its member';
+  protected readonly readOnly = this.isEdit && !this.auth.canChange(this.data.expense);
+  /** R23 AC5 (v13.4): "Only Asha can …" or "Locked — Asha is no longer active". */
+  protected readonly lockText = this.data.expense ? this.auth.lockText(this.data.expense) : '';
   protected readonly saving = signal(false);
   protected readonly paymentMethods = PAYMENT_METHODS;
   protected readonly today = new Date();
   protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
 
   /**
-   * "Spent by" choices (R13 AC9): the group's active members. When editing an expense of someone who
+   * "Paid by" choices (R13 AC9, R1 AC6): the group's active members. When editing an expense of someone who
    * is no longer an active member (disabled / moved), they're kept as an option so the field isn't
    * blank — the server accepts an unchanged member.
    */
@@ -127,7 +128,7 @@ export class ExpenseFormDialog {
   protected readonly form = inject(FormBuilder).group({
     amount: [
       this.data.expense?.amount ?? this.prefill?.amount ?? (null as number | null),
-      [Validators.required, Validators.min(0.01), twoDecimals],
+      [Validators.required, Validators.min(0.01), twoDecimals, maxAmount],
     ],
     categoryId: [this.data.expense?.categoryId ?? this.prefill?.categoryId ?? '', Validators.required],
     date: [this.data.expense ? fromIsoDate(this.data.expense.date) : new Date(), Validators.required],
@@ -185,7 +186,7 @@ export class ExpenseFormDialog {
     // A hidden salary field must not block Save.
     effect(() => {
       const salary = this.form.controls.salary;
-      salary.setValidators(this.showSalary() ? [Validators.required, Validators.min(0), twoDecimals] : null);
+      salary.setValidators(this.showSalary() ? [Validators.required, Validators.min(0), twoDecimals, maxAmount] : null);
       salary.updateValueAndValidity();
     });
   }
@@ -272,51 +273,6 @@ export class ExpenseFormDialog {
   );
 
   /**
-   * "Add expense" with the salary-first rule (R17 AC3, design §12.5): if the signed-in member has no salary for
-   * the current month yet, ask for it first, then open the form. Cancelling the salary step adds nothing.
-   * If the check itself fails (offline, server waking up) the form just opens — the server still enforces the rule.
-   */
-  static openAdd(
-    dialog: MatDialog,
-    isMobile: boolean,
-    plan: PlanService,
-    me: { id: string; name: string } | null,
-    prefill?: ExpensePrefill,
-  ): Observable<Expense | undefined> {
-    // Bug fix (T85, design §12.5): the salary check below can take seconds (first request of the day, server
-    // waking). A second tap meanwhile used to start a second check → TWO forms stacked (invisible on the phone,
-    // full-screen) → saving both added the expense twice. One Add flow at a time: extra taps are ignored until
-    // the form (or the salary step) is closed.
-    if (ExpenseFormDialog.addInProgress) return of(undefined);
-    ExpenseFormDialog.addInProgress = true;
-    return ExpenseFormDialog.addFlow(dialog, isMobile, plan, me, prefill).pipe(
-      finalize(() => (ExpenseFormDialog.addInProgress = false)),
-    );
-  }
-
-  /** True from an Add tap until its form / salary step closes (shared by every Add button). */
-  private static addInProgress = false;
-
-  private static addFlow(
-    dialog: MatDialog,
-    isMobile: boolean,
-    plan: PlanService,
-    me: { id: string; name: string } | null,
-    prefill?: ExpensePrefill,
-  ): Observable<Expense | undefined> {
-    if (!me) return ExpenseFormDialog.open(dialog, isMobile, { prefill });
-    const month = currentMonth();
-    // v10 (R17 AC3, design §18.3): a missing salary no longer opens a separate dialog first — the form opens
-    // straight away with a salary section at the top.
-    return plan.isSalaryMissing(me.id, month).pipe(
-      catchError(() => of(false)),
-      switchMap((missing) =>
-        ExpenseFormDialog.open(dialog, isMobile, { prefill, ...(missing ? { salaryMonth: month } : {}) }),
-      ),
-    );
-  }
-
-  /**
    * Laptop: 720px dialog — wide enough for the 2-column grid (R1 AC5 v8.3; was 520px, one column).
    * Mobile: full-screen (R1 AC4, design §5). Emits the saved expense.
    */
@@ -345,6 +301,7 @@ export class ExpenseFormDialog {
         if (e['required']) return 'Amount is required';
         if (e['min']) return 'Amount must be greater than 0';
         if (e['decimals']) return 'Use at most 2 decimals (paise)';
+        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
         return 'Enter a valid amount';
       case 'categoryId':
         return 'Choose a category';
@@ -362,6 +319,7 @@ export class ExpenseFormDialog {
         if (e['required']) return 'Salary is required — enter 0 if there was no income';
         if (e['min']) return 'Salary cannot be negative';
         if (e['decimals']) return 'Use at most 2 decimals (paise)';
+        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
         return 'Enter a valid amount';
       default:
         return 'Invalid value';
@@ -393,13 +351,15 @@ export class ExpenseFormDialog {
       userId: v.userId!,
     };
 
-    // R31 (design §18.6): an edit that changes the amount or month of a closed month asks first.
+    // R31 (design §18.6): an edit that changes the amount or month of a closed month asks first — v13.3 also a
+    // category change into / out of the not-counted one (R42), which moves money too.
     // (Adding into a closed month never asks — recording a forgotten expense is normal, R31 AC4.)
     const old = this.data.expense;
     if (old && !closedMonthConfirmed) {
+      const excluded = this.excludedId();
       const lines = closedMonthEffects(
-        { date: old.date, amount: old.amount },
-        { date: input.date, amount: input.amount },
+        { date: old.date, amount: old.amount, counted: old.categoryId !== excluded },
+        { date: input.date, amount: input.amount, counted: input.categoryId !== excluded },
         currentMonth(),
         this.auth.userMe()?.group?.planStartMonth,
       );

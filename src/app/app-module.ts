@@ -23,6 +23,7 @@ import { loadingInterceptor } from './core/interceptors/loading.interceptor';
 import { AppUpdateService } from './core/services/app-update.service';
 import { AuthService } from './core/services/auth.service';
 import { InstallService } from './core/services/install.service';
+import { NoteDraftSync } from './core/services/note-draft-sync.service';
 import { PushService } from './core/services/push.service';
 // Indian number/date formats for pipes: 1,23,456.00 and dd/MM/yyyy (scope decision: INR only).
 registerLocaleData(localeEnIn);
@@ -56,6 +57,8 @@ registerLocaleData(localeEnIn);
     provideAppInitializer(() => void inject(InstallService)),
     // R28 (design §16.5): created at start-up so it re-sends this device's notification subscription after sign-in.
     provideAppInitializer(() => void inject(PushService)),
+    // R44 AC5 v13.2 (design §22.5): sends note drafts left on this device after sign-in / when back online.
+    provideAppInitializer(() => void inject(NoteDraftSync)),
 
     // Charts are provided in DashboardModule (lazy) so Chart.js is not in the main bundle.
 

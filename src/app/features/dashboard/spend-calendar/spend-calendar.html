@@ -22,7 +22,7 @@
           [class.cal__day--today]="d.today"
           [class.cal__day--future]="d.future"
           [disabled]="d.future"
-          [attr.aria-label]="d.label + (d.today ? ', today' : '')"
+          [attr.aria-label]="d.day + (d.short ? ' ' + d.short : '') + ', ' + d.label + (d.today ? ', today' : '')"
           [attr.aria-current]="d.today ? 'date' : null"
           [title]="d.label"
           (click)="openDay.emit(d.date)"

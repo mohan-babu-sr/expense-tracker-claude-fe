@@ -50,7 +50,17 @@
   <app-active-filter-chips />
 }
 
-@if (loaded()) {
+@if (loadError()) {
+  <!-- v13.3 (UX-EXP-003): a failed load says so, with a way to try again -->
+  <app-empty-state
+    icon="cloud_off"
+    title="Couldn't load expenses"
+    message="Check your connection and try again. The server may take a moment to wake up."
+    actionLabel="Try again"
+    actionIcon="refresh"
+    (action)="retryLoad()"
+  />
+} @else if (loaded()) {
   @if (total() > 0) {
     <!-- Total of ALL expenses matching the current filter, not just this page (R2 AC3) -->
     <div class="summary" role="status">

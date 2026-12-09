@@ -2,10 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription, filter, switchMap, tap } from 'rxjs';
-import { AuthService } from '../../../core/services/auth.service';
 import { LayoutService } from '../../../core/services/layout.service';
-import { PlanService } from '../../../core/services/plan.service';
-import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
+import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
@@ -40,8 +38,7 @@ export class UpcomingPage {
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly isMobile = inject(LayoutService).isMobile;
-  private readonly planService = inject(PlanService);
-  private readonly auth = inject(AuthService);
+  private readonly addFlow = inject(AddExpenseFlow);
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
   private readonly inr = new InrCurrencyPipe();
 
@@ -123,7 +120,7 @@ export class UpcomingPage {
           return this.notification.undo(message, 'Record expense', 8000);
         }),
         switchMap(() =>
-          ExpenseFormDialog.openAdd(this.dialog, this.isMobile(), this.planService, this.auth.userMe()?.user ?? null, {
+          this.addFlow.open({
             amount: item.amount,
             categoryId: item.categoryId,
             note: item.title,

@@ -7,6 +7,16 @@ import { API_URL } from './api-url';
 import { PushService } from './push.service';
 import { clearNoteDrafts } from '../../shared/utils/note-drafts';
 
+/** A 401 from /auth/me: there is no valid session on this device. */
+/** The expense's member left the group (or the account is gone) — R23 AC5. */
+function isFormerPayer(item: { user?: { active?: boolean } | null }): boolean {
+  return item.user == null || item.user.active === false;
+}
+
+function isSignedOut(err: unknown): boolean {
+  return err instanceof HttpErrorResponse && err.status === 401;
+}
+
 /** Where a person belongs (design §8.5): signed out → Welcome, admin → admin panel, waiting → pending page. */
 export function homeUrl(me: Me | null): string {
   if (!me) return '/welcome';
@@ -63,10 +73,15 @@ export class AuthService {
     this.loading ??= firstValueFrom(
       this.fetchMe().pipe(
         retry({ count: 6, delay: (err) => (isWakingUp(err) && deviceOnline() ? timer(5000) : throwError(() => err)) }),
-        map((me): { me: Me | null; unreachable: boolean } => ({ me, unreachable: false })),
-        catchError((err: unknown) => of({ me: null, unreachable: isWakingUp(err) })),
+        map((me): { me: Me | null; unreachable: boolean; signedOut: boolean } => ({ me, unreachable: false, signedOut: false })),
+        catchError((err: unknown) =>
+          of({ me: null, unreachable: isWakingUp(err), signedOut: isSignedOut(err) }),
+        ),
       ),
-    ).then(({ me, unreachable }) => {
+    ).then(({ me, unreachable, signedOut }) => {
+      // v13.3 (SEC-AUTH-003): the session ended elsewhere (expired, "sign out everywhere") — note drafts left on this
+      // device must not wait for the next user. Only on a real 401: offline/waking-up keeps them for the next try.
+      if (signedOut) clearNoteDrafts();
       this.state.set(me);
       this.unreachableState.set(unreachable);
       this.loadedState.set(true);
@@ -77,8 +92,11 @@ export class AuthService {
   /** Re-reads `Me` (e.g. "Check again" on the pending page). */
   refresh(): Observable<Me | null> {
     return this.fetchMe().pipe(
-      catchError((err: unknown) => (err instanceof HttpErrorResponse && err.status === 401 ? of(null) : throwError(() => err))),
-      tap((me) => this.state.set(me)),
+      catchError((err: unknown) => (isSignedOut(err) ? of(null) : throwError(() => err))),
+      tap((me) => {
+        if (!me) clearNoteDrafts(); // v13.3 (SEC-AUTH-003), as in ensureLoaded
+        this.state.set(me);
+      }),
     );
   }
 
@@ -196,6 +214,21 @@ export class AuthService {
   isMine(item: { userId: string } | null | undefined): boolean {
     const me = this.userMe()?.user.id;
     return !!me && !!item && item.userId === me;
+  }
+
+  /**
+   * R23 AC5 (v13.4, design §23.1): may I edit / delete it? Mine — or I'm the group owner and its member is no longer
+   * active in the group (disabled, moved, account deleted). The server enforces the same rule.
+   */
+  canChange(item: { userId: string; user?: { active?: boolean } | null } | null | undefined): boolean {
+    if (this.isMine(item)) return true;
+    return !!item && this.isOwner() && isFormerPayer(item);
+  }
+
+  /** Why someone else's expense is locked (tooltip / read-only notice). */
+  lockText(item: { user?: { name: string; active?: boolean } | null }): string {
+    const name = item.user?.name ?? 'This member';
+    return isFormerPayer(item) ? `Locked — ${name} is no longer active` : `Only ${name} can change this`;
   }
 
   /** Forget the account locally (after logout, or when the server says the session ended). */

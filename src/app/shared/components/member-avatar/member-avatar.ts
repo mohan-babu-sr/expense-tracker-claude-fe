@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { GroupService } from '../../../core/services/group.service';
 import { memberColorIndex, memberColorKey } from '../../utils/member-color';
 
@@ -10,6 +10,8 @@ import { memberColorIndex, memberColorKey } from '../../utils/member-color';
 @Component({
   selector: 'app-member-avatar',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './member-avatar.html',
   styleUrl: './member-avatar.scss',
 })

@@ -7,6 +7,8 @@ export type PaymentMethod = 'Cash' | 'UPI' | 'Card' | 'NetBanking' | 'Other';
 export interface ExpenseUser {
   id: string;
   name: string;
+  /** Still an active member of this group (R23 AC5 v13.4). Sent by the server on expenses. */
+  active?: boolean;
 }
 
 /** Expense as returned by the API (design §1, R1–R4). */

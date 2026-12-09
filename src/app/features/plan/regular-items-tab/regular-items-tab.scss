@@ -19,6 +19,11 @@
   align-items: center;
 }
 
+.card__heading {
+  margin: 0;
+  font: inherit;
+}
+
 .row--ended .row__name,
 .row--ended .row__amount {
   color: var(--mat-sys-on-surface-variant);

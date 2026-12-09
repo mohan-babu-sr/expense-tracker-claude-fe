@@ -17,10 +17,11 @@
     type="button"
     class="expense-item__main"
     (click)="edit.emit(expense())"
-    [attr.aria-label]="(mine() ? 'Edit ' : 'View ') + title() + ', ' + (expense().amount | inrCurrency) + (notCounted() ? ', not counted' : '')"
   >
+    <!-- v13.2 (NFR5, WCAG 2.5.3): no aria-label — the button is named by what it shows (title · who · category ·
+         amount · "Not counted"), and "edit" / "view" follows as hidden text, so voice control can say what it sees. -->
     <!-- v11 (R41 AC1, AC3): who paid, as a small colour avatar on the category badge (groups with 2+ members) -->
-    <span class="expense-item__badge">
+    <span class="expense-item__badge" aria-hidden="true">
       <app-category-chip [category]="expense().category" mode="avatar" />
       @if (showPayer()) {
         <app-member-avatar class="expense-item__payer" [userId]="expense().user?.id ?? null" [name]="ownerName()" size="sm" />
@@ -41,9 +42,10 @@
         <app-not-counted-chip />
       }
     </span>
+    <span class="cdk-visually-hidden">{{ editable() ? ', edit' : ', view' }}</span>
   </button>
 
-  @if (showActions() && !mine()) {
+  @if (showActions() && !editable()) {
     <!-- R23 AC2: not mine → no Edit/Delete; v10.1: View + Add again (R33). v11 (R41 AC3): the same ⋮ as my rows —
          the avatar shows whose it is, and the label still says why it can't be changed. -->
     <button
@@ -51,8 +53,8 @@
       type="button"
       class="expense-item__others"
       [matMenuTriggerFor]="othersMenu"
-      [attr.aria-label]="'More actions for ' + title() + ' — only ' + ownerName() + ' can change it'"
-      [matTooltip]="'Only ' + ownerName() + ' can change this'"
+      [attr.aria-label]="'More actions for ' + title() + ' — ' + lockText()"
+      [matTooltip]="lockText()"
     >
       <mat-icon>more_vert</mat-icon>
     </button>

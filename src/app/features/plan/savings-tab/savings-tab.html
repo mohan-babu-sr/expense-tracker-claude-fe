@@ -21,8 +21,13 @@
           <p class="overall__month">
             <mat-icon aria-hidden="true">schedule</mat-icon>
             <span>
-              {{ monthDate(t.month) | date: 'MMMM' }} so far: <strong>{{ t.actual | savings }}</strong>
-              (planned {{ t.planned | savings }}) — joins the total when the month ends
+              <!-- R22 AC5 v13.5: this month's saved / planned give the salary total away -->
+              @if (hidden()) {
+                {{ monthDate(t.month) | date: 'MMMM' }} so far: <strong><span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span></strong> — joins the total when the month ends
+              } @else {
+                {{ monthDate(t.month) | date: 'MMMM' }} so far: <strong>{{ t.actual | savings }}</strong>
+                (planned {{ t.planned | savings }}) — joins the total when the month ends
+              }
             </span>
           </p>
         }
@@ -31,11 +36,21 @@
             <mat-icon>add_circle_outline</mat-icon>
             Add extra income
           </button>
-          <button mat-stroked-button type="button" (click)="withdraw()" [disabled]="s.overall <= 0">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="withdraw()"
+            [disabled]="s.overall <= 0"
+            [attr.aria-describedby]="s.overall <= 0 ? 'withdraw-hint' : null"
+          >
             <mat-icon>remove_circle_outline</mat-icon>
             Withdraw
           </button>
         </div>
+        <!-- v13.4 (UX-PLAN-010): say why Withdraw is off -->
+        @if (s.overall <= 0) {
+          <p class="overall__line" id="withdraw-hint">Nothing saved yet to withdraw</p>
+        }
       </section>
 
       <!-- R37: the group's one goal — beside Overall on laptop (have vs aiming for), below it on phones -->
@@ -147,23 +162,41 @@
                     · <span class="extra">Extra +{{ m.extra | inrCurrency }}</span>
                   }
                 </span>
-                <!-- v5.1: how much of the salary was saved (decorative — the amount on the right says it in words) -->
-                <span class="share" aria-hidden="true">
-                  <span class="share__fill" [class.share__fill--short]="m.actual < 0" [style.width.%]="sharePct(m)"></span>
-                </span>
-              </div>
-              <span class="row__amount" [class.row__amount--short]="m.actual < 0">
-                @if (m.actual < 0) {
-                  <mat-icon aria-hidden="true">error</mat-icon>
+                <!-- v5.1: how much of the salary was saved (decorative — the amount on the right says it in words).
+                     R22 AC1 v13.4: not drawn while salaries are hidden (with Regular + Spent it gives the salary away) -->
+                @if (!hidden()) {
+                  <span class="share" aria-hidden="true">
+                    <span class="share__fill" [class.share__fill--short]="m.actual < 0" [style.width.%]="sharePct(m)"></span>
+                  </span>
                 }
-                {{ m.actual | savings }}
-              </span>
+              </div>
+              <!-- R22 AC1 v13.4 (SEC-PLAN-002): the saved amount is hidden with the salaries -->
+              @if (hidden()) {
+                <span class="row__amount"><span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Saved amount hidden</span></span></span>
+              } @else {
+                <span class="row__amount" [class.row__amount--short]="m.actual < 0">
+                  @if (m.actual < 0) {
+                    <mat-icon aria-hidden="true">error</mat-icon>
+                  }
+                  {{ m.actual | savings }}
+                </span>
+              }
             </li>
           }
         </ul>
       </section>
     </div>
   }
+} @else if (loadError()) {
+  <!-- v13.3 (UX-PLAN-001): a failed first load says so, with a way to try again -->
+  <app-empty-state
+    icon="cloud_off"
+    title="Couldn't load savings"
+    message="Check your connection and try again. The server may take a moment to wake up."
+    actionLabel="Try again"
+    actionIcon="refresh"
+    (action)="load()"
+  />
 } @else {
   <app-skeleton variant="cards" [count]="3" />
 }

@@ -10,7 +10,7 @@ import { AdminService } from '../../../core/services/admin.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AdminGroup, AdminUser } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { PIN_PATTERN, indianMobile, normalizeMobile } from '../../../shared/utils/validators';
+import { PIN_PATTERN, notEasyPin, indianMobile, normalizeMobile } from '../../../shared/utils/validators';
 
 export interface AdminUserDialogData {
   /** Present = edit; absent = add. */
@@ -45,7 +45,7 @@ export class AdminUserDialog {
     mobile: [this.user?.mobile ?? '', [Validators.required, indianMobile]],
     groupId: [this.user?.groupId ?? this.data.groupId ?? '', Validators.required],
     // Add only (edit uses "Reset PIN"); disabled controls are skipped by validation.
-    pin: [{ value: '', disabled: !!this.user }, [Validators.required, Validators.pattern(PIN_PATTERN)]],
+    pin: [{ value: '', disabled: !!this.user }, [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin]],
   });
 
   /** Editing: a new mobile or group signs the user out (server bumps tokenVersion) — warn first. */

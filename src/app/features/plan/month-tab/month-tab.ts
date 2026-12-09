@@ -9,13 +9,12 @@ import { PlanService } from '../../../core/services/plan.service';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
 import { everyLabel } from '../../../shared/constants';
 import { PlanMonth, RegularEntry, SalaryRow } from '../../../shared/models';
-import { addMonths, currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
 import { RegularEntryDialog, RegularEntryDialogData } from '../regular-entry-dialog/regular-entry-dialog';
 import { SalaryPrivacyService } from '../salary-privacy.service';
 import { RefreshService } from '../../../core/services/refresh.service';
 
-const monthName = (m: string) =>
-  new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(monthToDate(m));
+const monthName = (m: string) => monthLabel(m);
 
 /**
  * Plan → Month (R17 AC1–AC2, AC5; R18 AC3, AC6; R19 AC1–AC3): pick a month and see
@@ -36,7 +35,7 @@ export class MonthTab {
   private readonly auth = inject(AuthService);
   /** R38 AC3: confetti when the last regular item of the month is ticked. */
   protected readonly celebrate = signal(false);
-  private readonly myId = computed(() => this.auth.userMe()?.user.id ?? null);
+  protected readonly myId = computed(() => this.auth.userMe()?.user.id ?? null);
   /** R22: every salary (mine too) + totals hidden until the PIN is entered (state shared with the Savings tab). */
   protected readonly privacy = inject(SalaryPrivacyService);
   protected readonly hidden = computed(() => !this.privacy.revealed());
@@ -47,6 +46,10 @@ export class MonthTab {
   protected readonly month = signal(currentMonth());
   protected readonly maxMonth = addMonths(currentMonth(), 12);
   protected readonly plan = signal<PlanMonth | null>(null);
+  /** v13.3 (UX-PLAN-001): first load of this month failed → error state with Try again. */
+  protected readonly loadError = signal(false);
+  /** The month `plan` belongs to — so another month's numbers never show under this month's label. */
+  private loadedMonth: string | null = null;
   protected readonly busyEntry = signal<string | null>(null);
   private request?: Subscription;
 
@@ -85,9 +88,19 @@ export class MonthTab {
     });
   }
 
-  private load(): void {
+  protected load(): void {
     this.request?.unsubscribe(); // a newer month wins over a slower older request
-    this.request = this.planService.get(this.month()).subscribe((p) => this.plan.set(p));
+    const month = this.month();
+    if (this.loadedMonth !== month) this.plan.set(null); // new month → placeholder, never last month's figures
+    this.loadError.set(false);
+    this.request = this.planService.get(month).subscribe({
+      next: (p) => {
+        this.loadedMonth = month;
+        this.plan.set(p);
+      },
+      // A failed refresh keeps what is shown (the snackbar says why); nothing shown yet → error state.
+      error: () => this.loadError.set(!this.plan()),
+    });
   }
 
   /** "Mohan Babu" → "MB", "Abhinaya" → "A" — avatar text for the salary rows. */

@@ -11,7 +11,7 @@ import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialo
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
 import { Dashboard, Expense, MonthRecap } from '../../../shared/models';
 import { BalancePipe } from '../../../shared/pipes/balance.pipe';
-import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+import { currentMonth, monthLabel } from '../../../shared/utils/date.utils';
 import { RefreshService } from '../../../core/services/refresh.service';
 
 /** Holds the `YYYY-MM` of the recap last dismissed on this device (R32 AC2). */
@@ -68,9 +68,7 @@ export class DashboardPage {
   });
 
   /** "November 2026" — also used in the salary banner. */
-  protected readonly monthLabel = computed(() =>
-    new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(monthToDate(this.month())),
-  );
+  protected readonly monthLabel = computed(() => monthLabel(this.month()));
 
   /**
    * v5 greeting (R21 AC4). Laptop: "Hi Mohan · November 2026". Phone (v5.1): just "Hi Mohan" — the month picker

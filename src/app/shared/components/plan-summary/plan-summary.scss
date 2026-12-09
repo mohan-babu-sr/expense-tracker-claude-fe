@@ -60,6 +60,12 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+// R22 AC5 v13.5: hidden figures (same look as the Plan tabs' .masked)
+.masked {
+  letter-spacing: 0.08em;
+  color: var(--mat-sys-on-surface-variant);
+}
+
 // ---- The split bar
 .split {
   display: flex;

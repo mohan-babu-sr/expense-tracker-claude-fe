@@ -33,10 +33,11 @@
       <input type="search" [formControl]="search" autocomplete="off" placeholder="Search" aria-label="Search note or merchant" />
     </label>
 
-    <button type="button" class="pill" [class.pill--active]="categoryPill()" [matMenuTriggerFor]="categoryMenu" data-testid="pill-category"
-      [attr.aria-label]="'Categories' + (categoryPill() ? ': ' + selectedCategoryNames() : '')">
+    <button type="button" class="pill" [class.pill--active]="categoryPill()" [matMenuTriggerFor]="categoryMenu" data-testid="pill-category">
       <mat-icon aria-hidden="true">category</mat-icon>
+      <!-- v13.2 (NFR5, WCAG 2.5.3): named by the visible text first; the hidden words only add context -->
       <span class="pill__text">{{ categoryPill() ?? 'Category' }}</span>
+      <span class="cdk-visually-hidden">{{ categoryPill() ? ', category filter: ' + selectedCategoryNames() : ' filter' }}</span>
       <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
     </button>
     <mat-menu #categoryMenu="matMenu" class="filter-menu">
@@ -50,10 +51,10 @@
       }
     </mat-menu>
 
-    <button type="button" class="pill" [class.pill--active]="paymentPill()" [matMenuTriggerFor]="paymentMenu" data-testid="pill-payment"
-      [attr.aria-label]="'Payment' + (paymentPill() ? ': ' + paymentPill() : '')">
+    <button type="button" class="pill" [class.pill--active]="paymentPill()" [matMenuTriggerFor]="paymentMenu" data-testid="pill-payment">
       <mat-icon aria-hidden="true">payments</mat-icon>
       <span class="pill__text">{{ paymentPill() ?? 'Payment' }}</span>
+      <span class="cdk-visually-hidden">{{ paymentPill() ? ', payment filter' : ' filter' }}</span>
       <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
     </button>
     <mat-menu #paymentMenu="matMenu" class="filter-menu">
@@ -68,10 +69,10 @@
       }
     </mat-menu>
 
-    <button type="button" class="pill" [class.pill--active]="userPill()" [matMenuTriggerFor]="userMenu" data-testid="pill-user"
-      [attr.aria-label]="'Spent by' + (userPill() ? ': ' + userPill() : '')">
+    <button type="button" class="pill" [class.pill--active]="userPill()" [matMenuTriggerFor]="userMenu" data-testid="pill-user">
       <mat-icon aria-hidden="true">group</mat-icon>
-      <span class="pill__text">{{ userPill() ?? 'Everyone' }}</span>
+      <span class="pill__text">{{ userPill() ?? 'Paid by' }}</span>
+      <span class="cdk-visually-hidden">, paid by filter</span>
       <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
     </button>
     <mat-menu #userMenu="matMenu" class="filter-menu">
@@ -91,10 +92,10 @@
 
     <!-- R42 AC6 (v12): All / Counted / Not counted — only while a category is left out of totals -->
     @if (showCounted()) {
-      <button type="button" class="pill" [class.pill--active]="countedPill()" [matMenuTriggerFor]="countedMenu" data-testid="pill-counted"
-        [attr.aria-label]="'Counted' + (countedPill() ? ': ' + countedPill() : '')">
+      <button type="button" class="pill" [class.pill--active]="countedPill()" [matMenuTriggerFor]="countedMenu" data-testid="pill-counted">
         <mat-icon aria-hidden="true">money_off</mat-icon>
         <span class="pill__text">{{ countedPill() ?? 'Counted' }}</span>
+        <span class="cdk-visually-hidden">{{ countedPill() ? ', counted filter' : ' filter' }}</span>
         <mat-icon class="pill__caret" aria-hidden="true">expand_more</mat-icon>
       </button>
       <mat-menu #countedMenu="matMenu" class="filter-menu">
@@ -138,9 +139,9 @@
       </mat-select>
     </mat-form-field>
 
-    <!-- Who spent it (R12 AC4, R13 AC9: group members) -->
+    <!-- Who paid (R12 AC4, R13 AC9: group members; R1 AC6 v13.4 "Paid by") -->
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field filters__field--user">
-      <mat-label>User</mat-label>
+      <mat-label>Paid by</mat-label>
       <mat-select [formControl]="user" (selectionChange)="onUserChange($event.value)">
         <mat-option [value]="null">Everyone</mat-option>
         @for (u of members(); track u.id) {

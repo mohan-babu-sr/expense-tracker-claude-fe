@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Category } from '../../models';
 
 /**
@@ -12,6 +12,8 @@ import { Category } from '../../models';
 @Component({
   selector: 'app-category-chip',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './category-chip.html',
   styleUrl: './category-chip.scss',
   host: {

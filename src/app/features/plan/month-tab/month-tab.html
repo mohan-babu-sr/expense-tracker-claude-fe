@@ -63,10 +63,11 @@
                   }
                 </span>
                 <span class="row__meta">
+                  <!-- v13.4: R17 AC5 "No longer active" (disabled or moved); UX-PLAN-009 "Changed by you / <name>" -->
                   @if (s.former) {
-                    No longer in the group
+                    No longer active
                   } @else if (s.updatedBy) {
-                    Changed by {{ s.updatedBy.id === s.user.id ? 'themself' : s.updatedBy.name }}
+                    Changed by {{ s.updatedBy.id === myId() ? 'you' : s.updatedBy.name }}
                     · {{ s.updatedAt | date: 'd MMM' }}
                   }
                 </span>
@@ -78,8 +79,9 @@
               } @else {
                 <span class="row__amount">{{ s.amount | inrCurrency }}</span>
               }
-              <!-- R22 AC4: no Edit on a hidden salary (the dialog would show it); entering a missing one is fine -->
-              @if (!s.former && (s.amount === null || !hidden())) {
+              <!-- R22 AC4: no Edit on a hidden salary (the dialog would show it); entering a missing one is fine.
+                   R17 AC5 v13.4: a former member's saved salary can be corrected, but never newly entered. -->
+              @if (s.amount === null ? !s.former : !hidden()) {
                 <button
                   mat-icon-button
                   type="button"
@@ -130,7 +132,7 @@
                     (click)="togglePaid(e)"
                     [disabled]="busyEntry() === e.id"
                     [attr.aria-pressed]="!!e.paidAt"
-                    [attr.aria-label]="(e.paidAt ? 'Mark not paid: ' : 'Mark paid: ') + e.name"
+                    [attr.aria-label]="'Paid: ' + e.name"
                     [matTooltip]="e.paidAt ? 'Mark not paid' : 'Mark paid'"
                   >
                     <mat-icon>{{ e.paidAt ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
@@ -176,6 +178,16 @@
       </section>
     </div>
   }
+} @else if (loadError()) {
+  <!-- v13.3 (UX-PLAN-001): a failed first load says so, with a way to try again -->
+  <app-empty-state
+    icon="cloud_off"
+    title="Couldn't load this month"
+    message="Check your connection and try again. The server may take a moment to wake up."
+    actionLabel="Try again"
+    actionIcon="refresh"
+    (action)="load()"
+  />
 } @else {
   <app-skeleton variant="cards" [count]="3" />
 }

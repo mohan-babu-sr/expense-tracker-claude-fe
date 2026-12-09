@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { PlanNumbers } from '../../models';
 
 type SegmentKey = 'regular' | 'limits' | 'savings';
@@ -18,12 +18,17 @@ type SegmentKey = 'regular' | 'limits' | 'savings';
 @Component({
   selector: 'app-plan-summary',
   standalone: false,
+  // v13.5 (ARCH-PROJECT-004, design §24.6): reads only inputs + signals → checked only when they change
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './plan-summary.html',
   styleUrl: './plan-summary.scss',
 })
 export class PlanSummary {
   readonly plan = input.required<PlanNumbers>();
-  /** R22: show "of ₹ •••• salary" — the Plan page's salary privacy screen is on. */
+  /**
+   * R22: the Plan page's salary privacy screen is on → "of ₹ •••• salary"; v13.5 (AC5): planned / actual savings,
+   * the split bar and the over-salary amount are hidden too (each gives the salary total away).
+   */
   readonly hideSalary = input(false);
 
   protected readonly missingNames = computed(() => this.plan().missing.map((u) => u.name).join(', '));

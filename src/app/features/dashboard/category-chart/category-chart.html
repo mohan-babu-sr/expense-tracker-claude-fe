@@ -76,13 +76,16 @@
             type="button"
             class="cat-legend__item"
             [disabled]="!d.category"
-            [attr.aria-label]="(d.category?.name ?? 'Uncategorised') + ': ' + (d.amount | inrCurrency) + ', ' + percent(d.amount) + '%. Show these expenses'"
             (click)="open(d.category?.id)"
           >
+            <!-- v13.2 (NFR5, WCAG 2.5.3): named by what it shows; "show these expenses" follows as hidden text -->
             <span class="cat-legend__dot" [style.background]="d.category?.color" aria-hidden="true"></span>
             <span class="cat-legend__name">{{ d.category?.name ?? 'Uncategorised' }}</span>
             <span class="cat-legend__amount">{{ d.amount | inrCurrency: false }}</span>
             <span class="cat-legend__pct">{{ percent(d.amount) }}%</span>
+            @if (d.category) {
+              <span class="cdk-visually-hidden">, show these expenses</span>
+            }
           </button>
         </li>
       }
