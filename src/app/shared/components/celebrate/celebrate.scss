@@ -1,0 +1,66 @@
+@use 'variables' as v;
+
+// R38 AC3: theme-token colours only; pointer-events off so it never gets in the way.
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti__piece {
+  position: absolute;
+  top: -16px;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  // `animation` OUTSIDE @media: Angular renames component @keyframes and only fixes references in plain rules.
+  animation: confetti-fall 1200ms cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+.confetti__piece--wide {
+  width: 12px;
+  height: 6px;
+}
+
+.confetti__piece--c0 {
+  background: var(--mat-sys-primary);
+}
+
+.confetti__piece--c1 {
+  background: var(--mat-sys-tertiary);
+}
+
+.confetti__piece--c2 {
+  background: var(--mat-sys-secondary);
+}
+
+.confetti__piece--c3 {
+  background: var(--mat-sys-error);
+}
+
+.confetti__piece--c4 {
+  background: var(--mat-sys-primary-container);
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 70vh) rotate(var(--spin));
+  }
+}

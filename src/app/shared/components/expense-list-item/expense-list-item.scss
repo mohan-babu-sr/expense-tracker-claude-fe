@@ -1,0 +1,194 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.expense-item {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-width: 0;
+}
+
+// ---- R35 AC2: swipe on the phone. The row (opaque card surface) slides over a layer that shows Edit on the left
+// (revealed by a right swipe) or Delete on the right (left swipe); colour + icon + word (NFR5).
+.swipe-wrap--on {
+  position: relative;
+  overflow: hidden;
+  border-radius: v.$radius-md;
+}
+
+.swipe-under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 v.$space-4;
+  font: var(--mat-sys-label-large);
+  visibility: hidden;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: v.$space-2;
+    opacity: 0.6;
+    @include m.motion(opacity);
+  }
+}
+
+.swipe-wrap--on:has(.swipe-right) .swipe-under {
+  visibility: visible;
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  .swipe-under__delete {
+    visibility: hidden;
+  }
+}
+
+.swipe-wrap--on:has(.swipe-left) .swipe-under {
+  visibility: visible;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  .swipe-under__edit {
+    visibility: hidden;
+  }
+}
+
+// Past the trigger point: the label goes solid — "let go now".
+.swipe-wrap--on:has(.swipe-ready) .swipe-under span {
+  opacity: 1;
+}
+
+.expense-item.swipe-enabled {
+  position: relative;
+  touch-action: pan-y; // the browser may scroll vertically; sideways is ours
+  background: v.$surface-card;
+  transform: translateX(var(--swipe-x, 0px));
+  @include m.motion(transform); // snap back smoothly (no transition while the finger drags — see .swiping)
+
+  &.swiping {
+    transition: none;
+  }
+}
+
+// The whole row is one big tap target (R10: ≥ 44px) — a real <button> for keyboard users.
+.expense-item__main {
+  @include m.touch-target;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+  padding: var(--row-padding, #{v.$space-2}); // v14.0 (R47 AC2): less with Compact density
+  border: 0;
+  border-radius: v.$radius-md;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  @include m.motion(background-color);
+
+  &:hover {
+    background: v.$surface-muted;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+  }
+}
+
+.expense-item__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.expense-item__title {
+  @include m.truncate;
+  font: var(--mat-sys-title-small);
+  font-weight: 600;
+}
+
+.expense-item__meta {
+  @include m.truncate;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.expense-item__amount {
+  @include m.amount; // digits line up in a column
+  flex: none;
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+// R42 AC5 (v12): amount + the "Not counted" chip stacked on the right.
+.expense-item__end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+// Muted, still readable (on-surface-variant passes AA on every card surface) — no opacity, no strikethrough.
+.expense-item--not-counted {
+  .expense-item__title,
+  .expense-item__amount {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .expense-item__amount {
+    font-weight: 500;
+  }
+
+  // The category badge is decoration (the name is in the text) → it may fade.
+  app-category-chip {
+    filter: saturate(0.4);
+    opacity: 0.75;
+  }
+}
+
+// v11 (R41 AC1, AC3): category badge + the payer's small avatar tucked on its bottom-right corner, ringed in the
+// card colour so it reads as a separate token.
+.expense-item__badge {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.expense-item__payer {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px v.$surface-card;
+}
+
+// ---- R58 (v14.3): selection mode -----------------------------------------------------------------------------
+// The badge becomes a round mark: empty ring = can select, filled with ✓ = selected, 🔒 = someone else's (R23).
+.expense-item__check {
+  @include m.icon-avatar(40px, 22px);
+  box-sizing: border-box;
+  border: 2px solid var(--mat-sys-outline);
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  @include m.motion(background-color, border-color);
+}
+
+.expense-item__check--on {
+  border-color: var(--mat-sys-primary);
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.expense-item--selected {
+  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+}
+
+.expense-item--locked .expense-item__main {
+  opacity: 0.6;
+}

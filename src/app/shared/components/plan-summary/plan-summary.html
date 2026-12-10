@@ -1,0 +1,101 @@
+@let p = plan();
+<!-- v5.1 (R21 AC11, design §13.8): planned savings big, one bar showing how the salary splits, legend in words -->
+<!-- R22 AC5 v13.5 (design §24.1): with salaries hidden, every figure that gives the salary total away is hidden too -->
+<div class="top">
+  <span class="eyebrow">Planned savings</span>
+  <div class="headline">
+    <span class="headline__amount" [class.headline__amount--short]="!hideSalary() && p.planned < 0">
+      @if (hideSalary()) {
+        <span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span>
+      } @else {
+        @if (p.planned < 0) {
+          <mat-icon aria-hidden="true">error</mat-icon>
+        }
+        {{ p.planned | savings }}
+      }
+    </span>
+    <span class="headline__of">
+      of
+      @if (hideSalary()) {
+        <span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">hidden</span>
+      } @else {
+        {{ p.salaryTotal | inrCurrency }}
+      }
+      salary
+    </span>
+  </div>
+
+  @if (hideSalary()) {
+    <!-- the proportions alone give the salary away (regular and limits are shown below) -->
+    <div class="split split--empty" role="img" aria-label="Salary split hidden"></div>
+  } @else {
+    <div class="split" [class.split--empty]="!segments().length" role="img" [attr.aria-label]="splitLabel()">
+      @for (s of segments(); track s.key) {
+        <span class="split__seg" [class]="'split__seg split__seg--' + s.key" [style.flex-grow]="s.value"></span>
+      }
+    </div>
+  }
+  @if (p.planned < 0) {
+    <p class="over">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      @if (hideSalary()) {
+        Regular + limits are more than the salary
+      } @else {
+        Regular + limits are {{ -p.planned | inrCurrency }} more than the salary
+      }
+    </p>
+  }
+
+  <ul class="legend">
+    <li class="legend__item">
+      <span class="legend__dot legend__dot--regular" aria-hidden="true"></span>
+      <span class="legend__label">Regular expenses</span>
+      <span class="legend__value">{{ p.regularTotal | inrCurrency }}</span>
+    </li>
+    <li class="legend__item">
+      <span class="legend__dot legend__dot--limits" aria-hidden="true"></span>
+      <span class="legend__label">Member limits</span>
+      <span class="legend__value">{{ p.limitsTotal | inrCurrency }}</span>
+    </li>
+    <li class="legend__item legend__item--total">
+      <span class="legend__dot legend__dot--savings" aria-hidden="true"></span>
+      <span class="legend__label">Planned savings</span>
+      <span class="legend__value">
+        @if (hideSalary()) {
+          <span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span>
+        } @else {
+          {{ p.planned | savings }}
+        }
+      </span>
+    </li>
+  </ul>
+</div>
+
+<!-- R19 AC2: actual so far = salary − regular − everything spent -->
+<div class="actual" [class.actual--short]="p.actual < 0">
+  <span class="actual__icon" aria-hidden="true"><mat-icon>{{ p.actual < 0 ? 'error' : 'savings' }}</mat-icon></span>
+  <span class="actual__text">
+    <span class="actual__label">{{ actualLabel() }}</span>
+    <span class="actual__hint">salary − regular − {{ p.spent | inrCurrency }} spent by everyone</span>
+  </span>
+  <span class="actual__side">
+    <span class="actual__amount">
+      @if (hideSalary()) {
+        <span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span>
+      } @else {
+        {{ p.actual | savings }}
+      }
+    </span>
+    <span class="vs" [class]="'vs vs--' + vsPlan().cls">
+      <mat-icon aria-hidden="true">{{ vsPlan().icon }}</mat-icon>
+      {{ vsPlan().text }}
+    </span>
+  </span>
+</div>
+
+@if (p.missing.length) {
+  <p class="waiting">
+    <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+    Waiting for salary: {{ missingNames() }}
+  </p>
+}

@@ -1,0 +1,189 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.section + .section {
+  margin-top: v.$space-5;
+}
+
+.section__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-2;
+  font: var(--mat-sys-title-medium);
+}
+
+// "2 over budget" — icon + text, error color (NFR5).
+.over-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: 2px v.$space-2;
+  border-radius: v.$radius-sm;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+  font: var(--mat-sys-label-medium);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.budget-list {
+  display: grid;
+  gap: v.$space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // Two columns on wide screens; v14.0 (R45 AC2): on tablets too, with narrower cards.
+  @include m.tablet-up {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+
+  @include m.laptop {
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  }
+}
+
+.budget-card {
+  @include m.card-surface;
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+
+  app-budget-progress {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.budget-card__edit {
+  flex: none;
+  margin: -(v.$space-2) (-(v.$space-2)) 0 0;
+}
+
+.overall-label {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  font: var(--mat-sys-title-small);
+
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+}
+
+// R8 AC6 (v8.4): category summary — muted sentences, bold tabular amounts; colour only on icons, always with words.
+.summary-card {
+  @include m.card-surface;
+  display: grid;
+  gap: v.$space-2;
+  margin-bottom: v.$space-3;
+}
+
+.summary-row {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--mat-sys-primary);
+  }
+
+  strong {
+    @include m.amount;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.summary-row--ok mat-icon {
+  color: v.$budget-ok;
+}
+
+.summary-row--warning mat-icon {
+  color: v.$budget-warning;
+}
+
+.summary-row--danger mat-icon {
+  color: v.$budget-danger;
+}
+
+.hint-card {
+  @include m.card-surface;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.overall-label__note {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// R15 AC5 — members see the page read-only; icon + words (NFR5).
+.read-only-hint {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-4;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+// Member label inside budget-progress (or the no-limit row). v11 (R41 AC4): avatar + name, tag on its own
+// small line — no chip, so every card's head is the same height.
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+}
+
+.person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.person__name {
+  @include m.truncate;
+  font: var(--mat-sys-title-small);
+}
+
+.person__tag {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.no-limit {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-1 v.$space-3;
+  min-width: 0;
+}
+
+.no-limit__text {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}

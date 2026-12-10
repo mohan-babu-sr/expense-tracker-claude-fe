@@ -1,0 +1,35 @@
+@use 'variables' as v;
+
+:host {
+  display: inline-flex;
+  flex: none;
+}
+
+// Initials on the member's colour (styles.scss --member-N / --on-member-N — theme tokens, readable in light + dark).
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--avatar-bg);
+  color: var(--avatar-fg);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  user-select: none;
+}
+
+.avatar--sm {
+  width: 24px;
+  height: 24px;
+  font-size: 0.625rem;
+}
+
+.avatar--lg {
+  width: 40px;
+  height: 40px;
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}

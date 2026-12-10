@@ -1,0 +1,96 @@
+@use '../../styles/variables' as v;
+@use '../../styles/mixins' as m;
+
+:host {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+// Three joined segments, like a small segmented button.
+.date-choice__group {
+  display: flex;
+  min-width: 0;
+}
+
+.date-choice__opt {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 v.$space-2;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  white-space: nowrap;
+  cursor: pointer;
+
+  & + & {
+    margin-inline-start: -1px; // shared borders
+  }
+
+  &:first-child {
+    border-start-start-radius: v.$radius-md;
+    border-end-start-radius: v.$radius-md;
+  }
+
+  &:last-child {
+    border-start-end-radius: v.$radius-md;
+    border-end-end-radius: v.$radius-md;
+  }
+
+  &[aria-pressed='true'] {
+    position: relative; // its border sits above the neighbours'
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  &:focus-visible {
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    color: var(--mat-sys-on-surface-variant);
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  span {
+    @include m.truncate;
+  }
+}
+
+.date-choice__pick {
+  flex: 1.4 1 auto;
+}
+
+:host(.date-choice--compact) .date-choice__opt {
+  min-height: 36px;
+  padding: 0 v.$space-1;
+  font: var(--mat-sys-label-medium);
+}
+
+.date-choice__input {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

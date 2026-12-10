@@ -1,0 +1,99 @@
+<!-- T208: the selected Add several row, every field labelled. Keys (Enter / Ctrl+D) and paste bubble to the page. -->
+<section class="detail" [formGroup]="row()" aria-labelledby="detail-title">
+  <header class="detail__head">
+    <h2 class="detail__title" id="detail-title">Expense — row {{ index() + 1 }}</h2>
+    <span class="detail__pos">Row {{ index() + 1 }} of {{ total() }}</span>
+    <button mat-icon-button type="button" class="detail__close" aria-label="Close details" (click)="closed.emit()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <div class="detail__field">
+    <span class="detail__label" aria-hidden="true">Date</span>
+    <div [attr.data-cell]="index() + ':date'">
+      <app-date-choice formControlName="date" [label]="'Date, row ' + (index() + 1)" />
+    </div>
+    @if (message('date'); as m) {
+      <span class="cell__msg">{{ m }}</span>
+    }
+  </div>
+
+  <label class="detail__field">
+    <span class="detail__label">Amount</span>
+    <span class="detail__amount">
+      <span aria-hidden="true">₹</span>
+      <input
+        class="cell cell--amount"
+        type="text"
+        inputmode="decimal"
+        autocomplete="off"
+        placeholder="0"
+        formControlName="amount"
+        [attr.data-cell]="index() + ':amount'"
+        [attr.aria-invalid]="!!message('amount')"
+      />
+    </span>
+    @if (message('amount'); as m) {
+      <span class="cell__msg">{{ m }}</span>
+    }
+  </label>
+
+  <label class="detail__field">
+    <span class="detail__label">Shop / Merchant <span aria-hidden="true">*</span></span>
+    <input
+      class="cell"
+      type="text"
+      maxlength="50"
+      autocomplete="off"
+      aria-required="true"
+      formControlName="merchant"
+      [attr.data-cell]="index() + ':merchant'"
+      [attr.aria-invalid]="!!message('merchant')"
+    />
+    @if (message('merchant'); as m) {
+      <span class="cell__msg">{{ m }}</span>
+    }
+  </label>
+
+  <div class="detail__field">
+    <span class="detail__label" aria-hidden="true">Category</span>
+    <div class="cell cell--category" [attr.data-cell]="index() + ':categoryId'" [attr.aria-invalid]="!!message('categoryId')">
+      <app-category-select
+        formControlName="categoryId"
+        [categories]="categories()"
+        [recentIds]="recentIds()"
+        [excludedId]="group.excludedCategoryId()"
+        [label]="'Category, row ' + (index() + 1)"
+      />
+    </div>
+    @if (message('categoryId'); as m) {
+      <span class="cell__msg">{{ m }}</span>
+    }
+  </div>
+
+  <div class="detail__pair">
+    <label class="detail__field">
+      <span class="detail__label">Payment</span>
+      <select class="cell" formControlName="paymentMethod" [attr.data-cell]="index() + ':paymentMethod'">
+        <option [ngValue]="null">—</option>
+        @for (p of paymentMethods; track p.value) {
+          <option [ngValue]="p.value">{{ p.label }}</option>
+        }
+      </select>
+    </label>
+    <label class="detail__field">
+      <span class="detail__label">Paid by</span>
+      <select class="cell" formControlName="userId" [attr.data-cell]="index() + ':userId'">
+        @for (m of group.members(); track m.id) {
+          <option [ngValue]="m.id">{{ m.name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <label class="detail__field">
+    <span class="detail__label">Note (optional)</span>
+    <textarea class="cell detail__note" rows="3" maxlength="200" formControlName="note" [attr.data-cell]="index() + ':note'"></textarea>
+    <span class="detail__count" aria-hidden="true">{{ row().controls.note.value.length }}/200</span>
+  </label>
+</section>

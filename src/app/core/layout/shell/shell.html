@@ -1,0 +1,58 @@
+<!-- Global loading indicator for API calls (NFR2) -->
+@if (isLoading()) {
+  <mat-progress-bar class="global-progress" mode="indeterminate" aria-label="Loading" />
+}
+
+<mat-sidenav-container class="shell" [class.shell--bar]="isBar()" [class.shell--rail]="navMode() === 'rail'">
+  <!-- Laptop: always-open side nav. Tablet (v14.0, R45): always-open 80px rail in the same slot. Phone (v5.1): the
+       side nav list as a slide-in drawer opened by the toolbar ☰ (mode "over" = overlay with backdrop, focus trap
+       and Esc to close). Bare pages: none. -->
+  <mat-sidenav
+    class="shell__sidenav"
+    [mode]="isBar() ? 'over' : 'side'"
+    [opened]="!bare() && (isBar() ? drawerOpen() : true)"
+    (openedChange)="drawerOpen.set($event)"
+    [disableClose]="!isBar()"
+    [autoFocus]="isBar() ? 'first-tabbable' : false"
+  >
+    @if (!bare()) {
+      @if (navMode() === 'rail') {
+        <app-nav-rail />
+      } @else {
+        <app-side-nav (click)="onDrawerClick($event)" />
+      }
+    }
+  </mat-sidenav>
+
+  <mat-sidenav-content class="shell__body">
+    <!-- R35 AC1: pull-to-refresh indicator (installed app). Follows the finger; spins while refreshing. -->
+    @if (pull() > 0) {
+      <div
+        class="ptr"
+        [class.ptr--ready]="pull() >= threshold"
+        [class.ptr--spin]="refreshing()"
+        [style.--ptr-y.px]="pull()"
+        role="status"
+      >
+        <mat-icon aria-hidden="true" [style.--ptr-turn.deg]="pull() * 3">refresh</mat-icon>
+        <span class="cdk-visually-hidden">{{ refreshing() ? 'Refreshing' : 'Release to refresh' }}</span>
+      </div>
+    }
+
+    @if (isBar() && !bare()) {
+      <app-top-toolbar (menu)="drawerOpen.set(true)" />
+    }
+
+    <main
+      class="shell__content"
+      [class.shell__content--bar]="isBar() && !bare()"
+      [class.shell__content--bare]="bare()"
+    >
+      <router-outlet />
+    </main>
+
+    @if (isBar() && !bare()) {
+      <app-bottom-nav [hidden]="barHidden()" (reveal)="barHidden.set(false)" />
+    }
+  </mat-sidenav-content>
+</mat-sidenav-container>

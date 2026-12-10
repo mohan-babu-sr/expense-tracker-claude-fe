@@ -1,0 +1,74 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: contents;
+}
+
+.eye {
+  @include m.touch-target;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}
+
+// Toolbar / side nav: a round 48px icon button.
+.eye--icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  @include m.motion(background-color);
+
+  &:hover {
+    background: v.$surface-muted;
+  }
+}
+
+// Rail: same shape as the rail's links (icon in a pill + label).
+.eye--rail {
+  flex-direction: column;
+  gap: v.$space-1;
+  min-height: 56px;
+  border-radius: v.$radius-md;
+
+  &:hover .eye__pill {
+    background: v.$surface-muted;
+  }
+
+  .eye__pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 32px;
+    border-radius: v.$radius-pill;
+    @include m.motion(background-color);
+  }
+}
+
+.eye__label {
+  font: var(--mat-sys-label-medium);
+  font-weight: 500;
+}
+
+// Hidden: the pressed state is visible (filled tonal pill, not colour alone — the icon changes too).
+.eye[aria-pressed='true'] {
+  color: var(--mat-sys-on-secondary-container);
+
+  &.eye--icon,
+  .eye__pill {
+    background: var(--mat-sys-secondary-container);
+  }
+}

@@ -1,0 +1,23 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// The four-way switch stretches to the full width on phones so each option is an easy tap target.
+.tabs {
+  max-width: 100%;
+
+  mat-button-toggle {
+    flex: 1;
+    min-width: 0; // v14.0 (R47 AC4): may shrink with Larger text instead of pushing the page sideways
+  }
+
+  @include m.mobile {
+    width: 100%;
+  }
+}
+
+// v14.0 (R47 AC4): on the phone the four labels get less side padding so they still fit at 130 % text.
+@include m.phone {
+  .tabs ::ng-deep .mat-button-toggle-label-content {
+    padding: 0 v.$space-2;
+  }
+}

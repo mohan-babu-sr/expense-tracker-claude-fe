@@ -1,0 +1,47 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// R53 (v14.2): 4 × 4 keys, big thumb targets (≥ 48px), operators in the primary tint on the right.
+:host {
+  display: block;
+}
+
+.amount-pad {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: v.$space-2;
+}
+
+.amount-pad__key {
+  @include m.motion(background-color);
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 0;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-headline-small);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation; // no double-tap zoom on fast typing
+  -webkit-touch-callout: none; // no iOS callout on the held ⌫
+
+  &:active {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 12%, v.$surface-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.amount-pad__key--op {
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+
+  &:active {
+    background: color-mix(in srgb, var(--mat-sys-on-primary-container) 12%, var(--mat-sys-primary-container));
+  }
+}

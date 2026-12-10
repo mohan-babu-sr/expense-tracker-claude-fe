@@ -1,0 +1,200 @@
+<app-page-header title="Budgets" subtitle="Monthly limits — they apply to every month until changed">
+  <app-month-picker [(month)]="month" />
+  @if (isOwner()) {
+    <button mat-flat-button type="button" (click)="openDialog()">
+      <mat-icon>add</mat-icon>
+      Set budget
+    </button>
+  }
+</app-page-header>
+
+@if (summary()) {
+  <!-- R15 AC5: members see everything, read-only -->
+  @if (!isOwner()) {
+    <p class="read-only-hint">
+      <mat-icon aria-hidden="true">lock</mat-icon>
+      Only {{ ownerName() }} can change limits and budgets.
+    </p>
+  }
+
+  <!-- Overall = sum of member limits (R15 AC3) -->
+  <section class="section" aria-labelledby="overall-title">
+    <h2 class="section__title" id="overall-title">Overall</h2>
+    @if (overall(); as o) {
+      <div class="budget-card">
+        <app-budget-progress [spent]="o.spent" [budget]="o.budget" [percent]="o.percent" [status]="o.status">
+          <span class="overall-label">
+            <mat-icon aria-hidden="true">account_balance_wallet</mat-icon>
+            Family total
+            <span class="overall-label__note">sum of member limits</span>
+          </span>
+        </app-budget-progress>
+      </div>
+    } @else {
+      <div class="hint-card">
+        <span>No member limits yet. The family total is the sum of everyone's monthly limit.</span>
+      </div>
+    }
+  </section>
+
+  <!-- Per-person limits & balances (R15 AC2, AC4) -->
+  <section class="section" aria-labelledby="people-title">
+    <h2 class="section__title" id="people-title">
+      People
+      @if (overMembers()) {
+        <span class="over-badge"><mat-icon aria-hidden="true">error</mat-icon> {{ overMembers() }} over limit</span>
+      }
+    </h2>
+    <ul class="budget-list">
+      @for (m of members(); track m.user.id) {
+        <li class="budget-card">
+          @if (m.limit !== null) {
+            <app-budget-progress [spent]="m.spent" [budget]="m.limit" [percent]="m.percent!" [status]="m.status!">
+              <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
+            </app-budget-progress>
+          } @else {
+            <div class="no-limit">
+              <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
+              <span class="no-limit__text">Spent {{ m.spent | inrCurrency }} · {{ m.balance | balance }}</span>
+            </div>
+          }
+          @if (isOwner()) {
+            <button
+              mat-icon-button
+              type="button"
+              class="budget-card__edit"
+              (click)="editLimit(m)"
+              [attr.aria-label]="(m.limit === null ? 'Set limit for ' : 'Edit limit for ') + m.user.name"
+              [matTooltip]="m.limit === null ? 'Set limit' : 'Edit'"
+            >
+              <mat-icon>{{ m.limit === null ? 'add' : 'edit' }}</mat-icon>
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  <!-- Category budgets (R8 AC2, AC3) -->
+  <section class="section" aria-labelledby="cat-title">
+    <h2 class="section__title" id="cat-title">
+      By category
+      @if (overCount()) {
+        <span class="over-badge"><mat-icon aria-hidden="true">error</mat-icon> {{ overCount() }} over budget</span>
+      }
+    </h2>
+    <!-- R8 AC6 (v8.4, design §13.11): explain category totals vs. the family total in words -->
+    @if (catSummary(); as s) {
+      <div class="summary-card" role="group" aria-label="Category budgets summary">
+        <!-- A: totals -->
+        <p class="summary-row">
+          <mat-icon aria-hidden="true">category</mat-icon>
+          <span>
+            <strong>{{ s.spentTotal | inrCurrency }}</strong> of
+            <strong>{{ s.budgetTotal | inrCurrency }}</strong> spent across category budgets ·
+            <strong>{{ s.left | balance }}</strong>
+          </span>
+        </p>
+        <!-- A: who is over and whether the rest covers it -->
+        @if (s.over.amount > 0) {
+          <p class="summary-row" [class.summary-row--danger]="s.unused < s.over.amount">
+            <mat-icon aria-hidden="true">{{ s.unused >= s.over.amount ? 'info' : 'error' }}</mat-icon>
+            <span>
+              {{ overSubject(s.over.names) }} <strong>{{ s.over.amount | inrCurrency }}</strong> over —
+              @if (s.unused >= s.over.amount) {
+                covered by <strong>{{ s.unused | inrCurrency }}</strong> unused in the other categories.
+              } @else {
+                more than the <strong>{{ s.unused | inrCurrency }}</strong> unused in the other categories.
+              }
+            </span>
+          </p>
+        }
+        <!-- B: category budgets vs. the family total (only when member limits exist) -->
+        @switch (s.check) {
+          @case ('equal') {
+            <p class="summary-row summary-row--ok">
+              <mat-icon aria-hidden="true">check_circle</mat-icon>
+              <span>Category budgets add up to the family total ({{ overall()!.budget | inrCurrency }}).</span>
+            </p>
+          }
+          @case ('short') {
+            <p class="summary-row">
+              <mat-icon aria-hidden="true">info</mat-icon>
+              <span>
+                <strong>{{ s.diff | inrCurrency }}</strong> of the family total
+                ({{ overall()!.budget | inrCurrency }}) isn't in any category budget.
+              </span>
+            </p>
+          }
+          @case ('more') {
+            <p class="summary-row summary-row--warning">
+              <mat-icon aria-hidden="true">warning</mat-icon>
+              <span>
+                Category budgets are <strong>{{ s.diff | inrCurrency }}</strong> more than the family total
+                ({{ overall()!.budget | inrCurrency }}).
+              </span>
+            </p>
+          }
+        }
+        @if (s.unbudgetedSpent) {
+          <p class="summary-row">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <span><strong>{{ s.unbudgetedSpent | inrCurrency }}</strong> was spent in categories without a budget.</span>
+          </p>
+        }
+      </div>
+    }
+
+    @if (items().length) {
+      <ul class="budget-list">
+        @for (b of items(); track b.id) {
+          <li class="budget-card">
+            <app-budget-progress [spent]="b.spent" [budget]="b.budget" [percent]="b.percent" [status]="b.status">
+              <app-category-chip [category]="b.category" />
+            </app-budget-progress>
+            @if (isOwner()) {
+              <button
+                mat-icon-button
+                type="button"
+                class="budget-card__edit"
+                (click)="openDialog(b)"
+                [attr.aria-label]="'Edit budget for ' + b.category?.name"
+                matTooltip="Edit"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (isOwner()) {
+      <app-empty-state
+        icon="savings"
+        title="No category budgets yet"
+        message="Set a monthly limit for a category to see how much is left."
+        actionLabel="Set budget"
+        (action)="openDialog()"
+      />
+    } @else {
+      <app-empty-state icon="savings" title="No category budgets yet" message="The group owner hasn't set any yet." />
+    }
+  </section>
+} @else {
+  <app-skeleton variant="cards" [count]="4" />
+}
+
+<!-- Member name (+ "You" chip) — used both with and without a limit -->
+<!-- v11 (R41 AC4): colour avatar + name, "You" / "Owner" as quiet text — the same height on every card -->
+<ng-template #person let-m>
+  <span class="person">
+    <app-member-avatar [userId]="m.user.id" [name]="m.user.name" size="lg" />
+    <span class="person__text">
+      <span class="person__name">{{ m.user.name }}</span>
+      @if (m.user.id === myId() || m.user.role === 'owner') {
+        <span class="person__tag">
+          {{ m.user.id === myId() ? 'You' : '' }}{{ m.user.id === myId() && m.user.role === 'owner' ? ' · ' : '' }}{{ m.user.role === 'owner' ? 'Owner' : '' }}
+        </span>
+      }
+    </span>
+  </span>
+</ng-template>

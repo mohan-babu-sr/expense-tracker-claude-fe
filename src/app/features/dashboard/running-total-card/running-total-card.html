@@ -1,0 +1,39 @@
+<section class="running" aria-labelledby="running-title">
+  <h2 class="running__title" id="running-title">This month vs last</h2>
+
+  <!-- R50 AC2–AC3: "₹18,200 by 9 Dec · ₹2,100 less than by 9 Nov" -->
+  @let s = summary();
+  <p class="running__sentence" data-testid="running-sentence">
+    <strong class="running__total">{{ s.total | inrCurrency }}</strong> {{ s.when }}
+    @if (s.diff; as d) {
+      · @if (d.word === 'the same as') { the same as {{ d.when }} } @else { <strong>{{ d.amount | inrCurrency }}</strong> {{ d.word }} {{ d.when }} }
+    } @else {
+      · No data for {{ s.noDataFor }}
+    }
+  </p>
+
+  <div class="running__canvas">
+    <canvas baseChart type="line" [data]="chartData()" [options]="options()" role="img" aria-describedby="running-summary"
+      [attr.aria-label]="'Line chart: running total of spending by day, ' + monthShort() + (data().previous ? ' and ' + prevShort() : '')"></canvas>
+  </div>
+
+  <ul class="running__legend" aria-hidden="true">
+    <li><span class="swatch swatch--current"></span>{{ monthShort() }}</li>
+    @if (data().previous) {
+      <li><span class="swatch swatch--previous"></span>{{ prevShort() }}</li>
+    }
+    @if (data().budget !== null) {
+      <li><span class="swatch swatch--budget"></span>Family budget</li>
+    }
+  </ul>
+
+  <p class="cdk-visually-hidden" id="running-summary">
+    {{ monthShort() }}: {{ s.total | inrCurrency }} {{ s.when }}.
+    @if (previousTotal() !== null) {
+      {{ prevShort() }}: {{ previousTotal() | inrCurrency }} for the whole month.
+    }
+    @if (data().budget !== null) {
+      Family budget {{ data().budget | inrCurrency }}.
+    }
+  </p>
+</section>

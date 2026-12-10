@@ -1,0 +1,73 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v14.1 (R49): short lines, icon tile + words, a way in (›) and a ✕ — same surface as the other cards.
+.insights {
+  @include m.card-surface;
+}
+
+.insights__title {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-2;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+
+  mat-icon {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.insights__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 48px;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.line__icon {
+  @include m.icon-avatar(36px, 20px);
+  flex: none;
+  border-radius: v.$radius-sm;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.line__icon--warning {
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+}
+
+.line__icon--good {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.line__text {
+  flex: 1;
+  min-width: 0;
+  padding: v.$space-2 0;
+  font: var(--mat-sys-body-large);
+}
+
+.line__amount {
+  @include m.amount;
+}
+
+.line__go,
+.line__dismiss {
+  flex: none;
+  margin-left: -(v.$space-2);
+  color: var(--mat-sys-on-surface-variant);
+}

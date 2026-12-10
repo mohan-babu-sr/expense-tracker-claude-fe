@@ -1,0 +1,278 @@
+<!-- R55 (v14.2, design §25.8): one FormArray; rows + detail panel from 600px (T208), swipeable cards on phones (T207). -->
+<app-page-header title="Add several" [subtitle]="layout.isPhone() ? summary() : 'Many expenses, over several days — saved together'">
+  <a mat-button routerLink="/expenses">
+    <mat-icon>arrow_back</mat-icon>
+    Expenses
+  </a>
+</app-page-header>
+
+@if (!layout.isPhone()) {
+  <!-- T208 (owner's mock-up): a compact list of rows + the selected row in a detail panel (beside it when there is
+       room, under it otherwise). Keys and paste work in the panel's fields. -->
+  <p class="add-several__tips">
+    <mat-icon aria-hidden="true">keyboard</mat-icon>
+    ↑ ↓ move between rows · Enter in a field goes to the next row · Ctrl+D copies the field from the row above · paste
+    rows from a spreadsheet (Date, Amount, Category, Merchant, Note, Payment)
+  </p>
+  <div class="split" [class.split--open]="selected() !== null">
+    <div class="master">
+      <table class="master__table" aria-label="Expenses to add" (paste)="gridPaste($event)">
+        <thead>
+          <tr>
+            <th scope="col" class="master__num"><span class="cdk-visually-hidden">Row</span>#</th>
+            <th scope="col">Date</th>
+            <th scope="col">Shop / Merchant</th>
+            <th scope="col">Category</th>
+            <th scope="col" class="master__amount">Amount</th>
+            <th scope="col" class="master__actions"><span class="cdk-visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows.controls; track row; let i = $index) {
+            @let v = row.getRawValue();
+            @let state = stepState(row);
+            <tr
+              class="master__row"
+              tabindex="0"
+              [attr.data-row]="i"
+              [attr.aria-current]="i === selected() ? 'true' : null"
+              [attr.aria-label]="rowLabel(row, i)"
+              [class.master__row--wrong]="state === 'wrong'"
+              (click)="select(i)"
+              (keydown)="rowKey($event, i)"
+            >
+              <td class="master__num">{{ i + 1 }}</td>
+              <td><span class="master__date">{{ shortDay(v.date) }}</span></td>
+              <td class="master__shop">
+                @if (v.merchant.trim()) {
+                  {{ v.merchant.trim() }}
+                } @else {
+                  <span class="master__empty">Shop?</span>
+                }
+              </td>
+              <td class="master__category">
+                @if (categoryOf(v.categoryId); as c) {
+                  <app-category-chip [category]="c" />
+                } @else {
+                  <span class="master__empty">—</span>
+                }
+              </td>
+              <td class="master__amount">{{ amountLabel(v.amount) }}</td>
+              <td class="master__actions">
+                @if (state === 'wrong') {
+                  <mat-icon class="master__wrong" aria-hidden="true">error</mat-icon>
+                } @else if (state === 'done') {
+                  <mat-icon class="master__done" aria-hidden="true">check_circle</mat-icon>
+                }
+                <ng-container *ngTemplateOutlet="rowMenu; context: { $implicit: i }" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <button mat-stroked-button type="button" class="add-several__add" [disabled]="rows.length >= maxRows" (click)="addRow()">
+        <mat-icon>add</mat-icon>
+        Add row
+      </button>
+    </div>
+
+    @if (selected() !== null && rows.at(selected()!); as row) {
+      @let i = selected()!;
+      <app-add-several-detail
+        [row]="row"
+        [index]="i"
+        [total]="rows.length"
+        [tried]="tried()"
+        [categories]="categories()"
+        [recentIds]="recentIds()"
+        (closed)="closeDetail()"
+        (keydown)="gridKey($event)"
+        (paste)="gridPaste($event)"
+      />
+    }
+  </div>
+} @else {
+  <!-- Phones, below 600px (T207): one expense per card; swipe (scroll-snap) or the numbers to move; neighbours peek in. -->
+  <nav class="steps" aria-label="Expenses in this batch">
+    @for (row of rows.controls; track row; let i = $index) {
+      @let state = stepState(row);
+      <button
+        type="button"
+        class="steps__step"
+        [class.steps__step--done]="state === 'done'"
+        [class.steps__step--wrong]="state === 'wrong'"
+        [attr.aria-current]="i === current() ? 'step' : null"
+        [attr.aria-label]="'Expense ' + (i + 1) + (state === 'done' ? ', ready' : state === 'wrong' ? ', needs a fix' : '')"
+        (click)="goTo(i)"
+      >
+        {{ i + 1 }}
+        @if (state === 'done') {
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+        } @else if (state === 'wrong') {
+          <mat-icon aria-hidden="true">error</mat-icon>
+        }
+      </button>
+    }
+    <button type="button" class="steps__new" [disabled]="rows.length >= maxRows" (click)="newCard()">
+      <mat-icon aria-hidden="true">add</mat-icon>
+      New
+    </button>
+  </nav>
+
+  <div class="deck" #deck (scroll)="onDeckScroll()">
+    @for (row of rows.controls; track row; let i = $index) {
+      <section class="slide" [formGroup]="row" [attr.aria-label]="'Expense ' + (i + 1) + ' of ' + rows.length" [attr.inert]="i === current() ? null : ''">
+        <div class="slide__head">
+          <span class="slide__title">Expense {{ i + 1 }}</span>
+          <ng-container *ngTemplateOutlet="rowMenu; context: { $implicit: i }" />
+        </div>
+
+        <label class="slide__amount" [class.slide__amount--wrong]="!!message(row, 'amount')">
+          <span class="slide__amount-row">
+            <span class="slide__rupee" aria-hidden="true">₹</span>
+            <input
+              class="slide__amount-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0"
+              formControlName="amount"
+              [attr.data-cell]="i + ':amount'"
+              [attr.aria-invalid]="!!message(row, 'amount')"
+            />
+          </span>
+          <span class="slide__amount-label">Amount</span>
+        </label>
+        @if (message(row, 'amount'); as m) {
+          <span class="cell__msg">{{ m }}</span>
+        }
+
+        <label class="slide__field">
+          <span class="slide__label"><mat-icon aria-hidden="true">storefront</mat-icon>Shop / Merchant <span aria-hidden="true">*</span></span>
+          <input
+            class="cell"
+            type="text"
+            maxlength="50"
+            autocomplete="off"
+            placeholder="e.g. Apollo Pharmacy"
+            aria-required="true"
+            formControlName="merchant"
+            [attr.data-cell]="i + ':merchant'"
+            [attr.aria-invalid]="!!message(row, 'merchant')"
+          />
+          @if (message(row, 'merchant'); as m) {
+            <span class="cell__msg">{{ m }}</span>
+          }
+        </label>
+
+        <div class="slide__field">
+          <span class="slide__label" aria-hidden="true"><mat-icon>event</mat-icon>Date</span>
+          <div [attr.data-cell]="i + ':date'">
+            <app-date-choice formControlName="date" [label]="'Date, expense ' + (i + 1)" />
+          </div>
+          @if (message(row, 'date'); as m) {
+            <span class="cell__msg">{{ m }}</span>
+          }
+        </div>
+
+        <div class="slide__field">
+          <span class="slide__label" aria-hidden="true"><mat-icon>category</mat-icon>Category</span>
+          <div class="cell cell--category" [attr.data-cell]="i + ':categoryId'" [attr.aria-invalid]="!!message(row, 'categoryId')">
+            <app-category-select
+              formControlName="categoryId"
+              [categories]="categories()"
+              [recentIds]="recentIds()"
+              [excludedId]="group.excludedCategoryId()"
+              [label]="'Category, expense ' + (i + 1)"
+            />
+          </div>
+          @if (message(row, 'categoryId'); as m) {
+            <span class="cell__msg">{{ m }}</span>
+          }
+        </div>
+
+        <div class="slide__pair">
+          <label class="slide__field">
+            <span class="slide__label"><mat-icon aria-hidden="true">person</mat-icon>Paid by</span>
+            <select class="cell" formControlName="userId" [attr.data-cell]="i + ':userId'">
+              @for (m of group.members(); track m.id) {
+                <option [ngValue]="m.id">{{ m.name }}</option>
+              }
+            </select>
+          </label>
+          <label class="slide__field">
+            <span class="slide__label"><mat-icon aria-hidden="true">payments</mat-icon>Payment</span>
+            <select class="cell" formControlName="paymentMethod" [attr.data-cell]="i + ':paymentMethod'">
+              <option [ngValue]="null">—</option>
+              @for (p of paymentMethods; track p.value) {
+                <option [ngValue]="p.value">{{ p.label }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <label class="slide__field">
+          <span class="slide__label"><mat-icon aria-hidden="true">notes</mat-icon>Note (optional)</span>
+          <textarea class="cell slide__note" rows="2" maxlength="200" formControlName="note" [attr.data-cell]="i + ':note'"></textarea>
+          <span class="slide__count" aria-hidden="true">{{ row.controls.note.value.length }}/200</span>
+        </label>
+      </section>
+    }
+  </div>
+}
+
+@if (rows.length >= maxRows) {
+  <p class="add-several__limit">{{ maxRows }} rows at most — save these, then add more.</p>
+}
+
+<!-- Footer: what will be saved, and Save all (R55 AC5 as changed in T196: with a wrong row it sends nothing and marks
+     every wrong cell — a disabled button couldn't say why). -->
+<div class="add-several__footer">
+  @if (layout.isPhone()) {
+    <!-- T207: Previous · New card · Save all (₹total); the count and Discard underneath. -->
+    <div class="add-several__phone-bar">
+      <button mat-icon-button type="button" aria-label="Previous" [disabled]="current() === 0" (click)="goTo(current() - 1)">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <button mat-stroked-button type="button" aria-label="New card" [disabled]="rows.length >= maxRows" (click)="newCard()">
+        <mat-icon>add</mat-icon>
+        New
+      </button>
+      <button mat-flat-button type="button" class="add-several__save" [disabled]="!filled().length || saving()" (click)="saveAll()">
+        {{ saving() ? 'Saving…' : 'Save all (' + totalText() + ')' }}
+      </button>
+    </div>
+    <p class="add-several__hint">
+      <span aria-live="polite" data-testid="add-several-position">Swipe for the others · {{ current() + 1 }} of {{ rows.length }}</span>
+      <button mat-button type="button" class="add-several__discard" [disabled]="!filled().length || saving()" (click)="discard()">Discard</button>
+    </p>
+  } @else {
+    <p class="add-several__summary" aria-live="polite" data-testid="add-several-summary">{{ summary() }}</p>
+    <div class="add-several__buttons">
+      <button mat-button type="button" [disabled]="!filled().length || saving()" (click)="discard()">Discard</button>
+      <button mat-flat-button type="button" [disabled]="!filled().length || saving()" (click)="saveAll()">
+        {{ saving() ? 'Saving…' : 'Save all' }}
+      </button>
+    </div>
+  }
+</div>
+
+<ng-template #rowMenu let-i>
+  <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'Row ' + (i + 1) + ' actions'">
+    <mat-icon>more_vert</mat-icon>
+  </button>
+  <mat-menu #menu="matMenu" xPosition="before">
+    <button mat-menu-item type="button" (click)="repeat(i)">
+      <mat-icon>event_repeat</mat-icon>
+      <span>Repeat…</span>
+    </button>
+    <button mat-menu-item type="button" [disabled]="rows.length >= maxRows" (click)="duplicate(i)">
+      <mat-icon>content_copy</mat-icon>
+      <span>Duplicate</span>
+    </button>
+    <button mat-menu-item type="button" (click)="remove(i)">
+      <mat-icon>delete</mat-icon>
+      <span>Delete</span>
+    </button>
+  </mat-menu>
+</ng-template>

@@ -1,0 +1,24 @@
+<!-- R53 AC1, AC5: every key is a button with a spoken name; ⌫ says "delete" and clears all when held. -->
+<div class="amount-pad" role="group" aria-label="Number pad">
+  @for (k of keys; track k.key) {
+    <button
+      type="button"
+      class="amount-pad__key"
+      [class.amount-pad__key--op]="k.op"
+      [attr.aria-label]="k.name"
+      [attr.title]="k.key === 'back' ? 'Delete (hold to clear)' : null"
+      (click)="press(k.key)"
+      (pointerdown)="holdStart(k.key)"
+      (pointerup)="cancelHold()"
+      (pointerleave)="cancelHold()"
+      (pointercancel)="cancelHold()"
+      (contextmenu)="k.key === 'back' && $event.preventDefault()"
+    >
+      @if (k.key === 'back') {
+        <mat-icon aria-hidden="true">backspace</mat-icon>
+      } @else {
+        <span aria-hidden="true">{{ k.label }}</span>
+      }
+    </button>
+  }
+</div>

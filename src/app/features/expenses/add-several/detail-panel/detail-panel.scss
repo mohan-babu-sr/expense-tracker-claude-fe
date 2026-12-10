@@ -1,0 +1,126 @@
+@use '../../../../shared/styles/variables' as v;
+@use '../../../../shared/styles/mixins' as m;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// Same field look as the page's (kept in step with add-several-page.scss).
+.cell {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 v.$space-2;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-sm;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  color-scheme: light dark; // native date / select popups follow the theme
+
+  &:focus,
+  &:focus-within {
+    border-color: var(--mat-sys-primary);
+    outline: 1px solid var(--mat-sys-primary);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--mat-sys-error);
+  }
+}
+
+.cell--amount {
+  @include m.amount;
+  text-align: end;
+}
+
+// The category select is a button inside a cell-looking box.
+.cell--category {
+  display: flex;
+  align-items: center;
+}
+
+.cell__msg {
+  display: block;
+  margin-top: 2px;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+.detail {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  min-width: 0;
+  padding: v.$space-3 v.$space-4 v.$space-4;
+}
+
+.detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-1 v.$space-2;
+}
+
+.detail__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.detail__pos {
+  padding: 2px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-small);
+}
+
+.detail__close {
+  margin-inline-start: auto;
+}
+
+.detail__field {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  min-width: 0;
+}
+
+.detail__label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.detail__amount {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-title-medium);
+
+  .cell {
+    font: var(--mat-sys-title-medium);
+    font-weight: 700;
+  }
+}
+
+.detail__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-3;
+}
+
+.detail__note {
+  min-height: 72px;
+  padding-block: v.$space-2;
+  resize: vertical;
+}
+
+.detail__count {
+  align-self: flex-end;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+

@@ -1,0 +1,75 @@
+<!-- R57 (v14.3, design §25.10): beside the table, ≥ 960px only. -->
+<aside class="panel" aria-labelledby="expense-panel-title">
+  @if (editing() && canChange()) {
+    <app-expense-form class="panel__form" [data]="formData()" (saved)="onSaved($event)" (cancelled)="cancelEdit.emit()" />
+  } @else {
+    @let e = expense();
+    <header class="panel__head">
+      <h2 class="panel__title" id="expense-panel-title" tabindex="-1">{{ e.merchant || e.category?.name || 'Expense' }}</h2>
+      <button mat-icon-button type="button" aria-label="Close details" matTooltip="Close (Esc)" (click)="closed.emit()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+
+    <p class="panel__amount" data-testid="panel-amount">{{ e.amount | inrCurrency }}</p>
+    <div class="panel__category">
+      <app-category-chip [category]="e.category" />
+      @if (group.isExcluded(e.categoryId)) {
+        <app-not-counted-chip />
+      }
+    </div>
+
+    <dl class="panel__facts">
+      <div class="panel__fact">
+        <dt>Date</dt>
+        <dd>{{ dateText() }}</dd>
+      </div>
+      <div class="panel__fact">
+        <dt>Shop / Merchant</dt>
+        <dd>{{ e.merchant || '—' }}</dd>
+      </div>
+      <div class="panel__fact">
+        <dt>Note</dt>
+        <dd class="panel__note">{{ e.note || '—' }}</dd>
+      </div>
+      <div class="panel__fact">
+        <dt>Payment</dt>
+        <dd>{{ (e.paymentMethod | paymentMethodLabel) || '—' }}</dd>
+      </div>
+      <div class="panel__fact">
+        <dt>Paid by</dt>
+        <dd class="panel__payer">
+          <app-member-avatar [userId]="e.user?.id ?? null" [name]="e.user?.name ?? '?'" size="sm" />
+          {{ payer() }}
+        </dd>
+      </div>
+    </dl>
+
+    @if (!canChange()) {
+      <!-- R23 AC2: someone else's expense — look, don't touch -->
+      <p class="panel__locked">
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <span>{{ auth.lockText(e) }}.</span>
+      </p>
+    }
+
+    <div class="panel__actions">
+      @if (canChange()) {
+        <button mat-flat-button type="button" (click)="editing.set(true)">
+          <mat-icon>edit</mat-icon>
+          Edit
+        </button>
+      }
+      <button mat-stroked-button type="button" (click)="addAgain.emit(e)">
+        <mat-icon>content_copy</mat-icon>
+        Add again
+      </button>
+      @if (canChange()) {
+        <button mat-button type="button" class="panel__delete" (click)="delete.emit(e)">
+          <mat-icon>delete</mat-icon>
+          Delete
+        </button>
+      }
+    </div>
+  }
+</aside>

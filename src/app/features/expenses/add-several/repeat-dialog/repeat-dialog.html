@@ -1,0 +1,48 @@
+<h2 mat-dialog-title>Repeat {{ data.what }}</h2>
+<mat-dialog-content class="repeat">
+  <div class="repeat__range">
+    <label class="repeat__field">
+      <span class="repeat__label">From</span>
+      <input class="repeat__date" type="date" [max]="today" [value]="from()" (change)="from.set($any($event.target).value)" />
+    </label>
+    <label class="repeat__field">
+      <span class="repeat__label">To</span>
+      <input class="repeat__date" type="date" [max]="today" [value]="to()" (change)="to.set($any($event.target).value)" />
+    </label>
+  </div>
+  @if (rangeError(); as e) {
+    <p class="repeat__error" role="alert">{{ e }}</p>
+  }
+
+  <mat-button-toggle-group class="repeat__modes" aria-label="Which days" [value]="mode()" (change)="mode.set($event.value)">
+    @for (m of modes; track m.value) {
+      <mat-button-toggle [value]="m.value">{{ m.label }}</mat-button-toggle>
+    }
+  </mat-button-toggle-group>
+
+  @if (mode() === 'pick' && !rangeError()) {
+    <div class="repeat__days" role="group" aria-label="Days">
+      @for (d of rangeDays(); track d) {
+        <button type="button" class="repeat__day" [attr.aria-pressed]="picked().has(d)" (click)="toggle(d)">
+          {{ dayLabel(d) }}
+        </button>
+      }
+    </div>
+  }
+
+  <!-- R55 AC3: say what will happen before it happens -->
+  <p class="repeat__summary" aria-live="polite">
+    @if (dates().length === 1) {
+      Creates 1 row
+    } @else {
+      Creates {{ dates().length }} rows
+    }
+    @if (!fits()) {
+      <span class="repeat__error">— only {{ data.room + 1 }} fit (100 rows at most)</span>
+    }
+  </p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Cancel</button>
+  <button mat-flat-button type="button" [disabled]="!canCreate()" (click)="create()">Create rows</button>
+</mat-dialog-actions>

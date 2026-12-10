@@ -1,0 +1,94 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  margin-bottom: v.$space-2;
+}
+
+.scope mat-icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 2px;
+  font-size: 18px;
+  vertical-align: -4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  min-height: 48px;
+  margin-bottom: v.$space-2;
+}
+
+.actions__buttons {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  margin-left: auto;
+}
+
+.status {
+  display: flex;
+  flex: 1 1 220px;
+  align-items: center;
+  gap: v.$space-2;
+  min-width: 0;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+// Never colour alone (NFR5): an icon + words say what is wrong.
+.status--bad {
+  color: var(--mat-sys-error);
+}
+
+// ---- the sticky-note sheet (R44 AC4)
+.paper {
+  --rte-paper: #{v.$surface-note};
+  border-radius: v.$radius-lg;
+  box-shadow: v.$shadow-card;
+  // NO overflow: hidden here — it would stop the formatting bar from sticking while the page scrolls.
+
+  @include m.motion(opacity);
+}
+
+.paper--private {
+  --rte-paper: #{v.$surface-note-private};
+}
+
+.paper--loading {
+  opacity: 0.5;
+}
+
+.meta {
+  margin: v.$space-2 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.meta__icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  vertical-align: -3px;
+}

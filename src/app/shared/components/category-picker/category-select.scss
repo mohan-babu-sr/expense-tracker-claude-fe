@@ -1,0 +1,52 @@
+@use 'variables' as v;
+
+// Fills the form field's input area like a matInput / mat-select does; the field draws outline, label and error.
+:host {
+  display: block;
+  width: 100%;
+}
+
+.category-select__trigger {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  width: 100%;
+  // The field's own 24px line: the chip's 28px dot may overhang by 2px instead of making this field taller than
+  // its neighbours.
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // The form field shows focus with its outline (as for every other field).
+  &:focus {
+    outline: none;
+  }
+
+  &:disabled {
+    cursor: default;
+    color: var(--mat-sys-on-surface);
+    opacity: 0.38;
+  }
+}
+
+.category-select__value {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  min-width: 0;
+}
+
+.category-select__arrow {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 20px;
+}

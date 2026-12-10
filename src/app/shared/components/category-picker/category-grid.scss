@@ -1,0 +1,106 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// R54 (v14.2, design §25.7). Tiles: round tinted icon (the category colour, as on the chip) + name underneath.
+:host {
+  display: block;
+  flex: 1; // the laptop panel (an overlay pane) is a flex box — fill its width, don't shrink to the tiles
+  min-width: 0;
+}
+
+.category-grid {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+}
+
+.category-grid__title {
+  margin: 0 0 v.$space-1;
+  font: var(--mat-sys-title-medium);
+}
+
+.category-grid__search {
+  width: 100%;
+}
+
+.category-grid__section {
+  @include m.eyebrow;
+  margin: v.$space-2 0 0;
+}
+
+// auto-fill: 4 tiles across a phone, more on a wider sheet; the arrow keys read the real column count.
+.category-grid__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: v.$space-1;
+}
+
+.category-grid__tile {
+  @include m.motion(background-color, border-color);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: v.$space-1;
+  min-width: 0;
+  min-height: 88px; // ≥ 44px target with room for two lines of name
+  padding: v.$space-2 v.$space-1;
+  border: 2px solid transparent;
+  border-radius: v.$radius-md;
+  cursor: pointer;
+  text-align: center;
+
+  &:hover {
+    background: v.$surface-muted;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+
+  // Chosen: an outline AND a tick (R54 AC2 — never colour alone).
+  &[aria-selected='true'] {
+    border-color: var(--mat-sys-primary);
+    background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  }
+}
+
+.category-grid__icon {
+  @include m.icon-avatar(44px, 22px);
+  position: relative;
+  // Category palette = Material 300 shades → the dark icon reads on all of them (as CategoryChip, R11 AC5).
+  background: var(--category-color, var(--mat-sys-surface-container-highest));
+  color: var(--category-on-color);
+}
+
+.category-grid__tick {
+  @include m.icon-avatar(20px, 14px);
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  border: 2px solid v.$surface-card;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.category-grid__name {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  font: var(--mat-sys-label-medium);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.category-grid__empty {
+  margin: v.$space-3 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.category-grid__manage {
+  align-self: flex-start;
+  margin-top: v.$space-1;
+}

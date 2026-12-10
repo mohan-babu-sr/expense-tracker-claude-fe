@@ -1,0 +1,301 @@
+@use '@angular/material' as mat;
+@use 'breakpoints' as bp;
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// R1 AC5 (v8.3, design §13.10); moved out of the dialog in v14.2 (T192). The form wraps title, content and actions so the submit button works with Enter.
+// Column flex + flex:1 content: header and action bar stay put, only the fields scroll (phone full-screen AND
+// laptop dialog, where Material caps the content at 65vh).
+:host {
+  display: block;
+  height: 100%;
+}
+
+.expense-form {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+// ---- Header: title left, ✕ right (both layouts) ------------------------------------------------------------
+.expense-form__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  // Material's title has a fixed bottom padding; the ✕ button's own 48px box sets the height instead.
+  padding-right: v.$space-3;
+}
+
+.expense-form__title {
+  @include m.truncate;
+}
+
+.expense-form__close {
+  flex: none;
+  margin-right: -(v.$space-1);
+}
+
+// ---- Scrolling content ----------------------------------------------------------------------------------------
+.expense-form__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: v.$space-4;
+  min-height: 0;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+// ---- Salary section (R17 AC3 v10): primary-tinted so it reads as "do this first" ---------------------------------
+.expense-form__salary {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  margin-top: v.$space-2;
+  padding: v.$space-4;
+  border-radius: v.$radius-lg;
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 24%, transparent);
+}
+
+.expense-form__salary-head {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-3;
+
+  mat-icon {
+    flex: none;
+    color: var(--mat-sys-primary);
+  }
+}
+
+.expense-form__salary-title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.expense-form__salary-text {
+  margin: v.$space-1 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// Phone: field, then a full-width button. Wider: side by side, button lined up with the field (not its hint).
+.expense-form__salary-row {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+
+  @media (min-width: bp.$form-two-col-min) {
+    flex-direction: row;
+    align-items: flex-start;
+
+    mat-form-field {
+      flex: 1;
+    }
+  }
+}
+
+.expense-form__salary-same {
+  flex: none;
+  height: 56px; // same as the outlined field next to it
+
+  @media (max-width: calc(#{bp.$form-two-col-min} - 1px)) {
+    height: 48px;
+  }
+}
+
+// ---- Amount hero: tinted panel, big centred number --------------------------------------------------------------
+.expense-form__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: v.$space-1;
+  margin-top: v.$space-2;
+  padding: v.$space-4 v.$space-4 v.$space-3;
+  border-radius: v.$radius-lg;
+  background: v.$surface-muted;
+}
+
+.expense-form__hero-label {
+  @include m.eyebrow;
+}
+
+// The number IS the field: no resting outline (the panel frames it), primary outline on focus (visible focus,
+// NFR5), error colours unchanged. Overrides are scoped to this one field.
+// Narrow field centred in the panel, number left-aligned → "₹ 450" reads as one unit.
+.expense-form__amount {
+  width: 100%;
+  max-width: 240px;
+
+  @include mat.form-field-overrides(
+    (
+      outlined-outline-color: transparent,
+      outlined-hover-outline-color: transparent,
+      outlined-disabled-outline-color: transparent,
+      container-height: 64px,
+      container-vertical-padding: 12px,
+    )
+  );
+
+  input {
+    @include m.amount;
+    font: var(--mat-sys-display-small);
+    font-weight: 700;
+    // No browser up/down spinner on a money field (nobody adds ₹0.01 at a time).
+    appearance: textfield;
+    -moz-appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      margin: 0;
+      -webkit-appearance: none;
+    }
+
+    &::placeholder {
+      color: var(--mat-sys-on-surface-variant);
+      opacity: 0.5;
+    }
+  }
+
+  // Error text centred under the centred number.
+  mat-error {
+    text-align: center;
+  }
+}
+
+.expense-form__rupee {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-headline-medium);
+}
+
+// R33 AC3 (phone, Add only): quick amounts under the number — pill buttons, ≥ 44px tap height.
+.expense-form__quick {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: v.$space-2;
+  margin: v.$space-1 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expense-form__quick-btn {
+  @include m.amount;
+  @include m.touch-target;
+  @include m.motion(background-color, color);
+  padding: 0 v.$space-4;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-pill;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+// R33 AC1: "From your last Swiggy expense" under the category.
+.expense-form__auto-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}
+
+// ---- Fields: 1 column on narrow screens, 2 from $form-two-col-min -------------------------------------------
+.expense-form__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: v.$space-4;
+  row-gap: v.$space-1;
+
+  @media (min-width: bp.$form-two-col-min) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.expense-form__wide {
+  grid-column: 1 / -1;
+}
+
+// T205: the date isn't a form field box — a small label above Today · Yesterday · 📅, an error under it.
+.expense-form__date {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  margin-block-end: v.$space-4;
+}
+
+.expense-form__field-label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.expense-form__field-error {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+// ---- Action bar ----------------------------------------------------------------------------------------------
+.expense-form__actions {
+  justify-content: flex-end;
+  gap: v.$space-2;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  padding-top: v.$space-3;
+  padding-bottom: calc(#{v.$space-3} + env(safe-area-inset-bottom));
+
+  // Phone: one full-width thumb target; the header ✕ is Cancel.
+  @include m.mobile {
+    .expense-form__cancel {
+      display: none;
+    }
+
+    .expense-form__primary {
+      flex: 1;
+      min-height: 48px;
+    }
+  }
+
+  @include m.laptop {
+    .expense-form__primary {
+      min-width: 120px;
+    }
+  }
+}
+
+// R23 AC2: read-only view of someone else's expense.
+.expense-form__locked {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: v.$space-2 0 0;
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    color: var(--mat-sys-primary);
+  }
+}

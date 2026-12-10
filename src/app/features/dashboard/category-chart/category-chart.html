@@ -1,0 +1,95 @@
+<section class="chart-card" aria-labelledby="cat-chart-title">
+  <div class="chart-card__head">
+    <h2 class="chart-card__title" id="cat-chart-title">Spending by category</h2>
+    <!-- R36 AC3: All | By member (default All) -->
+    @if (canSplit()) {
+      <mat-button-toggle-group
+        class="view-toggle"
+        hideSingleSelectionIndicator
+        aria-label="Show spending"
+        [value]="view()"
+        (change)="view.set($event.value)"
+      >
+        <mat-button-toggle value="all">All</mat-button-toggle>
+        <mat-button-toggle value="member">By member</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+  </div>
+
+  @if (!data().length) {
+    <p class="chart-card__empty">No spending this month.</p>
+  } @else if (showMembers()) {
+    <!-- Who spent what: one bar per category, largest first; names + amounts are text, not colour alone (NFR5) -->
+    <!-- §20.9: one scrolling body, so a long list never makes the card taller than its row on laptop -->
+    <div class="member-body">
+    <ul class="member-legend" aria-label="Members">
+      @for (m of legend(); track m.userId) {
+        <li class="member-legend__item">
+          <span class="member-dot" [class]="'member--' + (m.colour < 0 ? 'x' : m.colour)" aria-hidden="true"></span>
+          {{ m.name }}
+        </li>
+      }
+    </ul>
+    <ul class="member-rows">
+      @for (row of memberRows(); track row.categoryId) {
+        <li>
+          <button type="button" class="member-row" [attr.aria-label]="rowLabel(row)" (click)="open(row.categoryId)">
+            <span class="member-row__top" aria-hidden="true">
+              <span class="member-row__name">{{ row.name }}</span>
+              <span class="member-row__amount">{{ row.amount | inrCurrency: false }}</span>
+            </span>
+            <span class="member-row__track" aria-hidden="true">
+              <span class="member-row__bar" [style.width.%]="row.scale">
+                @for (s of row.slices; track s.userId) {
+                  <span class="member-row__seg" [class]="'member--' + (s.colour < 0 ? 'x' : s.colour)" [style.width.%]="s.pct"></span>
+                }
+              </span>
+            </span>
+            <span class="member-row__split" aria-hidden="true">
+              @for (s of row.slices; track s.userId) {
+                <span class="member-row__who">
+                  <span class="member-dot" [class]="'member--' + (s.colour < 0 ? 'x' : s.colour)"></span>
+                  {{ s.name }} {{ s.amount | inrCurrency: false }}
+                </span>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+    </div>
+  } @else {
+    <!-- v11 (§20.8): doughnut beside the legend when the card is wide enough (container query), stacked otherwise -->
+    <div class="cat-body">
+    <div class="chart-card__canvas chart-card__canvas--doughnut">
+      <canvas baseChart type="doughnut" [data]="chartData()" [options]="options" aria-hidden="true"></canvas>
+      <div class="chart-card__center" aria-hidden="true">
+        <span class="chart-card__center-label">Total</span>
+        <span class="chart-card__center-value">{{ total() | inrCurrency: false }}</span>
+      </div>
+    </div>
+    <!-- R36 AC2: tap a category → its expenses for the month. Real text, so no separate screen-reader list. -->
+    <ul class="cat-legend">
+      @for (d of data(); track d.category?.id) {
+        <li>
+          <button
+            type="button"
+            class="cat-legend__item"
+            [disabled]="!d.category"
+            (click)="open(d.category?.id)"
+          >
+            <!-- v13.2 (NFR5, WCAG 2.5.3): named by what it shows; "show these expenses" follows as hidden text -->
+            <span class="cat-legend__dot" [style.background]="d.category?.color" aria-hidden="true"></span>
+            <span class="cat-legend__name">{{ d.category?.name ?? 'Uncategorised' }}</span>
+            <span class="cat-legend__amount">{{ d.amount | inrCurrency: false }}</span>
+            <span class="cat-legend__pct">{{ percent(d.amount) }}%</span>
+            @if (d.category) {
+              <span class="cdk-visually-hidden">, show these expenses</span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+    </div>
+  }
+</section>

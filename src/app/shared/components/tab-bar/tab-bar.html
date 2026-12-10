@@ -1,0 +1,18 @@
+<div class="tab-bar" role="tablist" [attr.aria-label]="label()">
+  @for (t of tabs(); track t.value; let i = $index) {
+    <button
+      type="button"
+      role="tab"
+      class="tab-bar__tab"
+      [id]="idPrefix() + '-tab-' + t.value"
+      [attr.aria-selected]="t.value === selected()"
+      [attr.aria-controls]="idPrefix() + '-panel'"
+      [tabIndex]="t.value === selected() ? 0 : -1"
+      (click)="selectedChange.emit(t.value)"
+      (keydown)="onKeydown($event, i)"
+    >
+      <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+      <span>{{ t.label }}</span>
+    </button>
+  }
+</div>

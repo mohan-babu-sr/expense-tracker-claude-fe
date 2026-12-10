@@ -1,0 +1,116 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// R57: a card beside the table that stays in view while the table scrolls (the page scrolls, the panel sticks).
+:host {
+  display: block;
+}
+
+.panel {
+  @include m.card-surface;
+  position: sticky;
+  top: v.$space-3;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  max-height: calc(100vh - #{v.$space-6});
+  overflow-y: auto;
+  padding: v.$space-4 v.$space-5 v.$space-5;
+}
+
+// The shared form brings its own header / actions (made for a dialog); in the panel the card's padding frames it,
+// and the title gets the panel's heading look (outside a dialog Material doesn't style it).
+.panel__form {
+  ::ng-deep .expense-form__header {
+    padding: 0;
+  }
+
+  ::ng-deep .expense-form__title {
+    font: var(--mat-sys-title-medium);
+    color: var(--mat-sys-on-surface);
+  }
+
+  ::ng-deep .mat-mdc-dialog-content,
+  ::ng-deep .mat-mdc-dialog-actions {
+    padding-inline: 0;
+  }
+}
+
+.panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: v.$space-2;
+}
+
+.panel__title {
+  @include m.truncate;
+  margin: v.$space-2 0 0;
+  font: var(--mat-sys-title-medium);
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+    border-radius: v.$radius-sm;
+  }
+}
+
+.panel__amount {
+  @include m.amount-xl;
+  margin: 0;
+}
+
+.panel__category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+}
+
+.panel__facts {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  margin: 0;
+}
+
+.panel__fact {
+  dt {
+    @include m.eyebrow;
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font: var(--mat-sys-body-large);
+    overflow-wrap: anywhere;
+  }
+}
+
+.panel__note {
+  white-space: pre-line;
+}
+
+.panel__payer {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+}
+
+.panel__locked {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+}
+
+.panel__delete {
+  color: var(--mat-sys-error);
+}

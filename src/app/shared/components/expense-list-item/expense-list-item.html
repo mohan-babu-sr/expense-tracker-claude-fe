@@ -1,0 +1,114 @@
+<!-- R35 AC2: the row slides over an Edit (swipe right) / Delete (swipe left) layer on the phone -->
+<div class="swipe-wrap" [class.swipe-wrap--on]="canSwipe()">
+@if (canSwipe()) {
+  <div class="swipe-under" aria-hidden="true">
+    <span class="swipe-under__edit"><mat-icon>edit</mat-icon>Edit</span>
+    <span class="swipe-under__delete">Delete<mat-icon>delete</mat-icon></span>
+  </div>
+}
+<div
+  class="expense-item"
+  [class.expense-item--not-counted]="notCounted()"
+  [class.expense-item--selected]="selected()"
+  [class.expense-item--locked]="selecting() && !canSelect()"
+  [appSwipeActions]="canSwipe()"
+  (swipeLeft)="delete.emit(expense())"
+  (swipeRight)="edit.emit(expense())"
+  [appLongPress]="showActions() && !selecting()"
+  (longPress)="toggleSelect.emit(expense())"
+>
+  <!-- R58: while selecting, a tap selects (aria-pressed says whether it is); others' rows can't be (R23 AC2). -->
+  <button
+    type="button"
+    class="expense-item__main"
+    [attr.aria-pressed]="selecting() ? selected() : null"
+    [attr.aria-disabled]="selecting() && !canSelect() ? 'true' : null"
+    (click)="onTap()"
+  >
+    <!-- v13.2 (NFR5, WCAG 2.5.3): no aria-label — the button is named by what it shows (title · who · category ·
+         amount · "Not counted"), and "edit" / "view" follows as hidden text, so voice control can say what it sees. -->
+    <!-- v11 (R41 AC1, AC3): who paid, as a small colour avatar on the category badge (groups with 2+ members) -->
+    <span class="expense-item__badge" aria-hidden="true">
+      @if (selecting()) {
+        <!-- R58: the badge turns into the selection mark -->
+        <span class="expense-item__check" [class.expense-item__check--on]="selected()">
+          <mat-icon>{{ selected() ? 'check' : canSelect() ? '' : 'lock' }}</mat-icon>
+        </span>
+      } @else {
+        <app-category-chip [category]="expense().category" mode="avatar" />
+      }
+      @if (showPayer() && !selecting()) {
+        <app-member-avatar class="expense-item__payer" [userId]="expense().user?.id ?? null" [name]="ownerName()" size="sm" />
+      }
+    </span>
+
+    <span class="expense-item__text">
+      <span class="expense-item__title">{{ title() }}</span>
+      @if (meta()) {
+        <span class="expense-item__meta">{{ meta() }}</span>
+      }
+    </span>
+
+    <!-- R42 AC5 (v12): a not-counted row is muted and says so in words under the amount -->
+    <span class="expense-item__end">
+      <span class="expense-item__amount">{{ expense().amount | inrCurrency }}</span>
+      @if (notCounted()) {
+        <app-not-counted-chip />
+      }
+    </span>
+    <span class="cdk-visually-hidden">{{
+      selecting() ? (canSelect() ? ', select' : ', ' + lockText()) : editable() ? ', edit' : ', view'
+    }}</span>
+  </button>
+
+  @if (selecting()) {
+    <!-- no ⋮ while selecting: the actions bar acts on the selection -->
+  } @else if (showActions() && !editable()) {
+    <!-- R23 AC2: not mine → no Edit/Delete; v10.1: View + Add again (R33). v11 (R41 AC3): the same ⋮ as my rows —
+         the avatar shows whose it is, and the label still says why it can't be changed. -->
+    <button
+      mat-icon-button
+      type="button"
+      class="expense-item__others"
+      [matMenuTriggerFor]="othersMenu"
+      [attr.aria-label]="'More actions for ' + title() + ' — ' + lockText()"
+      [matTooltip]="lockText()"
+    >
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #othersMenu="matMenu" xPosition="before">
+      <button mat-menu-item (click)="edit.emit(expense())">
+        <mat-icon>visibility</mat-icon>
+        <span>View</span>
+      </button>
+      <button mat-menu-item (click)="addAgain.emit(expense())">
+        <mat-icon>content_copy</mat-icon>
+        <span>Add again</span>
+      </button>
+    </mat-menu>
+  } @else if (showActions()) {
+    <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + title()">
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #menu="matMenu" xPosition="before">
+      <button mat-menu-item (click)="edit.emit(expense())">
+        <mat-icon>edit</mat-icon>
+        <span>Edit</span>
+      </button>
+      <button mat-menu-item (click)="addAgain.emit(expense())">
+        <mat-icon>content_copy</mat-icon>
+        <span>Add again</span>
+      </button>
+      <!-- R58 AC1: the way into selection without a long-press (keyboard, screen reader) -->
+      <button mat-menu-item (click)="toggleSelect.emit(expense())">
+        <mat-icon>check_box</mat-icon>
+        <span>Select</span>
+      </button>
+      <button mat-menu-item (click)="delete.emit(expense())">
+        <mat-icon>delete</mat-icon>
+        <span>Delete</span>
+      </button>
+    </mat-menu>
+  }
+</div>
+</div>

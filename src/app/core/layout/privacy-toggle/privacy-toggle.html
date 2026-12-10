@@ -1,0 +1,15 @@
+<!-- R48 AC1. Plain <button>: keeps MatButton out of CoreModule (main bundle). -->
+<button
+  type="button"
+  [class]="variant() === 'rail' ? 'eye eye--rail' : 'eye eye--icon'"
+  [attr.aria-pressed]="hidden()"
+  [attr.aria-label]="hidden() ? 'Show amounts' : 'Hide amounts'"
+  (click)="toggle()"
+>
+  <span class="eye__pill">
+    <mat-icon aria-hidden="true">{{ hidden() ? 'visibility' : 'visibility_off' }}</mat-icon>
+  </span>
+  @if (variant() === 'rail') {
+    <span class="eye__label" aria-hidden="true">{{ hidden() ? 'Show' : 'Hide' }}</span>
+  }
+</button>

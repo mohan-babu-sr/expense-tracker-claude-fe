@@ -1,0 +1,164 @@
+<!-- R53 (v14.2, design §25.7): amount first, own pad, chips; header and pad stay put, the middle scrolls. -->
+<div class="quick-add">
+  <div class="quick-add__header">
+    <button mat-icon-button type="button" aria-label="Close" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+    <h2 class="quick-add__title">Add expense</h2>
+    <button mat-button type="button" class="quick-add__details" (click)="moreDetails()">More details</button>
+  </div>
+
+  <div class="quick-add__content">
+    <!-- R17 AC3 v10: my salary for this month first; saved before the expense. Never shows last month's amount
+         until "Same as last month" is tapped (R22). -->
+    @if (showSalary()) {
+      <section class="quick-add__salary" aria-labelledby="qa-salary-title">
+        <h3 class="quick-add__salary-title" id="qa-salary-title">Your salary for {{ salaryMonthLabel }}</h3>
+        <p class="quick-add__salary-text">Needed once a month before adding expenses — the plan uses it.</p>
+        <div class="quick-add__salary-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Salary for {{ salaryMonthLabel }}</mat-label>
+            <span matTextPrefix>₹&nbsp;</span>
+            <input matInput type="number" inputmode="decimal" min="0" step="0.01" [formControl]="salary" autocomplete="off" />
+            <mat-hint>Enter 0 if there was no income</mat-hint>
+            @if (salary.invalid) {
+              <mat-error>{{ salaryError() }}</mat-error>
+            }
+          </mat-form-field>
+          @if (previousSalary() !== null) {
+            <button mat-stroked-button type="button" (click)="useLastMonthSalary()">
+              <mat-icon>history</mat-icon>
+              Same as last month
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- Amount: a real field (R53 AC5) — the pad types into it; a hardware keyboard always works; the phone's own
+         keyboard only after "Use keyboard". -->
+    <div class="quick-add__amount">
+      <label class="quick-add__amount-label" for="quick-amount">Amount</label>
+      <div class="quick-add__amount-row">
+        <span class="quick-add__rupee" aria-hidden="true">₹</span>
+        <input
+          #amountInput
+          id="quick-amount"
+          class="quick-add__amount-input"
+          type="text"
+          [attr.inputmode]="useKeyboard() ? 'decimal' : 'none'"
+          autocomplete="off"
+          placeholder="0"
+          aria-describedby="quick-amount-result"
+          [attr.aria-invalid]="result().kind === 'invalid'"
+          [value]="expr()"
+          (input)="typed(amountInput)"
+          (keydown.enter)="$event.preventDefault(); save()"
+        />
+      </div>
+      <p class="quick-add__result" id="quick-amount-result" aria-live="polite">
+        @switch (result().kind) {
+          @case ('ok') {
+            @if (hasOperator()) {
+              <span data-testid="quick-result">= {{ amountText() }}</span>
+            }
+          }
+          @case ('invalid') {
+            <span class="quick-add__error">{{ resultMessage() }}</span>
+          }
+        }
+      </p>
+      @if (!useKeyboard()) {
+        <button mat-button type="button" class="quick-add__keyboard" (click)="keyboard()">
+          <mat-icon>keyboard</mat-icon>
+          Use keyboard
+        </button>
+      }
+    </div>
+
+    <!-- Category: my most used + More (the grid, R54) -->
+    <div class="quick-add__cats" role="group" aria-label="Category">
+      @for (c of chips(); track c.id) {
+        <button
+          type="button"
+          class="quick-add__cat"
+          [attr.aria-pressed]="c.id === categoryId()"
+          (click)="chooseCategory(c.id)"
+        >
+          <app-category-chip [category]="c" />
+          @if (c.id === categoryId()) {
+            <mat-icon class="quick-add__cat-tick" aria-hidden="true">check</mat-icon>
+          }
+        </button>
+      }
+      <button #moreBtn type="button" class="quick-add__cat quick-add__cat--more" (click)="moreCategories(moreBtn)">
+        <mat-icon aria-hidden="true">grid_view</mat-icon>
+        More
+        <span class="cdk-visually-hidden">categories</span>
+      </button>
+    </div>
+    @if (isNotCounted()) {
+      <p class="quick-add__hint"><mat-icon aria-hidden="true">money_off</mat-icon>Not counted in totals</p>
+    } @else if (categoryHint()) {
+      <p class="quick-add__hint"><mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ categoryHint() }}</p>
+    }
+
+    <mat-form-field appearance="outline" class="quick-add__merchant" subscriptSizing="dynamic">
+      <!-- T204: required -->
+      <mat-label>Shop / Merchant</mat-label>
+      <input
+        matInput
+        required
+        [formControl]="merchant"
+        maxlength="50"
+        autocomplete="off"
+        [matAutocomplete]="merchantAuto"
+        (blur)="suggestCategory()"
+      />
+      <mat-autocomplete #merchantAuto="matAutocomplete" (optionSelected)="suggestCategory()">
+        @for (m of merchantOptions$ | async; track m) {
+          <mat-option [value]="m">{{ m }}</mat-option>
+        }
+      </mat-autocomplete>
+      @if (merchant.invalid && merchant.touched) {
+        <mat-error>Shop is required</mat-error>
+      }
+    </mat-form-field>
+
+    <!-- T205: Date as Today · Yesterday · 📅 (same control as every expense form) -->
+    <app-date-choice class="quick-add__date" label="Date" [formControl]="date" />
+
+    <!-- Paid by ("You" ▾) -->
+    <div class="quick-add__chips">
+      <button type="button" class="quick-add__chip" [matMenuTriggerFor]="payerMenu" [attr.aria-label]="'Paid by: ' + payerLabel()">
+        <mat-icon aria-hidden="true">person</mat-icon>
+        Paid by: {{ payerLabel() }}
+        <mat-icon aria-hidden="true">arrow_drop_down</mat-icon>
+      </button>
+      <mat-menu #payerMenu="matMenu">
+        @for (m of members(); track m.id) {
+          <button mat-menu-item type="button" (click)="userId.set(m.id)">{{ m.name }}</button>
+        }
+      </mat-menu>
+    </div>
+
+
+    <!-- R55 AC1: the way to the batch page from the phone's quick path. -->
+    <p class="quick-add__several">
+      Adding many? <button mat-button type="button" (click)="addSeveral()">Add several</button>
+    </p>
+  </div>
+
+  <div class="quick-add__bottom">
+    <app-amount-pad (pressed)="pad($event)" />
+    <button mat-flat-button type="button" class="quick-add__save" [disabled]="!canSave()" (click)="save()">
+      @if (saving()) {
+        Saving…
+      } @else if (amount() !== null) {
+        Save {{ amountText() }}
+      } @else {
+        Save
+      }
+    </button>
+  </div>
+</div>

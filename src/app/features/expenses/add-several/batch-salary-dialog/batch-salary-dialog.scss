@@ -1,0 +1,37 @@
+@use 'variables' as v;
+@use 'breakpoints' as bp;
+
+.batch-salary {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+
+.batch-salary__intro {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.batch-salary__line {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+
+  mat-form-field {
+    width: 100%;
+  }
+
+  @media (min-width: bp.$form-two-col-min) {
+    flex-direction: row;
+    align-items: flex-start;
+
+    mat-form-field {
+      flex: 1;
+    }
+
+    button {
+      height: 56px;
+    }
+  }
+}

@@ -1,0 +1,103 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v5: rounded, soft banners with the icon in a small tile (icon + words, never colour alone — NFR5).
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2 v.$space-3;
+  margin-bottom: v.$space-4;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-lg;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  > mat-icon {
+    @include m.icon-avatar(36px, 20px);
+    border-radius: v.$radius-sm;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+}
+
+.banner__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner__link {
+  margin-left: auto;
+}
+
+// v14.1 (R51, design §25.6): one grid for every card below the hero, in this device's order. Full width by default;
+// two neighbouring "half" cards share a row from the width the registry gives them (pairCards): the charts from
+// laptop (v11 §20.8 — the rail leaves ≥ 400px a half at 960px since v14.0), calendar + recent from tablet (R45 AC2).
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: v.$space-3;
+  margin-top: v.$space-4;
+
+  @include m.tablet-up {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.board__cell {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  > * {
+    flex: 1;
+  }
+}
+
+.board__cell--half-tablet {
+  @include m.tablet-up {
+    grid-column: auto;
+  }
+}
+
+.board__cell--half-laptop {
+  @include m.laptop {
+    grid-column: auto;
+  }
+
+  // §20.9: side by side, the partner card alone sets the row's height; the category card's content no longer
+  // counts (contain: size), so switching All ↔ By member never resizes the row — its body scrolls if it needs more.
+  @include m.laptop {
+    > app-category-chart {
+      contain: size;
+    }
+  }
+}
+
+.recent {
+  @include m.card-surface;
+}
+
+.recent__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: v.$space-2;
+
+  > a {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+.recent__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+// R17 AC4 salary reminder: informational, not an error — secondary colors, icon + words (NFR5).
+.banner--info {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}

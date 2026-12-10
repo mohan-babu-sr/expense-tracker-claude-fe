@@ -1,0 +1,85 @@
+@use 'variables' as v;
+
+.repeat {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+
+.repeat__range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-3;
+}
+
+.repeat__field {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+}
+
+.repeat__label {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+}
+
+.repeat__date {
+  min-height: 44px;
+  padding: 0 v.$space-2;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: v.$radius-sm;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  color-scheme: light dark;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+}
+
+.repeat__modes {
+  flex-wrap: wrap;
+}
+
+.repeat__days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: v.$space-1;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.repeat__day {
+  min-height: 40px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-sm;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-medium);
+  cursor: pointer;
+
+  // Picked: filled AND outlined (not colour alone).
+  &[aria-pressed='true'] {
+    border: 2px solid var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+}
+
+.repeat__summary {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.repeat__error {
+  margin: 0;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}

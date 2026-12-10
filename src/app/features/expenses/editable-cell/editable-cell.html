@@ -1,0 +1,67 @@
+@if (state() === 'editing') {
+  <span class="ec__editor">
+    @if (field() === 'paymentMethod') {
+      <select #editor class="ec__input" [formControl]="control" [attr.aria-label]="'New ' + label()">
+        <option value="">None</option>
+        @for (p of paymentMethods; track p.value) {
+          <option [value]="p.value">{{ p.label }}</option>
+        }
+      </select>
+    } @else {
+      <input
+        #editor
+        class="ec__input"
+        [class.ec__input--amount]="field() === 'amount'"
+        type="text"
+        autocomplete="off"
+        [attr.inputmode]="field() === 'amount' ? 'decimal' : null"
+        [attr.maxlength]="field() === 'note' ? 200 : field() === 'merchant' ? 50 : null"
+        [formControl]="control"
+        [attr.aria-label]="'New ' + label()"
+        [attr.aria-invalid]="!!error()"
+      />
+    }
+    <!-- mousedown preventDefault: the click doesn't take the focus out of the editor first (which would cancel) -->
+    <button mat-icon-button type="button" class="ec__btn" aria-label="Save" matTooltip="Save (Enter)" (mousedown)="$event.preventDefault()" (click)="commit()">
+      <mat-icon>check</mat-icon>
+    </button>
+    <button mat-icon-button type="button" class="ec__btn" aria-label="Cancel" matTooltip="Cancel (Esc)" (mousedown)="$event.preventDefault()" (click)="toView(false)">
+      <mat-icon>close</mat-icon>
+    </button>
+  </span>
+  @if (error()) {
+    <span class="ec__error" role="alert">{{ error() }}</span>
+  }
+} @else {
+  <span class="ec__view" [class.ec__view--busy]="state() === 'saving'"><ng-content /></span>
+  @if (enabled() && state() === 'view') {
+    <button mat-icon-button type="button" class="ec__pencil" tabindex="-1" [attr.aria-label]="'Edit ' + label()" (mousedown)="$event.preventDefault()" (click)="start($event)">
+      <mat-icon>edit</mat-icon>
+    </button>
+  }
+  @if (notSaved()) {
+    <span class="ec__note" role="status">Not saved</span>
+  }
+}
+
+<!-- R59 AC3: the confirm under the cell; Enter on "Change" (it has the focus) saves -->
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="hostRef"
+  [cdkConnectedOverlayOpen]="state() === 'confirming'"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayViewportMargin]="8"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+  (backdropClick)="confirmCancelled()"
+  (overlayKeydown)="$event.key === 'Escape' && confirmCancelled()"
+  (attach)="onConfirmAttached()"
+>
+  <div class="ec-confirm" role="alertdialog" aria-modal="false" [attr.aria-label]="question()">
+    <p class="ec-confirm__text">{{ question() }}</p>
+    <div class="ec-confirm__actions">
+      <button mat-button type="button" (click)="confirmCancelled()">Cancel</button>
+      <button data-confirm-change mat-flat-button type="button" (click)="confirmed()">Change</button>
+    </div>
+  </div>
+</ng-template>

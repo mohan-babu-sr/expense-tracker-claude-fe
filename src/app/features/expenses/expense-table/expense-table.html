@@ -1,0 +1,163 @@
+<div class="table-card">
+  <!-- Scroll container: if columns ever don't fit, the TABLE scrolls sideways, never the page (R10 AC4).
+       tabindex + role + label make the scroll area keyboard-reachable and announced. -->
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Expenses table">
+    <table mat-table [dataSource]="rows()" class="expense-table" aria-label="Expenses">
+      <!-- R34: day header row — date + that whole day's total, across the full width -->
+      <!-- R34 day header. v13.4 (UX-EXP-005): the day total sits in the Amount column, so it lines up with the
+           amounts under it; the date spans the columns before it. -->
+      <ng-container matColumnDef="dayLabel">
+        <td mat-cell *matCellDef="let d" [attr.colspan]="columns().length - 2" class="day">
+          <span class="day__label">{{ d.label }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="dayTotal">
+        <td mat-cell *matCellDef="let d" class="day day--total">
+          <span class="day__total">{{ d.total | inrCurrency }}</span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="dayEnd">
+        <td mat-cell *matCellDef="let d" class="day"></td>
+      </ng-container>
+
+      <!-- R58 (v14.3): tick my expenses to change or delete them together; others' are disabled (R23 AC2) -->
+      <ng-container matColumnDef="select">
+        <th mat-header-cell *matHeaderCellDef class="select">
+          <mat-checkbox
+            [checked]="allChecked()"
+            [indeterminate]="someChecked()"
+            [disabled]="checkable().length === 0"
+            (change)="checkAll.emit($event.checked)"
+            aria-label="Select all my expenses on this page"
+          />
+        </th>
+        <td mat-cell *matCellDef="let e" class="select">
+          @if (auth.canChange(e)) {
+            <mat-checkbox
+              [checked]="checkedIds().has(e.id)"
+              (pointerdown)="noteShift($event)"
+              (click)="$event.stopPropagation()"
+              (change)="onCheck(e)"
+              [aria-label]="'Select ' + (e.merchant || e.category?.name || 'expense') + ', ' + (e.amount | inrCurrency)"
+            />
+          } @else {
+            <!-- the tooltip sits on a wrapper: a disabled control gets no hover / focus events -->
+            <span class="select__locked" [matTooltip]="auth.lockText(e)" tabindex="-1">
+              <mat-checkbox disabled [aria-label]="auth.lockText(e)" (click)="$event.stopPropagation()" />
+            </span>
+          }
+        </td>
+      </ng-container>
+
+      <!-- v11 (R41 AC2, design §20.6): the row leads with WHAT — category badge, merchant, then category · note -->
+      <ng-container matColumnDef="description">
+        <th mat-header-cell *matHeaderCellDef>Expense</th>
+        <td mat-cell *matCellDef="let e" class="description">
+          <span class="description__inner">
+            <!-- aria-hidden: the category is named in the line under the merchant — read once -->
+            <app-category-chip [category]="e.category" mode="avatar" aria-hidden="true" />
+            <span class="description__text">
+              <span class="description__head">
+                <!-- R59 (v14.3): shop, category, note, method and amount edit right here (double-click / ✎ / F2) -->
+                <app-editable-cell class="description__merchant" [expense]="e" field="merchant">{{ e.merchant || e.category?.name || 'Expense' }}</app-editable-cell>
+                <!-- R42 AC5 (v12): listed, left out of totals -->
+                @if (group.isExcluded(e.categoryId)) {
+                  <app-not-counted-chip />
+                }
+              </span>
+              <span class="description__note">
+                <app-editable-cell [expense]="e" field="categoryId">{{ e.category?.name ?? 'No category' }}</app-editable-cell>
+                @if (e.note && !selectedId()) {
+                  <span aria-hidden="true">·</span>
+                  <app-editable-cell class="description__note-text" [expense]="e" field="note">{{ e.note }}</app-editable-cell>
+                }
+              </span>
+            </span>
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="user">
+        <th mat-header-cell *matHeaderCellDef>Paid by</th>
+        <td mat-cell *matCellDef="let e" class="nowrap">
+          <span class="payer">
+            <app-member-avatar [userId]="e.user?.id ?? null" [name]="e.user?.name ?? '?'" size="sm" />
+            <span class="payer__name">{{ auth.isMine(e) ? 'You' : (e.user?.name ?? '—') }}</span>
+          </span>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="paymentMethod">
+        <th mat-header-cell *matHeaderCellDef>Method</th>
+        <td mat-cell *matCellDef="let e" class="nowrap">
+          <app-editable-cell [expense]="e" field="paymentMethod">{{ (e.paymentMethod | paymentMethodLabel) || '—' }}</app-editable-cell>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="amount">
+        <th mat-header-cell *matHeaderCellDef class="amount">Amount</th>
+        <td mat-cell *matCellDef="let e" class="amount">
+          <app-editable-cell [expense]="e" field="amount" data-testid="cell-amount">{{ e.amount | inrCurrency }}</app-editable-cell>
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="cdk-visually-hidden">Actions</span></th>
+        <!-- Actions appear on row hover / keyboard focus (R41 AC2); always shown on touch screens (no hover) -->
+        <td mat-cell *matCellDef="let e" class="actions">
+          <!-- R33 AC4: copy any expense as a new one of mine, dated today -->
+          <button mat-icon-button type="button" (click)="act($event, () => addAgain.emit(e))" [attr.aria-label]="'Add again ' + (e.merchant || e.note || 'expense')" matTooltip="Add again">
+            <mat-icon>content_copy</mat-icon>
+          </button>
+          @if (auth.canChange(e)) {
+            <button mat-icon-button type="button" (click)="act($event, () => edit.emit(e))" [attr.aria-label]="'Edit ' + (e.merchant || e.note || 'expense')" matTooltip="Edit">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button type="button" (click)="act($event, () => delete.emit(e))" [attr.aria-label]="'Delete ' + (e.merchant || e.note || 'expense')" matTooltip="Delete">
+              <mat-icon>delete</mat-icon>
+            </button>
+          } @else {
+            <!-- R23 AC2: someone else's expense → view only -->
+            <button
+              mat-icon-button
+              type="button"
+              class="lock"
+              (click)="act($event, () => edit.emit(e))"
+              [attr.aria-label]="'View ' + (e.merchant || e.note || 'expense') + ' — ' + auth.lockText(e)"
+              [matTooltip]="auth.lockText(e)"
+            >
+              <mat-icon>lock</mat-icon>
+            </button>
+          }
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let row; columns: dayColumns; when: isDay" class="day-row"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: columns(); when: isExpense"
+        class="row--open"
+        tabindex="0"
+        [attr.data-expense-id]="row.id"
+        [attr.aria-label]="rowLabel(row)"
+        [attr.aria-current]="row.id === selectedId() ? 'true' : null"
+        [class.row--new]="row.id === newId()"
+        [class.row--selected]="row.id === selectedId()"
+        [class.row--not-counted]="group.isExcluded(row.categoryId)"
+        (click)="rowClick($event, row)"
+        (keydown)="rowKey($event, row)"
+      ></tr>
+    </table>
+  </div>
+
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="pageSizeOptions"
+    (page)="page.emit($event)"
+    showFirstLastButtons
+    aria-label="Select page of expenses"
+  />
+</div>

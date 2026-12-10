@@ -1,0 +1,193 @@
+<app-page-header title="Expenses" [subtitle]="subtitle()">
+  <!-- R9: exports exactly what the current filters show. R55: Add several — a header button from the tablet up;
+       on the phone both live in the ⋯ menu to keep the header short. -->
+  @if (isPhone()) {
+    <button mat-icon-button type="button" [matMenuTriggerFor]="moreMenu" aria-label="More actions">
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #moreMenu="matMenu" xPosition="before">
+      <a mat-menu-item routerLink="add-several">
+        <mat-icon>playlist_add</mat-icon>
+        <span>Add several</span>
+      </a>
+      <button mat-menu-item type="button" (click)="exportCsv()" [disabled]="exporting() || total() === 0">
+        <mat-icon>download</mat-icon>
+        <span>{{ exporting() ? 'Exporting…' : 'Export CSV' }}</span>
+      </button>
+    </mat-menu>
+  } @else {
+    @if (isMobile()) {
+      <button
+        mat-icon-button
+        type="button"
+        (click)="exportCsv()"
+        [disabled]="exporting() || total() === 0"
+        aria-label="Export to CSV"
+        matTooltip="Export to CSV"
+      >
+        <mat-icon>download</mat-icon>
+      </button>
+    } @else {
+      <button mat-stroked-button type="button" (click)="exportCsv()" [disabled]="exporting() || total() === 0">
+        <mat-icon>download</mat-icon>
+        {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+      </button>
+    }
+    <a mat-stroked-button routerLink="add-several">
+      <mat-icon>playlist_add</mat-icon>
+      Add several
+    </a>
+  }
+  <app-add-expense-button />
+</app-page-header>
+
+<!-- Filters (R6): inline bar on laptop; search + "Filters" bottom sheet on mobile (AC5) -->
+@if (isMobile()) {
+  <div class="mobile-filters">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mobile-filters__search">
+      <mat-icon matIconPrefix>search</mat-icon>
+      <!-- Placeholder, not a floating label: a label is wider than the pill on a 360px phone and spills out. -->
+      <input matInput type="search" autocomplete="off" placeholder="Search expenses" aria-label="Search note or merchant" [value]="searchText()" (input)="onSearchInput($any($event.target).value)" />
+    </mat-form-field>
+    <button
+      mat-stroked-button
+      type="button"
+      class="mobile-filters__button"
+      (click)="openFilterSheet()"
+      [matBadge]="activeFilterCount() || null"
+      [attr.aria-label]="'Filters' + (activeFilterCount() ? ', ' + activeFilterCount() + ' active' : '')"
+    >
+      <mat-icon>tune</mat-icon>
+      Filters
+    </button>
+  </div>
+} @else {
+  <div class="filter-bar">
+    <app-expense-filters layout="inline" />
+  </div>
+}
+<!-- Phone only: the sheet hides the filters, so the chips show what's on. On laptop the pills already do (v11). -->
+@if (isMobile()) {
+  <app-active-filter-chips />
+}
+
+<!-- R57 (v14.3): the list and, when an expense is open on the laptop (?expense=<id>), its detail panel beside it.
+     Around the empty states too: an expense opened from another month can show over "No expenses". -->
+<div class="with-panel" [class.with-panel--open]="!!panelExpense()">
+  <div class="with-panel__main">
+    @if (loadError()) {
+      <!-- v13.3 (UX-EXP-003): a failed load says so, with a way to try again -->
+      <app-empty-state
+        icon="cloud_off"
+        title="Couldn't load expenses"
+        message="Check your connection and try again. The server may take a moment to wake up."
+        actionLabel="Try again"
+        actionIcon="refresh"
+        (action)="retryLoad()"
+      />
+    } @else if (loaded()) {
+      @if (total() > 0) {
+        <!-- Total of ALL expenses matching the current filter, not just this page (R2 AC3) -->
+        <div class="summary" role="status">
+          <span class="summary__count">{{ total() }} {{ total() === 1 ? 'expense' : 'expenses' }}</span>
+          <!-- R42 AC6–AC7 (v12): "Not counted · ₹X" when filtered to them; else the counted total + a muted
+               "+ ₹Y not counted" so that money never silently disappears -->
+          @if (onlyNotCounted()) {
+            <span class="summary__total">
+              Not counted <strong [appCountUp]="notCountedAmount()" [splitPaise]="true"></strong>
+            </span>
+          } @else {
+            <span class="summary__total">
+              Total <strong [appCountUp]="totalAmount()" [splitPaise]="true"></strong>
+              @if (notCountedAmount() > 0) {
+                <span class="summary__not-counted">+ {{ notCountedAmount() | inrCurrency }} not counted</span>
+              }
+            </span>
+          }
+        </div>
+
+        <!-- R58 (v14.3): what to do with the ticked expenses — above the table on the laptop, floating on phone / tablet -->
+        @if (checked().size) {
+          <app-bulk-actions-bar
+            class="bulk-bar"
+            [class.bulk-bar--inline]="!isMobile()"
+            [count]="checked().size"
+            [total]="checkedTotal()"
+            [floating]="isMobile()"
+            [busy]="bulkBusy()"
+            (changeCategory)="bulkCategory($event)"
+            (changePayment)="bulkPayment($event)"
+            (changeDate)="bulkDate()"
+            (delete)="bulkDelete()"
+            (clear)="clearChecked()"
+          />
+        }
+        @if (isMobile()) {
+          <app-expense-card-list
+            [expenses]="items()"
+            [dayTotals]="dayTotals()"
+            [newId]="newId()"
+            [hasMore]="hasMore()"
+            [loadingMore]="loadingMore()"
+            (loadMore)="onLoadMore()"
+            (edit)="onEdit($event)"
+            (delete)="onDelete($event)"
+            (addAgain)="onAddAgain($event)"
+            [selectedIds]="checkedIds()"
+            (toggleSelect)="toggleCheck($event)"
+          />
+        } @else {
+          <app-expense-table
+            [expenses]="items()"
+            [dayTotals]="dayTotals()"
+            [newId]="newId()"
+            [total]="total()"
+            [pageIndex]="pageIndex()"
+            [pageSize]="pageSize()"
+            [selectedId]="panelExpense()?.id ?? null"
+            [checkedIds]="checkedIds()"
+            (toggleCheck)="toggleCheck($event.expense, $event.range)"
+            (checkAll)="checkAll($event)"
+            (page)="onPage($event)"
+            (edit)="openPanel($event, true)"
+            (open)="openPanel($event)"
+            (closePanel)="closePanel()"
+            (delete)="onDelete($event)"
+            (addAgain)="onAddAgain($event)"
+          />
+        }
+      } @else if (activeFilterCount() > 0) {
+        <app-empty-state
+          icon="filter_alt_off"
+          title="No matching expenses"
+          message="Nothing matches these filters. Try changing or clearing them."
+          actionLabel="Clear filters"
+          actionIcon="filter_alt_off"
+          (action)="clearFilters()"
+        />
+      } @else {
+        <!-- R2 AC4 -->
+        <app-empty-state
+          icon="receipt_long"
+          title="No expenses yet"
+          message="Nothing recorded for this period. Add your first expense to start tracking."
+          actionLabel="Add expense"
+          (action)="onAdd()"
+        />
+      }
+    } @else {
+      <app-skeleton variant="list" />
+    }
+  </div>
+  @if (panelExpense(); as e) {
+    <app-expense-detail-panel
+      [expense]="e"
+      [(editing)]="panelEditing"
+      (closed)="closePanel()"
+      (cancelEdit)="cancelPanelEdit()"
+      (saved)="onPanelSaved()"
+      (addAgain)="onAddAgain($event)"
+      (delete)="onDelete($event)"
+    />
+  }
+</div>

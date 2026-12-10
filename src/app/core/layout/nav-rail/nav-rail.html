@@ -1,0 +1,48 @@
+<!-- v14.0 (R45 AC1): navigation rail. Plain <button>/<a>: keeps MatButton / MatList out of CoreModule. -->
+@if (isUser()) {
+  <button class="rail__add" type="button" (click)="add()" [disabled]="opening()">
+    <span class="rail__fab"><mat-icon aria-hidden="true">add</mat-icon></span>
+    <span class="rail__label">Add</span>
+    <span class="cdk-visually-hidden">expense</span>
+  </button>
+}
+
+<ng-template #link let-item>
+  <a class="rail__item" [routerLink]="item.path" routerLinkActive="rail__item--active" ariaCurrentWhenActive="page">
+    <span class="rail__pill">
+      @if (item.path === settingsPath) {
+        <mat-icon
+          aria-hidden="true"
+          [matBadge]="pendingCount()"
+          [matBadgeHidden]="!pendingCount()"
+          matBadgeSize="small"
+          matBadgeColor="warn"
+          >{{ item.icon }}</mat-icon
+        >
+      } @else {
+        <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+      }
+    </span>
+    <span class="rail__label">{{ item.label }}</span>
+    @if (item.path === settingsPath && pendingCount()) {
+      <span class="cdk-visually-hidden">({{ pendingCount() }} waiting for approval)</span>
+    }
+  </a>
+</ng-template>
+
+<nav class="rail__group" aria-label="Main">
+  @for (item of items(); track item.path) {
+    <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
+  }
+</nav>
+
+<div class="rail__group rail__group--secondary">
+  <!-- R48: privacy mode -->
+  <app-privacy-toggle variant="rail" />
+</div>
+
+<nav class="rail__group" aria-label="Secondary">
+  @for (item of secondary(); track item.path) {
+    <ng-container *ngTemplateOutlet="link; context: { $implicit: item }" />
+  }
+</nav>

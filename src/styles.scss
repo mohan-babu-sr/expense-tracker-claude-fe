@@ -1,0 +1,444 @@
+// Global styles — design §6.
+// Component styles should use `@use 'variables' as v;` / `@use 'mixins' as m;`
+// (resolved via angular.json → stylePreprocessorOptions.includePaths).
+@use 'sass:list';
+@use '@angular/material' as mat;
+@use 'theme-colors' as theme; // indigo #4F46E5 + amber #F59E0B palettes, generated (design §13.2)
+@use 'variables' as v;
+
+// ---------------------------------------------------------------------------
+// v14.0 (R47, design §25.3): text size and density — attributes on <html> set by theme-init.js (before the first
+// paint) and SettingsService. Text: a percentage of the browser's own size, so the rem-based type scale (Material's
+// tokens are rem) follows and the device's text setting still counts. Spacing, icons and touch targets stay px.
+// ---------------------------------------------------------------------------
+html[data-text-size='small'] {
+  font-size: 90%;
+}
+
+html[data-text-size='large'] {
+  font-size: 115%;
+}
+
+html[data-text-size='larger'] {
+  font-size: 130%;
+}
+
+// Compact: less padding in cards, list rows and table rows, everywhere. Material's denser controls only with a
+// mouse / trackpad — on a touch screen they would drop below the 44px touch target (R10, NFR5).
+html[data-density='compact'] {
+  --card-padding: #{v.$space-3};
+  --card-padding-lg: #{v.$space-4};
+  --row-padding: #{v.$space-1};
+  @include mat.table-overrides(
+    (
+      header-container-height: 40px,
+      row-item-container-height: 44px,
+    )
+  );
+
+  @media (pointer: fine) {
+    @include mat.theme(
+      (
+        density: -2,
+      )
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Material 3 theme: emits all `--mat-sys-*` CSS variables (colors, typography, elevation…)
+// that Material components and our own component styles read.
+// ---------------------------------------------------------------------------
+html {
+  height: 100%;
+  // Light/dark theme (R11, design §6). mat.theme emits every token as `light-dark(light, dark)`,
+  // so `color-scheme` alone decides which half is used. Default = follow the device ("System").
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: (
+        primary: theme.$primary-palette,
+        tertiary: theme.$tertiary-palette, // amber = budget "warning"
+      ),
+      typography: (
+        plain-family: Inter,
+        brand-family: Inter,
+        regular-weight: 400,
+        medium-weight: 600,
+        bold-weight: 700,
+      ),
+      density: 0,
+    )
+  );
+
+  // v5 surfaces & shadows (design §13.2). light-dark() picks the half that matches color-scheme; color-mix() makes
+  // translucent shadows from the theme's shadow token, so there are still no hard-coded colors.
+  --app-bg: light-dark(var(--mat-sys-surface-container-low), var(--mat-sys-surface));
+  --app-card: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container));
+  --app-card-muted: light-dark(var(--mat-sys-surface-container), var(--mat-sys-surface-container-high));
+  // v11 (R39 AC6, design §20.2): hero cards (dashboard total, Plan → Savings). M3's dark primary is a pale lavender,
+  // so in dark mode the hero uses primary-container — still a deep indigo — with its matching text colour.
+  --app-hero: light-dark(var(--mat-sys-primary), var(--mat-sys-primary-container));
+  --app-on-hero: light-dark(var(--mat-sys-on-primary), var(--mat-sys-on-primary-container));
+  // v13 (R44, design §22.5): month-note "paper" — a soft sticky-note amber (shared) / indigo (private) tint of the card.
+  --app-note: light-dark(
+    color-mix(in srgb, var(--mat-sys-tertiary-container) 55%, var(--app-card)),
+    color-mix(in srgb, var(--mat-sys-tertiary) 10%, var(--app-card))
+  );
+  --app-note-private: light-dark(
+    color-mix(in srgb, var(--mat-sys-primary-container) 45%, var(--app-card)),
+    color-mix(in srgb, var(--mat-sys-primary) 10%, var(--app-card))
+  );
+  // v11 (R41 AC1, design §20.4): one colour per member, everywhere (avatars, By-member chart). Index = the member's
+  // place in the group's A–Z list (shared/utils/member-color.ts), wrapping after 6. Hues: v.$member-colors.
+  @each $i, $pair in v.$member-colors {
+    --member-#{$i}: light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
+    --on-member-#{$i}: light-dark(var(--mat-sys-on-primary), var(--mat-sys-surface)); // white | dark
+  }
+  --member-x: var(--mat-sys-outline);
+  --on-member-x: var(--mat-sys-surface);
+  --app-shadow-card:
+    0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent),
+    0 6px 20px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent);
+  --app-shadow-raised:
+    0 2px 6px color-mix(in srgb, var(--mat-sys-shadow) 10%, transparent),
+    0 12px 32px color-mix(in srgb, var(--mat-sys-shadow) 16%, transparent);
+
+  // v5 component shapes (R21 AC6): pill buttons, rounded fields/cards/dialogs/menus.
+  @include mat.button-overrides(
+    (
+      filled-container-shape: v.$radius-pill,
+      outlined-container-shape: v.$radius-pill,
+      protected-container-shape: v.$radius-pill,
+      text-container-shape: v.$radius-pill,
+      tonal-container-shape: v.$radius-pill,
+    )
+  );
+  @include mat.fab-overrides(
+    (
+      container-shape: v.$radius-lg,
+      extended-container-shape: v.$radius-pill,
+    )
+  );
+  @include mat.card-overrides(
+    (
+      elevated-container-shape: v.$radius-lg,
+      outlined-container-shape: v.$radius-lg,
+    )
+  );
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: 12px,
+    )
+  );
+  @include mat.dialog-overrides(
+    (
+      container-shape: v.$radius-xl,
+      container-color: var(--app-card),
+      subhead-weight: 700,
+    )
+  );
+  @include mat.chips-overrides(
+    (
+      container-shape-radius: v.$radius-sm,
+    )
+  );
+  // Segmented control (v5): muted track, the selected option is a raised "thumb" (see .mat-button-toggle-group below).
+  @include mat.button-toggle-overrides(
+    (
+      shape: v.$radius-pill,
+      background-color: transparent,
+      divider-color: transparent,
+      text-color: var(--mat-sys-on-surface-variant),
+      // Dark: a raised card is too close to the track, so the selected option uses the secondary container.
+      selected-state-background-color:
+        light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-secondary-container)),
+      selected-state-text-color: light-dark(var(--mat-sys-on-surface), var(--mat-sys-on-secondary-container)),
+    )
+  );
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: v.$radius-md,
+    )
+  );
+  @include mat.menu-overrides(
+    (
+      container-shape: v.$radius-md,
+    )
+  );
+  @include mat.select-overrides(
+    (
+      container-elevation-shadow: v.$shadow-raised,
+    )
+  );
+  @include mat.datepicker-overrides(
+    (
+      calendar-container-shape: v.$radius-lg,
+    )
+  );
+  // Tables (v5): muted uppercase header row, roomier rows — every mat-table (Expenses, admin Users).
+  @include mat.table-overrides(
+    (
+      header-headline-color: var(--mat-sys-on-surface-variant),
+      header-headline-weight: 700,
+      header-headline-size: 0.75rem,
+      header-headline-tracking: 0.06em,
+      row-item-outline-color: var(--mat-sys-outline-variant),
+      header-container-height: 48px,
+      row-item-container-height: 60px,
+    )
+  );
+  @include mat.tooltip-overrides(
+    (
+      container-shape: v.$radius-sm,
+    )
+  );
+
+  // Budget status colors (R8 AC3) — mapped onto theme roles, so no hard-coded hex values.
+  // Always shown together with text/icons, never color alone (NFR5).
+  --budget-ok: var(--mat-sys-primary);
+  --budget-warning: var(--mat-sys-tertiary);
+  --budget-danger: var(--mat-sys-error);
+
+  // Text/icons drawn ON a category color. Category colors are light 300 shades (data, same in both
+  // themes), so they need dark ink in dark mode too. "Fixed" roles don't flip with the theme.
+  --category-on-color: var(--mat-sys-on-primary-fixed);
+}
+
+// Explicit choice from Settings → SettingsService sets <html data-theme="light|dark">
+// (also set before Angular starts by the script in index.html, so there's no flash).
+html[data-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+// ---------------------------------------------------------------------------
+// Resets
+// ---------------------------------------------------------------------------
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  height: 100%;
+  background-color: v.$surface-page; // v5: soft tinted page, white cards on top
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent; // no grey flash on tap (mobile)
+}
+
+img,
+svg,
+canvas {
+  max-width: 100%; // never cause horizontal scroll at 360px (R10 AC4)
+}
+
+// ---------------------------------------------------------------------------
+// Error snackbar (NotificationService.error → panelClass 'snackbar-error'), NFR2.
+// ---------------------------------------------------------------------------
+.snackbar-error {
+  @include mat.snack-bar-overrides(
+    (
+      container-color: var(--mat-sys-error-container),
+      supporting-text-color: var(--mat-sys-on-error-container),
+      button-color: var(--mat-sys-error),
+    )
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Full-screen dialog on mobile (R1 AC4). Opened with
+// { width: '100vw', maxWidth: '100vw', height: '100dvh', panelClass: 'full-screen-dialog' }.
+// ---------------------------------------------------------------------------
+.full-screen-dialog {
+  @include mat.dialog-overrides(
+    (
+      container-shape: 0,
+    )
+  );
+
+  .mat-mdc-dialog-content {
+    max-height: none; // let the content fill the screen instead of the default 65vh
+  }
+}
+
+// ---------------------------------------------------------------------------
+// v14.2 (R54, design §25.7): the category grid's laptop panel — a raised card under the field (CDK overlay pane,
+// so global). The grid scrolls inside it; the sheet on phone / tablet is Material's own.
+// ---------------------------------------------------------------------------
+.category-picker-panel {
+  overflow-y: auto;
+  padding: v.$space-4;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-raised;
+  overscroll-behavior: contain;
+}
+
+// ---------------------------------------------------------------------------
+// v8.4 (T98, design §14.3): `.spin` — turn an icon about its own centre while busy (e.g. Settings → Check for
+// update's ↻). Global on purpose: component styles rename @keyframes but miss `animation:` inside @media.
+// Reduced motion → still (R21 AC7); the busy text ("Checking…") carries the meaning.
+// ---------------------------------------------------------------------------
+.spin {
+  animation: app-spin 0.9s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes app-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// v5 (R21): Material Symbols Rounded — the default icon font (MatIconRegistry in CoreModule).
+// The active nav item uses the filled variant: font-variation-settings 'FILL' 1.
+// ---------------------------------------------------------------------------
+.material-symbols-rounded {
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+}
+
+// ---------------------------------------------------------------------------
+// v5 segmented control (R21 AC6): every mat-button-toggle-group (Plan tabs, Upcoming Open/Done, Expenses
+// Month/Range). Track = muted surface; selected = raised card thumb + bold label (shape + weight, not colour only).
+// ---------------------------------------------------------------------------
+.mat-button-toggle-group.mat-button-toggle-group-appearance-standard {
+  padding: 3px;
+  border: 0;
+  background: v.$surface-muted;
+  gap: 2px;
+}
+
+.mat-button-toggle-group-appearance-standard .mat-button-toggle {
+  border-radius: v.$radius-pill;
+  overflow: hidden;
+}
+
+.mat-button-toggle-group-appearance-standard .mat-button-toggle-checked {
+  box-shadow: v.$shadow-card;
+  font-weight: 700;
+}
+
+// ---------------------------------------------------------------------------
+// v5 tables: header row on the muted surface + soft hover on rows (see table-overrides above).
+// ---------------------------------------------------------------------------
+.mat-mdc-table .mat-mdc-header-cell {
+  text-transform: uppercase;
+  background: v.$surface-muted;
+}
+
+.mat-mdc-table .mat-mdc-row:hover {
+  background: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mat-mdc-table .mat-mdc-row {
+    transition: background-color v.$motion-base v.$motion-easing;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// R21 AC9: Material's default keyboard focus is only a faint state layer. Strong focus indicators draw a clear
+// outline around the focused button / toggle / chip / list item — shown for keyboard focus only, never on tap.
+// ---------------------------------------------------------------------------
+@include mat.strong-focus-indicators(
+  (
+    border-color: var(--mat-sys-primary),
+    border-width: 3px,
+    border-radius: 999px,
+  )
+);
+
+// ---------------------------------------------------------------------------
+// v10.3 (R38 AC5, design §19.7) — global on purpose (component styles rename @keyframes).
+// A just-added expense slides in with a brief highlight. `backwards` fill: the start state applies at once and
+// nothing is held after the end, so the row's own background / hover come back.
+// The phone's full-screen Add form slides up (Material's scale-in is turned off for it: enterAnimationDuration 0).
+// Reduce motion → neither (R38 AC6).
+// ---------------------------------------------------------------------------
+@media (prefers-reduced-motion: no-preference) {
+  .row--new {
+    animation: row-new 900ms v.$motion-easing backwards;
+  }
+
+  .slide-up-dialog .mat-mdc-dialog-surface {
+    animation: slide-up 320ms v.$motion-easing backwards;
+  }
+}
+
+@keyframes row-new {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
+  }
+
+  35% {
+    opacity: 1;
+    transform: none;
+    background-color: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
+  }
+
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// v11 (T128, R40 AC2, design §20.1): paise in big totals — the count-up directive splits "₹2,300.50" into
+// `.money__rupees` + `.money__paise`. Global because the spans are created in code (no component style scope).
+// ---------------------------------------------------------------------------
+.money__paise {
+  font-size: 0.6em;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+// ---------------------------------------------------------------------------
+// v11 (T132, R41 AC2, design §20.6): Expenses filter-pill menus (overlay panels → global). The tick sits at the
+// row's end (wrapped in a span: Material moves a direct <mat-icon> child to the leading slot).
+// ---------------------------------------------------------------------------
+.mat-mdc-menu-panel.filter-menu {
+  min-width: 220px; // two classes beat Material's own single-class min-width
+
+  .mat-mdc-menu-item-text {
+    display: flex;
+    align-items: center;
+    gap: v.$space-3;
+    width: 100%;
+  }
+}
+
+.filter-menu__check {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--mat-sys-primary);
+}
+
+.filter-menu__member {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+}

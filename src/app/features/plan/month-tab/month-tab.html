@@ -1,0 +1,193 @@
+<app-celebrate [show]="celebrate()" />
+<div class="toolbar">
+  <app-month-picker [(month)]="month" [max]="maxMonth" />
+  @if (isFuture()) {
+    <span class="preview-chip"><mat-icon aria-hidden="true">visibility</mat-icon> Preview</span>
+  }
+</div>
+
+@if (plan(); as p) {
+  @if (!p.started) {
+    <div class="info-card">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>
+        @if (startLabel()) {
+          The monthly plan starts in {{ startLabel() }}. Months before that have no salary or savings.
+        } @else {
+          The monthly plan hasn't started for this group yet.
+        }
+      </span>
+    </div>
+  } @else {
+    <div class="layout">
+      <!-- R19 AC1–AC2 -->
+      <section class="card" aria-labelledby="summary-title">
+        <h2 class="card__title" id="summary-title">{{ monthLabel() }}</h2>
+        <app-plan-summary [plan]="p" [hideSalary]="hidden()" />
+      </section>
+
+      <!-- R17: everyone sees and can edit everyone's salary. R22: others' figures + the total hidden until the PIN. -->
+      <section class="card" aria-labelledby="salaries-title">
+        <div class="card__title">
+          <h2 class="card__heading" id="salaries-title">Salaries</h2>
+          <span class="card__side">
+            <span class="card__total">
+              @if (hidden()) {
+                <span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span>
+              } @else {
+                {{ p.salaryTotal | inrCurrency }}
+              }
+            </span>
+            <button
+            mat-icon-button
+            type="button"
+            class="eye"
+            (click)="privacy.toggle()"
+            [attr.aria-pressed]="!hidden()"
+            [attr.aria-label]="hidden() ? 'Show salaries (asks for your PIN)' : 'Hide salaries'"
+            [matTooltip]="hidden() ? 'Show salaries' : 'Hide salaries'"
+          >
+            <mat-icon>{{ hidden() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          </button>
+          </span>
+        </div>
+        <ul class="rows">
+          @for (s of salaries(); track s.user.id) {
+            <li class="row">
+              <span class="avatar" [class.avatar--former]="s.former" aria-hidden="true">{{ initials(s.user.name) }}</span>
+              <div class="row__text">
+                <span class="row__name">
+                  {{ s.user.name }}
+                  @if (isMe(s)) {
+                    <span class="you-chip">You</span>
+                  }
+                </span>
+                <span class="row__meta">
+                  <!-- v13.4: R17 AC5 "No longer active" (disabled or moved); UX-PLAN-009 "Changed by you / <name>" -->
+                  @if (s.former) {
+                    No longer active
+                  } @else if (s.updatedBy) {
+                    Changed by {{ s.updatedBy.id === myId() ? 'you' : s.updatedBy.name }}
+                    · {{ s.updatedAt | date: 'd MMM' }}
+                  }
+                </span>
+              </div>
+              @if (s.amount === null) {
+                <span class="row__missing"><mat-icon aria-hidden="true">hourglass_top</mat-icon> Not entered</span>
+              } @else if (hidden()) {
+                <span class="row__amount"><span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span></span>
+              } @else {
+                <span class="row__amount">{{ s.amount | inrCurrency }}</span>
+              }
+              <!-- R22 AC4: no Edit on a hidden salary (the dialog would show it); entering a missing one is fine.
+                   R17 AC5 v13.4: a former member's saved salary can be corrected, but never newly entered. -->
+              @if (s.amount === null ? !s.former : !hidden()) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="editSalary(s)"
+                  [attr.aria-label]="(s.amount === null ? 'Enter salary for ' : 'Edit salary for ') + s.user.name"
+                  [matTooltip]="s.amount === null ? 'Enter salary' : 'Edit'"
+                >
+                  <mat-icon>{{ s.amount === null ? 'add' : 'edit' }}</mat-icon>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- R18 AC3: checklist of this month's regular items -->
+      <section class="card card--wide" aria-labelledby="regular-title">
+        <h2 class="card__title" id="regular-title">
+          Regular expenses
+          <span class="card__total">{{ p.regularTotal | inrCurrency }}</span>
+        </h2>
+        @if (p.regular.length) {
+          @if (isFuture()) {
+            <p class="card__hint">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+              Preview from your regular items — amounts and ticks open when the month starts.
+            </p>
+          } @else {
+            <!-- v5.1: progress ring (conic-gradient) + the same words -->
+            <div class="progress">
+              <span class="ring" [style.--done]="paidPct() + '%'" aria-hidden="true">
+                <span class="ring__count">{{ paidCount() }}/{{ p.regular.length }}</span>
+              </span>
+              <span class="progress__text">
+                <strong>{{ paidCount() }} of {{ p.regular.length }} paid</strong>
+                <span>Counted in full whether ticked or not</span>
+              </span>
+            </div>
+          }
+          <ul class="rows rows--tiles">
+            @for (e of p.regular; track e.itemId) {
+              <li class="row" [class.row--paid]="e.paidAt">
+                @if (e.id) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    class="row__check"
+                    (click)="togglePaid(e)"
+                    [disabled]="busyEntry() === e.id"
+                    [attr.aria-pressed]="!!e.paidAt"
+                    [attr.aria-label]="'Paid: ' + e.name"
+                    [matTooltip]="e.paidAt ? 'Mark not paid' : 'Mark paid'"
+                  >
+                    <mat-icon>{{ e.paidAt ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                  </button>
+                } @else {
+                  <mat-icon class="row__icon" aria-hidden="true">event_repeat</mat-icon>
+                }
+                <div class="row__text">
+                  <span class="row__name">{{ e.name }}</span>
+                  <span class="row__meta">
+                    {{ everyLabel(e.every) }}
+                    @if (e.paidAt) {
+                      · <strong>Paid</strong> by {{ e.paidBy?.name }} · {{ e.paidAt | date: 'd MMM' }}
+                    } @else if (e.id) {
+                      · Not paid yet
+                    }
+                  </span>
+                </div>
+                <span class="row__amount">{{ e.amount | inrCurrency }}</span>
+                @if (e.id && !e.paidAt) {
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="editAmount(e)"
+                    [attr.aria-label]="'Change this month\'s amount for ' + e.name"
+                    matTooltip="Change for this month"
+                  >
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-empty-state
+            icon="event_repeat"
+            title="No regular expenses this month"
+            message="Add rent, maintenance, LIC, subscriptions… — they are set aside first every month."
+            actionLabel="Add regular items"
+            (action)="manageRegular.emit()"
+          />
+        }
+      </section>
+    </div>
+  }
+} @else if (loadError()) {
+  <!-- v13.3 (UX-PLAN-001): a failed first load says so, with a way to try again -->
+  <app-empty-state
+    icon="cloud_off"
+    title="Couldn't load this month"
+    message="Check your connection and try again. The server may take a moment to wake up."
+    actionLabel="Try again"
+    actionIcon="refresh"
+    (action)="load()"
+  />
+} @else {
+  <app-skeleton variant="cards" [count]="3" />
+}

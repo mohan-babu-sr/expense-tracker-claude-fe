@@ -1,0 +1,63 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v14.1 (R50): sentence, chart, a legend whose swatches use the same line styles as the chart.
+.running {
+  @include m.card-surface;
+}
+
+.running__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.running__sentence {
+  margin: v.$space-1 0 v.$space-3;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+
+  strong {
+    @include m.amount;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.running__canvas {
+  position: relative;
+  height: 200px;
+
+  @include m.laptop {
+    height: 220px;
+  }
+}
+
+.running__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2 v.$space-5;
+  margin: v.$space-3 0 0;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+  }
+}
+
+.swatch {
+  width: 20px;
+  border-top: 3px solid var(--mat-sys-primary);
+}
+
+.swatch--previous {
+  border-top: 2px dashed var(--mat-sys-on-surface-variant);
+}
+
+.swatch--budget {
+  border-top: 2px dotted var(--mat-sys-tertiary);
+}

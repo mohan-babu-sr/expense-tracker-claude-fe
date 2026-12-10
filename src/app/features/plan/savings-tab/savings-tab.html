@@ -1,0 +1,202 @@
+@if (savings(); as s) {
+  @if (!s.started) {
+    <div class="info-card">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>Savings start counting once the monthly plan starts.</span>
+    </div>
+  } @else {
+    <div class="layout">
+      <!-- R19 AC4 -->
+      <section class="card overall" aria-labelledby="overall-title">
+        <h2 class="card__title" id="overall-title">Overall savings</h2>
+        <p class="overall__big" [class.overall__big--short]="s.overall < 0">
+          <mat-icon aria-hidden="true">{{ s.overall < 0 ? 'error' : 'savings' }}</mat-icon>
+          {{ s.overall | savings }}
+        </p>
+        <p class="overall__line">
+          Saved {{ s.savedTotal | savings }} in finished months + extra income {{ s.extraTotal | inrCurrency }}
+          − withdrawn {{ s.withdrawnTotal | inrCurrency }}
+        </p>
+        @if (s.thisMonth; as t) {
+          <p class="overall__month">
+            <mat-icon aria-hidden="true">schedule</mat-icon>
+            <span>
+              <!-- R22 AC5 v13.5: this month's saved / planned give the salary total away -->
+              @if (hidden()) {
+                {{ monthDate(t.month) | date: 'MMMM' }} so far: <strong><span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span></strong> — joins the total when the month ends
+              } @else {
+                {{ monthDate(t.month) | date: 'MMMM' }} so far: <strong>{{ t.actual | savings }}</strong>
+                (planned {{ t.planned | savings }}) — joins the total when the month ends
+              }
+            </span>
+          </p>
+        }
+        <div class="overall__actions">
+          <button mat-flat-button type="button" (click)="addExtra()">
+            <mat-icon>add_circle_outline</mat-icon>
+            Add extra income
+          </button>
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="withdraw()"
+            [disabled]="s.overall <= 0"
+            [attr.aria-describedby]="s.overall <= 0 ? 'withdraw-hint' : null"
+          >
+            <mat-icon>remove_circle_outline</mat-icon>
+            Withdraw
+          </button>
+        </div>
+        <!-- v13.4 (UX-PLAN-010): say why Withdraw is off -->
+        @if (s.overall <= 0) {
+          <p class="overall__line" id="withdraw-hint">Nothing saved yet to withdraw</p>
+        }
+      </section>
+
+      <!-- R37: the group's one goal — beside Overall on laptop (have vs aiming for), below it on phones -->
+      <app-goal-card [goal]="s.goal" [overall]="s.overall" (edit)="editGoal()" (remove)="removeGoal()" />
+
+      <!-- R20 AC4 -->
+      <section class="card" aria-labelledby="extra-title">
+        <h2 class="card__title" id="extra-title">
+          Extra income
+          <span class="card__total">{{ s.extraTotal | inrCurrency }}</span>
+        </h2>
+        @if (s.extraIncome.length) {
+          <ul class="rows">
+            @for (e of s.extraIncome; track e.id) {
+              @let src = sourceOption(e.source);
+              <li class="row">
+                <span class="row__icon row__icon--in" aria-hidden="true"><mat-icon>{{ src.icon }}</mat-icon></span>
+                <div class="row__text">
+                  <span class="row__name">
+                    {{ src.label }}
+                    @if (e.note) {
+                      · {{ e.note }}
+                    }
+                  </span>
+                  <span class="row__meta">{{ e.date | date: 'd MMM y' }} · by {{ e.recordedBy.name }}</span>
+                </div>
+                <span class="row__amount row__amount--in">+{{ e.amount | inrCurrency }}</span>
+                <button mat-icon-button type="button" (click)="removeExtra(e)" [attr.aria-label]="'Delete extra income ' + src.label" matTooltip="Delete">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="card__hint">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            Money from parents, a bonus or a gift — add it here and it goes straight into savings.
+          </p>
+        }
+      </section>
+
+      <!-- R19 AC5 -->
+      <section class="card" aria-labelledby="withdrawals-title">
+        <h2 class="card__title" id="withdrawals-title">
+          Withdrawals
+          <span class="card__total">{{ s.withdrawnTotal | inrCurrency }}</span>
+        </h2>
+        @if (s.withdrawals.length) {
+          <ul class="rows">
+            @for (w of s.withdrawals; track w.id) {
+              <li class="row">
+                <span class="row__icon row__icon--out" aria-hidden="true"><mat-icon>south_west</mat-icon></span>
+                <div class="row__text">
+                  <span class="row__name">{{ w.reason }}</span>
+                  <span class="row__meta">{{ w.date | date: 'd MMM y' }} · by {{ w.recordedBy.name }}</span>
+                </div>
+                <span class="row__amount row__amount--out">−{{ w.amount | inrCurrency }}</span>
+                <button mat-icon-button type="button" (click)="remove(w)" [attr.aria-label]="'Delete withdrawal ' + w.reason" matTooltip="Delete">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="card__hint">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            No withdrawals — use Withdraw when money is taken out of savings.
+          </p>
+        }
+      </section>
+
+      <!-- R19 AC6 -->
+      <section class="card card--wide" aria-labelledby="history-title">
+        <div class="card__title">
+          <h2 class="card__heading" id="history-title">Month by month</h2>
+          <button
+          mat-icon-button
+          type="button"
+          class="eye"
+          (click)="privacy.toggle()"
+          [attr.aria-pressed]="!hidden()"
+          [attr.aria-label]="hidden() ? 'Show salaries (asks for your PIN)' : 'Hide salaries'"
+          [matTooltip]="hidden() ? 'Show salaries' : 'Hide salaries'"
+        >
+          <mat-icon>{{ hidden() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        </div>
+        <ul class="rows">
+          @for (m of s.months; track m.month) {
+            <li class="row">
+              <span class="row__icon row__icon--month" aria-hidden="true"><mat-icon>{{ m.finished ? 'calendar_month' : 'schedule' }}</mat-icon></span>
+              <div class="row__text">
+                <span class="row__name">
+                  {{ monthDate(m.month) | date: 'MMMM y' }}
+                  @if (!m.finished) {
+                    <span class="so-far">so far</span>
+                  }
+                </span>
+                <span class="row__meta">
+                  Salary
+                  @if (hidden()) {
+                    <span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></span>
+                  } @else {
+                    {{ m.salaryTotal | inrCurrency }}
+                  }
+                  · Regular {{ m.regularTotal | inrCurrency }} · Spent
+                  {{ m.spent | inrCurrency }}
+                  @if (m.extra) {
+                    · <span class="extra">Extra +{{ m.extra | inrCurrency }}</span>
+                  }
+                </span>
+                <!-- v5.1: how much of the salary was saved (decorative — the amount on the right says it in words).
+                     R22 AC1 v13.4: not drawn while salaries are hidden (with Regular + Spent it gives the salary away) -->
+                @if (!hidden()) {
+                  <span class="share" aria-hidden="true">
+                    <span class="share__fill" [class.share__fill--short]="m.actual < 0" [style.width.%]="sharePct(m)"></span>
+                  </span>
+                }
+              </div>
+              <!-- R22 AC1 v13.4 (SEC-PLAN-002): the saved amount is hidden with the salaries -->
+              @if (hidden()) {
+                <span class="row__amount"><span class="masked"><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Saved amount hidden</span></span></span>
+              } @else {
+                <span class="row__amount" [class.row__amount--short]="m.actual < 0">
+                  @if (m.actual < 0) {
+                    <mat-icon aria-hidden="true">error</mat-icon>
+                  }
+                  {{ m.actual | savings }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+} @else if (loadError()) {
+  <!-- v13.3 (UX-PLAN-001): a failed first load says so, with a way to try again -->
+  <app-empty-state
+    icon="cloud_off"
+    title="Couldn't load savings"
+    message="Check your connection and try again. The server may take a moment to wake up."
+    actionLabel="Try again"
+    actionIcon="refresh"
+    (action)="load()"
+  />
+} @else {
+  <app-skeleton variant="cards" [count]="3" />
+}

@@ -1,0 +1,123 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v14.0 (R45 AC1, design §25.1): 80px Material 3 navigation rail — Add FAB on top, pages as icon-in-pill + label,
+// secondary pages pushed to the bottom below a divider. Scrolls by itself on short landscape screens.
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: v.$space-1;
+  min-height: 100%;
+  padding: v.$space-4 v.$space-1 v.$space-4;
+  box-sizing: border-box;
+}
+
+.rail__group {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+}
+
+// The eye (R48) and the secondary pages sit at the bottom, below a divider.
+.rail__group--secondary {
+  margin-top: auto;
+  padding-top: v.$space-3;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.rail__item,
+.rail__add {
+  @include m.touch-target;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-1;
+  min-height: 56px;
+  padding: v.$space-1 0;
+  border: 0;
+  border-radius: v.$radius-md;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover .rail__pill {
+    background: v.$surface-muted;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}
+
+.rail__add {
+  margin-bottom: v.$space-3;
+  color: var(--mat-sys-on-surface);
+
+  &:disabled {
+    cursor: progress;
+  }
+
+  &:active .rail__fab {
+    transform: scale(0.94);
+  }
+}
+
+// The Add FAB: 56px rounded square in the accent colour (M3 rail FAB).
+.rail__fab {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: v.$radius-lg;
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  box-shadow: v.$shadow-raised;
+  @include m.motion(transform);
+
+  mat-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 28px;
+  }
+}
+
+.rail__pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 32px;
+  border-radius: v.$radius-pill;
+  @include m.motion(background-color, color);
+}
+
+.rail__label {
+  @include m.truncate;
+  max-width: 100%;
+  font: var(--mat-sys-label-medium);
+  font-weight: 500;
+}
+
+// Active page: filled pill + filled icon + bold label (NFR5: shape + weight, not colour alone).
+.rail__item--active {
+  color: var(--mat-sys-on-surface);
+
+  .rail__pill,
+  &:hover .rail__pill {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+
+  mat-icon {
+    font-variation-settings: 'FILL' 1;
+  }
+
+  .rail__label {
+    font-weight: 700;
+  }
+}

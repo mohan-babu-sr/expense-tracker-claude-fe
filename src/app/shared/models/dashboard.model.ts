@@ -1,0 +1,114 @@
+import { BudgetStatus, MemberBudget } from './budget.model';
+import { Category } from './category.model';
+import { Expense } from './expense.model';
+import { DashboardPlan } from './plan.model';
+import { Upcoming } from './upcoming.model';
+
+export interface CategoryAmount {
+  category: Category | null;
+  amount: number;
+}
+
+/** R36 AC3: one member's spending in one category for the month (design §19.5). */
+export interface CategoryMemberAmount {
+  categoryId: string;
+  userId: string;
+  amount: number;
+}
+
+export interface MonthAmount {
+  /** `YYYY-MM` */
+  month: string;
+  amount: number;
+}
+
+/** GET /dashboard?month= (design §2, R7, R8 AC4). */
+/** GET /api/dashboard/recap — last month in short, shown days 1–7 (R32 AC1–AC2, design §18.7). No salaries. */
+export interface MonthRecap {
+  /** `YYYY-MM` — the month that ended. */
+  month: string;
+  spent: number;
+  /** vs the month before (full months); null when that month had no spending. */
+  changePct: number | null;
+  /** Actual savings; negative = short; null before the plan start. */
+  saved: number | null;
+  topCategory: { name: string; amount: number } | null;
+  /** e.g. "Food budget", "Overall budget". */
+  overBudget: string[];
+  /** Member names whose balance ended below zero. */
+  overMembers: string[];
+  /** R42 AC9 (v12): spending in the not-counted category that month; null when none (or an older server). */
+  notCounted?: { amount: number; categoryName: string } | null;
+}
+
+export interface Dashboard {
+  month: string;
+  totalSpent: number;
+  count: number;
+  avgPerDay: number;
+  topCategory: CategoryAmount | null;
+  /** null when the previous month had no spending. */
+  changeVsPrevPct: number | null;
+  /**
+   * What `changeVsPrevPct` compares with (R7 AC1 v10): the previous month, either days 1…`toDay`
+   * (current month — like with like) or the whole month (`toDay` null, finished months).
+   */
+  compareTo: { month: string; toDay: number | null };
+  /** Doughnut chart, largest first. */
+  byCategory: CategoryAmount[];
+  /** "By member" split of `byCategory` (R36 AC3); unordered. */
+  byCategoryMember: CategoryMemberAmount[];
+  /** R36 AC4 calendar: days of the month WITH spending, oldest first (`date` = `YYYY-MM-DD`). */
+  byDay: { date: string; amount: number }[];
+  /** Bar chart, oldest → newest, always 6 entries. */
+  last6Months: MonthAmount[];
+  /** 5 most recent expenses of the month. */
+  recent: Expense[];
+  /** Budgets with status 'danger'. */
+  overBudget: BudgetStatus[];
+  /** Members whose balance is below zero (R15 AC6). */
+  overMembers: MemberBudget[];
+  /** Every active member's limit / balance for the month — "My balance" card (R15 AC6). */
+  members: MemberBudget[];
+  /** Up to 5 open items due in the next 30 days (overdue included) + total of all of them (R14 AC6). */
+  comingUp: { items: Upcoming[]; total: number };
+  /** Salary banner for the dashboard month (R17 AC4). The Monthly plan card was removed (R19 AC7). */
+  plan: DashboardPlan;
+  /** R42 AC8 (v12): the selected month's not-counted spending — "+ ₹2,300 not counted". Missing on older servers. */
+  notCounted?: { amount: number; count: number };
+  /** R43 AC2 (v12): the family's open Upcoming items due by the end of the CURRENT month (0 for other months). */
+  dueThisMonth?: number;
+}
+
+/** v14.1 GET /dashboard/insights (R49, design §25.5). `text` may hold `{amount}`: formatted (and masked) on the client. */
+export type InsightKind = 'bill' | 'above' | 'regular' | 'below' | 'nospend' | 'biggest';
+export interface Insight {
+  kind: InsightKind;
+  /** Stable for the month — the device's ✕ remembers it (R49 AC4). */
+  key: string;
+  severity: 'warning' | 'good' | 'info';
+  text: string;
+  amount?: number;
+  link?: { path: string; query?: Record<string, string> };
+}
+
+/** v14.1 GET /dashboard/running (R50): cumulative counted totals per day. */
+export interface RunningTotals {
+  days: number;
+  current: number[];
+  /** The whole previous month; null when it had no spending. */
+  previous: number[] | null;
+  /** Σ member limits; null when none. */
+  budget: number | null;
+  previousMonth: string;
+  previousLabel: string;
+}
+
+/** v14.1 GET /me/setup (R52 AC2) — step 6 (reminders) is checked on the device. */
+export interface SetupStatus {
+  salary: boolean;
+  firstExpense: boolean;
+  limits: boolean;
+  regular: boolean;
+  goal: boolean;
+}

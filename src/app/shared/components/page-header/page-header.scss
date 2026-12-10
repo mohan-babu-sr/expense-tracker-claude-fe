@@ -1,0 +1,59 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// Mobile-first: title and actions stack; on laptop they sit on one row.
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-3;
+  margin-bottom: v.$space-4;
+
+  @include m.laptop {
+    margin-bottom: v.$space-5;
+  }
+}
+
+.page-header__text {
+  min-width: 0;
+}
+
+// Laptop / tablet: a large, bold title (the page's main heading).
+// v5 hid it on the phone (the toolbar showed the page name); v14.0 (R46 AC2): the phone shows it as a "large title"
+// too — slightly smaller — and the toolbar shows the small title only once this one has scrolled under it.
+.page-header__title {
+  margin: 0;
+  font: var(--mat-sys-headline-medium);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--mat-sys-on-surface);
+
+  @include m.phone {
+    font: var(--mat-sys-headline-small);
+    font-weight: 700;
+  }
+}
+
+.page-header__subtitle {
+  margin: v.$space-1 0 0;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+
+  // v14.0 (R46): the large title is visible on the phone now, so the subtitle is the quiet second line everywhere.
+  @include m.phone {
+    margin: 2px 0 0;
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+
+  &:empty {
+    display: none;
+  }
+}

@@ -1,0 +1,20 @@
+<form (ngSubmit)="save()" novalidate>
+  <h2 mat-dialog-title>Change date of {{ data.count }} {{ data.count === 1 ? 'expense' : 'expenses' }}</h2>
+  <mat-dialog-content>
+    <mat-form-field appearance="outline" class="bulk-date__field">
+      <mat-label>New date</mat-label>
+      <input matInput [matDatepicker]="picker" [max]="today" [formControl]="date" placeholder="dd/mm/yyyy" />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker #picker />
+      @if (date.hasError('matDatepickerMax')) {
+        <mat-error>Date cannot be in the future</mat-error>
+      } @else if (date.invalid) {
+        <mat-error>Choose a date</mat-error>
+      }
+    </mat-form-field>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit">Change date</button>
+  </mat-dialog-actions>
+</form>

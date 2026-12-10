@@ -1,0 +1,28 @@
+<section class="insights" aria-labelledby="insights-title">
+  <h2 class="insights__title" id="insights-title">
+    <mat-icon aria-hidden="true">lightbulb</mat-icon>
+    Insights
+  </h2>
+  <ul class="insights__list">
+    @for (line of lines(); track line.key) {
+      <li class="line" [attr.data-kind]="line.kind">
+        <span class="line__icon line__icon--{{ line.severity }}" aria-hidden="true"><mat-icon>{{ line.icon }}</mat-icon></span>
+        <span class="line__text">
+          @if (line.after !== null) {
+            {{ line.before }}<strong class="line__amount">{{ line.amount | inrCurrency }}</strong>{{ line.after }}
+          } @else {
+            {{ line.text }}
+          }
+        </span>
+        @if (line.link; as link) {
+          <a mat-icon-button class="line__go" [routerLink]="link.path" [queryParams]="link.query ?? null" [attr.aria-label]="line.goLabel + ': ' + line.plain">
+            <mat-icon>chevron_right</mat-icon>
+          </a>
+        }
+        <button mat-icon-button type="button" class="line__dismiss" [attr.aria-label]="'Hide for this month: ' + line.plain" (click)="dismiss.emit(line.key)">
+          <mat-icon>close</mat-icon>
+        </button>
+      </li>
+    }
+  </ul>
+</section>

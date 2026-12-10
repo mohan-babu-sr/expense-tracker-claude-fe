@@ -1,0 +1,25 @@
+<!-- R54: the field shows the chosen category; tapping it opens the grid (sheet on phone / tablet, panel on laptop). -->
+<button
+  type="button"
+  class="category-select__trigger"
+  aria-haspopup="dialog"
+  [attr.aria-labelledby]="ariaLabel() ? null : labelledBy()"
+  [attr.aria-label]="ariaLabel()"
+  [attr.aria-describedby]="describedBy"
+  [attr.aria-invalid]="errorState"
+  [disabled]="disabled"
+  (click)="open()"
+  (keydown)="keydown($event)"
+  (focus)="focusChanged(true)"
+  (blur)="focusChanged(false)"
+>
+  <span class="category-select__value" [id]="id + '-value'">
+    @if (selected(); as c) {
+      <app-category-chip [category]="c" />
+      @if (notCounted()) {
+        <app-not-counted-chip />
+      }
+    }
+  </span>
+  <mat-icon class="category-select__arrow" aria-hidden="true">grid_view</mat-icon>
+</button>

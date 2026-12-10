@@ -1,0 +1,295 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// R53 (v14.2, design §25.7). Phone only (full-screen dialog). Column: header · scrolling middle · pad + Save.
+:host {
+  display: block;
+  height: 100%;
+}
+
+.quick-add {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+// ---- Header: ✕ · title · More details (one line on a 360px phone) --------------------------------------------
+.quick-add__header {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: v.$space-1 v.$space-2;
+}
+
+.quick-add__title {
+  @include m.truncate;
+  flex: 1;
+  margin: 0;
+  font: var(--mat-sys-title-large);
+}
+
+.quick-add__details {
+  flex: none;
+}
+
+// ---- Middle -----------------------------------------------------------------------------------------------------
+.quick-add__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: v.$space-3;
+  min-height: 0;
+  padding: 0 v.$space-4 v.$space-3;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+// Scroll, never squeeze: a flex item that scrolls sideways (the category chips) could otherwise shrink to nothing.
+.quick-add__content > * {
+  flex-shrink: 0;
+}
+
+.quick-add__salary {
+  padding: v.$space-3 v.$space-4;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 24%, transparent);
+  border-radius: v.$radius-lg;
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+}
+
+.quick-add__salary-title {
+  margin: 0;
+  font: var(--mat-sys-title-small);
+}
+
+.quick-add__salary-text {
+  margin: v.$space-1 0 v.$space-3;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.quick-add__salary-row {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+// Amount: big centred number on the muted panel (as the form's hero).
+.quick-add__amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: v.$space-3 v.$space-4 v.$space-2;
+  border-radius: v.$radius-lg;
+  background: v.$surface-muted;
+}
+
+.quick-add__amount-label {
+  @include m.eyebrow;
+}
+
+.quick-add__amount-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: v.$space-1;
+  width: 100%;
+}
+
+.quick-add__rupee {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-headline-medium);
+}
+
+.quick-add__amount-input {
+  @include m.amount;
+  // As wide as what's typed, so "₹" stays next to the number (browsers without field-sizing: a fixed width).
+  // (An explicit width would switch field-sizing off, so it's only set where field-sizing isn't known.)
+  field-sizing: content;
+  min-width: 3ch;
+  max-width: calc(100% - 32px);
+  padding: v.$space-1 v.$space-2;
+  border: 2px solid transparent;
+  border-radius: v.$radius-md;
+  outline: none;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-display-small);
+  font-weight: 700;
+  text-align: center;
+  caret-color: var(--mat-sys-primary);
+
+  &::placeholder {
+    color: var(--mat-sys-on-surface-variant);
+    opacity: 0.5;
+  }
+
+  &:focus-visible {
+    border-color: var(--mat-sys-primary);
+  }
+
+  &[aria-invalid='true'] {
+    color: var(--mat-sys-error);
+  }
+
+  @supports not (field-sizing: content) {
+    width: 100%;
+  }
+}
+
+// "= ₹165" or the reason it can't be saved; the line keeps its height so nothing jumps while typing.
+.quick-add__result {
+  @include m.amount;
+  min-height: 20px;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-title-small);
+}
+
+.quick-add__error {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-medium);
+}
+
+.quick-add__keyboard {
+  margin-top: v.$space-1;
+}
+
+// Category chips: one row, sideways scroll; the chosen one outlined with a tick (not colour alone).
+.quick-add__cats {
+  display: flex;
+  gap: v.$space-2;
+  margin: 0 (-(v.$space-4));
+  padding: v.$space-1 v.$space-4;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quick-add__cat {
+  @include m.touch-target;
+  @include m.motion(background-color, border-color);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: v.$space-1;
+  padding: 0 v.$space-3 0 v.$space-2;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-pill;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border: 2px solid var(--mat-sys-primary);
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.quick-add__cat-tick {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.quick-add__cat--more {
+  padding: 0 v.$space-3;
+  color: var(--mat-sys-primary);
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+.quick-add__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  margin: (-(v.$space-2)) 0 0;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-body-small);
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}
+
+// Date and Paid by
+.quick-add__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+}
+
+.quick-add__chip {
+  @include m.touch-target;
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: 0 v.$space-1 0 v.$space-3;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: v.$radius-md;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--mat-sys-on-surface-variant);
+    font-size: 20px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+// The date picker needs an input to attach to; this one is never seen (the chip is the control).
+// T205: Today · Yesterday · 📅 across the sheet.
+.quick-add__date {
+  width: 100%;
+}
+
+.quick-add__merchant {
+  width: 100%;
+}
+
+// ---- Bottom: pad + Save, always in reach of the thumb ----------------------------------------------------------
+.quick-add__bottom {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  padding: v.$space-2 v.$space-4 calc(#{v.$space-3} + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.quick-add__save {
+  min-height: 52px;
+}
+
+// R55 AC1: "Adding many? Add several" — quiet, below the optional fields.
+.quick-add__several {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-1;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

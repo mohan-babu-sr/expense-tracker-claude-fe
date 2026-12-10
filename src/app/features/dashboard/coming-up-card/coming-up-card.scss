@@ -1,0 +1,44 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.coming-up {
+  @include m.card-surface; // v14.1: spacing comes from the dashboard grid gap
+}
+
+.coming-up__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  margin-bottom: v.$space-1;
+
+  // v8.1: the link keeps its width and stays on one line; the title side shrinks/wraps instead.
+  > a {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+
+.coming-up__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 v.$space-2;
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.coming-up__total {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.coming-up__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

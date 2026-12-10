@@ -1,0 +1,132 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// Inline by default: the value reads like plain table text until it's edited.
+:host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+  border-radius: v.$radius-sm;
+}
+
+:host(.editable) {
+  cursor: text;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.ec__view {
+  @include m.truncate;
+  min-width: 0;
+}
+
+.ec__view--busy {
+  opacity: 0.5;
+}
+
+// ✎ only on hover / keyboard focus (R59 AC1), so the table stays calm. It floats just after the value, so it takes
+// no room while hidden (no gap before "· note") and showing it moves nothing.
+.ec__pencil {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  z-index: 1;
+  transform: translateY(-50%);
+  --mat-icon-button-state-layer-size: 28px;
+  width: 28px;
+  height: 28px;
+  padding: 2px;
+  visibility: hidden;
+
+  .mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+:host(.editable:hover) .ec__pencil,
+:host(.editable:focus-visible) .ec__pencil {
+  visibility: visible;
+}
+
+.ec__editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.ec__input {
+  box-sizing: border-box;
+  width: 12rem;
+  min-height: 32px;
+  padding: 0 v.$space-2;
+  border: 1px solid var(--mat-sys-primary);
+  border-radius: v.$radius-sm;
+  outline: 1px solid var(--mat-sys-primary);
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  color-scheme: light dark;
+
+  &[aria-invalid='true'] {
+    border-color: var(--mat-sys-error);
+    outline-color: var(--mat-sys-error);
+  }
+}
+
+.ec__input--amount {
+  @include m.amount;
+  width: 7rem;
+  text-align: end;
+}
+
+.ec__btn {
+  --mat-icon-button-state-layer-size: 32px;
+  width: 32px;
+  height: 32px;
+  padding: 4px;
+}
+
+.ec__error,
+.ec__note {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  white-space: nowrap;
+  font: var(--mat-sys-label-small);
+}
+
+.ec__error {
+  color: var(--mat-sys-error);
+}
+
+.ec__note {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// The confirm (rendered in the overlay container, still styled by this component).
+.ec-confirm {
+  @include m.card-surface;
+  max-width: 320px;
+  padding: v.$space-3;
+  box-shadow: v.$shadow-raised;
+}
+
+.ec-confirm__text {
+  margin: 0 0 v.$space-2;
+  font: var(--mat-sys-body-medium);
+}
+
+.ec-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: v.$space-2;
+}

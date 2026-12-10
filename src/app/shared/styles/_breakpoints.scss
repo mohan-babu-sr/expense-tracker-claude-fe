@@ -1,0 +1,21 @@
+// Breakpoints — design §5/§6 (R10).
+// $mobile-max MUST match LayoutService: BreakpointObserver.observe('(max-width: 959.98px)').
+// .98 avoids a 1px gap/overlap between the mobile and laptop queries at fractional zoom levels.
+
+$mobile-max: 959.98px;
+$laptop-min: 960px;
+
+// Upper end of "narrow laptop" (960–1199px): side nav (240px) leaves only ~650–900px for content.
+$wide-laptop-max: 1199.98px;
+$wide-laptop-min: 1200px;
+
+// v8.3 (R1 AC5, design §13.10): from this width the expense form shows its fields in 2 columns (laptop dialog, and
+// phones in landscape / small tablets). A form-width rule, not a layout breakpoint like $laptop-min.
+$form-two-col-min: 600px;
+
+// v14.0 (R45, design §25.1): navigation by width — phone bar < 600px, rail 600–1239px, side nav ≥ 1240px.
+// MUST match LayoutService PHONE_QUERY / SIDE_NAV_QUERY. ($mobile-max above still decides cards vs table.)
+$phone-max: 599.98px;
+$tablet-min: 600px;
+$side-nav-max: 1239.98px;
+$side-nav-min: 1240px;

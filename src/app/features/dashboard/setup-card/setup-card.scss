@@ -1,0 +1,95 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v14.1 (R52): ring + count, then the steps — a tick and "Done" (words, not only the colour — NFR5) or a button.
+.setup {
+  @include m.card-surface;
+}
+
+.setup__head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  margin-bottom: v.$space-2;
+}
+
+.setup__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.setup__ring-icon {
+  position: absolute;
+  color: var(--mat-sys-primary);
+}
+
+.setup__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.setup__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.setup__count {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.setup__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 52px;
+
+  & + & {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.step__mark {
+  @include m.icon-avatar(28px, 18px);
+  flex: none;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.step--done .step__mark {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+}
+
+.step__label {
+  flex: 1;
+  min-width: 0;
+  padding: v.$space-2 0;
+  font: var(--mat-sys-body-large);
+}
+
+.step--done .step__label {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.step__done {
+  flex: none;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-primary);
+}
+
+.step__go {
+  flex: none;
+}

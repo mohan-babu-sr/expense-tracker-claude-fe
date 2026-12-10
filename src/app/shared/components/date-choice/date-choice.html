@@ -1,0 +1,44 @@
+<!-- T205: Today · Yesterday · 📅 — pressed = the chosen day. -->
+<div class="date-choice__group" role="group" [attr.aria-label]="label()">
+  <button
+    type="button"
+    class="date-choice__opt"
+    [attr.aria-pressed]="value() === today"
+    [disabled]="disabled() || today > max()"
+    (click)="choose(today)"
+  >
+    Today
+  </button>
+  <button
+    type="button"
+    class="date-choice__opt"
+    [attr.aria-pressed]="value() === yesterday"
+    [attr.aria-label]="compact() ? 'Yesterday' : null"
+    [disabled]="disabled()"
+    (click)="choose(yesterday)"
+  >
+    {{ compact() ? 'Yest.' : 'Yesterday' }}
+  </button>
+  <button
+    type="button"
+    class="date-choice__opt date-choice__pick"
+    [attr.aria-pressed]="isOther()"
+    [attr.aria-label]="isOther() ? 'Date ' + otherLabel() + ', change' : null"
+    [disabled]="disabled()"
+    (click)="picker.open()"
+  >
+    <mat-icon aria-hidden="true">event</mat-icon>
+    <span>{{ otherLabel() }}</span>
+  </button>
+</div>
+<!-- The calendar needs an input to attach to; it stays out of sight and out of the tab order. -->
+<input
+  class="date-choice__input"
+  tabindex="-1"
+  aria-hidden="true"
+  [matDatepicker]="picker"
+  [max]="maxDate()"
+  [value]="dateValue()"
+  (dateChange)="picked($event.value)"
+/>
+<mat-datepicker #picker [touchUi]="layout.isMobile()" (closed)="onTouched()" />

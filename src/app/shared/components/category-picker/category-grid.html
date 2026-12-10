@@ -1,0 +1,71 @@
+<!-- R54 (v14.2, design §25.7): Recent row, then A–Z; tick + outline on the chosen tile (not colour alone). -->
+<div class="category-grid">
+  <h2 class="category-grid__title" id="category-grid-title">Choose a category</h2>
+
+  @if (showSearch()) {
+    <mat-form-field appearance="outline" class="category-grid__search" subscriptSizing="dynamic">
+      <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+      <mat-label>Search categories</mat-label>
+      <input
+        matInput
+        type="search"
+        autocomplete="off"
+        [value]="query()"
+        (input)="search($any($event.target).value)"
+        (keydown)="searchKey($event)"
+      />
+    </mat-form-field>
+  }
+
+  @if (recent().length) {
+    <h3 class="category-grid__section" id="category-grid-recent">Recent</h3>
+    <ng-container *ngTemplateOutlet="tilesTpl; context: { $implicit: recent(), label: 'category-grid-recent' }" />
+  }
+
+  @if (all().length) {
+    @if (recent().length) {
+      <h3 class="category-grid__section" id="category-grid-all">All categories</h3>
+    }
+    <ng-container
+      *ngTemplateOutlet="tilesTpl; context: { $implicit: all(), label: recent().length ? 'category-grid-all' : 'category-grid-title' }"
+    />
+  } @else if (query().trim()) {
+    <p class="category-grid__empty" role="status">No category matches “{{ query().trim() }}”.</p>
+  }
+
+  <a mat-button routerLink="/categories" class="category-grid__manage" (click)="manage.emit()">
+    <mat-icon>tune</mat-icon>
+    Manage categories
+  </a>
+</div>
+
+<ng-template #tilesTpl let-tiles let-label="label">
+  <div class="category-grid__tiles" role="listbox" [attr.aria-labelledby]="label">
+    @for (t of tiles; track t.key) {
+      <div
+        class="category-grid__tile"
+        role="option"
+        [attr.data-key]="t.key"
+        [attr.aria-selected]="t.category.id === selectedId()"
+        [attr.tabindex]="t.key === activeKey() ? 0 : -1"
+        [attr.aria-label]="t.notCounted ? t.category.name + ', not counted in totals' : t.category.name"
+        [style.--category-color]="t.category.color"
+        (click)="pick(t.category.id)"
+        (keydown.enter)="$event.preventDefault(); pick(t.category.id)"
+        (keydown.space)="$event.preventDefault(); pick(t.category.id)"
+        (keydown)="tileKey($event, t.key)"
+      >
+        <span class="category-grid__icon" aria-hidden="true">
+          <mat-icon [fontIcon]="t.category.icon" />
+          @if (t.category.id === selectedId()) {
+            <span class="category-grid__tick"><mat-icon fontIcon="check" /></span>
+          }
+        </span>
+        <span class="category-grid__name" aria-hidden="true">{{ t.category.name }}</span>
+        @if (t.notCounted) {
+          <app-not-counted-chip aria-hidden="true" />
+        }
+      </div>
+    }
+  </div>
+</ng-template>

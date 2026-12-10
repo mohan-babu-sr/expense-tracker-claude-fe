@@ -1,0 +1,67 @@
+// R60 (design §26): underlined tab strip; scrolls sideways when the labels don't fit (phones).
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.tab-bar {
+  display: flex;
+  gap: v.$space-1;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  scrollbar-width: none; // the strip is short; the cut-off last tab shows there is more
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tab-bar__tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: v.$space-2;
+  min-height: v.$touch-target;
+  margin: 0;
+  padding: v.$space-2 v.$space-4;
+  border: 0;
+  // The underline sits on the strip's own bottom line.
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-title-small);
+  white-space: nowrap;
+  cursor: pointer;
+
+  @include m.motion(color, border-color, background-color);
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
+    color: var(--mat-sys-on-surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -5px; // inside the 3px underline, so the chosen tab still shows it while focused
+  }
+
+  // Chosen: underline + bold + primary colour (not colour alone — NFR5).
+  &[aria-selected='true'] {
+    border-bottom-color: var(--mat-sys-primary);
+    color: var(--mat-sys-on-surface);
+    font-weight: 700;
+
+    mat-icon {
+      color: var(--mat-sys-primary);
+    }
+  }
+}

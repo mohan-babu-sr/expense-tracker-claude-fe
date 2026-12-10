@@ -1,0 +1,110 @@
+<app-page-header title="Dashboard" [subtitle]="subtitle()">
+  <app-month-picker [(month)]="month" />
+  <!-- R51 AC1 (v14.1): choose and order the cards -->
+  <button mat-icon-button type="button" class="customise-button" aria-label="Customise dashboard" matTooltip="Customise dashboard" (click)="customise()">
+    <mat-icon>tune</mat-icon>
+  </button>
+  <app-add-expense-button />
+</app-page-header>
+
+<!-- R52 AC3: Get started finished (the card itself is already gone) -->
+<app-celebrate [show]="celebrateSetup()" />
+
+@if (data(); as d) {
+  <!-- R17 AC4: the signed-in member's salary for the dashboard month is missing -->
+  @if (mySalaryMissing()) {
+    <div class="banner banner--info" role="status">
+      <mat-icon aria-hidden="true">payments</mat-icon>
+      <span class="banner__text">
+        <strong>Enter your salary for {{ monthLabel() }}</strong> — expenses can be added once it's in.
+      </span>
+      <button mat-flat-button type="button" class="banner__link" (click)="enterSalary()">Enter salary</button>
+    </div>
+  }
+
+  <!-- Over-budget warning (R8 AC4): icon + words + error colors -->
+  @if (d.overBudget.length || d.overMembers.length) {
+    <div class="banner" role="alert">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      <span class="banner__text">
+        <strong>Over budget:</strong> {{ overBudgetText() }}
+      </span>
+      <a mat-button routerLink="/budgets" class="banner__link">View budgets</a>
+    </div>
+  }
+
+  <!-- R7 AC1 hero — always first (R51 AC1). My balance sits beside it while it is the first card shown. -->
+  <app-summary-cards [data]="d" [hasBalance]="balanceBesideHero()">
+    @if (balanceBesideHero()) {
+      <app-my-balance-card [members]="d.members" [month]="month()" [due]="d.dueThisMonth ?? 0" />
+    }
+  </app-summary-cards>
+
+  <!-- v14.1 (R51, design §25.6): every other card in this device's order; neighbouring half cards share a row -->
+  <div class="board">
+    @for (cell of cells(); track cell.id) {
+      <div
+        class="board__cell"
+        [class.board__cell--half-tablet]="cell.half === 'tablet'"
+        [class.board__cell--half-laptop]="cell.half === 'laptop'"
+        [attr.data-card]="cell.id"
+      >
+        @switch (cell.id) {
+          @case ('balance') {
+            <app-my-balance-card [members]="d.members" [month]="month()" [due]="d.dueThisMonth ?? 0" />
+          }
+          @case ('insights') {
+            <app-insights-card [items]="visibleInsights()" (dismiss)="dismissInsight($event)" />
+          }
+          @case ('setup') {
+            <app-setup-card [steps]="setupSteps()" (go)="setupGo($event)" (hide)="hideSetup()" />
+          }
+          @case ('recap') {
+            <!-- R32 AC2 (v10): last month in short, days 1–7 of the current month only, until dismissed -->
+            <app-month-recap-card [recap]="visibleRecap()!" (dismiss)="dismissRecap(visibleRecap()!.month)" />
+          }
+          @case ('comingUp') {
+            <!-- R14 AC6: independent of the month picker; hidden when nothing is due -->
+            <app-coming-up-card [items]="d.comingUp.items" [total]="d.comingUp.total" />
+          }
+          @case ('running') {
+            <app-running-total-card [data]="running()!" [month]="month()" />
+          }
+          @case ('category') {
+            <app-category-chart
+              [data]="d.byCategory"
+              [byMember]="d.byCategoryMember"
+              [members]="d.members"
+              (openCategory)="openCategory($event)"
+            />
+          }
+          @case ('trend') {
+            <app-trend-chart [data]="d.last6Months" />
+          }
+          @case ('calendar') {
+            <app-spend-calendar [month]="month()" [byDay]="d.byDay" (openDay)="openDay($event)" />
+          }
+          @case ('recent') {
+            <section class="recent" aria-labelledby="recent-title">
+              <div class="recent__header">
+                <h2 class="recent__title" id="recent-title">Recent expenses</h2>
+                <a mat-button routerLink="/expenses">View all</a>
+              </div>
+              @if (d.recent.length) {
+                <div class="recent__list">
+                  @for (e of d.recent; track e.id) {
+                    <app-expense-list-item [expense]="e" [showActions]="false" [class.row--new]="e.id === newId()" (edit)="onEdit($event)" />
+                  }
+                </div>
+              } @else {
+                <app-empty-state icon="receipt_long" title="No expenses this month" message="Add an expense to see it here." />
+              }
+            </section>
+          }
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <app-skeleton variant="dashboard" />
+}

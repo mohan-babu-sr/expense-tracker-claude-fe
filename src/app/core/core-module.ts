@@ -1,0 +1,51 @@
+import { CommonModule } from '@angular/common';
+import { NgModule, inject } from '@angular/core';
+import { MatBadgeModule } from '@angular/material/badge';
+import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { RouterModule } from '@angular/router';
+
+import { BottomNav } from './layout/bottom-nav/bottom-nav';
+import { NavRail } from './layout/nav-rail/nav-rail';
+import { PrivacyToggle } from './layout/privacy-toggle/privacy-toggle';
+import { Shell } from './layout/shell/shell';
+import { SideNav } from './layout/side-nav/side-nav';
+import { TopToolbar } from './layout/top-toolbar/top-toolbar';
+
+/**
+ * CoreModule — app-wide singletons + the app shell (CLAUDE.md, design §4).
+ * Services use `providedIn: 'root'`; interceptors are registered in AppModule.
+ *
+ * Imports only the Material modules the shell uses — NOT SharedModule. Importing SharedModule
+ * here would put all 25 Material modules in the main bundle (measured 409 kB → 797 kB);
+ * feature pages get them lazily through SharedModule instead. MatList is avoided too: it pulls
+ * in @angular/forms (~65 kB), so the nav links are plain styled <a> elements.
+ *
+ * Import ONLY in AppModule; the constructor throws if it is imported a second time.
+ */
+@NgModule({
+  declarations: [Shell, SideNav, NavRail, PrivacyToggle, TopToolbar, BottomNav],
+  imports: [
+    CommonModule,
+    RouterModule,
+    MatSidenavModule,
+    MatToolbarModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatBadgeModule, // pending join requests on Settings (R13 AC7) — a few kB
+  ],
+  exports: [Shell],
+})
+export class CoreModule {
+  constructor() {
+    const parent = inject(CoreModule, { optional: true, skipSelf: true });
+    if (parent) {
+      throw new Error('CoreModule is already loaded. Import it in AppModule only.');
+    }
+    // v5 (R21, design §13.2): every <mat-icon>name</mat-icon> uses Material Symbols Rounded instead of the old
+    // Material Icons font. 'mat-ligature-font' keeps [fontIcon] working (the name is drawn via ::before).
+    inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-rounded', 'mat-ligature-font');
+  }
+}

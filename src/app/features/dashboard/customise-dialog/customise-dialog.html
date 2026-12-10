@@ -1,0 +1,54 @@
+<div class="customise">
+  <div class="customise__header">
+    <h2 class="customise__title" id="customise-title">Customise dashboard</h2>
+    <button mat-flat-button type="button" (click)="close()">Done</button>
+  </div>
+  <p class="customise__hint">The month summary always comes first. Changes are kept on this device.</p>
+
+  <ol class="customise__list" cdkDropList (cdkDropListDropped)="drop($event)" aria-labelledby="customise-title">
+    @for (id of layout.order(); track id; let first = $first, last = $last) {
+      <li class="row" cdkDrag cdkDragLockAxis="y" [cdkDragDisabled]="!canDrag" [attr.data-card]="id">
+        @if (canDrag) {
+          <mat-icon class="row__handle" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
+        }
+        <mat-icon class="row__icon" aria-hidden="true">{{ icon(id) }}</mat-icon>
+        <span class="row__label" [id]="'card-label-' + id">{{ label(id) }}</span>
+        <mat-slide-toggle
+          class="row__toggle"
+          [checked]="!layout.hidden().has(id)"
+          [aria-labelledby]="'card-label-' + id"
+          (change)="layout.setShown(id, $event.checked)"
+        />
+        <button
+          mat-icon-button
+          type="button"
+          data-move="up"
+          [disabled]="first"
+          [disabledInteractive]="true"
+          [attr.aria-label]="'Move ' + label(id) + ' up'"
+          (click)="!first && move(id, -1, 'up')"
+        >
+          <mat-icon>arrow_upward</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          type="button"
+          data-move="down"
+          [disabled]="last"
+          [disabledInteractive]="true"
+          [attr.aria-label]="'Move ' + label(id) + ' down'"
+          (click)="!last && move(id, 1, 'down')"
+        >
+          <mat-icon>arrow_downward</mat-icon>
+        </button>
+      </li>
+    }
+  </ol>
+
+  <div class="customise__actions">
+    <button mat-button type="button" [disabled]="layout.isDefault()" (click)="reset()">
+      <mat-icon aria-hidden="true">restart_alt</mat-icon>
+      Reset to default
+    </button>
+  </div>
+</div>

@@ -1,0 +1,64 @@
+<div class="brand">
+  <span class="brand__icon" aria-hidden="true"><mat-icon>account_balance_wallet</mat-icon></span>
+  <span class="brand__name">
+    Expense Tracker
+    <span class="brand__tag">Household money, together</span>
+  </span>
+</div>
+<!-- R48: privacy mode — the eye on the "Menu" row (the 240px brand row has no room for it) -->
+<div class="side-nav__heading-row">
+  <p class="side-nav__heading" aria-hidden="true">Menu</p>
+  <app-privacy-toggle />
+</div>
+
+<!-- Plain links instead of mat-nav-list: MatListModule drags @angular/forms + selection-list
+     code (~65 kB) into the first page load just to draw 4 links. -->
+<nav class="side-nav" aria-label="Main">
+  @for (item of items(); track item.path) {
+    <a
+      class="side-nav__item"
+      [routerLink]="item.path"
+      routerLinkActive="side-nav__item--active"
+      ariaCurrentWhenActive="page"
+    >
+      <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+      <span>{{ item.label }}</span>
+    </a>
+  }
+</nav>
+
+<!-- Secondary destination pinned to the bottom (R11 AC1) -->
+<nav class="side-nav side-nav--secondary" aria-label="Secondary">
+  <!-- v4: Categories moved out of the main pages (rarely changed) — group members only, not the admin -->
+  @if (isUser()) {
+    <a
+      class="side-nav__item"
+      [routerLink]="categories.path"
+      routerLinkActive="side-nav__item--active"
+      ariaCurrentWhenActive="page"
+    >
+      <mat-icon aria-hidden="true">{{ categories.icon }}</mat-icon>
+      <span>{{ categories.label }}</span>
+    </a>
+  }
+  <a
+    class="side-nav__item"
+    [routerLink]="settings.path"
+    routerLinkActive="side-nav__item--active"
+    ariaCurrentWhenActive="page"
+  >
+    <!-- Badge = join requests waiting (R13 AC7); the count is also in the link text for screen readers -->
+    <mat-icon
+      aria-hidden="true"
+      [matBadge]="pendingCount()"
+      [matBadgeHidden]="!pendingCount()"
+      matBadgeSize="small"
+      matBadgeColor="warn"
+      >{{ settings.icon }}</mat-icon
+    >
+    <span>{{ settings.label }}</span>
+    @if (pendingCount()) {
+      <span class="cdk-visually-hidden">({{ pendingCount() }} waiting for approval)</span>
+    }
+  </a>
+</nav>

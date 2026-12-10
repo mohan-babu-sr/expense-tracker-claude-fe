@@ -1,0 +1,256 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v11 (design §20.2): phone — hero, then My balance, stacked. Laptop — hero | My balance, equal height;
+// without My balance the hero spans the full width.
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: v.$space-4;
+
+  @include m.laptop {
+    gap: v.$space-5;
+  }
+}
+
+.cards--balance {
+  @include m.laptop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// ---- Hero: --app-hero (indigo; deep indigo in dark mode, R39 AC6) with a soft sheen from theme tokens.
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: v.$space-2;
+  min-width: 0;
+  container-type: inline-size; // lets the total's font follow the card's width (cqi below)
+  padding: v.$space-5;
+  overflow: hidden;
+  border-radius: v.$radius-lg;
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--app-on-hero) 14%, transparent), transparent 55%),
+    var(--app-hero);
+  color: var(--app-on-hero);
+  box-shadow: v.$shadow-raised;
+
+  @include m.laptop {
+    padding: v.$space-6;
+  }
+}
+
+.hero__label {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  max-width: 100%;
+  font: var(--mat-sys-label-large);
+  opacity: 0.9;
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.hero__value {
+  @include m.amount-xl;
+  @include m.truncate; // last resort only — the font below shrinks first
+  align-self: stretch;
+  // Full size when the card is wide; on a narrow card a little smaller so ₹1,23,45,678.90 still fits.
+  font-size: clamp(1.75rem, 12cqi, 2.25rem);
+  line-height: 1.15;
+
+  @include m.laptop {
+    font-size: clamp(2rem, 10cqi, 3rem);
+  }
+}
+
+// Change vs last month: a translucent pill. The arrow + words carry the meaning (NFR5), so no red/green on indigo.
+.hero__change {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  max-width: 100%;
+  padding: 2px v.$space-3 2px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: color-mix(in srgb, var(--app-on-hero) 16%, transparent);
+  font: var(--mat-sys-label-large);
+  text-wrap: balance; // may wrap as a last resort instead of spilling out of the card
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+// ---- Two quiet stats, separated by a hairline — no boxes (spacious, R39).
+.hero__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2 v.$space-5;
+  margin-top: v.$space-2;
+}
+
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: v.$space-1;
+  min-width: 0;
+
+  & + & {
+    padding-left: v.$space-5;
+    border-left: 1px solid color-mix(in srgb, var(--app-on-hero) 25%, transparent);
+  }
+}
+
+.stat__value {
+  @include m.amount;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.stat__label {
+  font: var(--mat-sys-body-medium);
+  opacity: 0.8;
+}
+
+// R42 AC8 (v12): a quiet link under the stats — same hero text colour, 44px tall touch target on the phone.
+.hero__not-counted {
+  @include m.touch-target;
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: v.$space-1;
+  margin-left: -(v.$space-2);
+  padding: 0 v.$space-2;
+  border-radius: v.$radius-pill;
+  color: inherit;
+  font: var(--mat-sys-label-large);
+  text-decoration: none;
+  opacity: 0.9;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--app-on-hero) 12%, transparent);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-on-hero);
+    outline-offset: 2px;
+  }
+}
+
+// ---- Spending pace (R39 AC2): at the bottom of the card (margin-top: auto) when the laptop row makes it taller.
+.pace {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  align-self: stretch;
+  margin-top: auto;
+  padding-top: v.$space-4;
+}
+
+.pace__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-1 v.$space-3;
+}
+
+.pace__text {
+  @include m.amount;
+  font: var(--mat-sys-body-medium);
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+.pace__status {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: 2px v.$space-3 2px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: color-mix(in srgb, var(--app-on-hero) 16%, transparent);
+  font: var(--mat-sys-label-large);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+// Over budget: the theme's error container — icon + words say it too (NFR5).
+.pace__status--over {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}
+
+.pace__track {
+  position: relative;
+  height: 10px;
+  border-radius: v.$radius-pill;
+  background: color-mix(in srgb, var(--app-on-hero) 20%, transparent);
+}
+
+.pace__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--app-on-hero);
+  transform-origin: left;
+  animation: pace-fill 700ms cubic-bezier(0.2, 0, 0, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.pace__fill--over {
+  background: var(--mat-sys-error-container);
+}
+
+// "Where you should be by today": a thin upright tick that rises above and below the track.
+.pace__marker {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--app-on-hero);
+  box-shadow: 0 0 0 2px var(--app-hero);
+}
+
+.pace__day {
+  font: var(--mat-sys-label-medium);
+  opacity: 0.8;
+}
+
+@keyframes pace-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+// ---- My balance slot: the projected card stretches to the row height.
+.balance-slot {
+  display: grid;
+  min-width: 0;
+}

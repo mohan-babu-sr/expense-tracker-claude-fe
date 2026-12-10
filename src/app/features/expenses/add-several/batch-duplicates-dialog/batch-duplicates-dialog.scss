@@ -1,0 +1,40 @@
+@use 'variables' as v;
+
+.dups__intro {
+  margin: 0 0 v.$space-3;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.dups__list {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dups__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: v.$space-2 v.$space-3;
+  border-radius: v.$radius-sm;
+  background: v.$surface-muted;
+}
+
+.dups__row {
+  font: var(--mat-sys-title-small);
+}
+
+.dups__why {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.dups__actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: v.$space-2;
+}

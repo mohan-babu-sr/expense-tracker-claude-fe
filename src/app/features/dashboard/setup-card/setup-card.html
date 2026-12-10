@@ -1,0 +1,43 @@
+<section class="setup" aria-labelledby="setup-title">
+  <div class="setup__head">
+    <div class="setup__ring">
+      <mat-progress-spinner mode="determinate" [value]="percent()" diameter="48" strokeWidth="5" aria-hidden="true" />
+      <mat-icon class="setup__ring-icon" aria-hidden="true">checklist</mat-icon>
+    </div>
+    <div class="setup__heading">
+      <h2 class="setup__title" id="setup-title">Get started</h2>
+      <p class="setup__count" data-testid="setup-count">{{ done() }} of {{ steps().length }} done</p>
+    </div>
+    <button mat-icon-button type="button" aria-label="Get started options" [matMenuTriggerFor]="menu">
+      <mat-icon>more_vert</mat-icon>
+    </button>
+    <mat-menu #menu="matMenu">
+      <button mat-menu-item type="button" (click)="hide.emit()">
+        <mat-icon aria-hidden="true">visibility_off</mat-icon>
+        Hide checklist
+      </button>
+    </mat-menu>
+  </div>
+
+  <ol class="setup__steps">
+    @for (step of steps(); track step.id; let i = $index) {
+      <li class="step" [class.step--done]="step.done" [attr.data-step]="step.id">
+        <span class="step__mark" aria-hidden="true">
+          @if (step.done) {
+            <mat-icon>check</mat-icon>
+          } @else {
+            {{ i + 1 }}
+          }
+        </span>
+        <span class="step__label">{{ step.label }}</span>
+        @if (step.done) {
+          <span class="step__done">Done</span>
+        } @else {
+          <button mat-stroked-button type="button" class="step__go" [attr.aria-label]="step.action + ' — ' + step.label" (click)="go.emit(step.id)">
+            {{ step.action }}
+          </button>
+        }
+      </li>
+    }
+  </ol>
+</section>

@@ -1,0 +1,27 @@
+<!-- T207: check everything, then save. -->
+<h2 mat-dialog-title>Save these expenses?</h2>
+<mat-dialog-content class="summary">
+  <p class="summary__counts">{{ data.counts }}</p>
+  <ol class="summary__list" aria-label="Expenses to save">
+    @for (l of data.lines; track l.n) {
+      <li class="summary__line">
+        <span class="summary__n" aria-hidden="true">{{ l.n }}</span>
+        <span class="summary__text">
+          <span class="summary__shop">{{ l.shop }}</span>
+          <span class="summary__meta">{{ l.category }} · {{ l.day }} · {{ l.paidBy }}{{ l.payment ? ' · ' + l.payment : '' }}</span>
+        </span>
+        <span class="summary__amount">{{ l.amount }}</span>
+      </li>
+    }
+  </ol>
+  <p class="summary__total">
+    <span>Total</span>
+    <strong data-testid="summary-total">{{ data.total }}</strong>
+  </p>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" (click)="ref.close(false)">Back to edit</button>
+  <button mat-flat-button type="button" (click)="ref.close(true)">
+    Save {{ data.lines.length }} {{ data.lines.length === 1 ? 'expense' : 'expenses' }}
+  </button>
+</mat-dialog-actions>
