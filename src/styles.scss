@@ -23,6 +23,16 @@ html[data-text-size='larger'] {
   font-size: 130%;
 }
 
+// v14.4 (design §26.3): iPhone Safari zooms in on a field under 16px (Small text = 14.4px) and stays zoomed.
+// Every Material field / select reads these tokens; on touch screens they never go below 16px. Own fields use the
+// `no-focus-zoom` mixin.
+@media (pointer: coarse) {
+  body {
+    --mat-form-field-container-text-size: max(16px, 1rem);
+    --mat-select-trigger-text-size: max(16px, 1rem);
+  }
+}
+
 // Compact: less padding in cards, list rows and table rows, everywhere. Material's denser controls only with a
 // mouse / trackpad — on a touch screen they would drop below the 44px touch target (R10, NFR5).
 html[data-density='compact'] {
@@ -306,7 +316,21 @@ canvas {
 // v5 (R21): Material Symbols Rounded — the default icon font (MatIconRegistry in CoreModule).
 // The active nav item uses the filled variant: font-variation-settings 'FILL' 1.
 // ---------------------------------------------------------------------------
+// v14.4 (design §26.2): the font is self-hosted (@font-face in index.html, written by `npm run icons`), so these
+// rules — until now from Google's stylesheet — live here.
 .material-symbols-rounded {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
   font-variation-settings:
     'FILL' 0,
     'wght' 400,

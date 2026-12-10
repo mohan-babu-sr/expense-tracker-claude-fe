@@ -130,3 +130,12 @@
     font-size: $icon;
   }
 }
+
+/// v14.4 (design §26.3): iPhone / iPad Safari zooms the page in when a text field under 16px gets focus, and does
+/// not zoom back out — the screen "gets big" and pop-ups open in the wrong place. On touch screens a field's text
+/// is at least 16px; `$size` is its design size (it still grows with Large / Larger text, R47).
+@mixin no-focus-zoom($size: 1rem) {
+  @media (pointer: coarse) {
+    font-size: max(16px, #{$size});
+  }
+}

@@ -86,6 +86,8 @@
 }
 
 .date-choice__input {
+  // v14.4: the calendar puts focus back here after a pick — at the inherited 13px iPhone zoomed the whole form in.
+  font-size: 16px;
   position: absolute;
   bottom: 0;
   left: 0;

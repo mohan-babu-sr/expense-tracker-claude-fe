@@ -1,12 +1,16 @@
-// Builds the Material Symbols Rounded <link> in src/index.html with ONLY the icons the app uses (R21 AC10,
-// design §13.2). The full font is ~550 kB; a subset of the app's ~150 icons is a few kB.
+// Builds the Material Symbols Rounded icon font with ONLY the icons the app uses (R21 AC10, design §13.2) and
+// SELF-HOSTS it (v14.4, design §26.2): the subset (~30 kB) is downloaded from Google once, here, and saved as
+// public/fonts/material-symbols-rounded-<hash>.woff2. The service worker precaches it with the app, so the
+// installed app (iPhone especially) never needs fonts.googleapis.com / fonts.gstatic.com to draw an icon — when
+// that cross-site font went missing, iOS showed the icon NAMES as text ("settings", "add") until a reload.
 //
-//   npm run icons            → rewrite the link between the icons:start / icons:end markers
+//   npm run icons            → new font file + the @font-face / preload between the icons:start / icons:end markers
 //
 // How it finds the names: every quoted 'snake_case' word and every <mat-icon>word</mat-icon> in src/app, kept
 // only if it is a real Material Symbols name (Google's official codepoints list). Over-including a few words that
 // happen to be icon names (e.g. 'search') costs bytes, never correctness. Run it after adding a new icon name.
 // Dev-time only — needs internet for the codepoints list.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +18,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(root, 'src', 'app');
 const INDEX = path.join(root, 'src', 'index.html');
+const FONT_DIR = path.join(root, 'public', 'fonts');
+// Any current browser UA gets a woff2 (Safari 12+, Chrome, Edge and Firefox all read it).
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36';
 const CODEPOINTS =
   'https://raw.githubusercontent.com/google/material-design-icons/master/variablefont/' +
   'MaterialSymbolsRounded%5BFILL%2CGRAD%2Copsz%2Cwght%5D.codepoints';
@@ -60,9 +67,36 @@ const names = [...used].sort(); // Google requires the list sorted
 const href =
   `https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:${AXES}` +
   `&icon_names=${names.join(',')}&display=block`;
+
+// Google's CSS names the subset font file; download it and keep it in the app.
+const css = await (await fetch(href, { headers: { 'user-agent': UA } })).text();
+const fontUrl = css.match(/src:\s*url\((https:[^)]+)\)\s*format\('woff2'\)/)?.[1];
+if (!fontUrl) throw new Error(`No woff2 in Google's CSS:\n${css.slice(0, 400)}`);
+const fontRes = await fetch(fontUrl, { headers: { 'user-agent': UA } });
+const font = Buffer.from(await fontRes.arrayBuffer());
+if (!fontRes.ok || font.subarray(0, 4).toString('latin1') !== 'wOF2') {
+  throw new Error(`Font download failed: HTTP ${fontRes.status}, ${font.length} bytes`);
+}
+// The hash in the name: a new icon set is a new URL, so no browser or service-worker cache serves the old one.
+const hash = crypto.createHash('sha256').update(font).digest('hex').slice(0, 10);
+const fileName = `material-symbols-rounded-${hash}.woff2`;
+fs.mkdirSync(FONT_DIR, { recursive: true });
+for (const old of fs.readdirSync(FONT_DIR)) {
+  if (/^material-symbols-rounded-.*\.woff2$/.test(old) && old !== fileName) fs.unlinkSync(path.join(FONT_DIR, old));
+}
+fs.writeFileSync(path.join(FONT_DIR, fileName), font);
+
+// Only the font file changes here; the .material-symbols-rounded class rules live in src/styles.scss.
 const html = fs.readFileSync(INDEX, 'utf8');
 const re = /(<!-- icons:start[^>]*-->)[\s\S]*?(<!-- icons:end -->)/;
 if (!re.test(html)) throw new Error('icons:start / icons:end markers not found in index.html');
 const eol = html.includes('\r\n') ? '\r\n' : '\n';
-fs.writeFileSync(INDEX, html.replace(re, `$1${eol}    <link rel="stylesheet" href="${href}" />${eol}    $2`));
-console.log(`${names.length} icons → index.html`);
+const block = [
+  `<link rel="preload" href="/fonts/${fileName}" as="font" type="font/woff2" crossorigin />`,
+  `<style>@font-face{font-family:'Material Symbols Rounded';font-style:normal;font-weight:400;font-display:block;` +
+    `src:url(/fonts/${fileName}) format('woff2')}</style>`,
+]
+  .map((line) => `    ${line}${eol}`)
+  .join('');
+fs.writeFileSync(INDEX, html.replace(re, `$1${eol}${block}    $2`));
+console.log(`${names.length} icons → public/fonts/${fileName} (${(font.length / 1024).toFixed(1)} kB) + index.html`);

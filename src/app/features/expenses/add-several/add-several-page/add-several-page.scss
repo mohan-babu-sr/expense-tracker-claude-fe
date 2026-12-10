@@ -37,6 +37,7 @@
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
   color-scheme: light dark; // native date / select popups follow the theme
+  @include m.no-focus-zoom(var(--mat-sys-body-medium-size)); // v14.4: iPhone zoomed in on these 14px fields
 
   &:focus,
   &:focus-within {
