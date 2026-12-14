@@ -13,7 +13,8 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
-// Two equal halves; fits 360px phones.
+// Two equal halves. R62 AC3: on a 360px phone the chosen half also shows Material's tick, so icon + label no longer
+// fit — the small icons go below 400px wide (the tick and the label carry the meaning).
 .register__mode {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -22,6 +23,10 @@
   mat-icon {
     margin-right: v.$space-1;
     vertical-align: middle;
+
+    @media (max-width: 399.98px) {
+      display: none;
+    }
   }
 }
 

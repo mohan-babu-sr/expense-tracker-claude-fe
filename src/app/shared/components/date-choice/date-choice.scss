@@ -75,8 +75,20 @@
   }
 }
 
-.date-choice__pick {
+// R62 AC2: the Pick button shares a wrapper with the calendar's invisible input, so the calendar opens under it.
+// The wrapper takes the button's place in the joined row (its share of the width, the shared left border).
+.date-choice__pick-wrap {
+  position: relative;
+  display: flex;
   flex: 1.4 1 auto;
+  min-width: 0;
+  margin-inline-start: -1px;
+
+  .date-choice__pick {
+    flex: 1 1 auto;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
 }
 
 :host(.date-choice--compact) .date-choice__opt {
@@ -91,8 +103,10 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  width: 1px;
+  width: 100%; // the full width of the Pick button → the calendar lines up with it
   height: 1px;
+  padding: 0;
+  border: 0;
   opacity: 0;
   pointer-events: none;
 }

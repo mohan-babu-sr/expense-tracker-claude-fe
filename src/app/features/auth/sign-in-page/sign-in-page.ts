@@ -15,7 +15,10 @@ import { PasskeySetupDialog } from '../../../shared/components/passkey-setup-dia
 import { Me } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
-import { indianMobile, normalizeMobile } from '../../../shared/utils/validators';
+import { emailAddress, indianMobile, normalizeMobile } from '../../../shared/utils/validators';
+
+type Method = 'mobile' | 'email';
+const METHOD_KEY = 'signin.method';
 
 /**
  * Sign in with mobile + PIN (R13 AC3). Wrong number / PIN, lockout (423) and "disabled" (403) are shown
@@ -26,6 +29,9 @@ import { indianMobile, normalizeMobile } from '../../../shared/utils/validators'
  * device without a passkey, a one-time offer to set one up.
  *
  * v15.0 (R61 AC8): otherwise (or after a fingerprint sign-in), a one-time "Add an email" for accounts without one.
+ *
+ * v15.2 (R63, design §29.2): a Mobile | Email switch. Email = a 6-digit code instead of the PIN (CodeStep); the PIN,
+ * its lock and other devices are untouched. The choice is remembered on this device.
  */
 @Component({
   selector: 'app-sign-in-page',
@@ -47,6 +53,15 @@ export class SignInPage {
   protected readonly submitting = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly slowFlag = slowRequestFlag();
+
+  // ---- email code sign-in (R63) ----
+  protected readonly method = signal<Method>(localStorage.getItem(METHOD_KEY) === 'email' ? 'email' : 'mobile');
+  protected readonly emailForm = inject(FormBuilder).nonNullable.group({
+    email: ['', [Validators.required, emailAddress]],
+  });
+  protected readonly emailStep = signal<'email' | 'code'>('email');
+  protected readonly sentAt = signal(0);
+  protected readonly codeError = signal<string | null>(null);
 
   // ---- passkey sign-in (R26 AC5) ----
   protected readonly passkeyBusy = signal(false);
@@ -104,6 +119,57 @@ export class SignInPage {
     }
   }
 
+  protected setMethod(method: Method): void {
+    this.method.set(method);
+    localStorage.setItem(METHOD_KEY, method);
+    this.formError.set(null);
+  }
+
+  /** R63 AC2 step 1 (also "Resend code"): always the same answer, so the next step shows a neutral sentence. */
+  protected sendEmailCode(): void {
+    if (this.emailForm.invalid || this.submitting()) {
+      this.emailForm.markAllAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.formError.set(null);
+    this.codeError.set(null);
+    this.passkeyError.set(null);
+    this.slowFlag.start();
+    this.auth.signInEmailStart(this.emailForm.controls.email.value.trim()).subscribe({
+      next: () => {
+        this.slowFlag.stop();
+        this.submitting.set(false);
+        this.sentAt.set(Date.now());
+        this.emailStep.set('code');
+      },
+      error: (err: HttpErrorResponse) => {
+        this.slowFlag.stop();
+        this.submitting.set(false);
+        if (!applyServerErrors(this.emailForm, err)) this.formError.set(errorMessage(err));
+      },
+    });
+  }
+
+  /** R63 AC2 step 2: the right code → signed in; then the fingerprint offer asks for the PIN itself. */
+  protected verifyEmailCode(code: string): void {
+    if (this.submitting()) return;
+    this.submitting.set(true);
+    this.codeError.set(null);
+    this.auth.signInEmailVerify(this.emailForm.controls.email.value.trim(), code).subscribe({
+      next: (me) => void this.router.navigateByUrl(homeUrl(me)).then(() => this.offerPasskey(me)),
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.codeError.set(err.error?.errors?.code ?? errorMessage(err));
+      },
+    });
+  }
+
+  protected backToEmail(): void {
+    this.emailStep.set('email');
+    this.codeError.set(null);
+  }
+
   protected submit(): void {
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
@@ -130,10 +196,10 @@ export class SignInPage {
   }
 
   /**
-   * R26 AC6: one-time "Sign in faster next time?" after a PIN sign-in. The PIN goes to the dialog in memory so it
-   * doesn't ask again; it is dropped when the dialog closes.
+   * R26 AC6: one-time "Sign in faster next time?" after a PIN or email-code sign-in. A just-typed PIN goes to the
+   * dialog in memory so it doesn't ask again (dropped when the dialog closes); after an email code it asks for it.
    */
-  private offerPasskey(me: Me, pin: string): void {
+  private offerPasskey(me: Me, pin?: string): void {
     if (me.kind !== 'user') return;
     if (!this.passkeys.shouldOffer(me)) {
       this.offerEmail(me, pin); // R61 AC8: at most one offer per sign-in — fingerprint first

@@ -106,6 +106,18 @@ export class AuthService {
       .pipe(tap((me) => this.state.set(me)));
   }
 
+  /** R63: sign in with an email code — step 1. Always answers the same, whether or not an account uses the email. */
+  signInEmailStart(email: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/sign-in/email/start`, { email }, { context: authFormContext() });
+  }
+
+  /** R63 step 2: the right code signs this device in (the PIN and other devices are untouched). */
+  signInEmailVerify(email: string, code: string): Observable<Me> {
+    return this.http
+      .post<Me>(`${API_URL}/auth/sign-in/email/verify`, { email, code }, { context: authFormContext() })
+      .pipe(tap((me) => this.state.set(me)));
+  }
+
   /** Create account step 1 (R61 AC4): all checks, then the server emails a code. No account exists yet. */
   registerStart(input: RegisterInput): Observable<CodeSent> {
     return this.http.post<CodeSent>(`${API_URL}/auth/register/start`, input, { context: authFormContext() });

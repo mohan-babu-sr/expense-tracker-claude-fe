@@ -19,26 +19,30 @@
   >
     {{ compact() ? 'Yest.' : 'Yesterday' }}
   </button>
-  <button
-    type="button"
-    class="date-choice__opt date-choice__pick"
-    [attr.aria-pressed]="isOther()"
-    [attr.aria-label]="isOther() ? 'Date ' + otherLabel() + ', change' : null"
-    [disabled]="disabled()"
-    (click)="picker.open()"
-  >
-    <mat-icon aria-hidden="true">event</mat-icon>
-    <span>{{ otherLabel() }}</span>
-  </button>
+  <span class="date-choice__pick-wrap">
+    <button
+      type="button"
+      class="date-choice__opt date-choice__pick"
+      [attr.aria-pressed]="isOther()"
+      [attr.aria-label]="isOther() ? 'Date ' + otherLabel() + ', change' : null"
+      [disabled]="disabled()"
+      (click)="picker.open()"
+    >
+      <mat-icon aria-hidden="true">event</mat-icon>
+      <span>{{ otherLabel() }}</span>
+    </button>
+    <!-- The calendar needs an input to attach to and opens next to it (R62 AC2): it lines the bottom edge of the Pick
+         button, out of sight and out of the tab order. -->
+    <input
+      class="date-choice__input"
+      tabindex="-1"
+      aria-hidden="true"
+      [matDatepicker]="picker"
+      [max]="maxDate()"
+      [value]="dateValue()"
+      (dateChange)="picked($event.value)"
+    />
+  </span>
 </div>
-<!-- The calendar needs an input to attach to; it stays out of sight and out of the tab order. -->
-<input
-  class="date-choice__input"
-  tabindex="-1"
-  aria-hidden="true"
-  [matDatepicker]="picker"
-  [max]="maxDate()"
-  [value]="dateValue()"
-  (dateChange)="picked($event.value)"
-/>
+
 <mat-datepicker #picker [touchUi]="layout.isMobile()" (closed)="onTouched()" />

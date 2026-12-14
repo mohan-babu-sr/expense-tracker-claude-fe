@@ -33,3 +33,10 @@
   align-self: flex-end;
   margin-top: calc(-1 * #{v.$space-1});
 }
+
+// R63: Mobile | Email — two equal halves with the tick on the chosen one (not colour alone, NFR5); fits a 360px phone.
+.sign-in__method {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: v.$space-4;
+}

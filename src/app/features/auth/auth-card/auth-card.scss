@@ -10,6 +10,75 @@
   min-height: calc(100dvh - #{v.$space-6} * 2);
 }
 
+// v15.2 (R64, design §30): aurora — three large soft glows fixed behind the page, drifting slowly. Radial gradients
+// instead of filter: blur() (cheaper on the iPhone). The page content sits above (z-index 1).
+.auth-card__aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    border-radius: 50%;
+    animation: aurora-drift 28s ease-in-out infinite alternate;
+
+    // Indigo, top left — behind the logo and the top of the card.
+    &:nth-child(1) {
+      top: -20vmax;
+      left: -20vmax;
+      width: 75vmax;
+      height: 75vmax;
+      background: radial-gradient(circle, color-mix(in srgb, var(--app-aurora-1) 55%, transparent), transparent 65%);
+    }
+
+    // Teal, bottom right.
+    &:nth-child(2) {
+      right: -25vmax;
+      bottom: -25vmax;
+      width: 70vmax;
+      height: 70vmax;
+      background: radial-gradient(circle, color-mix(in srgb, var(--app-aurora-2) 50%, transparent), transparent 65%);
+      animation-duration: 32s;
+      animation-direction: alternate-reverse;
+    }
+
+    // Pink, just right of the middle — right behind the card, so the glass has something to blur.
+    &:nth-child(3) {
+      top: 25%;
+      left: 50%;
+      width: 40vmax;
+      height: 40vmax;
+      background: radial-gradient(circle, color-mix(in srgb, var(--app-aurora-3) 45%, transparent), transparent 65%);
+      animation-duration: 24s;
+    }
+  }
+}
+
+@keyframes aurora-drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-card__aurora span {
+    animation: none;
+  }
+}
+
+.auth-card__header,
+.auth-card__body,
+.auth-card__footer {
+  position: relative;
+  z-index: 1;
+}
+
 .auth-card__header {
   display: flex;
   flex-direction: column;
@@ -51,9 +120,18 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+// Frosted glass: the glows show through, blurred. Browsers that can't blur behind keep today's solid card.
 .auth-card__body {
   @include m.card-surface;
   padding: v.$space-5 v.$space-4;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 55%, transparent);
+  background: color-mix(in srgb, var(--app-card) 72%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(160%); // iPhone Safari
+  backdrop-filter: blur(24px) saturate(160%);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: v.$surface-card;
+  }
 
   @include m.laptop {
     padding: v.$space-6 v.$space-5;

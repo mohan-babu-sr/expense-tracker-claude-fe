@@ -3,8 +3,7 @@
     <mat-icon aria-hidden="true">mark_email_read</mat-icon>
     <span>
       @if (sentTo(); as to) { We sent a 6-digit code to
-      <strong class="code-step__to">{{ to }}</strong>. } @else { If your account
-      has an email saved, we've sent a 6-digit code to it. }
+      <strong class="code-step__to">{{ to }}</strong>. } @else { {{ genericText() }} }
     </span>
   </p>
 

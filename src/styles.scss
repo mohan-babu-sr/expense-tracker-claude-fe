@@ -2,6 +2,7 @@
 // Component styles should use `@use 'variables' as v;` / `@use 'mixins' as m;`
 // (resolved via angular.json → stylePreprocessorOptions.includePaths).
 @use 'sass:list';
+@use 'sass:map';
 @use '@angular/material' as mat;
 @use 'theme-colors' as theme; // indigo #4F46E5 + amber #F59E0B palettes, generated (design §13.2)
 @use 'variables' as v;
@@ -105,6 +106,11 @@ html {
     --member-#{$i}: light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
     --on-member-#{$i}: light-dark(var(--mat-sys-on-primary), var(--mat-sys-surface)); // white | dark
   }
+  // v15.2 (R64, design §30): the guest pages' aurora glows — the strong half of the member indigo / teal / pink pairs
+  // in both themes (the pale dark-theme halves turned grey over the dark background).
+  --app-aurora-1: #{list.nth(map.get(v.$member-colors, 0), 1)};
+  --app-aurora-2: #{list.nth(map.get(v.$member-colors, 2), 1)};
+  --app-aurora-3: #{list.nth(map.get(v.$member-colors, 3), 1)};
   --member-x: var(--mat-sys-outline);
   --on-member-x: var(--mat-sys-surface);
   --app-shadow-card:
@@ -248,6 +254,27 @@ img,
 svg,
 canvas {
   max-width: 100%; // never cause horizontal scroll at 360px (R10 AC4)
+}
+
+// ---------------------------------------------------------------------------
+// v15.1 (R62 AC1, design §28.1): a hint / error longer than one line pushes the next field down instead of running
+// into it. Material ("fixed" subscript) reserves one line with a ::before and draws the text absolutely positioned
+// over it; here both share one grid cell, so the height is the larger of the reserved line and the text — a one-line
+// hint keeps today's spacing and nothing jumps when a short error appears. "dynamic" fields keep Material's own rule.
+// ---------------------------------------------------------------------------
+.mat-mdc-form-field-subscript-wrapper:not(.mat-mdc-form-field-subscript-dynamic-size) {
+  display: grid;
+
+  &::before,
+  .mat-mdc-form-field-hint-wrapper,
+  .mat-mdc-form-field-error-wrapper {
+    grid-area: 1 / 1;
+  }
+
+  .mat-mdc-form-field-hint-wrapper,
+  .mat-mdc-form-field-error-wrapper {
+    position: static;
+  }
 }
 
 // ---------------------------------------------------------------------------

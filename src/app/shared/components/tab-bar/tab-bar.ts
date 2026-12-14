@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, inject, input, output } from '@angular/core';
 
 export interface TabBarItem<T extends string = string> {
   value: T;
@@ -30,6 +30,34 @@ export class TabBar {
   readonly selectedChange = output<string>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor() {
+    // R62: the chosen tab is always in sight — on a phone the strip scrolls sideways, and a page opened on a later tab
+    // (?tab=security) showed the first two tabs only. The tabs settle after the first paint (the tab list can change,
+    // fonts change their widths), so the current tabs are watched and the chosen one revealed again on any change.
+    const observer = new ResizeObserver(() => this.reveal(this.selected()));
+    this.destroyRef.onDestroy(() => observer.disconnect());
+    afterRenderEffect(() => {
+      this.tabs(); // re-run when the list changes (new tab buttons to watch)
+      observer.disconnect();
+      this.host.nativeElement.querySelectorAll('[role="tab"]').forEach((el) => observer.observe(el));
+      this.reveal(this.selected());
+    });
+  }
+
+  /** Scrolls the strip itself (never the page) so the tab sits in the middle, if it's not fully in sight. */
+  private reveal(value: string): void {
+    const strip = this.host.nativeElement.querySelector<HTMLElement>('[role="tablist"]');
+    const tab = strip?.querySelector<HTMLElement>(`#${CSS.escape(this.idPrefix() + '-tab-' + value)}`);
+    if (!strip || !tab) return;
+    // Offsets inside the strip (it is the tabs' offsetParent), not screen rects: a page's slide-in animation moves
+    // the rects while the tab is measured.
+    const start = tab.offsetLeft;
+    const end = start + tab.offsetWidth;
+    if (start >= strip.scrollLeft && end <= strip.scrollLeft + strip.clientWidth) return;
+    strip.scrollLeft = start - (strip.clientWidth - tab.offsetWidth) / 2;
+  }
 
   protected onKeydown(event: KeyboardEvent, index: number): void {
     const count = this.tabs().length;

@@ -46,6 +46,8 @@ const CODE_PATTERN = /^\d{6}$/;
 export class CodeStep {
   /** The address the code went to; null → "the email saved on your account" (Forgot PIN reveals nothing). */
   readonly sentTo = input<string | null>(null);
+  /** Shown instead of "We sent a code to …" when the page must not reveal whether an account exists (R61, R63). */
+  readonly genericText = input("If your account has an email saved, we've sent a 6-digit code to it.");
   readonly sentAt = input.required<number>();
   readonly busy = input(false);
   readonly error = input<string | null>(null);
