@@ -16,14 +16,6 @@
       "resources": {
         "files": ["/icons/**", "/**/*.(svg|png|jpg|jpeg|webp|gif|woff|woff2)"]
       }
-    },
-    {
-      "name": "fonts",
-      "installMode": "lazy",
-      "updateMode": "lazy",
-      "resources": {
-        "urls": ["https://fonts.gstatic.com/**"]
-      }
     }
   ],
   "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/api/**"]
