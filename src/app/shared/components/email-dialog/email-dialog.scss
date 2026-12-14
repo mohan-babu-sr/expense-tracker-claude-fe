@@ -1,0 +1,48 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.dialog-head__icon {
+  @include m.icon-avatar(40px, 22px);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.email-dialog__form {
+  display: flex;
+  flex-direction: column;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.email-dialog__hint {
+  margin: 0 0 v.$space-4;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.email-dialog__current {
+  overflow-wrap: anywhere;
+}
+
+// Whole-dialog error (can't send emails, too many attempts) — icon + text, not colour alone (NFR5).
+.email-dialog__error {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-3;
+  padding: v.$space-3;
+  border-radius: v.$radius-sm;
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+
+  mat-icon {
+    flex: none;
+  }
+}

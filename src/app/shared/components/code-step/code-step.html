@@ -1,0 +1,59 @@
+<form class="code-step" (ngSubmit)="submit()" novalidate>
+  <p class="code-step__sent" role="status">
+    <mat-icon aria-hidden="true">mark_email_read</mat-icon>
+    <span>
+      @if (sentTo(); as to) { We sent a 6-digit code to
+      <strong class="code-step__to">{{ to }}</strong>. } @else { If your account
+      has an email saved, we've sent a 6-digit code to it. }
+    </span>
+  </p>
+
+  <mat-form-field appearance="outline">
+    <mat-label>6-digit code</mat-label>
+    <input
+      #codeInput
+      matInput
+      class="code-step__input"
+      [formControl]="code"
+      type="text"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      maxlength="12"
+      enterkeyhint="done"
+    />
+    <mat-hint>It works for 10 minutes.</mat-hint>
+    @if (code.hasError('server')) {
+    <mat-error>{{ code.getError('server') }}</mat-error>
+    } @else {
+    <mat-error>Enter the 6-digit code</mat-error>
+    }
+  </mat-form-field>
+
+  <ng-content />
+
+  <button
+    mat-flat-button
+    class="code-step__submit"
+    type="submit"
+    [disabled]="busy()"
+  >
+    {{ busy() ? busyLabel() : submitLabel() }}
+  </button>
+
+  <div class="code-step__actions">
+    <button
+      mat-button
+      type="button"
+      (click)="askAgain()"
+      [disabled]="secondsLeft() > 0 || busy()"
+    >
+      @if (secondsLeft() > 0) { Resend in {{ countdown() }} } @else { Resend
+      code }
+    </button>
+    <button mat-button type="button" (click)="back.emit()" [disabled]="busy()">
+      {{ backLabel() }}
+    </button>
+  </div>
+
+  <p class="code-step__hint">Can't find it? Look in Spam or Promotions.</p>
+</form>

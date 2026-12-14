@@ -138,3 +138,14 @@
   font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
 }
+
+// R61 AC9: email column / card line — long addresses break instead of widening the table.
+.email,
+.user-card__email {
+  overflow-wrap: anywhere;
+}
+
+.email {
+  min-width: 160px;
+  color: var(--mat-sys-on-surface-variant);
+}

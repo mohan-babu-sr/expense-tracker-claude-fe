@@ -63,6 +63,11 @@ export class AdminService {
   }
 
   /** R26 AC9: removes all of a user's fingerprint / Face ID devices (lost phone). PIN and sessions unchanged. */
+  /** R61 AC9: for a user who lost their mailbox — they can add a new email in Settings. */
+  removeEmail(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/users/${id}/email`);
+  }
+
   removePasskeys(id: string): Observable<{ removed: number }> {
     return this.http.delete<{ removed: number }>(`${this.url}/users/${id}/passkeys`);
   }

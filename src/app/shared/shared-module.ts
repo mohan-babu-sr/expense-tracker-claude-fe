@@ -68,6 +68,8 @@ import { Celebrate } from './components/celebrate/celebrate';
 import { MemberAvatar } from './components/member-avatar/member-avatar';
 import { NotCountedChip } from './components/not-counted-chip/not-counted-chip';
 import { TabBar } from './components/tab-bar/tab-bar';
+import { CodeStep } from './components/code-step/code-step';
+import { EmailDialog } from './components/email-dialog/email-dialog';
 
 /** Every Angular Material module the app uses (design §4). Features never import these directly. */
 const MATERIAL_MODULES = [
@@ -140,6 +142,8 @@ const DECLARATIONS = [
   Celebrate, // v10.3 (R38 AC3): a short confetti burst
   MemberAvatar, // v11 (R41 AC1): initials in the member's colour
   TabBar, // v14.4 (R60): Settings tabs
+  CodeStep, // v15.0 (R61): 6-digit email code step
+  EmailDialog, // v15.0 (R61 AC7–AC8): add / change the email for PIN reset
   NotCountedChip, // v12 (R42 AC5): "Not counted" marker on rows, categories and the picker
   CategoryGrid, // v14.2 (R54): category tiles — sheet / panel
   CategoryPickerSheet,

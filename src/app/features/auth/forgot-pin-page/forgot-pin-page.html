@@ -1,0 +1,107 @@
+<app-auth-card
+  title="Forgot PIN"
+  icon="lock_reset"
+  [subtitle]="step() === 'account' ? 'We\'ll email you a code to set a new PIN.' : 'Enter the code and choose a new PIN.'"
+>
+  @if (formError(); as message) {
+    <p class="auth-form__error" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @if (step() === 'account') {
+    <form class="auth-form" [formGroup]="accountForm" (ngSubmit)="sendCode()" novalidate>
+      <mat-form-field appearance="outline">
+        <mat-label>Mobile number or email</mat-label>
+        <input matInput type="text" autocomplete="username" autocapitalize="off" spellcheck="false" formControlName="account" maxlength="254" />
+        @if (accountForm.controls.account.hasError('server')) {
+          <mat-error>{{ accountForm.controls.account.getError('server') }}</mat-error>
+        } @else if (accountForm.controls.account.hasError('account')) {
+          <mat-error>Enter a 10-digit mobile number or an email address</mat-error>
+        } @else {
+          <mat-error>Enter your mobile number or email</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-flat-button class="auth-form__submit" type="submit" [disabled]="busy()">
+        {{ busy() ? 'Sending…' : 'Send code' }}
+      </button>
+      <p class="auth-form__hint">The code goes to the email saved on your account.</p>
+    </form>
+  } @else {
+    <app-code-step
+      [sentAt]="sentAt()"
+      [busy]="busy()"
+      [error]="codeError()"
+      [autoSubmit]="false"
+      submitLabel="Set new PIN"
+      busyLabel="Saving…"
+      backLabel="Back"
+      (submitAttempt)="pinForm.markAllAsTouched()"
+      (codeSubmit)="reset($event)"
+      (resend)="sendCode()"
+      (back)="back()"
+    >
+      <div class="auth-form" [formGroup]="pinForm">
+        <mat-form-field appearance="outline">
+          <mat-label>New PIN (4–6 digits)</mat-label>
+          <input
+            matInput
+            [type]="showPin() ? 'text' : 'password'"
+            inputmode="numeric"
+            autocomplete="new-password"
+            formControlName="newPin"
+            maxlength="6"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="showPin.set(!showPin())"
+            [attr.aria-label]="showPin() ? 'Hide PIN' : 'Show PIN'"
+            [attr.aria-pressed]="showPin()"
+          >
+            <mat-icon>{{ showPin() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (pinForm.controls.newPin.hasError('server')) {
+            <mat-error>{{ pinForm.controls.newPin.getError('server') }}</mat-error>
+          } @else if (pinForm.controls.newPin.hasError('easyPin')) {
+            <mat-error>Too easy to guess — avoid 1111 or 1234</mat-error>
+          } @else {
+            <mat-error>PIN must be 4 to 6 digits</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Confirm new PIN</mat-label>
+          <input
+            matInput
+            [type]="showPin() ? 'text' : 'password'"
+            inputmode="numeric"
+            autocomplete="new-password"
+            formControlName="confirmPin"
+            maxlength="6"
+          />
+          @if (pinForm.controls.confirmPin.hasError('mismatch')) {
+            <mat-error>PINs don't match</mat-error>
+          } @else {
+            <mat-error>Enter the new PIN again</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    </app-code-step>
+
+    <p class="forgot__no-email">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>No email on your account? Ask your group owner or the admin to reset your PIN.</span>
+    </p>
+  }
+  @if (slowFlag.slow()) {
+    <p class="auth-form__hint" role="status">Waking up the server… this can take up to a minute.</p>
+  }
+
+  <div authFooter>
+    <a class="auth-link" routerLink="/sign-in">Back to sign in</a>
+  </div>
+</app-auth-card>

@@ -8,7 +8,7 @@
 <!-- Filters: search (name or mobile), status, group -->
 <div class="filters">
   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__search">
-    <mat-label>Search name or mobile</mat-label>
+    <mat-label>Search name, mobile or email</mat-label>
     <mat-icon matPrefix aria-hidden="true">search</mat-icon>
     <input matInput type="search" [formControl]="search" autocomplete="off" />
   </mat-form-field>
@@ -69,6 +69,11 @@
       <mat-icon>pin</mat-icon>
       <span>Reset PIN</span>
     </button>
+    <!-- R61 AC9: lost mailbox -->
+    <button mat-menu-item type="button" [disabled]="!u.email" (click)="removeEmail(u)">
+      <mat-icon>unsubscribe</mat-icon>
+      <span>Remove email</span>
+    </button>
     <!-- R26 AC9: lost phone -->
     <button mat-menu-item type="button" [disabled]="!u.passkeyCount" (click)="removePasskeys(u)">
       <mat-icon>fingerprint</mat-icon>
@@ -110,6 +115,7 @@
                 }
               </span>
               <span class="user-card__meta">+91 {{ u.mobile }} · {{ u.group?.name ?? 'No group' }}</span>
+              <span class="user-card__meta user-card__email">{{ u.email || 'No email' }}</span>
               <ng-container *ngTemplateOutlet="statusTag; context: { $implicit: u }" />
             </div>
             <ng-container *ngTemplateOutlet="actionsMenu; context: { $implicit: u }" />
@@ -134,6 +140,11 @@
             <ng-container matColumnDef="mobile">
               <th mat-header-cell *matHeaderCellDef>Mobile</th>
               <td mat-cell *matCellDef="let u" class="nowrap">+91 {{ u.mobile }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="email">
+              <th mat-header-cell *matHeaderCellDef>Email</th>
+              <td mat-cell *matCellDef="let u" class="email">{{ u.email || '—' }}</td>
             </ng-container>
 
             <ng-container matColumnDef="group">

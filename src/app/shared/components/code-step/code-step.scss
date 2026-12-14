@@ -1,0 +1,66 @@
+@use "variables" as v;
+@use "mixins" as m;
+
+.code-step {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+// "We sent a code to …" — icon + text, the address may be long → wraps anywhere.
+.code-step__sent {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-3;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface);
+
+  mat-icon {
+    flex: none;
+    color: var(--mat-sys-primary);
+  }
+}
+
+.code-step__to {
+  overflow-wrap: anywhere;
+}
+
+// Big, spaced digits so the code is easy to check against the email.
+.code-step__input {
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+
+  @include m.no-focus-zoom(
+    1.25rem
+  ); // ≥ 16px on touch screens, also at Small text (iOS zoom)
+}
+
+.code-step__submit {
+  width: 100%;
+  min-height: v.$touch-target;
+  margin-top: v.$space-2;
+}
+
+.code-step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: v.$space-1;
+
+  button {
+    min-height: v.$touch-target;
+  }
+}
+
+.code-step__hint {
+  margin: v.$space-1 0 0;
+  text-align: center;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

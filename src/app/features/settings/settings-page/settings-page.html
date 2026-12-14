@@ -443,6 +443,19 @@
                     <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
                   </button>
                 </li>
+                <!-- R61 AC7: verified email for "Forgot PIN" -->
+                <li>
+                  <button type="button" class="list-row" (click)="openEmail()">
+                    <span class="list-row__icon" aria-hidden="true"><mat-icon>mail</mat-icon></span>
+                    <span class="list-row__text">
+                      <span class="list-row__label">Email for PIN reset</span>
+                      <span class="list-row__sub list-row__sub--wrap" data-testid="email-row-sub">
+                        {{ userMe()!.user.email || 'No email — add one so you can reset your PIN yourself' }}
+                      </span>
+                    </span>
+                    <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+                  </button>
+                </li>
                 <!-- R26 AC3: passkeys — only on browsers that can do them -->
                 @if (passkeys.supported()) {
                   <li>

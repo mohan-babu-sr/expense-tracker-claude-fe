@@ -19,10 +19,12 @@ export interface AdminUser {
   createdAt: string;
   /** Fingerprint / Face ID devices (R26 AC9). */
   passkeyCount: number;
+  /** Verified email for "Forgot PIN" (R61 AC9); null = none. */
+  email?: string | null;
 }
 
 export interface AdminUserQuery {
-  /** Searches name or mobile. */
+  /** Searches name, mobile or email (R61 AC9). */
   q?: string;
   groupId?: string;
   status?: UserStatus;

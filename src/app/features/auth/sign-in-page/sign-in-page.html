@@ -60,6 +60,8 @@
       </button>
       <mat-error>PIN is required</mat-error>
     </mat-form-field>
+    <!-- R61 AC5: the typed mobile number goes along in the router state (not the URL) to prefill the next page -->
+    <a class="auth-link sign-in__forgot" routerLink="/forgot-pin" [state]="{ account: form.controls.mobile.value }">Forgot PIN?</a>
 
     <button mat-flat-button class="auth-form__submit" type="submit" [disabled]="submitting()">
       {{ submitting() ? 'Signing in…' : 'Sign in' }}
@@ -67,7 +69,6 @@
     @if (slowFlag.slow()) {
       <p class="auth-form__hint" role="status">Waking up the server… this can take up to a minute.</p>
     }
-    <p class="auth-form__hint">Forgot your PIN? Ask the admin to reset it.</p>
   </form>
 
   <div authFooter>

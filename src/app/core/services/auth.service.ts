@@ -1,8 +1,8 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, firstValueFrom, map, of, retry, tap, throwError, timer } from 'rxjs';
-import { Me, NotifyPrefs, RegisterInput, SafeToSpendMode, UserMe, UserPrefs } from '../../shared/models';
-import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext } from '../interceptors/http-context.tokens';
+import { CodeSent, Me, NotifyPrefs, RegisterInput, SafeToSpendMode, UserMe, UserPrefs } from '../../shared/models';
+import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
 import { clearNoteDrafts } from '../../shared/utils/note-drafts';
@@ -106,9 +106,30 @@ export class AuthService {
       .pipe(tap((me) => this.state.set(me)));
   }
 
-  register(input: RegisterInput): Observable<Me> {
+  /** Create account step 1 (R61 AC4): all checks, then the server emails a code. No account exists yet. */
+  registerStart(input: RegisterInput): Observable<CodeSent> {
+    return this.http.post<CodeSent>(`${API_URL}/auth/register/start`, input, { context: authFormContext() });
+  }
+
+  /** Create account step 2: the right code creates the account and signs in (same cookie as a PIN sign-in). */
+  registerVerify(email: string, code: string): Observable<Me> {
     return this.http
-      .post<Me>(`${API_URL}/auth/register`, input, { context: authFormContext() })
+      .post<Me>(`${API_URL}/auth/register/verify`, { email, code }, { context: authFormContext() })
+      .pipe(tap((me) => this.state.set(me)));
+  }
+
+  /**
+   * Forgot PIN step 1 (R61 AC5): `account` = mobile number or email. The server answers the same whether or not the
+   * account exists (202), so this says nothing about it either.
+   */
+  forgotPin(account: string): Observable<void> {
+    return this.http.post<void>(`${API_URL}/auth/forgot-pin`, { account }, { context: authFormContext() });
+  }
+
+  /** Forgot PIN step 2: code + new PIN → signed in here; every other device is signed out (R61 AC5). */
+  resetPin(account: string, code: string, newPin: string): Observable<Me> {
+    return this.http
+      .post<Me>(`${API_URL}/auth/reset-pin`, { account, code, newPin }, { context: authFormContext() })
       .pipe(tap((me) => this.state.set(me)));
   }
 
@@ -195,6 +216,18 @@ export class AuthService {
   }
 
   /** PUT /me/pin — other devices are signed out; this one gets a fresh cookie. */
+  /** Settings → Email (R61 AC7) step 1: current PIN + the new address → a code goes to that address. */
+  emailStart(pin: string, email: string): Observable<CodeSent> {
+    return this.http.post<CodeSent>(`${API_URL}/me/email/start`, { pin, email }, { context: skipErrorSnackbar() });
+  }
+
+  /** Step 2: the right code saves the email; `Me` comes back with it. */
+  emailVerify(code: string): Observable<Me> {
+    return this.http
+      .post<Me>(`${API_URL}/me/email/verify`, { code }, { context: skipErrorSnackbar() })
+      .pipe(tap((me) => this.state.set(me)));
+  }
+
   changePin(currentPin: string, newPin: string, context?: HttpContext): Observable<void> {
     return this.http.put<void>(`${API_URL}/me/pin`, { currentPin, newPin }, { context });
   }

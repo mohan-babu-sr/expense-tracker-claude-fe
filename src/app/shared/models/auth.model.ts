@@ -35,6 +35,8 @@ export interface AppUser {
   notify: NotifyPrefs;
   /** v12 (R43 AC2); missing from an older server → treat as defaults. */
   prefs?: UserPrefs;
+  /** Verified email for "Forgot PIN" (R61); null = none yet. Missing from an older server → treat as null. */
+  email?: string | null;
 }
 
 export interface GroupSummary {
@@ -78,9 +80,16 @@ export interface PasskeyDevice {
 
 export type RegisterGroup = { mode: 'create'; name: string; code: string } | { mode: 'join'; code: string };
 
+/** POST /auth/register/start (R61 AC4) — the sign-up form, incl. the email the code goes to. */
 export interface RegisterInput {
   name: string;
   mobile: string;
+  email: string;
   pin: string;
   group: RegisterGroup;
+}
+
+/** 202 answer of the requests that email a code (R61): the address it went to, as the server saved it. */
+export interface CodeSent {
+  email: string;
 }

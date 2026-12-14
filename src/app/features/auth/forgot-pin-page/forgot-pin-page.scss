@@ -1,0 +1,19 @@
+@use 'variables' as v;
+@use '../auth-form';
+
+// Help for accounts without an email (R61 AC5) — icon + text, under the code step.
+.forgot__no-email {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: v.$space-4 0 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}

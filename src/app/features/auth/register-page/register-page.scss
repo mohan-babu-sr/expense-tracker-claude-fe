@@ -1,5 +1,5 @@
-@use 'variables' as v;
-@use '../auth-form';
+@use "variables" as v;
+@use "../auth-form";
 
 .register__section {
   margin: v.$space-2 0 v.$space-2;

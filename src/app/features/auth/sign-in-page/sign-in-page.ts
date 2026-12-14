@@ -10,6 +10,7 @@ import {
   OPTIONS_MAX_AGE_MS,
   PasskeyService,
 } from '../../../core/services/passkey.service';
+import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
 import { PasskeySetupDialog } from '../../../shared/components/passkey-setup-dialog/passkey-setup-dialog';
 import { Me } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
@@ -23,6 +24,8 @@ import { indianMobile, normalizeMobile } from '../../../shared/utils/validators'
  * v7 (R26 AC5–AC6, design §15.6): "Sign in with fingerprint / Face ID" above the form when the browser supports
  * passkeys — no mobile number needed. The PIN form stays exactly as it was. After a PIN sign-in on a supported
  * device without a passkey, a one-time offer to set one up.
+ *
+ * v15.0 (R61 AC8): otherwise (or after a fingerprint sign-in), a one-time "Add an email" for accounts without one.
  */
 @Component({
   selector: 'app-sign-in-page',
@@ -88,7 +91,7 @@ export class SignInPage {
       }
       this.options = null; // a challenge is single use
       const me = await this.passkeys.signInOnDevice(options);
-      void this.router.navigateByUrl(homeUrl(me));
+      void this.router.navigateByUrl(homeUrl(me)).then(() => this.offerEmail(me)); // no PIN known → it asks
     } catch (err) {
       this.passkeyBusy.set(false);
       this.prefetch();
@@ -131,7 +134,17 @@ export class SignInPage {
    * doesn't ask again; it is dropped when the dialog closes.
    */
   private offerPasskey(me: Me, pin: string): void {
-    if (me.kind !== 'user' || !this.passkeys.shouldOffer(me)) return;
+    if (me.kind !== 'user') return;
+    if (!this.passkeys.shouldOffer(me)) {
+      this.offerEmail(me, pin); // R61 AC8: at most one offer per sign-in — fingerprint first
+      return;
+    }
     PasskeySetupDialog.open(this.dialog, { pin, offer: true, userId: me.user.id }).subscribe();
+  }
+
+  /** R61 AC8: one-time "Add an email" for accounts without one. The PIN (if just typed) stays in memory only. */
+  private offerEmail(me: Me, pin?: string): void {
+    if (me.kind !== 'user' || !EmailDialog.shouldOffer(me)) return;
+    EmailDialog.open(this.dialog, { pin, offer: true, userId: me.user.id }).subscribe();
   }
 }

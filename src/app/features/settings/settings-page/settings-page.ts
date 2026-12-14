@@ -22,6 +22,7 @@ import { SAFE_TO_SPEND_OPTIONS, SafeToSpendDialog } from '../safe-to-spend-dialo
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CategoryService } from '../../../core/services/category.service';
 import { PasskeysDialog } from '../passkeys-dialog/passkeys-dialog';
+import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
 
 interface ThemeOption {
   value: ThemePreference;
@@ -152,6 +153,11 @@ export class SettingsPage {
 
   // ---- Fingerprint / Face ID (R26 AC3–AC4) — row hidden when the browser can't do passkeys ----
   protected readonly passkeys = inject(PasskeyService);
+
+  /** R61 AC7: add or change the email for PIN reset. */
+  protected openEmail(): void {
+    EmailDialog.open(this.dialog, { current: this.userMe()?.user.email ?? null }).subscribe();
+  }
 
   protected openPasskeys(): void {
     PasskeysDialog.open(this.dialog);

@@ -66,7 +66,7 @@ export class AdminUsersPage {
   protected readonly isMobile = inject(LayoutService).isMobile;
   protected readonly statusInfo = STATUS_INFO;
   protected readonly statuses: UserStatus[] = ['pending', 'active', 'disabled'];
-  protected readonly columns = ['name', 'mobile', 'group', 'status', 'actions'];
+  protected readonly columns = ['name', 'mobile', 'email', 'group', 'status', 'actions'];
 
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly status = signal<UserStatus | null>(null);
@@ -177,6 +177,29 @@ export class AdminUsersPage {
           this.refresh();
         },
         error: () => this.busyId.set(null), // the interceptor already showed the message
+      });
+  }
+
+  /** R61 AC9: for a user who lost their mailbox. Sessions stay; they can add a new email in Settings. */
+  protected removeEmail(user: AdminUser): void {
+    ConfirmDialog.open(this.dialog, {
+      title: `Remove ${user.name}'s email?`,
+      message: `${user.email} will no longer get "Forgot PIN" codes. ${user.name} can add a new email in Settings; until then only you can reset their PIN.`,
+      confirmText: 'Remove',
+      destructive: true,
+    })
+      .pipe(
+        filter(Boolean),
+        tap(() => this.busyId.set(user.id)),
+        switchMap(() => this.admin.removeEmail(user.id)),
+      )
+      .subscribe({
+        next: () => {
+          this.busyId.set(null);
+          this.notification.success(`Removed ${user.name}'s email`);
+          this.refresh();
+        },
+        error: () => this.busyId.set(null),
       });
   }
 

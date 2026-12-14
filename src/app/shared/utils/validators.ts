@@ -13,6 +13,24 @@ export function indianMobile(control: AbstractControl): ValidationErrors | null 
   return /^[6-9]\d{9}$/.test(normalizeMobile(String(v))) ? null : { mobile: true };
 }
 
+/**
+ * Email address (R61): something@domain.tld, max 254. A little stricter than Angular's Validators.email (which
+ * accepts "a@b") so the form catches what the server's zod check refuses. Error key: `email`.
+ */
+export function emailAddress(control: AbstractControl): ValidationErrors | null {
+  const v = String(control.value ?? '').trim();
+  if (!v) return null;
+  return v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? null : { email: true };
+}
+
+/** "Mobile number or email" in one field (R61 AC5) — same rule as the server's `account`. Error key: `account`. */
+export function mobileOrEmail(control: AbstractControl): ValidationErrors | null {
+  const v = String(control.value ?? '').trim();
+  if (!v) return null;
+  if (/^[6-9]\d{9}$/.test(normalizeMobile(v))) return null;
+  return emailAddress(control) ? { account: true } : null;
+}
+
 /** PIN: 4–6 digits (use with Validators.pattern). */
 export const PIN_PATTERN = /^\d{4,6}$/;
 

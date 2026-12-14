@@ -1,0 +1,80 @@
+<div class="dialog-head" mat-dialog-title>
+  <span class="dialog-head__icon" aria-hidden="true"><mat-icon>mail</mat-icon></span>
+  <span>{{ data.offer ? 'Add an email' : data.current ? 'Change email' : 'Add email' }}</span>
+</div>
+
+<mat-dialog-content class="email-dialog">
+  @if (error(); as message) {
+    <p class="email-dialog__error" role="alert">
+      <mat-icon aria-hidden="true">error</mat-icon>
+      <span>{{ message }}</span>
+    </p>
+  }
+
+  @if (step() === 'details') {
+    <form id="email-dialog-form" class="email-dialog__form" [formGroup]="form" (ngSubmit)="sendCode()" novalidate>
+      <p class="email-dialog__hint">
+        @if (data.offer) {
+          Add an email so you can reset your PIN yourself if you forget it. We'll send a code to check it.
+        } @else if (data.current) {
+          Now: <strong class="email-dialog__current">{{ data.current }}</strong>. We'll send a code to the new address,
+          and tell the old one.
+        } @else {
+          With an email you can reset your PIN yourself if you forget it. We'll send a code to check it.
+        }
+      </p>
+      @if (askPin) {
+        <mat-form-field appearance="outline">
+          <mat-label>Current PIN</mat-label>
+          <input matInput type="password" inputmode="numeric" autocomplete="current-password" formControlName="pin" maxlength="6" />
+          @if (form.controls.pin.hasError('server')) {
+            <mat-error>{{ form.controls.pin.getError('server') }}</mat-error>
+          } @else {
+            <mat-error>Enter your PIN</mat-error>
+          }
+        </mat-form-field>
+      }
+      <mat-form-field appearance="outline">
+        <mat-label>{{ data.current ? 'New email' : 'Email' }}</mat-label>
+        <input
+          matInput
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          formControlName="email"
+          maxlength="254"
+        />
+        @if (form.controls.email.hasError('server')) {
+          <mat-error>{{ form.controls.email.getError('server') }}</mat-error>
+        } @else if (form.controls.email.hasError('email')) {
+          <mat-error>Enter a valid email address</mat-error>
+        } @else {
+          <mat-error>Email is required</mat-error>
+        }
+      </mat-form-field>
+    </form>
+  } @else {
+    <app-code-step
+      [sentTo]="sentTo()"
+      [sentAt]="sentAt()"
+      [busy]="busy()"
+      [error]="codeError()"
+      submitLabel="Save email"
+      busyLabel="Saving…"
+      (codeSubmit)="verify($event)"
+      (resend)="sendCode()"
+      (back)="step.set('details')"
+    />
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>{{ data.offer ? 'Not now' : 'Cancel' }}</button>
+  @if (step() === 'details') {
+    <button mat-flat-button type="submit" form="email-dialog-form" [disabled]="busy()">
+      {{ busy() ? 'Sending code…' : 'Send code' }}
+    </button>
+  }
+</mat-dialog-actions>
