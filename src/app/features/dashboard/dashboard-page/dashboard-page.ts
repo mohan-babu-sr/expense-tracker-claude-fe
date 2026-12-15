@@ -48,6 +48,18 @@ function readKeys(key: string): string[] {
 type SetupState = 'open' | 'done' | 'hidden';
 const setupKey = (groupId: string) => `expense-tracker.setup.${groupId}`;
 
+/** v16.8 (R73 AC6): the steps I skipped on this device (per group). */
+const setupSkipKey = (groupId: string) => `expense-tracker.setup-skip.${groupId}`;
+
+function readSkipped(groupId: string): SetupStepId[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(setupSkipKey(groupId)) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is SetupStepId => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 function readSetupState(groupId: string): SetupState | null {
   try {
     const v = localStorage.getItem(setupKey(groupId));
@@ -140,11 +152,12 @@ export class DashboardPage {
   private readonly setupStatus = signal<SetupStatus | null>(null);
   private setupRequest?: Subscription;
   private readonly setupState = signal<SetupState | null>(null);
+  private readonly skippedSteps = signal<SetupStepId[]>([]);
   protected readonly celebrateSetup = signal(false);
   protected readonly setupSteps = computed<SetupStep[]>(() => {
     const s = this.setupStatus();
     if (!s) return [];
-    const steps: SetupStep[] = [
+    const rows: Omit<SetupStep, 'skipped'>[] = [
       // v16.2 (R67 AC2): each button says what it does.
       { id: 'salary', label: 'Enter your salary for this month', action: 'Enter salary', done: s.salary },
       { id: 'expense', label: 'Add your first expense', action: 'Add expense', done: s.firstExpense },
@@ -154,11 +167,16 @@ export class DashboardPage {
     ];
     // Step 6 only where this browser can show notifications (R52 AC1) — and the server can send them.
     if (this.push.state() !== 'unsupported' && this.push.state() !== 'unavailable') {
-      steps.push({ id: 'reminders', label: 'Turn on reminders', action: 'Turn on', done: this.push.state() === 'on' });
+      rows.push({ id: 'reminders', label: 'Turn on reminders', action: 'Turn on', done: this.push.state() === 'on' });
     }
-    return steps;
+    const skipped = new Set(this.skippedSteps());
+    return rows.map((r) => ({ ...r, skipped: !r.done && skipped.has(r.id) })); // R73 AC6
   });
-  private readonly setupAllDone = computed(() => this.setupSteps().length > 0 && this.setupSteps().every((s) => s.done));
+  /** R73 AC6: finished = every step done or skipped; confetti only when every step is really done. */
+  private readonly setupAllDone = computed(
+    () => this.setupSteps().length > 0 && this.setupSteps().every((s) => s.done || s.skipped),
+  );
+  private readonly setupReallyDone = computed(() => this.setupSteps().every((s) => s.done));
 
   /** "November 2026" — also used in the salary banner. */
   protected readonly monthLabel = computed(() => monthLabel(this.month()));
@@ -256,7 +274,10 @@ export class DashboardPage {
     // R52: the checklist's device state for this group, then its steps (not fetched once finished or hidden).
     effect(() => {
       const group = this.groupId();
-      untracked(() => this.setupState.set(group ? readSetupState(group) : null));
+      untracked(() => {
+        this.setupState.set(group ? readSetupState(group) : null);
+        this.skippedSteps.set(group ? readSkipped(group) : []);
+      });
     });
     effect(() => {
       const want = this.cardLayout.shown().includes('setup') && !!this.groupId();
@@ -275,7 +296,7 @@ export class DashboardPage {
       if (!steps.length || state === 'hidden' || state === 'done') return;
       const group = untracked(() => this.groupId());
       if (this.setupAllDone()) {
-        if (state === 'open' && celebrateOnce(`setup:${group}`)) this.celebrateSetup.set(true);
+        if (state === 'open' && this.setupReallyDone() && celebrateOnce(`setup:${group}`)) this.celebrateSetup.set(true);
         untracked(() => this.saveSetupState('done'));
       } else if (state === null) {
         untracked(() => this.saveSetupState('open'));
@@ -344,9 +365,21 @@ export class DashboardPage {
         this.router.navigate(['/plan'], { queryParams: { tab: step === 'regular' ? 'regular' : 'savings' } });
         return;
       case 'reminders':
+        // R73 AC6: straight to the Notifications dialog (it handles turn on / blocked / install on iPhone first)
         this.setupReturn.leaveHome();
-        this.router.navigate(['/settings']);
+        this.router.navigate(['/settings'], { queryParams: { tab: 'app', open: 'notifications' } });
         return;
+    }
+  }
+
+  /** R73 AC6: Skip / Undo a step — kept on this device for this group. */
+  protected skipSetup(step: SetupStepId, skip: boolean): void {
+    const next = skip ? [...new Set([...this.skippedSteps(), step])] : this.skippedSteps().filter((s) => s !== step);
+    this.skippedSteps.set(next);
+    try {
+      localStorage.setItem(setupSkipKey(this.groupId()), JSON.stringify(next));
+    } catch {
+      // storage blocked: kept for this visit
     }
   }
 

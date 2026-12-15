@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { filter, map, switchMap, tap } from 'rxjs';
@@ -9,6 +9,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
 import { InstallService } from '../../../core/services/install.service';
 import { LayoutService } from '../../../core/services/layout.service';
+import { haptic } from '../../../shared/utils/motion';
 import { PasskeyService } from '../../../core/services/passkey.service';
 import { PushService } from '../../../core/services/push.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -156,6 +157,10 @@ export class SettingsPage {
   protected readonly confirmTableEdits = computed(() => this.settingsService.settings().confirmTableEdits);
   /** v14.2 (R56 AC3). */
   protected readonly appBadge = computed(() => this.settingsService.settings().appBadge);
+  /** v16.8 (R73 AC5): only on touch devices (no hover) — a laptop has nothing to tap. */
+  protected readonly haptics = computed(() => this.settingsService.settings().haptics);
+  private readonly hasHover = inject(LayoutService).hasHover;
+  protected readonly showHaptics = computed(() => !this.hasHover());
   protected readonly badgeSupported = inject(AppBadgeService).supported;
 
   constructor() {
@@ -295,6 +300,18 @@ export class SettingsPage {
     NotificationsDialog.open(this.dialog);
   }
 
+  /** v16.8 (R73 AC6): Home's "Turn on reminders" → ?tab=app&open=notifications opens the dialog once. */
+  private readonly requestedOpen = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('open'))), {
+    initialValue: null,
+  });
+  private readonly openParam = effect(() => {
+    if (this.requestedOpen() !== 'notifications' || !this.userMe()) return;
+    untracked(() => {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      this.openNotifications();
+    });
+  });
+
   // ---- Spending (v12, R43, design §21.7) ----
   protected readonly isOwner = this.auth.isOwner;
   protected readonly excludeOn = this.groupService.excludeNotCounted;
@@ -369,6 +386,11 @@ export class SettingsPage {
   }
 
   /** R56 AC3: off clears the badge at once (AppBadgeService follows the setting). */
+  protected setHaptics(haptics: boolean): void {
+    this.settingsService.update({ haptics });
+    if (haptics) haptic(); // feel it right away (this runs inside the toggle's tap)
+  }
+
   protected setAppBadge(appBadge: boolean): void {
     this.settingsService.update({ appBadge });
   }

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, output } from '@angular/core';
+import { haptic } from '../../utils/motion';
 
 /** What a pad key sends: a digit, ".", an operator, "back" (⌫) or "clear" (long press on ⌫). */
 export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | '+' | '−' | '×' | '÷' | 'back' | 'clear';
@@ -58,6 +59,7 @@ export class AmountPad implements OnDestroy {
       this.cleared = false;
       return;
     }
+    haptic(10); // R73 AC5: a light tap per key (here, inside the click — iOS needs the user's gesture)
     this.pressed.emit(key);
   }
 

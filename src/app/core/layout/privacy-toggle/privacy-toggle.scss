@@ -37,23 +37,20 @@
   }
 }
 
-// v16.3 (R68 AC3): a 44px pill — icon + "Hide" / "Show" beside it (toolbar, side nav).
-.eye--word {
+// v16.8 (R73 AC1): the laptop side nav's "you" card — a soft squircle (the card is not a touch screen).
+.eye--square {
   flex: none;
-  gap: v.$space-1;
-  height: v.$touch-target;
-  padding: 0 v.$space-3 0 v.$space-2;
-  border-radius: v.$radius-pill;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 12px;
   background: v.$surface-muted;
+  color: var(--app-ink);
   @include m.motion(background-color);
 
   &:hover {
     background: var(--app-accent-soft);
-  }
-
-  .eye__label {
-    font: var(--mat-sys-label-large);
-    font-weight: 600;
   }
 }
 
@@ -89,7 +86,7 @@
   color: var(--mat-sys-on-secondary-container);
 
   &.eye--icon,
-  &.eye--word,
+  &.eye--square,
   .eye__pill {
     background: var(--mat-sys-secondary-container);
   }

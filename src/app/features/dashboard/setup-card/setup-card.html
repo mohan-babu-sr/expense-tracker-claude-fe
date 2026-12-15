@@ -6,7 +6,9 @@
     </div>
     <div class="setup__heading">
       <h2 class="setup__title" id="setup-title">Get started</h2>
-      <p class="setup__count" data-testid="setup-count">{{ done() }} of {{ steps().length }} done</p>
+      <p class="setup__count" data-testid="setup-count">
+        {{ done() }} of {{ steps().length }} done{{ skippedCount() ? ' · ' + skippedCount() + ' skipped' : '' }}
+      </p>
     </div>
     <button mat-icon-button type="button" aria-label="Get started options" [matMenuTriggerFor]="menu">
       <mat-icon>more_vert</mat-icon>
@@ -21,19 +23,32 @@
 
   <ol class="setup__steps">
     @for (step of steps(); track step.id; let i = $index) {
-      <li class="step" [class.step--done]="step.done" [attr.data-step]="step.id">
+      <li class="step" [class.step--done]="step.done" [class.step--skipped]="step.skipped" [attr.data-step]="step.id">
         <span class="step__mark" aria-hidden="true">
           @if (step.done) {
             <mat-icon>check</mat-icon>
+          } @else if (step.skipped) {
+            <mat-icon>remove</mat-icon>
           } @else {
             {{ i + 1 }}
           }
         </span>
-        <span class="step__label">{{ step.label }}</span>
+        <span class="step__text">
+          <span class="step__label">{{ step.label }}</span>
+          <!-- R73 AC6: Skip under the label (not a 3rd thing on the row); a skipped step can be undone -->
+          @if (!step.done && !step.skipped) {
+            <button type="button" class="step__skip" [attr.aria-label]="'Skip: ' + step.label" (click)="skip.emit(step.id)">Skip</button>
+          }
+        </span>
         @if (step.done) {
           <span class="step__done">Done</span>
+        } @else if (step.skipped) {
+          <span class="step__done">Skipped</span>
+          <button type="button" class="step__skip step__undo" [attr.aria-label]="'Undo skip: ' + step.label" (click)="unskip.emit(step.id)">
+            Undo
+          </button>
         } @else {
-          <button mat-stroked-button type="button" class="step__go" [attr.aria-label]="step.action + ' — ' + step.label" (click)="go.emit(step.id)">
+          <button matButton="tonal" type="button" class="step__go" [attr.aria-label]="step.action + ' — ' + step.label" (click)="go.emit(step.id)">
             {{ step.action }}
           </button>
         }

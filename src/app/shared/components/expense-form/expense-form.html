@@ -1,6 +1,8 @@
 <!-- v14.2 (T192): the form without its window — ExpenseFormDialog, the detail panel (R57) and Quick Add share it. -->
 <!-- R1 AC5 (v8.3, design §13.10): hero amount + 2-column grid; header and action bar stay put while fields scroll. -->
-<form class="expense-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+<!-- v16.8 (R73 AC2–AC4, board "AddExpenseDialogLaptop"): tablet + laptop = expense-form--wide — left amount that takes a
+     sum, category tiles, labels above the fields, "Add several instead". The phone keeps the v16.7 look. -->
+<form class="expense-form" [class.expense-form--wide]="wide()" [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="expense-form__header" mat-dialog-title>
     <span class="expense-form__title">{{ readOnly ? 'Expense details' : isEdit ? 'Edit expense' : 'Add expense' }}</span>
     <button mat-icon-button type="button" (click)="cancelled.emit()" aria-label="Close" class="expense-form__close">
@@ -61,25 +63,27 @@
          keyboard popping over the form before the user has seen it — same as before v8.3). -->
     <div class="expense-form__hero">
       <label class="expense-form__hero-label" for="expense-amount">Amount</label>
-      <mat-form-field appearance="outline" class="expense-form__amount amount-hero-field" subscriptSizing="dynamic">
-        <span matTextPrefix class="expense-form__rupee">₹&nbsp;</span>
-        <input
-          matInput
-          id="expense-amount"
-          type="number"
-          inputmode="decimal"
-          min="0.01"
-          step="0.01"
-          placeholder="0"
-          formControlName="amount"
-          autocomplete="off"
-          [style.--amount-ch]="amountChars()"
-          [attr.cdkFocusInitial]="layout.isMobile() || showSalary() ? null : ''"
-        />
-        @if (form.controls.amount.invalid) {
-          <mat-error>{{ error('amount') }}</mat-error>
-        }
-      </mat-form-field>
+      <div class="expense-form__amount-row">
+        <mat-form-field appearance="outline" class="expense-form__amount amount-hero-field" subscriptSizing="dynamic">
+          <span matTextPrefix class="expense-form__rupee">₹&nbsp;</span>
+          <!-- R73 AC2: text, not number — it takes a sum like Quick add ("120+45"); the result is saved -->
+          <input
+            matInput
+            id="expense-amount"
+            type="text"
+            inputmode="decimal"
+            placeholder="0"
+            formControlName="amount"
+            autocomplete="off"
+            [style.--amount-ch]="amountChars()"
+            [attr.cdkFocusInitial]="layout.isMobile() || showSalary() ? null : ''"
+          />
+          @if (form.controls.amount.invalid) {
+            <mat-error>{{ error('amount') }}</mat-error>
+          }
+        </mat-form-field>
+        <span class="expense-form__sum" aria-live="polite">{{ sumText() }}</span>
+      </div>
       @if (showQuickAmounts()) {
         <ul class="expense-form__quick" aria-label="Quick amounts">
           @for (q of quickAmounts; track q) {
@@ -87,7 +91,7 @@
               <button
                 type="button"
                 class="expense-form__quick-btn"
-                [attr.aria-pressed]="amountValue() === q"
+                [attr.aria-pressed]="amountNumber() === q"
                 (click)="setQuickAmount(q)"
               >
                 ₹{{ q }}
@@ -98,12 +102,60 @@
       }
     </div>
 
+    <!-- R73 AC3: tablet + laptop — one row of category tiles (my most used + More) instead of the Category field -->
+    @if (wide()) {
+      <div class="expense-form__cats-block">
+        <span class="expense-form__label" id="expense-cat-label">Category</span>
+        <div class="expense-form__cats" role="radiogroup" aria-labelledby="expense-cat-label">
+          @for (c of tiles(); track c.id; let i = $index) {
+            <button
+              type="button"
+              role="radio"
+              class="expense-form__cat"
+              [attr.aria-checked]="c.id === form.controls.categoryId.value"
+              [attr.tabindex]="c.id === tabTileId() ? 0 : -1"
+              [disabled]="form.controls.categoryId.disabled"
+              (click)="chooseCategory(c.id)"
+              (keydown)="tileKey($event, i)"
+            >
+              <app-category-chip [category]="c" mode="tile" />
+            </button>
+          }
+          <button
+            #moreBtn
+            type="button"
+            class="expense-form__cat expense-form__cat--more"
+            [disabled]="form.controls.categoryId.disabled"
+            (click)="moreCategories(moreBtn)"
+          >
+            <mat-icon aria-hidden="true">grid_view</mat-icon>
+            More
+            <span class="cdk-visually-hidden">categories</span>
+          </button>
+        </div>
+        @if (form.controls.categoryId.invalid && form.controls.categoryId.touched) {
+          <span class="expense-form__field-error" role="alert">{{ error('categoryId') }}</span>
+        } @else if (isNotCounted()) {
+          <span class="expense-form__tile-hint"><mat-icon aria-hidden="true">money_off</mat-icon>Not counted in totals</span>
+        } @else if (categoryHint()) {
+          <span class="expense-form__tile-hint"><mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ categoryHint() }}</span>
+        }
+      </div>
+    }
+
     <div class="expense-form__grid">
       <!-- Merchant with suggestions (R1 AC1a); required since T204 (2026-12-10), first so it is not missed -->
+      <div class="expense-form__field">
+      @if (wide()) {
+        <label class="expense-form__label" for="expense-merchant">Shop / merchant</label>
+      }
       <mat-form-field appearance="outline">
-        <mat-label>Shop / Merchant</mat-label>
+        @if (!wide()) {
+          <mat-label>Shop / Merchant</mat-label>
+        }
         <input
           matInput
+          id="expense-merchant"
           formControlName="merchant"
           required
           maxlength="50"
@@ -122,8 +174,10 @@
           <mat-error>{{ error('merchant') }}</mat-error>
         }
       </mat-form-field>
+      </div>
 
-      <!-- Category -->
+      <!-- Category (phone; tablet + laptop have the tiles above) -->
+      @if (!wide()) {
       <mat-form-field appearance="outline">
         <mat-label>Category</mat-label>
         <!-- v14.2 (R54): a grid of tiles (sheet on phone / tablet, panel on laptop) instead of a long list -->
@@ -146,6 +200,7 @@
           </mat-hint>
         }
       </mat-form-field>
+      }
 
       <!-- Date: Today · Yesterday · 📅 (T205); defaults to today, future dates blocked (R1 AC1) -->
       <div class="expense-form__wide expense-form__date">
@@ -157,9 +212,15 @@
       </div>
 
       <!-- Who paid (R13 AC9): a group member, defaults to the signed-in member. R1 AC6 v13.4: "Paid by" everywhere -->
+      <div class="expense-form__field">
+      @if (wide()) {
+        <span class="expense-form__label" id="expense-paid-label">Paid by</span>
+      }
       <mat-form-field appearance="outline">
-        <mat-label>Paid by</mat-label>
-        <mat-select formControlName="userId">
+        @if (!wide()) {
+          <mat-label>Paid by</mat-label>
+        }
+        <mat-select formControlName="userId" [aria-labelledby]="wide() ? 'expense-paid-label' : ''">
           @for (u of userOptions(); track u.id) {
             <mat-option [value]="u.id">{{ u.name }}</mat-option>
           }
@@ -168,11 +229,18 @@
           <mat-error>{{ error('userId') }}</mat-error>
         }
       </mat-form-field>
+      </div>
 
       <!-- Payment method (optional) -->
+      <div class="expense-form__field">
+      @if (wide()) {
+        <span class="expense-form__label" id="expense-pay-label">Payment method <span class="expense-form__opt">(optional)</span></span>
+      }
       <mat-form-field appearance="outline">
-        <mat-label>Payment method (optional)</mat-label>
-        <mat-select formControlName="paymentMethod">
+        @if (!wide()) {
+          <mat-label>Payment method (optional)</mat-label>
+        }
+        <mat-select formControlName="paymentMethod" [aria-labelledby]="wide() ? 'expense-pay-label' : ''" [placeholder]="wide() ? 'None' : ''">
           <mat-option [value]="null">— None —</mat-option>
           @for (p of paymentMethods; track p.value) {
             <mat-option [value]="p.value">
@@ -183,16 +251,24 @@
           }
         </mat-select>
       </mat-form-field>
+      </div>
 
       <!-- Note -->
-      <mat-form-field appearance="outline" class="expense-form__wide">
-        <mat-label>Note (optional)</mat-label>
-        <textarea matInput formControlName="note" maxlength="200" rows="2" cdkTextareaAutosize></textarea>
+      <div class="expense-form__field expense-form__wide">
+      @if (wide()) {
+        <label class="expense-form__label" for="expense-note">Note <span class="expense-form__opt">(optional)</span></label>
+      }
+      <mat-form-field appearance="outline">
+        @if (!wide()) {
+          <mat-label>Note (optional)</mat-label>
+        }
+        <textarea matInput id="expense-note" placeholder="{{ wide() ? 'Anything to remember' : '' }}" formControlName="note" maxlength="200" rows="2" cdkTextareaAutosize></textarea>
         <mat-hint align="end">{{ form.controls.note.value?.length ?? 0 }} / 200</mat-hint>
         @if (form.controls.note.invalid) {
           <mat-error>{{ error('note') }}</mat-error>
         }
       </mat-form-field>
+      </div>
     </div>
   </mat-dialog-content>
 
@@ -200,11 +276,15 @@
     @if (readOnly) {
       <button mat-flat-button type="button" (click)="cancelled.emit()" class="expense-form__primary">Close</button>
     } @else {
+      <!-- R73 AC4: Add on tablet / laptop — switch to the many-rows page -->
+      @if (wide() && !isEdit) {
+        <button mat-button type="button" class="expense-form__several" (click)="addSeveral()">Add several instead</button>
+      }
       <!-- Phone: hidden — the header ✕ is Cancel, so Save can be a full-width thumb target. -->
       <button mat-button type="button" (click)="cancelled.emit()" class="expense-form__cancel">Cancel</button>
       <!-- Disabled until valid (R1 AC2) -->
       <button mat-flat-button type="submit" class="expense-form__primary" [disabled]="form.invalid || saving()">
-        {{ saving() ? 'Saving…' : 'Save' }}
+        {{ saving() ? 'Saving…' : amountText() ? 'Save ' + amountText() : 'Save' }}
       </button>
     }
   </mat-dialog-actions>

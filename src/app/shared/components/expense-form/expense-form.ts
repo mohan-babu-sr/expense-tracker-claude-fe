@@ -1,4 +1,6 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import { formatCurrency } from '@angular/common';
+import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
@@ -15,7 +17,10 @@ import { Expense, ExpenseInput, ExpenseUser, PaymentMethod } from '../../models'
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { currentMonth, monthToDate, todayIso } from '../../utils/date.utils';
 import { maxAmount, twoDecimals } from '../../utils/validators';
-import { AMOUNT_VALIDATORS, expenseErrorMessage, isoDateNotFuture } from '../../utils/expense-validators';
+import { amountOf, amountSum, expenseErrorMessage, isoDateNotFuture } from '../../utils/expense-validators';
+import { evaluateAmount, normaliseExpression } from '../../utils/amount-expression';
+import { topCategories } from '../../utils/top-categories';
+import { CategoryPickerService } from '../category-picker/category-picker.service';
 import { closedMonthEffects } from '../../utils/closed-month';
 import { ExpenseSaver } from './expense-saver.service';
 
@@ -55,6 +60,9 @@ export interface ExpensePrefill {
 /** R33 AC3: the phone's quick amounts under the number. */
 export const QUICK_AMOUNTS = [50, 100, 200, 500] as const;
 
+/** v16.8 (R73 AC3): category tiles on the tablet / laptop form — 5 + More fill one row of 6. */
+const CATEGORY_TILES = 5;
+
 /**
  * Add / edit expense form (R1, R3) — the form itself, without a window around it (v14.2, T192, design §25.10).
  * The dialog (ExpenseFormDialog) is a thin shell around it; the laptop detail panel (R57) and Quick Add's
@@ -81,6 +89,10 @@ export class ExpenseFormComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   /** Laptop vs phone — only decides which element gets the first focus (R1 AC5). */
   protected readonly layout = inject(LayoutService);
+  /** v16.8 (R73 AC2–AC4): tablet + laptop get the board's form (tiles, labels above, sums, footer link). */
+  protected readonly wide = computed(() => !this.layout.isPhone());
+  private readonly router = inject(Router);
+  private readonly picker = inject(CategoryPickerService);
 
   private readonly auth = inject(AuthService);
   // Set once in ngOnInit from `data` (inputs aren't there yet in the constructor).
@@ -111,7 +123,8 @@ export class ExpenseFormComponent implements OnInit {
 
   /** Starting values are filled in ngOnInit (`data` isn't there yet); validators live here. */
   protected readonly form = inject(FormBuilder).group({
-    amount: [null as number | null, AMOUNT_VALIDATORS],
+    // v16.8 (R73 AC2): text, so it can hold a sum ("120+45"); the value saved is the result.
+    amount: ['' as string, amountSum],
     categoryId: ['', Validators.required],
     // T205: an ISO date from <app-date-choice> (Today · Yesterday · 📅).
     date: [todayIso(), [Validators.required, isoDateNotFuture]],
@@ -179,7 +192,7 @@ export class ExpenseFormComponent implements OnInit {
     this.lockText = expense ? this.auth.lockText(expense) : '';
     // reset(): the starting values don't count as the user's changes (the form stays pristine).
     this.form.reset({
-      amount: expense?.amount ?? prefill?.amount ?? null,
+      amount: String(expense?.amount ?? prefill?.amount ?? ''),
       categoryId: expense?.categoryId ?? prefill?.categoryId ?? '',
       date: expense ? expense.date.slice(0, 10) : (prefill?.date ?? todayIso()),
       merchant: expense?.merchant ?? prefill?.merchant ?? '',
@@ -211,9 +224,23 @@ export class ExpenseFormComponent implements OnInit {
   /** v16.7 (R72 AC2): characters in the amount (min 1, the "0" placeholder) — the field is exactly that wide. */
   protected readonly amountChars = computed(() => String(this.amountValue() ?? '').length || 1);
 
+  /** v16.8 (R73 AC2): the amount's value (null while it can't be read) and "₹165" for "= ₹165" / "Save ₹165". */
+  protected readonly amountNumber = computed(() => amountOf(this.amountValue()));
+  private readonly amountIsSum = computed(() => {
+    const r = evaluateAmount(normaliseExpression(String(this.amountValue() ?? '')));
+    return r.kind === 'ok' && r.hasOperator;
+  });
+  /** Not the inrCurrency pipe: privacy mode (R48 AC2) never hides what I'm typing. */
+  protected readonly amountText = computed(() => {
+    const value = this.amountNumber();
+    if (value === null) return '';
+    return formatCurrency(value, 'en-IN', '₹', 'INR', Number.isInteger(value) ? '1.0-0' : '1.2-2');
+  });
+  protected readonly sumText = computed(() => (this.amountIsSum() ? `= ${this.amountText()}` : ''));
+
   protected setQuickAmount(amount: number): void {
     const control = this.form.controls.amount;
-    control.setValue(amount);
+    control.setValue(String(amount));
     control.markAsDirty();
     control.markAsTouched();
   }
@@ -277,6 +304,59 @@ export class ExpenseFormComponent implements OnInit {
   });
   protected readonly isNotCounted = computed(() => !!this.excludedId() && this.categoryIdValue() === this.excludedId());
 
+  // ---- v16.8 (R73 AC3): category tiles (tablet + laptop) ------------------------------------------------------
+  protected readonly tiles = computed(() =>
+    topCategories(this.categories(), this.categoryIdValue(), this.recentCategoryIds(), this.excludedId(), CATEGORY_TILES),
+  );
+  /** Roving tabindex: the chosen tile (or the first) is the one Tab stops on. */
+  protected readonly tabTileId = computed(() => {
+    const chosen = this.categoryIdValue();
+    return this.tiles().some((c) => c.id === chosen) ? chosen : (this.tiles()[0]?.id ?? '');
+  });
+
+  protected chooseCategory(id: string): void {
+    const control = this.form.controls.categoryId;
+    if (control.disabled) return;
+    control.setValue(id);
+    control.markAsDirty();
+    control.markAsTouched();
+  }
+
+  /** Radio-group keys: ← → ↑ ↓ move and choose (WAI-ARIA radio pattern); Home / End jump. */
+  protected tileKey(event: KeyboardEvent, index: number): void {
+    const n = this.tiles().length;
+    const step: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    let next: number;
+    if (event.key in step) next = (index + step[event.key] + n) % n;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = n - 1;
+    else return;
+    event.preventDefault();
+    const group = (event.currentTarget as HTMLElement).parentElement;
+    group?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+  }
+
+  /** "More": the category grid (sheet on tablet, panel on laptop — R54). */
+  protected moreCategories(origin: HTMLElement): void {
+    this.picker
+      .open(
+        {
+          categories: this.categories,
+          selectedId: this.categoryIdValue(),
+          recentIds: this.recentCategoryIds,
+          excludedId: this.excludedId(),
+        },
+        new ElementRef(origin),
+      )
+      .subscribe((id) => id && this.chooseCategory(id));
+  }
+
+  /** R73 AC4: "Add several instead" — the dialog closes on the way. */
+  protected addSeveral(): void {
+    this.cancelled.emit();
+    void this.router.navigate(['/expenses/add-several']);
+  }
+
   /**
    * Merchant suggestions (R1 AC1a): wait 300ms after typing stops, skip repeats, and
    * switchMap cancels the previous request if the user keeps typing.
@@ -310,7 +390,7 @@ export class ExpenseFormComponent implements OnInit {
     }
     const v = this.form.getRawValue();
     const input: ExpenseInput = {
-      amount: Number(v.amount),
+      amount: amountOf(v.amount) ?? NaN, // valid form → always a number
       categoryId: v.categoryId!,
       date: v.date!,
       merchant: v.merchant?.trim() || null,

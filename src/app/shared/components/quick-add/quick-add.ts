@@ -13,6 +13,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { PlanService } from '../../../core/services/plan.service';
 import { Category, Expense, PaymentMethod } from '../../models';
 import { applyKey, evaluateAmount, normaliseExpression } from '../../utils/amount-expression';
+import { topCategories } from '../../utils/top-categories';
 import { monthToDate, todayIso } from '../../utils/date.utils';
 import { maxAmount, twoDecimals } from '../../utils/validators';
 import { PadKey } from '../amount-pad/amount-pad';
@@ -114,19 +115,9 @@ export class QuickAdd {
   private readonly hinted = signal<{ categoryId: string; merchant: string } | null>(null);
 
   /** My most used first; topped up A–Z so a new member still gets a full row; the chosen one always in it. */
-  protected readonly chips = computed<Category[]>(() => {
-    const all = this.categories();
-    const byId = new Map(all.map((c) => [c.id, c]));
-    const picked: Category[] = [];
-    const add = (c: Category | undefined) => {
-      if (c && !picked.includes(c) && picked.length < CATEGORY_CHIPS) picked.push(c);
-    };
-    add(byId.get(this.categoryId() ?? ''));
-    this.recentIds().forEach((id) => add(byId.get(id)));
-    const excluded = this.excludedId();
-    [...all].sort((a, b) => a.name.localeCompare(b.name, 'en-IN')).forEach((c) => c.id !== excluded && add(c));
-    return picked;
-  });
+  protected readonly chips = computed<Category[]>(() =>
+    topCategories(this.categories(), this.categoryId(), this.recentIds(), this.excludedId(), CATEGORY_CHIPS),
+  );
   protected readonly isNotCounted = computed(() => !!this.categoryId() && this.categoryId() === this.excludedId());
   protected readonly categoryHint = computed(() => {
     const h = this.hinted();

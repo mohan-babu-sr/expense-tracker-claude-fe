@@ -63,7 +63,7 @@
             <app-insights-card [items]="visibleInsights()" (dismiss)="dismissInsight($event)" />
           }
           @case ('setup') {
-            <app-setup-card [steps]="setupSteps()" (go)="setupGo($event)" (hide)="hideSetup()" />
+            <app-setup-card [steps]="setupSteps()" (go)="setupGo($event)" (skip)="skipSetup($event, true)" (unskip)="skipSetup($event, false)" (hide)="hideSetup()" />
           }
           @case ('recap') {
             <!-- R32 AC2 (v10): last month in short, days 1–7 of the current month only, until dismissed -->

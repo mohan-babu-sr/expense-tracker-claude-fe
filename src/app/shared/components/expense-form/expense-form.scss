@@ -324,3 +324,193 @@
     padding-inline: 0;
   }
 }
+
+// ---- v16.8 (R73 AC2–AC4, board "AddExpenseDialogLaptop"): tablet + laptop ----------------------------------------
+// The amount row: the field + "= ₹165" (the sum's result) — centred on the phone, left on the wide form.
+.expense-form__amount-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: v.$space-2;
+  max-width: 100%;
+}
+
+.expense-form__sum {
+  color: var(--app-muted);
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.expense-form__label {
+  color: var(--app-ink);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+.expense-form__opt {
+  color: var(--app-muted);
+  font-weight: 500;
+}
+
+.expense-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.expense-form__cats-block {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+}
+
+// One row: 5 tiles + More (the detail panel is narrower: two rows of 3).
+.expense-form__cats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: v.$space-2;
+}
+
+.expense-form__cat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-1;
+  min-width: 0;
+  min-height: 76px;
+  padding: v.$space-2 v.$space-1;
+  border: 2px solid transparent;
+  border-radius: v.$radius-lg;
+  background: v.$surface-muted;
+  color: var(--app-ink);
+  font: var(--mat-sys-label-medium);
+  font-weight: 600;
+  cursor: pointer;
+  @include m.motion(background-color, border-color);
+
+  &:hover:not(:disabled) {
+    background: var(--app-accent-soft);
+  }
+
+  &[aria-checked='true'] {
+    border-color: var(--app-accent);
+    background: var(--app-accent-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.expense-form__cat--more {
+  color: var(--app-accent);
+}
+
+.expense-form__tile-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  color: var(--app-accent);
+  font: var(--mat-sys-body-small);
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}
+
+.expense-form--wide {
+  .expense-form__title {
+    flex: 1;
+    text-align: start; // the board has the title on the left (Material's dialog title centres it)
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .expense-form__close {
+    border-radius: 14px;
+    background: v.$surface-muted;
+  }
+
+  .expense-form__content {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-4;
+  }
+
+  .expense-form__hero {
+    align-items: flex-start;
+    margin-top: 0;
+    padding: v.$space-3 v.$space-5;
+    border-radius: 22px;
+  }
+
+  .expense-form__hero-label {
+    color: var(--app-muted);
+    font: var(--mat-sys-label-large);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  .expense-form__amount-row {
+    justify-content: flex-start;
+  }
+
+  .expense-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: v.$space-3;
+  }
+
+  // Labels above (DESIGN §6.2): no resting outline, accent ring on focus; the fill is set in styles.scss.
+  .expense-form__grid mat-form-field {
+    @include mat.form-field-overrides(
+      (
+        outlined-outline-color: transparent,
+        outlined-hover-outline-color: transparent,
+        outlined-focus-outline-color: var(--app-accent),
+        outlined-focus-outline-width: 2px,
+        outlined-container-shape: v.$radius-md,
+      )
+    );
+  }
+
+  .expense-form__date {
+    grid-column: auto;
+    gap: 6px;
+    margin-block-end: 0;
+  }
+
+  .expense-form__field-label {
+    color: var(--app-ink);
+    font: var(--mat-sys-label-large);
+    font-weight: 600;
+  }
+
+  .expense-form__actions {
+    border-top: 0;
+  }
+
+  .expense-form__several {
+    margin-inline-end: auto;
+  }
+}
+
+:host(.expense-form--panel) .expense-form__cats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}

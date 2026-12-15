@@ -8,6 +8,8 @@ export interface SetupStep {
   /** The button that takes me there. */
   action: string;
   done: boolean;
+  /** v16.8 (R73 AC6): skipped on this device — counts as finished, can be undone. */
+  skipped: boolean;
 }
 
 /**
@@ -24,7 +26,12 @@ export class SetupCard {
   readonly steps = input.required<SetupStep[]>();
   readonly go = output<SetupStepId>();
   readonly hide = output<void>();
+  readonly skip = output<SetupStepId>();
+  readonly unskip = output<SetupStepId>();
 
   protected readonly done = computed(() => this.steps().filter((s) => s.done).length);
-  protected readonly percent = computed(() => Math.round((this.done() / Math.max(1, this.steps().length)) * 100));
+  protected readonly skippedCount = computed(() => this.steps().filter((s) => s.skipped).length);
+  protected readonly percent = computed(() =>
+    Math.round(((this.done() + this.skippedCount()) / Math.max(1, this.steps().length)) * 100),
+  );
 }

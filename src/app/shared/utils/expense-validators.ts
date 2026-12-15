@@ -1,12 +1,32 @@
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
 import { MAX_AMOUNT, maxAmount, twoDecimals } from './validators';
 import { todayIso } from './date.utils';
+import { evaluateAmount, normaliseExpression } from './amount-expression';
 
 /**
  * One set of expense rules for every place that edits expenses (R1 AC1–AC2, NFR3; v14.2, design §25.8): the form
  * (number field) and Add several (text cells). The server checks the same again.
  */
 export const AMOUNT_VALIDATORS = [Validators.required, Validators.min(0.01), twoDecimals, maxAmount];
+
+/**
+ * v16.8 (R73 AC2): the expense form's amount is text that may be a sum ("120+45"). Empty → required; a lone 0 →
+ * min; a sum still being typed ("12+") or one that can't be read → `sum` with the reason (shown under the field).
+ */
+export function amountSum(control: AbstractControl<string | number | null>): ValidationErrors | null {
+  const text = normaliseExpression(String(control.value ?? ''));
+  if (!text) return { required: true };
+  const r = evaluateAmount(text);
+  if (r.kind === 'ok') return null;
+  if (r.kind === 'invalid') return { sum: r.message };
+  return /^[0.]+$/.test(text) ? { min: true } : { sum: 'Finish the sum' };
+}
+
+/** The value of an amount typed as text or a sum; null while it can't be read. */
+export function amountOf(value: string | number | null | undefined): number | null {
+  const r = evaluateAmount(normaliseExpression(String(value ?? '')));
+  return r.kind === 'ok' ? r.value : null;
+}
 
 /** "1,200.50" / "₹ 60" → 1200.5 / 60; anything else → NaN. Empty → null. */
 export function readAmount(text: string | null | undefined): number | null {
@@ -45,6 +65,7 @@ export function expenseErrorMessage(field: ExpenseField, errors: ValidationError
   if (errors['paste']) return errors['paste'];
   switch (field) {
     case 'amount':
+      if (errors['sum']) return errors['sum'];
       if (errors['required']) return 'Amount is required';
       if (errors['min']) return 'Amount must be greater than 0';
       if (errors['decimals']) return 'Use at most 2 decimals (paise)';

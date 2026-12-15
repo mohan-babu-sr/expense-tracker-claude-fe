@@ -542,6 +542,26 @@
                 </li>
               }
 
+              <!-- v16.8 (R73 AC5): number-pad / swipe taps — touch devices only -->
+              @if (showHaptics()) {
+                <li class="list-row list-row--static">
+                  <span class="list-row__icon" aria-hidden="true"><mat-icon>vibration</mat-icon></span>
+                  <span class="list-row__text">
+                    <span class="list-row__label" id="haptics-label">Vibrate on taps</span>
+                    <span class="list-row__sub list-row__sub--wrap" id="haptics-sub"
+                      >A light tap on the number pad, swipe and select. iPhone: iOS 18 or later</span
+                    >
+                  </span>
+                  <mat-slide-toggle
+                    data-testid="haptics-toggle"
+                    aria-labelledby="haptics-label"
+                    aria-describedby="haptics-sub"
+                    [checked]="haptics()"
+                    (change)="setHaptics($event.checked)"
+                  />
+                </li>
+              }
+
               <!-- Check for update (R24) -->
               <li>
                 <button type="button" class="list-row" [disabled]="checkingUpdate()" (click)="checkForUpdate()">

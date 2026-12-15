@@ -9,7 +9,7 @@
   <span class="eye__pill">
     <mat-icon aria-hidden="true">{{ hidden() ? 'visibility' : 'visibility_off' }}</mat-icon>
   </span>
-  @if (variant() !== 'icon') {
+  @if (variant() === 'rail') {
     <span class="eye__label" aria-hidden="true">{{ hidden() ? 'Show' : 'Hide' }}</span>
   }
 </button>

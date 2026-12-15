@@ -1,14 +1,7 @@
+<!-- v16.8 (R73 AC1, board "LaptopDash"): brand · pages · hairline · Categories + Settings · the "you" card -->
 <div class="brand">
   <app-logo class="brand__icon" [size]="40" />
-  <span class="brand__name">
-    ExpenseTracker
-    <span class="brand__tag">Household money, together</span>
-  </span>
-</div>
-<!-- R48: privacy mode — the eye on the "Menu" row (the 240px brand row has no room for it) -->
-<div class="side-nav__heading-row">
-  <p class="side-nav__heading" aria-hidden="true">Menu</p>
-  <app-privacy-toggle variant="word" />
+  <span class="brand__name">ExpenseTracker</span>
 </div>
 
 <!-- Plain links instead of mat-nav-list: MatListModule drags @angular/forms + selection-list
@@ -27,7 +20,6 @@
   }
 </nav>
 
-<!-- Secondary destination pinned to the bottom (R11 AC1) -->
 <nav class="side-nav side-nav--secondary" aria-label="Secondary">
   <!-- v4: Categories moved out of the main pages (rarely changed) — group members only, not the admin -->
   @if (isUser()) {
@@ -62,3 +54,17 @@
     }
   </a>
 </nav>
+
+<!-- R73 AC1: who I am + the privacy eye (R48), pinned to the foot -->
+@if (who(); as w) {
+  <div class="side-nav__me">
+    <a class="side-nav__me-link" [routerLink]="settings.path" [queryParams]="w.query">
+      <span class="side-nav__avatar" aria-hidden="true">{{ w.initial }}</span>
+      <span class="side-nav__me-text">
+        <span class="side-nav__me-name">{{ w.name }}</span>
+        <span class="side-nav__me-line">{{ w.line }}</span>
+      </span>
+    </a>
+    <app-privacy-toggle variant="square" />
+  </div>
+}

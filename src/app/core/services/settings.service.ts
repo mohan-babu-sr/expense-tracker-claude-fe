@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { amountsHidden } from '../../shared/utils/privacy';
+import { hapticsOn } from '../../shared/utils/motion';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 /** v14.0 (R47 AC1): 90 % · 100 % · 115 % · 130 % of the browser's text size. */
@@ -28,6 +29,8 @@ export interface AppSettings {
   appBadge: boolean;
   /** v14.3 (R59 AC3): a change typed in the expense table asks "Change amount from ₹250 to ₹300?" first. */
   confirmTableEdits: boolean;
+  /** v16.8 (R73 AC5): a light tap on number-pad keys and the R38 AC4 moments — on unless switched off. */
+  haptics: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -39,6 +42,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   startHidden: false,
   appBadge: true,
   confirmTableEdits: true,
+  haptics: true,
 };
 
 /** ⚠ Also used by the no-flash script public/theme-init.js — keep both in sync. */
@@ -79,6 +83,7 @@ export class SettingsService {
       this.applyAttribute('data-palette', settings.palette, 'mint'); // R65 AC3 (styles.scss html[data-palette])
       this.applyAttribute('data-text-size', settings.textSize, 'default'); // R47 AC1 (styles.scss)
       this.applyAttribute('data-density', settings.density, 'comfortable'); // R47 AC2
+      hapticsOn.set(settings.haptics); // R73 AC5 — read by haptic() (shared/utils/motion.ts)
       amountsHidden.set(settings.hideAmounts); // R48 — the signal every formatter reads (shared/utils/privacy.ts)
       // v16.3 (R68 AC3): hidden amounts also drop Home's red / green — CSS keys off html[data-amounts-hidden]
       this.document.documentElement.toggleAttribute('data-amounts-hidden', settings.hideAmounts);
@@ -143,6 +148,7 @@ export class SettingsService {
         startHidden: raw.startHidden === true,
         appBadge: raw.appBadge !== false, // default on (R56 AC3)
         confirmTableEdits: raw.confirmTableEdits !== false, // default on (R59 AC3)
+        haptics: raw.haptics !== false, // default on (R73 AC5)
       };
     } catch {
       return { ...DEFAULT_SETTINGS };
