@@ -32,7 +32,7 @@
 
   <button
     mat-flat-button
-    class="code-step__submit"
+    class="code-step__submit app-primary"
     type="submit"
     [disabled]="busy()"
   >
@@ -49,9 +49,11 @@
       @if (secondsLeft() > 0) { Resend in {{ countdown() }} } @else { Resend
       code }
     </button>
+    @if (showBack()) {
     <button mat-button type="button" (click)="back.emit()" [disabled]="busy()">
       {{ backLabel() }}
     </button>
+    }
   </div>
 
   <p class="code-step__hint">Can't find it? Look in Spam or Promotions.</p>

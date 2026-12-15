@@ -1,17 +1,41 @@
-<app-auth-card title="Expense Tracker" subtitle="Track what your household spends — together.">
-  <div class="welcome__actions">
-    <a mat-flat-button routerLink="/sign-in" class="welcome__button">
-      <mat-icon>login</mat-icon>
-      Sign in
-    </a>
-    <a mat-stroked-button routerLink="/register" class="welcome__button">
-      <mat-icon>person_add</mat-icon>
-      Create account
-    </a>
+<app-auth-card
+  title="Your household's money, beautifully clear."
+  subtitle="Everyone adds what they spend. Each month you see what's planned, what's left and what you saved."
+>
+  <!-- A picture of the app, not real data: hidden from screen readers -->
+  <div authHero class="welcome__preview" aria-hidden="true">
+    <div class="welcome__card">
+      <span class="welcome__label">Left to spend · {{ month }}</span>
+      <span class="welcome__amount">₹18,270</span>
+      <svg class="welcome__spark" viewBox="0 0 300 56" preserveAspectRatio="none" focusable="false">
+        <defs>
+          <linearGradient id="welcome-spark" x1="0" y1="0" x2="0" y2="1">
+            <stop class="welcome__stop" offset="0" stop-opacity="0.35" />
+            <stop class="welcome__stop" offset="1" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M0 52 C30 49 50 44 75 40 S120 33 145 28 S190 22 215 18 L215 56 L0 56 Z" fill="url(#welcome-spark)" />
+        <path class="welcome__line" d="M0 52 C30 49 50 44 75 40 S120 33 145 28 S190 22 215 18" />
+        <circle class="welcome__dot" cx="215" cy="18" r="5" />
+      </svg>
+    </div>
+    <div class="welcome__toast">
+      <span class="welcome__avatar">R</span>
+      <span><strong>Ravi</strong> added ₹140<br /><span class="welcome__muted">Auto · just now</span></span>
+    </div>
   </div>
-  <p class="auth-form__hint">
-    New here? Create an account to start a group for your family, or join one with its group code.
-  </p>
+
+  <ul class="welcome__points" aria-label="What you get">
+    <li><mat-icon aria-hidden="true">group</mat-icon>Shared</li>
+    <li><mat-icon aria-hidden="true">calendar_month</mat-icon>Planned</li>
+    <li><mat-icon aria-hidden="true">lock</mat-icon>Private</li>
+  </ul>
+
+  <div class="welcome__actions">
+    <a mat-flat-button class="app-primary" routerLink="/register">Create account</a>
+    <a matButton="tonal" class="app-big" routerLink="/sign-in">Sign in</a>
+    <p class="welcome__hint">Joining someone's group? Create an account and enter its group code.</p>
+  </div>
 
   <div authFooter>
     <a class="auth-link" routerLink="/admin-sign-in">Admin sign in</a>

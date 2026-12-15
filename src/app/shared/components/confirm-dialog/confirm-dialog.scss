@@ -1,17 +1,59 @@
 @use '@angular/material' as mat;
+@use 'variables' as v;
+
+// v16.6 (R71 AC1, DESIGN.md §6.5): the icon tile — accent-soft, or the "Over" soft fill when destructive.
+.confirm__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: v.$space-5 v.$space-5 0;
+  border-radius: 16px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+
+  mat-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+  }
+}
+
+.confirm__icon--danger {
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+.confirm__title {
+  font-size: 1.25rem; // 20 / 700
+  font-weight: 700;
+}
 
 .confirm__message {
   margin: 0;
   color: var(--mat-sys-on-surface-variant);
+  font-size: 0.9375rem; // 15
   white-space: pre-line; // v10: "\n\n" in a message = a new paragraph (R31 closed-month lines)
 }
 
-// Destructive action uses the theme's error role (red) — the text "Delete" says it too (NFR5).
+// Two buttons side by side, the same width.
+.confirm__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: v.$space-2;
+
+  // Material puts an 8px left margin on every button after the first in dialog actions — the grid gap spaces them.
+  .mat-mdc-button-base {
+    margin: 0;
+  }
+}
+
+// Destructive action uses the "Over" colour — the text "Delete" says it too (NFR5).
 .confirm__danger {
   @include mat.button-overrides(
     (
-      filled-container-color: var(--mat-sys-error),
-      filled-label-text-color: var(--mat-sys-on-error),
+      filled-container-color: var(--app-over),
+      filled-label-text-color: var(--app-card),
     )
   );
 }

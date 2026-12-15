@@ -1,7 +1,7 @@
 <!-- R57 (v14.3, design §25.10): beside the table, ≥ 960px only. -->
 <aside class="panel" aria-labelledby="expense-panel-title">
   @if (editing() && canChange()) {
-    <app-expense-form class="panel__form" [data]="formData()" (saved)="onSaved($event)" (cancelled)="cancelEdit.emit()" />
+    <app-expense-form class="panel__form expense-form--panel" [data]="formData()" (saved)="onSaved($event)" (cancelled)="cancelEdit.emit()" />
   } @else {
     @let e = expense();
     <header class="panel__head">

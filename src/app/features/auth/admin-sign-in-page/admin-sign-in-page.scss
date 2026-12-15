@@ -1,1 +1,23 @@
+@use 'variables' as v;
 @use '../auth-form';
+
+// R66 AC7: "Site admin only" above the title — a quiet pill (icon + words).
+.admin__chip {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 v.$space-3;
+  border-radius: v.$radius-pill;
+  background: var(--app-card-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--app-muted);
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}

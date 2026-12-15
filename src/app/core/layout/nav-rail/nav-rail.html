@@ -1,4 +1,6 @@
 <!-- v14.0 (R45 AC1): navigation rail. Plain <button>/<a>: keeps MatButton / MatList out of CoreModule. -->
+<!-- v16.3 (R68 AC1): the logo tops the rail (decorative — the page title names the app) -->
+<app-logo class="rail__logo" [size]="36" />
 @if (isUser()) {
   <button class="rail__add" type="button" (click)="add()" [disabled]="opening()">
     <span class="rail__fab"><mat-icon aria-hidden="true">add</mat-icon></span>

@@ -4,6 +4,8 @@
     @if (subtitle()) {
       <p class="page-header__subtitle">{{ subtitle() }}</p>
     }
+    <!-- v16.4 (R69 AC2): an optional second line the page fills itself (Expenses: count + total, with the privacy pipe) -->
+    <ng-content select="[headerLine]" />
   </div>
   <div class="page-header__actions">
     <ng-content />

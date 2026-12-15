@@ -14,7 +14,7 @@
       }
     </mat-form-field>
 
-    <mat-form-field appearance="outline">
+    <mat-form-field appearance="outline" floatLabel="always"><!-- v16.6: the +91 prefix sat on the resting label -->
       <mat-label>Mobile number</mat-label>
       <span matTextPrefix>+91&nbsp;</span>
       <input matInput type="tel" inputmode="numeric" autocomplete="off" formControlName="mobile" maxlength="16" />

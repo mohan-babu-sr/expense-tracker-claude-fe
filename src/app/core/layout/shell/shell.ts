@@ -7,6 +7,7 @@ import { BAR_HIDE_AFTER_PX, BAR_SHOW_AFTER_PX } from '../../../shared/utils/layo
 import { haptic } from '../../../shared/utils/motion';
 import { AppBadgeService } from '../../services/app-badge.service';
 import { InstallService } from '../../services/install.service';
+import { SetupReturnService } from '../../services/setup-return.service';
 import { LayoutService } from '../../services/layout.service';
 import { LoadingService } from '../../services/loading.service';
 import { RefreshService } from '../../services/refresh.service';
@@ -27,7 +28,7 @@ function isBareRoute(snapshot: ActivatedRouteSnapshot | null): boolean {
  * App shell (R10, design §5; v14.0 R45 / design §25.1 — by `LayoutService.navMode`).
  * `side` (≥ 1240px): side nav always open beside the content.
  * `rail` (600–1239px): 80px navigation rail always open beside the content (Add at its top).
- * `bar` (< 600px): top toolbar + floating bottom bar; the side nav is a drawer opened by the toolbar ☰ (v5.1).
+ * `bar` (< 600px): top toolbar + floating bottom bar; v16.3 (R68 AC1): the bar's More sheet replaced the ☰ drawer.
  * Bare pages (Welcome, sign in, …): no navigation at all, content centred (design §8.5).
  *
  * There is ONE <router-outlet>: the layout switches around it, so resizing the window never
@@ -44,7 +45,7 @@ export class Shell {
   private readonly layout = inject(LayoutService);
   /** R45: which navigation the shell draws. */
   protected readonly navMode = this.layout.navMode;
-  /** Phone layout (bottom bar + toolbar + ☰ drawer). */
+  /** Phone layout (bottom bar + toolbar). */
   protected readonly isBar = computed(() => this.navMode() === 'bar');
   protected readonly isLoading = inject(LoadingService).isLoading;
 
@@ -57,16 +58,9 @@ export class Shell {
   /** Distance scrolled in the current direction (+ down, − up) since the last change of direction. */
   private scrollRun = 0;
 
-  /** Phone drawer state (v5.1). Closes after every navigation, i.e. after tapping a page in it. */
-  protected readonly drawerOpen = signal(false);
-
-  /** A link tapped in the phone drawer closes it — also when it's the page you're already on (no navigation). */
-  protected onDrawerClick(event: MouseEvent): void {
-    if (this.isBar() && (event.target as HTMLElement).closest('a')) this.drawerOpen.set(false);
-  }
-
   // ---- Pull to refresh (R35 AC1, design §19.4) — installed app only; a browser tab has its own. -------------
   private readonly install = inject(InstallService);
+  protected readonly setupReturn = inject(SetupReturnService);
   private readonly refreshService = inject(RefreshService);
   private readonly scroller = viewChild(MatSidenavContent, { read: ElementRef });
   private readonly container = viewChild(MatSidenavContainer);
@@ -157,7 +151,6 @@ export class Shell {
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
       map(() => {
-        this.drawerOpen.set(false);
         this.barHidden.set(false); // R46 AC1: a new page starts with the bar shown
         return isBareRoute(this.router.routerState.snapshot.root);
       }),

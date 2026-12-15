@@ -10,17 +10,17 @@ import { WelcomePage } from './welcome-page/welcome-page';
 
 /** R13 AC1–AC5, design §8.5. Signed-in people are sent to their home by guestGuard. */
 const routes: Routes = [
-  { path: 'welcome', title: 'Welcome · Expense Tracker', component: WelcomePage, canActivate: [guestGuard] },
-  { path: 'sign-in', title: 'Sign in · Expense Tracker', component: SignInPage, canActivate: [guestGuard] },
-  { path: 'register', title: 'Create account · Expense Tracker', component: RegisterPage, canActivate: [guestGuard] },
-  { path: 'forgot-pin', title: 'Forgot PIN · Expense Tracker', component: ForgotPinPage, canActivate: [guestGuard] }, // R61 AC5
+  { path: 'welcome', title: 'Welcome · ExpenseTracker', component: WelcomePage, canActivate: [guestGuard] },
+  { path: 'sign-in', title: 'Sign in · ExpenseTracker', component: SignInPage, canActivate: [guestGuard] },
+  { path: 'register', title: 'Create account · ExpenseTracker', component: RegisterPage, canActivate: [guestGuard] },
+  { path: 'forgot-pin', title: 'Forgot PIN · ExpenseTracker', component: ForgotPinPage, canActivate: [guestGuard] }, // R61 AC5
   {
     path: 'admin-sign-in',
-    title: 'Admin sign in · Expense Tracker',
+    title: 'Admin sign in · ExpenseTracker',
     component: AdminSignInPage,
     canActivate: [guestGuard],
   },
-  { path: 'pending', title: 'Waiting for approval · Expense Tracker', component: PendingPage, canActivate: [pendingGuard] },
+  { path: 'pending', title: 'Waiting for approval · ExpenseTracker', component: PendingPage, canActivate: [pendingGuard] },
 ];
 
 @NgModule({

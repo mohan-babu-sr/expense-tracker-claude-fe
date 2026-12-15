@@ -4,22 +4,14 @@
 }
 
 <mat-sidenav-container class="shell" [class.shell--bar]="isBar()" [class.shell--rail]="navMode() === 'rail'">
-  <!-- Laptop: always-open side nav. Tablet (v14.0, R45): always-open 80px rail in the same slot. Phone (v5.1): the
-       side nav list as a slide-in drawer opened by the toolbar ☰ (mode "over" = overlay with backdrop, focus trap
-       and Esc to close). Bare pages: none. -->
-  <mat-sidenav
-    class="shell__sidenav"
-    [mode]="isBar() ? 'over' : 'side'"
-    [opened]="!bare() && (isBar() ? drawerOpen() : true)"
-    (openedChange)="drawerOpen.set($event)"
-    [disableClose]="!isBar()"
-    [autoFocus]="isBar() ? 'first-tabbable' : false"
-  >
-    @if (!bare()) {
+  <!-- Laptop: always-open side nav. Tablet (v14.0, R45): always-open 80px rail in the same slot. Phone: nothing here
+       — v16.3 (R68 AC1) the bar's More sheet replaced the ☰ drawer. Bare pages: none. -->
+  <mat-sidenav class="shell__sidenav" [mode]="isBar() ? 'over' : 'side'" [opened]="!bare() && !isBar()" [disableClose]="true" [autoFocus]="false">
+    @if (!bare() && !isBar()) {
       @if (navMode() === 'rail') {
         <app-nav-rail />
       } @else {
-        <app-side-nav (click)="onDrawerClick($event)" />
+        <app-side-nav />
       }
     }
   </mat-sidenav>
@@ -40,7 +32,7 @@
     }
 
     @if (isBar() && !bare()) {
-      <app-top-toolbar (menu)="drawerOpen.set(true)" />
+      <app-top-toolbar />
     }
 
     <main
@@ -48,6 +40,13 @@
       [class.shell__content--bar]="isBar() && !bare()"
       [class.shell__content--bare]="bare()"
     >
+      <!-- v16.2 (R67 AC2): after a Get started step left Home — in the page, never floating over the bar -->
+      @if (setupReturn.show() && !bare()) {
+        <a class="shell__back-setup" routerLink="/dashboard">
+          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+          Back to Get started
+        </a>
+      }
       <router-outlet />
     </main>
 

@@ -23,15 +23,9 @@
   padding: v.$space-5 v.$space-5 v.$space-4;
 }
 
+// v16.0 (R65 AC4): the Slice logo (<app-logo>) brings its own tile — only a soft shadow here.
 .brand__icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: v.$radius-md;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+  border-radius: 10px;
   box-shadow: v.$shadow-card;
 }
 

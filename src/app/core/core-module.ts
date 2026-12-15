@@ -13,6 +13,7 @@ import { PrivacyToggle } from './layout/privacy-toggle/privacy-toggle';
 import { Shell } from './layout/shell/shell';
 import { SideNav } from './layout/side-nav/side-nav';
 import { TopToolbar } from './layout/top-toolbar/top-toolbar';
+import { AppLogoModule } from '../shared/components/app-logo/app-logo-module';
 
 /**
  * CoreModule — app-wide singletons + the app shell (CLAUDE.md, design §4).
@@ -35,6 +36,7 @@ import { TopToolbar } from './layout/top-toolbar/top-toolbar';
     MatIconModule,
     MatProgressBarModule,
     MatBadgeModule, // pending join requests on Settings (R13 AC7) — a few kB
+    AppLogoModule, // v16.0 (R65 AC4): the Slice logo in the side nav, rail and phone toolbar — no SharedModule
   ],
   exports: [Shell],
 })

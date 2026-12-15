@@ -1,0 +1,35 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// Full screen on the phone (the body scrolls, the buttons stay at the bottom above the home bar); 560px elsewhere.
+.recap-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: inherit;
+  box-sizing: border-box;
+}
+
+.recap-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(#{v.$space-5} + env(safe-area-inset-top)) v.$space-5 v.$space-4;
+}
+
+.recap-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: v.$space-2;
+  padding: v.$space-3 v.$space-5 calc(#{v.$space-4} + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--app-line);
+
+  @include m.phone {
+    flex-direction: column-reverse;
+
+    button {
+      width: 100%;
+    }
+  }
+}

@@ -1,20 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- R16 AC2 — source of truth for every app icon (design §11.2). The ₹ is drawn with strokes, not a font,
-       so it looks the same everywhere. It stays inside the central 80% circle (maskable safe zone).
-       After editing: re-render the PNGs in this folder (see design §11.2). -->
-  <!-- v5 (R21 AC10): indigo brand = theme seed #4F46E5, with a light diagonal gradient to violet. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- v16.0 "Slice" (R65 AC4, design §31.4, DESIGN.md §5) — source of truth for every app icon and the in-app logo
+       (shared/components/app-logo draws the same shapes). A ring of money with one quarter lifted out in gold, on the
+       brand-green tile. The brand colours never follow the user's colour theme.
+       After editing: re-render the PNGs in this folder and favicon.ico (design §31.4). -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6366F1"/>
-      <stop offset="1" stop-color="#4F46E5"/>
+      <stop offset="0" stop-color="#22C996"/>
+      <stop offset="1" stop-color="#0A7F5E"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <g fill="none" stroke="#ffffff" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"
-     transform="translate(0 -9)">
-    <path d="M166 150H346"/>
-    <path d="M166 218H346"/>
-    <path d="M236 150C300 150 320 190 320 218C320 256 290 286 236 286H176"/>
-    <path d="M176 286L316 380"/>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <g fill="none" stroke-width="8" stroke-linecap="round">
+    <path d="M36.4 15.6A17 17 0 1 1 15.6 36.4" stroke="#FFFFFF"/>
+    <path d="M11.6 23.6A17 17 0 0 1 23.6 11.6" stroke="#FFD166"/>
   </g>
 </svg>

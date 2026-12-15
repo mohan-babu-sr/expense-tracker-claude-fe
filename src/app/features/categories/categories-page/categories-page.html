@@ -7,7 +7,7 @@
 
 @if (loaded()) {
   @if (categories().length) {
-    <!-- v6 (R25 AC2, design §14.4): phone = one card per row, laptop = auto-fill grid of cards -->
+    <!-- v16.4 (R69 AC4): one list card, a row per category (the ⋮ menu stays) -->
     <ul class="category-grid" aria-label="Categories">
       @for (category of categories(); track category.id) {
         <li class="category-card" [style.--category-color]="category.color">

@@ -36,6 +36,26 @@
   }
 }
 
+// v16.3 (R68 AC3): a 44px pill — icon + "Hide" / "Show" beside it (toolbar, side nav).
+.eye--word {
+  flex: none;
+  gap: v.$space-1;
+  height: v.$touch-target;
+  padding: 0 v.$space-3 0 v.$space-2;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+  @include m.motion(background-color);
+
+  &:hover {
+    background: var(--app-accent-soft);
+  }
+
+  .eye__label {
+    font: var(--mat-sys-label-large);
+    font-weight: 600;
+  }
+}
+
 // Rail: same shape as the rail's links (icon in a pill + label).
 .eye--rail {
   flex-direction: column;
@@ -68,6 +88,7 @@
   color: var(--mat-sys-on-secondary-container);
 
   &.eye--icon,
+  &.eye--word,
   .eye__pill {
     background: var(--mat-sys-secondary-container);
   }

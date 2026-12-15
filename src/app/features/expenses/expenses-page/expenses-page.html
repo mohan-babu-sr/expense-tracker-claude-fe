@@ -1,4 +1,25 @@
 <app-page-header title="Expenses" [subtitle]="subtitle()">
+  <!-- R69 AC2 (v16.4): the count and the total live in the header line (was a summary card). Total of ALL expenses
+       matching the current filter, not just this page (R2 AC3). R42 AC6–AC7: "Not counted · ₹X" when filtered to
+       them; else the counted total + a muted "+ ₹Y not counted", so that money never silently disappears. -->
+  @if (loaded() && !loadError() && total() > 0) {
+    <p headerLine class="header-line" role="status">
+      <span class="header-line__count">{{ total() }} {{ total() === 1 ? 'expense' : 'expenses' }}</span>
+      <span aria-hidden="true">·</span>
+      @if (onlyNotCounted()) {
+        <span class="header-line__total">
+          Not counted <strong data-testid="expenses-total" [appCountUp]="notCountedAmount()" [splitPaise]="true"></strong>
+        </span>
+      } @else {
+        <span class="header-line__total">
+          Total <strong data-testid="expenses-total" [appCountUp]="totalAmount()" [splitPaise]="true"></strong>
+        </span>
+        @if (notCountedAmount() > 0) {
+          <span class="header-line__not-counted">+ {{ notCountedAmount() | inrCurrency }} not counted</span>
+        }
+      }
+    </p>
+  }
   <!-- R9: exports exactly what the current filters show. R55: Add several — a header button from the tablet up;
        on the phone both live in the ⋯ menu to keep the header short. -->
   @if (isPhone()) {
@@ -44,7 +65,7 @@
 <!-- Filters (R6): inline bar on laptop; search + "Filters" bottom sheet on mobile (AC5) -->
 @if (isMobile()) {
   <div class="mobile-filters">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mobile-filters__search">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="mobile-filters__search pill-search">
       <mat-icon matIconPrefix>search</mat-icon>
       <!-- Placeholder, not a floating label: a label is wider than the pill on a 360px phone and spills out. -->
       <input matInput type="search" autocomplete="off" placeholder="Search expenses" aria-label="Search note or merchant" [value]="searchText()" (input)="onSearchInput($any($event.target).value)" />
@@ -87,25 +108,6 @@
       />
     } @else if (loaded()) {
       @if (total() > 0) {
-        <!-- Total of ALL expenses matching the current filter, not just this page (R2 AC3) -->
-        <div class="summary" role="status">
-          <span class="summary__count">{{ total() }} {{ total() === 1 ? 'expense' : 'expenses' }}</span>
-          <!-- R42 AC6–AC7 (v12): "Not counted · ₹X" when filtered to them; else the counted total + a muted
-               "+ ₹Y not counted" so that money never silently disappears -->
-          @if (onlyNotCounted()) {
-            <span class="summary__total">
-              Not counted <strong [appCountUp]="notCountedAmount()" [splitPaise]="true"></strong>
-            </span>
-          } @else {
-            <span class="summary__total">
-              Total <strong [appCountUp]="totalAmount()" [splitPaise]="true"></strong>
-              @if (notCountedAmount() > 0) {
-                <span class="summary__not-counted">+ {{ notCountedAmount() | inrCurrency }} not counted</span>
-              }
-            </span>
-          }
-        </div>
-
         <!-- R58 (v14.3): what to do with the ticked expenses — above the table on the laptop, floating on phone / tablet -->
         @if (checked().size) {
           <app-bulk-actions-bar

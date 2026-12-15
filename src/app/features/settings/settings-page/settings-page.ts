@@ -8,10 +8,11 @@ import { AppUpdateService } from '../../../core/services/app-update.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
 import { InstallService } from '../../../core/services/install.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { PasskeyService } from '../../../core/services/passkey.service';
 import { PushService } from '../../../core/services/push.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Density, SettingsService, TextSize, ThemePreference } from '../../../core/services/settings.service';
+import { ColourTheme, Density, SettingsService, TextSize, ThemePreference } from '../../../core/services/settings.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { TabBarItem } from '../../../shared/components/tab-bar/tab-bar';
 import { GroupMember } from '../../../shared/models';
@@ -33,10 +34,11 @@ interface ThemeOption {
 export type SettingsTab = 'profile' | 'spending' | 'app' | 'security';
 
 const ALL_TABS: readonly TabBarItem<SettingsTab>[] = [
-  { value: 'profile', label: 'Profile & Group', icon: 'group' },
-  { value: 'spending', label: 'Spending & Plan', icon: 'trending_up' },
-  { value: 'app', label: 'App & Display', icon: 'desktop_windows' },
-  { value: 'security', label: 'Security & Account', icon: 'shield' },
+  // v16.5 (R70 AC2): sentence case (DESIGN.md §7)
+  { value: 'profile', label: 'Profile & group', icon: 'group' },
+  { value: 'spending', label: 'Spending & plan', icon: 'trending_up' },
+  { value: 'app', label: 'App & display', icon: 'desktop_windows' },
+  { value: 'security', label: 'Security & account', icon: 'shield' },
 ];
 
 /** A choice in a segmented control (R47): the selected one shows a ✓ (NFR5). */
@@ -47,8 +49,8 @@ interface Choice<T> {
 
 /**
  * Settings (R11, R13 AC4; v6 grouped-list layout R25 AC1, design §14.4; v14.4 tabs R60, design §26).
- * Four tabs, the chosen one in `?tab=` (like the Plan page): Profile & Group · Spending & Plan · App & Display ·
- * Security & Account.
+ * Four tabs, the chosen one in `?tab=` (like the Plan page): Profile & group · Spending & plan · App & display ·
+ * Security & account. v16.5 (R70): the phone shows a hub list instead, each section a sub-page.
  * - Profile + Account (server): name (dialog), read-only mobile + group, change PIN (dialog), sign out (all).
  *   The admin sees username, Change password, sign out.
  * - Group (active members only, R13 AC7): code to invite, join requests to approve / reject, members.
@@ -80,11 +82,28 @@ export class SettingsPage {
   private readonly requestedTab = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('tab'))), {
     initialValue: null,
   });
-  /** An unknown or unavailable ?tab= falls back to Profile & Group. */
+  /** An unknown or unavailable ?tab= falls back to Profile & group (the phone: the hub). */
   protected readonly tab = computed<SettingsTab>(() => {
     const wanted = this.requestedTab();
     return this.tabs().find((t) => t.value === wanted)?.value ?? 'profile';
   });
+
+  // ---- v16.5 (R70 AC1, design §31.12): on the phone, /settings is one grouped list (the hub); ?tab= is a sub-page ----
+  protected readonly isPhone = inject(LayoutService).isPhone;
+  /** Phone + no known ?tab= → the hub. */
+  protected readonly hub = computed(() => this.isPhone() && !this.tabs().some((t) => t.value === this.requestedTab()));
+  /** The sub-page title on the phone (also names its region). */
+  protected readonly tabLabel = computed(() => ALL_TABS.find((t) => t.value === this.tab())?.label ?? 'Settings');
+  /** The member's line under their name on the hub: "Home group · Owner". */
+  protected readonly roleLine = computed(() => {
+    const m = this.userMe();
+    if (!m?.group) return '';
+    return `${m.group.name} · ${m.user.role === 'owner' ? 'Owner' : 'Member'}`;
+  });
+
+  protected backToHub(): void {
+    void this.router.navigate(['/settings']);
+  }
 
   protected select(tab: string): void {
     // replaceUrl like the Plan page: switching tabs doesn't pile up history entries.
@@ -110,6 +129,14 @@ export class SettingsPage {
     { value: 'dark', label: 'Dark', icon: 'dark_mode' },
   ];
   protected readonly theme = computed(() => this.settingsService.settings().theme);
+
+  // v16.0 (R65 AC3, design §31.3): the colour theme — this device only, like the theme.
+  protected readonly colourOptions: readonly Choice<ColourTheme>[] = [
+    { value: 'mint', label: 'Mint' },
+    { value: 'ocean', label: 'Ocean' },
+    { value: 'violet', label: 'Violet' },
+  ];
+  protected readonly colour = computed(() => this.settingsService.settings().palette);
 
   // v14.0 (R47): text size + density — this device only, like the theme.
   protected readonly textSizeOptions: readonly Choice<TextSize>[] = [
@@ -311,6 +338,10 @@ export class SettingsPage {
 
   protected setTheme(theme: ThemePreference): void {
     this.settingsService.update({ theme });
+  }
+
+  protected setColour(palette: ColourTheme): void {
+    this.settingsService.update({ palette });
   }
 
   protected setTextSize(textSize: TextSize): void {

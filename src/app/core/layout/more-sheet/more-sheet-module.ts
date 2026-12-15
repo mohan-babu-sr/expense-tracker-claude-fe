@@ -1,0 +1,14 @@
+import { CommonModule } from '@angular/common';
+import { NgModule } from '@angular/core';
+import { MatBadgeModule } from '@angular/material/badge';
+import { MatBottomSheetModule } from '@angular/material/bottom-sheet';
+import { MatIconModule } from '@angular/material/icon';
+import { RouterModule } from '@angular/router';
+import { MoreSheet } from './more-sheet';
+
+/** v16.3: the More sheet on its own (lazy chunk) — the shell's CoreModule never imports it, so does not grow. */
+@NgModule({
+  declarations: [MoreSheet],
+  imports: [CommonModule, RouterModule, MatIconModule, MatBadgeModule, MatBottomSheetModule],
+})
+export class MoreSheetModule {}

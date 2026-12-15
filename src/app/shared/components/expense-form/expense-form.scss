@@ -299,3 +299,21 @@
     color: var(--mat-sys-primary);
   }
 }
+
+// v16.6 (was ::ng-deep in the detail panel): inside the laptop detail panel the card's padding frames the form,
+// and the title gets the panel's heading look (outside a dialog Material doesn't style it).
+:host(.expense-form--panel) {
+  .expense-form__header {
+    padding: 0;
+  }
+
+  .expense-form__title {
+    font: var(--mat-sys-title-medium);
+    color: var(--mat-sys-on-surface);
+  }
+
+  .expense-form__content,
+  .expense-form__actions {
+    padding-inline: 0;
+  }
+}

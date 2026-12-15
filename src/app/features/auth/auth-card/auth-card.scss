@@ -1,149 +1,166 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-// Centred on the screen (the shell's bare layout gives a narrow column; this centres it vertically too).
+// v16.1 (R66, design §31.8). The shell's bare layout gives a 440px column; this fills its height.
 :host {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: v.$space-5;
   min-height: calc(100dvh - #{v.$space-6} * 2);
+  font-size: 1.0625rem; // DESIGN.md §3: body 17
 }
 
-// v15.2 (R64, design §30): aurora — three large soft glows fixed behind the page, drifting slowly. Radial gradients
-// instead of filter: blur() (cheaper on the iPhone). The page content sits above (z-index 1).
-.auth-card__aurora {
+// One soft accent glow at the top right of the page (follows the colour theme). Static: nothing to stop for
+// reduced motion. Fixed behind everything, so it stays put while a long form scrolls.
+.auth-card__glow {
   position: fixed;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
   pointer-events: none;
-
-  span {
-    position: absolute;
-    border-radius: 50%;
-    animation: aurora-drift 28s ease-in-out infinite alternate;
-
-    // Indigo, top left — behind the logo and the top of the card.
-    &:nth-child(1) {
-      top: -20vmax;
-      left: -20vmax;
-      width: 75vmax;
-      height: 75vmax;
-      background: radial-gradient(circle, color-mix(in srgb, var(--app-aurora-1) 55%, transparent), transparent 65%);
-    }
-
-    // Teal, bottom right.
-    &:nth-child(2) {
-      right: -25vmax;
-      bottom: -25vmax;
-      width: 70vmax;
-      height: 70vmax;
-      background: radial-gradient(circle, color-mix(in srgb, var(--app-aurora-2) 50%, transparent), transparent 65%);
-      animation-duration: 32s;
-      animation-direction: alternate-reverse;
-    }
-
-    // Pink, just right of the middle — right behind the card, so the glass has something to blur.
-    &:nth-child(3) {
-      top: 25%;
-      left: 50%;
-      width: 40vmax;
-      height: 40vmax;
-      background: radial-gradient(circle, color-mix(in srgb, var(--app-aurora-3) 45%, transparent), transparent 65%);
-      animation-duration: 24s;
-    }
-  }
+  background: radial-gradient(
+    90% 45% at 80% 0%,
+    light-dark(
+      color-mix(in srgb, var(--app-accent) 14%, transparent),
+      color-mix(in srgb, var(--app-accent) 22%, transparent)
+    ),
+    transparent 70%
+  );
 }
 
-@keyframes aurora-drift {
-  from {
-    transform: translate(0, 0) scale(1);
-  }
-
-  to {
-    transform: translate(6vmax, 4vmax) scale(1.12);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-card__aurora span {
-    animation: none;
-  }
-}
-
-.auth-card__header,
-.auth-card__body,
-.auth-card__footer {
+.auth-card__frame {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: v.$space-5;
+
+  // Tablet and laptop: one solid card, centred in the column.
+  @include m.tablet-up {
+    flex: none;
+    margin: auto 0;
+    padding: v.$space-6;
+    border-radius: v.$radius-xl;
+    background: var(--app-card);
+    box-shadow: v.$shadow-raised;
+  }
 }
 
 .auth-card__header {
   display: flex;
   flex-direction: column;
+  gap: v.$space-2;
+}
+
+.auth-card__brand {
+  display: flex;
   align-items: center;
-  gap: v.$space-1;
-  text-align: center;
+  gap: v.$space-3;
+  margin-bottom: v.$space-4;
+  font-weight: 700;
+  font-size: 1.0625rem;
 }
 
 .auth-card__logo {
+  border-radius: 10px; // the tile's own corner at 40px (rx 15 of 64)
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--app-brand-to) 35%, transparent);
+}
+
+.auth-card__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-left: calc(-1 * #{v.$space-2}); // the icon button's own padding lines its arrow up with the text
+}
+
+.auth-card__count {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--app-muted);
+}
+
+// Step bars with their words: done = accent bar + ✓, current = accent bar + bold, next = muted bar.
+.auth-card__steps {
   display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
-  margin-bottom: v.$space-3;
-  border-radius: v.$radius-lg;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  box-shadow:
-    0 0 0 12px color-mix(in srgb, var(--mat-sys-primary) 12%, transparent),
-    v.$shadow-raised;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: v.$space-2;
+  margin: 0 0 v.$space-4;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-card__stepitem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.auth-card__bar {
+  height: 6px;
+  border-radius: v.$radius-pill;
+  background: var(--app-card-muted);
+
+  .is-done &,
+  .is-current & {
+    background: var(--app-accent);
+  }
+}
+
+.auth-card__word {
+  @include m.truncate;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--app-muted);
+
+  .is-current & {
+    font-weight: 700;
+    color: var(--app-ink);
+  }
 
   mat-icon {
-    width: 36px;
-    height: 36px;
-    font-size: 36px;
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: var(--app-accent);
   }
 }
 
 .auth-card__title {
-  margin: v.$space-2 0 0;
-  font: var(--mat-sys-headline-medium);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  margin: 0;
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  outline: none; // focused by code on a new step (not by the keyboard) — no ring around a heading
 }
 
 .auth-card__subtitle {
   margin: 0;
-  font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--app-muted);
 }
 
-// Frosted glass: the glows show through, blurred. Browsers that can't blur behind keep today's solid card.
+// Phone: the body takes the free height, so a page can push its buttons to the bottom (Welcome).
 .auth-card__body {
-  @include m.card-surface;
-  padding: v.$space-5 v.$space-4;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 55%, transparent);
-  background: color-mix(in srgb, var(--app-card) 72%, transparent);
-  -webkit-backdrop-filter: blur(24px) saturate(160%); // iPhone Safari
-  backdrop-filter: blur(24px) saturate(160%);
-
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background: v.$surface-card;
-  }
-
-  @include m.laptop {
-    padding: v.$space-6 v.$space-5;
-  }
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
 }
 
 .auth-card__footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: v.$space-2;
+  gap: 0 v.$space-1;
   text-align: center;
+  font-size: 0.9375rem;
+  color: var(--app-muted);
 
   &:empty {
     display: none;

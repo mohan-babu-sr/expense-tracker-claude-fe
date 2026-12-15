@@ -10,10 +10,11 @@ $space-4: 16px;
 $space-5: 24px;
 $space-6: 32px;
 
-// Corner radii (v5, design §13.2 — softer, "clean fintech")
-$radius-sm: 10px;
-$radius-md: 14px;
-$radius-lg: 20px;
+// Corner radii — v16.0 "Soft 2030" (R65, DESIGN.md §4): fields + chips 12 · menus, tiles 16 · cards 24 · dialogs,
+// sheets, hero 28 (v5 was 10 / 14 / 20 / 28).
+$radius-sm: 12px;
+$radius-md: 16px;
+$radius-lg: 24px;
 $radius-xl: 28px;
 $radius-pill: 999px;
 
@@ -59,3 +60,42 @@ $member-colors: (
   4: (#2e6c00, #8fd66a), // green
   5: (#00629e, #9ccaff), // blue
 );
+
+// ---------------------------------------------------------------------------------------------------------------------
+// v16.0 "Soft 2030" colours (R65, design §31.1, DESIGN.md §2). Emitted as CSS custom properties in styles.scss —
+// components read var(--app-*) / var(--mat-sys-*), never these maps.
+// ---------------------------------------------------------------------------------------------------------------------
+$font-family: 'Plus Jakarta Sans', system-ui, sans-serif; // self-hosted (npm run text-font), DESIGN.md §3
+
+// Neutrals — the same in every colour theme: (light, dark).
+$neutrals: (
+  bg: (#f2f4f7, #090b0f),
+  card: (#ffffff, #13161c),
+  card-muted: (#edf0f4, #1f242d),
+  ink: (#0d1117, #f3f5f9),
+  muted: (#5a6272, #9aa3b3),
+  line: (rgba(15, 23, 42, 0.07), rgba(255, 255, 255, 0.07)),
+  off: (#c9ced6, #3a414d),
+  nav: (rgba(255, 255, 255, 0.8), rgba(28, 32, 40, 0.72)),
+);
+
+// Status — fixed, never follow the colour theme: (light text, light fill, dark text, dark fill).
+$status: (
+  warn: (#8a5a00, #fff1d9, #ffc46b, rgba(255, 190, 80, 0.16)),
+  over: (#b42318, #fdecea, #ff8a7a, rgba(255, 138, 122, 0.14)),
+);
+
+// The user's colour theme (Settings › App & display › Colour): accent, on-accent, soft fill — light, then dark.
+// Light accents carry white text and keep ≥ 4.5:1 as text on the page, on muted tracks and on their soft fill
+// (Mint is #08765a, a touch deeper than the board's #0a7f5e, for that reason — checked 2026-12-14).
+$palettes: (
+  'mint': (#08765a, #ffffff, #e3f5ee, #3ddba8, #04241a, rgba(61, 219, 168, 0.16)),
+  'ocean': (#0b6fae, #ffffff, #e2f1fb, #5cc2ff, #03243a, rgba(92, 194, 255, 0.16)),
+  'violet': (#5b4cf0, #ffffff, #eceafe, #a49bff, #15104a, rgba(164, 155, 255, 0.18)),
+);
+
+// The logo's own colours (DESIGN.md §5) — never follow the colour theme.
+$brand-from: #22c996;
+$brand-to: #0a7f5e;
+$brand-gold: #ffd166;
+$brand-on: #ffffff; // the ring

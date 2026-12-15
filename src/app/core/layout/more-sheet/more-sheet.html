@@ -1,0 +1,56 @@
+<h2 class="cdk-visually-hidden">More</h2>
+@if (who(); as w) {
+  <a class="more__me" routerLink="/settings" [queryParams]="{ tab: 'profile' }" (click)="close()">
+    <span class="more__avatar" aria-hidden="true">{{ w.initial }}</span>
+    <span class="more__text">
+      <span class="more__title">{{ w.name }}</span>
+      <span class="more__sub">{{ w.line }}</span>
+    </span>
+    <mat-icon class="more__go" aria-hidden="true">chevron_right</mat-icon>
+  </a>
+}
+
+<nav class="more__list" aria-label="More pages">
+  @for (row of rows(); track row.path) {
+    <a class="more__row" [routerLink]="row.path" routerLinkActive="more__row--active" ariaCurrentWhenActive="page" (click)="close()">
+      <span class="more__icon" aria-hidden="true">
+        @if (row.path === settingsPath) {
+          <mat-icon [matBadge]="pendingCount()" [matBadgeHidden]="!pendingCount()" matBadgeSize="small" matBadgeColor="warn">{{
+            row.icon
+          }}</mat-icon>
+        } @else {
+          <mat-icon>{{ row.icon }}</mat-icon>
+        }
+      </span>
+      <span class="more__text">
+        <span class="more__title">{{ row.label }}</span>
+        <span class="more__sub">
+          @if (row.path === settingsPath && pendingCount()) {
+            {{ pendingCount() }} waiting for approval
+          } @else {
+            {{ row.sub }}
+          }
+        </span>
+      </span>
+      <mat-icon class="more__go" aria-hidden="true">chevron_right</mat-icon>
+    </a>
+  }
+</nav>
+
+<div class="more__list">
+  <!-- R68 AC3: Hide / Show amounts — a toggle button (aria-pressed); its visible words are its name -->
+  <button class="more__row" type="button" [attr.aria-pressed]="hidden()" (click)="togglePrivacy()">
+    <span class="more__icon" aria-hidden="true">
+      <mat-icon>{{ hidden() ? 'visibility' : 'visibility_off' }}</mat-icon>
+    </span>
+    <span class="more__text">
+      <span class="more__title">{{ hidden() ? 'Show amounts' : 'Hide amounts' }}</span>
+    </span>
+    <span class="more__switch" [class.more__switch--on]="hidden()" aria-hidden="true"></span>
+  </button>
+
+  <button class="more__row more__row--out" type="button" (click)="signOut()">
+    <span class="more__icon" aria-hidden="true"><mat-icon>logout</mat-icon></span>
+    <span class="more__text"><span class="more__title">Sign out</span></span>
+  </button>
+</div>

@@ -18,12 +18,14 @@ import { Category } from '../../models';
   styleUrl: './category-chip.scss',
   host: {
     '[class.category-chip--avatar]': "mode() === 'avatar'",
+    '[class.category-chip--tile]': "mode() === 'tile'",
     '[style.--category-color]': 'color()',
   },
 })
 export class CategoryChip {
   readonly category = input<Category | null | undefined>();
-  readonly mode = input<'chip' | 'avatar'>('chip');
+  /** 'tile' (v16.4, R69 AC1): squircle over a small name — the Add expense category grid. */
+  readonly mode = input<'chip' | 'avatar' | 'tile'>('chip');
 
   protected readonly name = computed(() => this.category()?.name ?? 'Uncategorised');
   protected readonly icon = computed(() => this.category()?.icon ?? 'help_outline');

@@ -1,9 +1,66 @@
 @use 'variables' as v;
+@use 'mixins' as m;
 
+// R69 AC2 (v16.4): a sideways row with the scrollbar hidden and a fade at the right edge (DESIGN.md §6.4, rule 3).
 .chips {
+  @include m.no-scrollbar;
+  @include m.edge-fade;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: v.$space-2;
-  margin-bottom: v.$space-3;
+  margin: 0 (-(v.$space-4)) v.$space-3;
+  padding: 0 v.$space-4;
+  overflow-x: auto;
+}
+
+.chips__clear,
+.chip {
+  @include m.touch-target;
+  @include m.motion(background-color);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: v.$space-1;
+  height: 40px;
+  border: 0;
+  border-radius: v.$radius-pill;
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.chips__clear {
+  padding: 0 v.$space-3;
+  background: transparent;
+  color: var(--mat-sys-primary);
+}
+
+// Choice chip, selected look (DESIGN.md §6.4): accent-soft fill with accent text.
+.chip {
+  max-width: 240px;
+  padding: 0 v.$space-2 0 v.$space-3;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.chip__label {
+  @include m.truncate;
+}
+
+.chip__x {
+  opacity: 0.8;
 }

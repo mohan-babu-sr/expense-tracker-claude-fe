@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   DestroyRef,
+  computed,
   ElementRef,
   afterNextRender,
   inject,
@@ -9,8 +10,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
@@ -18,10 +20,13 @@ import { RegisterGroup, RegisterInput } from '../../../shared/models';
 import { RESEND_GAP_SECONDS } from '../../../shared/components/code-step/code-step';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
+import { markFirstRun } from '../../../shared/utils/first-run';
+import { TouchedErrorStateMatcher } from '../touched-error-matcher';
 import {
   GROUP_CODE_PATTERN,
   PIN_PATTERN,
   emailAddress,
+  isEasyPin,
   indianMobile,
   normalizeMobile,
   notEasyPin,
@@ -29,30 +34,32 @@ import {
 } from '../../../shared/utils/validators';
 
 type GroupMode = 'create' | 'join';
-type Step = 'details' | 'code';
+type DetailStep = 'you' | 'pin' | 'group';
+type Step = DetailStep | 'code';
 
-/** Fields of step 1 the server may name in a 409 at step 2 (taken in the meantime) → back to step 1 to fix. */
-const DETAIL_FIELDS = [
-  'name',
-  'mobile',
-  'email',
-  'pin',
-  'group.name',
-  'group.code',
-];
+/** v16.1 (R66 AC2): the form's fields per step, in step order (server error names use these paths too). */
+const STEP_FIELDS: Record<DetailStep, readonly string[]> = {
+  you: ['name', 'mobile', 'email'],
+  pin: ['pin', 'confirmPin'],
+  group: ['group.name', 'group.code'],
+};
+const DETAIL_STEPS: readonly DetailStep[] = ['you', 'pin', 'group'];
 
 /**
- * Create account (R13 AC2 + R61 AC4, design §27.5), two steps:
- * 1. details — name, mobile, email, PIN (twice) and a group (create one → owner, or join by code → wait for approval).
- *    The server checks everything, then emails a 6-digit code. No account exists yet.
- * 2. code — the shared CodeStep; the right code creates the account and signs in. "Change email" goes back to
+ * Create account (R13 AC2 + R61 AC4, design §27.5; v16.1 R66 AC2, design §31.8). One form, shown in steps:
+ * 1. you — name, mobile, email;  2. pin — PIN twice, with live rule ticks;  3. group — create one (→ owner) or join
+ *    by code (→ wait for approval). Each Continue checks only that step's fields; Back keeps everything.
+ *    Step 3's Continue sends it all: the server checks everything, then emails a 6-digit code. No account exists yet.
+ * 4. code — the shared CodeStep; the right code creates the account and signs in. "Change email" goes back to
  *    step 1 with everything still filled in.
+ * A server error on a field (number / email / group code taken) → the step holding that field, error on it.
  */
 @Component({
   selector: 'app-register-page',
   standalone: false,
   templateUrl: './register-page.html',
   styleUrl: './register-page.scss',
+  providers: [{ provide: ErrorStateMatcher, useClass: TouchedErrorStateMatcher }],
 })
 export class RegisterPage {
   private readonly auth = inject(AuthService);
@@ -74,7 +81,10 @@ export class RegisterPage {
       code: ['', [Validators.required, Validators.pattern(GROUP_CODE_PATTERN)]],
     }),
   });
-  protected readonly step = signal<Step>('details');
+  protected readonly step = signal<Step>('you');
+  /** 1–3 for the frame's step bar; 0 on the code step (the frame shows the logo row there). */
+  protected readonly stepNo = computed(() => DETAIL_STEPS.indexOf(this.step() as DetailStep) + 1);
+  protected readonly stepWords = ['You', 'PIN', 'Group'] as const;
   protected readonly showPin = signal(false);
   protected readonly submitting = signal(false);
   protected readonly formError = signal<string | null>(null);
@@ -88,6 +98,11 @@ export class RegisterPage {
 
   private readonly emailInput =
     viewChild<ElementRef<HTMLInputElement>>('emailInput');
+
+  /** Live ticks on the PIN step (R66 AC2): the same rules as the validators, shown before Continue. */
+  private readonly pinValue = toSignal(this.form.controls.pin.valueChanges, { initialValue: '' });
+  protected readonly pinLengthOk = computed(() => PIN_PATTERN.test(this.pinValue()));
+  protected readonly pinNotEasy = computed(() => this.pinLengthOk() && !isEasyPin(this.pinValue()));
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -127,13 +142,26 @@ export class RegisterPage {
     };
   }
 
-  /** Step 1 → the server checks everything and emails the code. */
+  /** Continue on step 1–3: check this step's fields; step 3 → the server checks everything and emails the code. */
   protected submit(): void {
-    if (this.form.invalid || this.submitting()) {
-      this.form.markAllAsTouched();
+    const step = this.step();
+    if (step === 'code' || this.submitting()) return;
+    const controls = STEP_FIELDS[step].map((path) => this.form.get(path)!);
+    if (controls.some((c) => c.invalid)) {
+      controls.forEach((c) => c.markAsTouched());
       return;
     }
-    this.sendCode(() => this.step.set('code'));
+    this.formError.set(null);
+    if (step === 'group') this.sendCode(() => this.step.set('code'));
+    else this.step.set(DETAIL_STEPS[DETAIL_STEPS.indexOf(step) + 1]);
+  }
+
+  /** The frame's Back: the step before (step 1 → Welcome). Everything typed stays. */
+  protected stepBack(): void {
+    const i = DETAIL_STEPS.indexOf(this.step() as DetailStep);
+    this.formError.set(null);
+    if (i <= 0) void this.router.navigateByUrl('/welcome');
+    else this.step.set(DETAIL_STEPS[i - 1]);
   }
 
   /** Step 2 "Resend code": the same request again (the server replaces the old code). */
@@ -169,9 +197,7 @@ export class RegisterPage {
           onSent?.();
           return;
         }
-        if (this.step() === 'code' && this.hasDetailErrors(err)) this.back();
-        if (!applyServerErrors(this.form, err))
-          this.formError.set(errorMessage(err));
+        this.showServerErrors(err, true);
       },
     });
   }
@@ -184,18 +210,19 @@ export class RegisterPage {
     this.codeError.set(null);
 
     this.auth.registerVerify(this.sentTo(), code).subscribe({
-      next: (me) => void this.router.navigateByUrl(homeUrl(me)), // dashboard (created) or pending page (joined)
+      next: (me) => {
+        // R67 AC1: a new group → Home shows "How a month works" once. Joiners wait for approval instead.
+        if (this.mode() === 'create' && me.kind === 'user') markFirstRun(me.user.id);
+        void this.router.navigateByUrl(homeUrl(me)); // dashboard (created) or pending page (joined)
+      },
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
         const codeMessage: string | undefined = err.error?.errors?.code;
         if (codeMessage) {
           this.codeError.set(codeMessage);
-        } else if (this.hasDetailErrors(err)) {
-          // Number / email / group code taken since step 1 → fix it there.
-          this.back();
-          applyServerErrors(this.form, err);
         } else {
-          this.formError.set(errorMessage(err));
+          // Number / email / group code taken since it was checked → fix it on its step.
+          this.showServerErrors(err, false);
         }
       },
     });
@@ -203,16 +230,31 @@ export class RegisterPage {
 
   /** "Change email" → step 1 with everything kept; focus the email field. */
   protected back(): void {
-    this.step.set('details');
+    this.step.set('you');
     this.codeError.set(null);
     afterNextRender(() => this.emailInput()?.nativeElement.focus(), {
       injector: this.injector,
     });
   }
 
-  private hasDetailErrors(err: HttpErrorResponse): boolean {
-    return Object.keys(err.error?.errors ?? {}).some((field) =>
-      DETAIL_FIELDS.includes(field),
-    );
+  /**
+   * The server named a field → show the first step holding one, with the message on the field; otherwise the message
+   * above the form. A field that appears again re-checks itself (which drops a server error), so on a step change the
+   * errors are put on after that step is drawn.
+   * `anyMessage`: false = only field errors count (an unnamed error at the code step is the code step's business).
+   */
+  private showServerErrors(err: HttpErrorResponse, anyMessage: boolean): void {
+    const fields = Object.keys(err.error?.errors ?? {});
+    const target = DETAIL_STEPS.find((s) => STEP_FIELDS[s].some((f) => fields.includes(f)));
+    const apply = () => {
+      if (!applyServerErrors(this.form, err) && (anyMessage || !target)) this.formError.set(errorMessage(err));
+    };
+    if (target && target !== this.step()) {
+      this.step.set(target);
+      this.codeError.set(null);
+      afterNextRender(apply, { injector: this.injector });
+    } else {
+      apply();
+    }
   }
 }

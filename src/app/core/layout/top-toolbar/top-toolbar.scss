@@ -12,22 +12,9 @@
   color: var(--mat-sys-on-surface);
 }
 
-// App icon in a small rounded indigo tile (same as the side nav brand).
+// v16.0 (R65 AC4): the Slice logo (<app-logo>, same as the side nav brand) — it brings its own tile.
 .toolbar__icon {
-  display: grid;
   flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: v.$radius-sm;
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-
-  mat-icon {
-    width: 20px;
-    height: 20px;
-    font-size: 20px;
-  }
 }
 
 .toolbar__title {
@@ -43,31 +30,3 @@
   opacity: 0;
   transform: translateY(6px);
 }
-
-// Round 48px icon button (≥ 44px touch target) — the ☰ menu.
-.toolbar__action {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-left: -(v.$space-2);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  color: var(--mat-sys-on-surface-variant);
-  @include m.motion(background-color);
-
-  &:hover {
-    background: v.$surface-muted;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: -2px;
-  }
-}
-
-

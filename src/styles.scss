@@ -4,8 +4,40 @@
 @use 'sass:list';
 @use 'sass:map';
 @use '@angular/material' as mat;
-@use 'theme-colors' as theme; // indigo #4F46E5 + amber #F59E0B palettes, generated (design §13.2)
+@use 'theme-colors' as theme; // v16.0: Mint / Ocean / Violet palettes + amber tertiary, generated (design §31.1)
 @use 'variables' as v;
+
+// ---------------------------------------------------------------------------
+// v16.0 "Soft 2030" (R65, design §31.1, DESIGN.md §2): light-dark() pairs from the maps in _variables.scss.
+// ---------------------------------------------------------------------------
+@function pair($map, $key) {
+  $p: map.get($map, $key);
+  @return light-dark(#{list.nth($p, 1)}, #{list.nth($p, 2)});
+}
+
+/// The user's colour theme: the exact DESIGN.md accent on top of the generated Material palette (whose tone 40 / 80
+/// is close but not the same), plus the app's own accent tokens. Emitted on <html> (Mint) and per data-palette.
+@mixin accent($name) {
+  $a: map.get(v.$palettes, $name);
+  --app-accent: light-dark(#{list.nth($a, 1)}, #{list.nth($a, 4)});
+  --app-on-accent: light-dark(#{list.nth($a, 2)}, #{list.nth($a, 5)});
+  --app-accent-soft: light-dark(#{list.nth($a, 3)}, #{list.nth($a, 6)});
+  --app-glow: color-mix(in srgb, var(--app-accent) 35%, transparent);
+  // v16.6: the other mode's accent — readable on an ink-filled toast (dark pill in light mode, light pill in dark).
+  --app-accent-inverse: light-dark(#{list.nth($a, 4)}, #{list.nth($a, 1)});
+  --mat-sys-primary: var(--app-accent);
+  --mat-sys-on-primary: var(--app-on-accent);
+}
+
+/// mat.theme emits Material's own (tinted) text / surface / error colours — the Soft 2030 ones go on top. Used after
+/// every mat.theme colour block.
+@mixin soft-2030-roles {
+  --mat-sys-on-surface: var(--app-ink);
+  --mat-sys-on-surface-variant: var(--app-muted);
+  --mat-sys-surface: var(--app-card);
+  --mat-sys-background: var(--app-bg);
+  --mat-sys-error: var(--app-over);
+}
 
 // ---------------------------------------------------------------------------
 // v14.0 (R47, design §25.3): text size and density — attributes on <html> set by theme-init.js (before the first
@@ -68,12 +100,12 @@ html {
   @include mat.theme(
     (
       color: (
-        primary: theme.$primary-palette,
-        tertiary: theme.$tertiary-palette, // amber = budget "warning"
+        primary: theme.$mint-primary-palette,
+        tertiary: theme.$mint-tertiary-palette, // amber = budget "warning"
       ),
       typography: (
-        plain-family: Inter,
-        brand-family: Inter,
+        plain-family: v.$font-family,
+        brand-family: v.$font-family,
         regular-weight: 400,
         medium-weight: 600,
         bold-weight: 700,
@@ -82,11 +114,29 @@ html {
     )
   );
 
-  // v5 surfaces & shadows (design §13.2). light-dark() picks the half that matches color-scheme; color-mix() makes
-  // translucent shadows from the theme's shadow token, so there are still no hard-coded colors.
-  --app-bg: light-dark(var(--mat-sys-surface-container-low), var(--mat-sys-surface));
-  --app-card: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container));
-  --app-card-muted: light-dark(var(--mat-sys-surface-container), var(--mat-sys-surface-container-high));
+  @include accent('mint');
+  @include soft-2030-roles;
+
+  // v16.0 "Soft 2030" neutrals (DESIGN.md §2.1) — the same in every colour theme. light-dark() picks the half that
+  // matches color-scheme.
+  --app-bg: #{pair(v.$neutrals, bg)};
+  --app-card: #{pair(v.$neutrals, card)};
+  --app-card-muted: #{pair(v.$neutrals, card-muted)};
+  --app-ink: #{pair(v.$neutrals, ink)};
+  --app-muted: #{pair(v.$neutrals, muted)};
+  --app-line: #{pair(v.$neutrals, line)};
+  --app-off: #{pair(v.$neutrals, off)};
+  --app-nav: #{pair(v.$neutrals, nav)};
+  // Status (DESIGN.md §2.3) — fixed in every colour theme; always with a word or an icon (NFR5).
+  @each $name, $c in v.$status {
+    --app-#{$name}: light-dark(#{list.nth($c, 1)}, #{list.nth($c, 3)});
+    --app-#{$name}-soft: light-dark(#{list.nth($c, 2)}, #{list.nth($c, 4)});
+  }
+  // The logo (DESIGN.md §5) — its own colours, never the theme's.
+  --app-brand-from: #{v.$brand-from};
+  --app-brand-to: #{v.$brand-to};
+  --app-brand-gold: #{v.$brand-gold};
+  --app-brand-on: #{v.$brand-on};
   // v11 (R39 AC6, design §20.2): hero cards (dashboard total, Plan → Savings). M3's dark primary is a pale lavender,
   // so in dark mode the hero uses primary-container — still a deep indigo — with its matching text colour.
   --app-hero: light-dark(var(--mat-sys-primary), var(--mat-sys-primary-container));
@@ -106,19 +156,18 @@ html {
     --member-#{$i}: light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
     --on-member-#{$i}: light-dark(var(--mat-sys-on-primary), var(--mat-sys-surface)); // white | dark
   }
-  // v15.2 (R64, design §30): the guest pages' aurora glows — the strong half of the member indigo / teal / pink pairs
-  // in both themes (the pale dark-theme halves turned grey over the dark background).
-  --app-aurora-1: #{list.nth(map.get(v.$member-colors, 0), 1)};
-  --app-aurora-2: #{list.nth(map.get(v.$member-colors, 2), 1)};
-  --app-aurora-3: #{list.nth(map.get(v.$member-colors, 3), 1)};
   --member-x: var(--mat-sys-outline);
   --on-member-x: var(--mat-sys-surface);
+  // v16.0 (DESIGN.md §4): soft layered shadows in light; in dark a 1px light edge + a deep shadow. light-dark()
+  // takes colours only, so each layer picks its colour (transparent = that layer is off in that theme).
   --app-shadow-card:
-    0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent),
-    0 6px 20px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent);
+    0 0 0 1px light-dark(transparent, rgba(255, 255, 255, 0.06)),
+    0 1px 2px light-dark(rgba(15, 23, 42, 0.04), transparent),
+    0 6px 18px light-dark(rgba(15, 23, 42, 0.05), transparent);
   --app-shadow-raised:
-    0 2px 6px color-mix(in srgb, var(--mat-sys-shadow) 10%, transparent),
-    0 12px 32px color-mix(in srgb, var(--mat-sys-shadow) 16%, transparent);
+    0 0 0 1px light-dark(transparent, rgba(255, 255, 255, 0.06)),
+    0 1px 2px light-dark(rgba(15, 23, 42, 0.04), transparent),
+    0 14px 34px light-dark(rgba(15, 23, 42, 0.09), rgba(0, 0, 0, 0.5));
 
   // v5 component shapes (R21 AC6): pill buttons, rounded fields/cards/dialogs/menus.
   @include mat.button-overrides(
@@ -128,6 +177,31 @@ html {
       protected-container-shape: v.$radius-pill,
       text-container-shape: v.$radius-pill,
       tonal-container-shape: v.$radius-pill,
+      // v16.0 (DESIGN.md §6.1): roomier buttons — 44 with a mouse, 48 on touch screens (media query below).
+      filled-container-height: 44px,
+      outlined-container-height: 44px,
+      protected-container-height: 44px,
+      tonal-container-height: 44px,
+      text-container-height: 44px,
+      tonal-container-color: var(--app-accent-soft),
+      tonal-label-text-color: var(--app-accent),
+    )
+  );
+  @media (pointer: coarse) {
+    @include mat.button-overrides(
+      (
+        filled-container-height: 48px,
+        outlined-container-height: 48px,
+        protected-container-height: 48px,
+        tonal-container-height: 48px,
+        text-container-height: 48px,
+      )
+    );
+  }
+  @include mat.bottom-sheet-overrides(
+    (
+      container-shape: v.$radius-xl,
+      container-background-color: var(--app-card),
     )
   );
   @include mat.fab-overrides(
@@ -144,7 +218,7 @@ html {
   );
   @include mat.form-field-overrides(
     (
-      outlined-container-shape: 12px,
+      outlined-container-shape: v.$radius-md, // v16.0: 16 (DESIGN.md §6.2)
     )
   );
   @include mat.dialog-overrides(
@@ -156,7 +230,7 @@ html {
   );
   @include mat.chips-overrides(
     (
-      container-shape-radius: v.$radius-sm,
+      container-shape-radius: v.$radius-pill, // v16.0: pill chips (DESIGN.md §6.4)
     )
   );
   // Segmented control (v5): muted track, the selected option is a raised "thumb" (see .mat-button-toggle-group below).
@@ -172,9 +246,13 @@ html {
       selected-state-text-color: light-dark(var(--mat-sys-on-surface), var(--mat-sys-on-secondary-container)),
     )
   );
+  // v16.6 (R71 AC1, DESIGN.md §6.5): the toast is a floating pill — ink fill, bg-colour text, accent action.
   @include mat.snack-bar-overrides(
     (
-      container-shape: v.$radius-md,
+      container-shape: v.$radius-pill,
+      container-color: var(--app-ink),
+      supporting-text-color: var(--app-bg),
+      button-color: var(--app-accent-inverse),
     )
   );
   @include mat.menu-overrides(
@@ -212,13 +290,53 @@ html {
 
   // Budget status colors (R8 AC3) — mapped onto theme roles, so no hard-coded hex values.
   // Always shown together with text/icons, never color alone (NFR5).
-  --budget-ok: var(--mat-sys-primary);
-  --budget-warning: var(--mat-sys-tertiary);
-  --budget-danger: var(--mat-sys-error);
+  --budget-ok: var(--app-accent);
+  --budget-warning: var(--app-warn); // v16.0: fixed amber / red in every colour theme (DESIGN.md §2.3)
+  --budget-danger: var(--app-over);
 
   // Text/icons drawn ON a category color. Category colors are light 300 shades (data, same in both
   // themes), so they need dark ink in dark mode too. "Fixed" roles don't flip with the theme.
   --category-on-color: var(--mat-sys-on-primary-fixed);
+}
+
+// v16.0 (R65 AC3, design §31.3): the colour theme from Settings › App & display › Colour → <html data-palette>
+// (set before the first paint by theme-init.js, then by SettingsService). Mint = no attribute.
+// The three palettes share their tertiary, neutral and error seeds (_theme-colors.scss), so only the primary and
+// secondary roles differ: just those are emitted again (a full mat.theme per palette re-sent all 84 colour tokens,
+// +9 kB). Tones = what mat.theme itself uses for each role (light, dark) — checked against its output 2026-12-14.
+$_roles: (
+  primary: (primary, 40, 80),
+  on-primary: (primary, 100, 20),
+  primary-container: (primary, 90, 30),
+  on-primary-container: (primary, 30, 90),
+  primary-fixed: (primary, 90, 90),
+  primary-fixed-dim: (primary, 80, 80),
+  on-primary-fixed: (primary, 10, 10),
+  on-primary-fixed-variant: (primary, 30, 30),
+  inverse-primary: (primary, 80, 40),
+  surface-tint: (primary, 40, 80),
+  secondary: (secondary, 40, 80),
+  on-secondary: (secondary, 100, 20),
+  secondary-container: (secondary, 90, 30),
+  on-secondary-container: (secondary, 30, 90),
+  secondary-fixed: (secondary, 90, 90),
+  secondary-fixed-dim: (secondary, 80, 80),
+  on-secondary-fixed: (secondary, 10, 10),
+  on-secondary-fixed-variant: (secondary, 30, 30),
+);
+
+@each $name in ('ocean', 'violet') {
+  html[data-palette='#{$name}'] {
+    $palette: map.get(theme.$palettes, $name, primary); // primary tones + secondary (etc.) as nested maps
+    @each $role, $spec in $_roles {
+      $tones: $palette;
+      @if list.nth($spec, 1) == secondary {
+        $tones: map.get($palette, secondary);
+      }
+      --mat-sys-#{$role}: light-dark(#{map.get($tones, list.nth($spec, 2))}, #{map.get($tones, list.nth($spec, 3))});
+    }
+    @include accent($name); // the exact accent on top (primary / on-primary)
+  }
 }
 
 // Explicit choice from Settings → SettingsService sets <html data-theme="light|dark">
@@ -387,6 +505,43 @@ canvas {
 }
 
 // ---------------------------------------------------------------------------
+// v16.1 (R66, design §31.8, DESIGN.md §6.1): the big buttons of a screen. `.app-big` = 52 high on touch screens,
+// 48 with a mouse, label 17 / 700 (filled, tonal or outlined). `.app-primary` = the one primary action: the same
+// plus the accent glow underneath. Guest pages first; later groups reuse them.
+// ---------------------------------------------------------------------------
+.app-big,
+.app-primary {
+  --mat-button-filled-container-height: 48px;
+  --mat-button-tonal-container-height: 48px;
+  --mat-button-outlined-container-height: 48px;
+  --mat-button-filled-label-text-size: 1.0625rem;
+  --mat-button-tonal-label-text-size: 1.0625rem;
+  --mat-button-outlined-label-text-size: 1.0625rem;
+  --mat-button-filled-label-text-weight: 700;
+  --mat-button-tonal-label-text-weight: 700;
+  --mat-button-outlined-label-text-weight: 700;
+
+  @media (pointer: coarse) {
+    --mat-button-filled-container-height: 52px;
+    --mat-button-tonal-container-height: 52px;
+    --mat-button-outlined-container-height: 52px;
+  }
+}
+
+.app-primary:not(:disabled) {
+  box-shadow: 0 10px 24px var(--app-glow);
+}
+
+// v16.1 (R66 AC6): on a phone the guest pages have no card — the page is the surface — so their fields get the card
+// fill (DESIGN.md §6.2 "on the page: card fill"). From 600px they sit inside a card and stay as they are.
+@media (max-width: 599.98px) {
+  .auth-page .mat-mdc-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+    border-radius: v.$radius-md;
+    background: var(--app-card);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // v5 tables: header row on the muted surface + soft hover on rows (see table-overrides above).
 // ---------------------------------------------------------------------------
 .mat-mdc-table .mat-mdc-header-cell {
@@ -492,4 +647,70 @@ canvas {
   display: inline-flex;
   align-items: center;
   gap: v.$space-2;
+}
+
+// v16.6 (R71 AC1, DESIGN.md §6.5): every bottom sheet shows the 40×4 grabber; top corners 28, bottom 0.
+.mat-bottom-sheet-container {
+  // Material rounds the top only from the "medium" size up; on a phone it is square — DESIGN §6.5 wants 28 28 0 0.
+  border-top-left-radius: v.$radius-xl;
+  border-top-right-radius: v.$radius-xl;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+
+  &::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 4px auto 8px;
+    border-radius: 2px;
+    background: var(--mat-sys-outline-variant);
+  }
+}
+
+// v16.6 (R71, CLAUDE.md "no ::ng-deep"): styles on Material's inner elements that pages used to reach with ::ng-deep.
+// Expenses (phone): the pill search field on a card surface.
+.pill-search {
+  .mdc-text-field--outlined {
+    background: v.$surface-card;
+    border-radius: 28px;
+    box-shadow: v.$shadow-card;
+  }
+
+  // Text sits 8px after the search glyph (Material default is 16px + the label offset).
+  .mat-mdc-form-field-icon-prefix > .mat-icon {
+    padding-right: v.$space-1;
+  }
+}
+
+// Plan (phone): four segment labels with less side padding, so they fit at 130 % text (R47 AC4).
+@media (max-width: 599.98px) {
+  // Doubled class: Material's own `.mat-button-toggle-appearance-standard .mat-button-toggle-label-content` has the
+  // same weight and loads later (the old ::ng-deep won through its extra attribute selector).
+  .tight-toggles.tight-toggles .mat-button-toggle-label-content {
+    padding: 0 v.$space-2;
+  }
+}
+
+// Budget bars fill from empty when shown (R38 AC2; Material sets the final scaleX inline).
+app-budget-progress .mdc-linear-progress__primary-bar {
+  animation: app-bar-fill 700ms v.$motion-easing both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-budget-progress .mdc-linear-progress__primary-bar {
+    animation: none !important;
+  }
+}
+
+@keyframes app-bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+// v16.6 (R71, DESIGN.md §6.5): on the phone the toast floats ABOVE the bottom bar, not over it. Material places it at
+// the screen edge; while the shell shows the bar (app-bottom-nav in the page) lift it by the bar + its gaps.
+body:has(app-bottom-nav) .mat-mdc-snack-bar-container {
+  margin-bottom: calc(#{v.$bottom-nav-height} + 2 * #{v.$bottom-nav-gap} + env(safe-area-inset-bottom));
 }

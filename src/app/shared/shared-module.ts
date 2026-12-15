@@ -70,6 +70,7 @@ import { NotCountedChip } from './components/not-counted-chip/not-counted-chip';
 import { TabBar } from './components/tab-bar/tab-bar';
 import { CodeStep } from './components/code-step/code-step';
 import { EmailDialog } from './components/email-dialog/email-dialog';
+import { AppLogoModule } from './components/app-logo/app-logo-module';
 
 /** Every Angular Material module the app uses (design §4). Features never import these directly. */
 const MATERIAL_MODULES = [
@@ -110,6 +111,7 @@ const ANGULAR_MODULES = [
   FormsModule,
   ReactiveFormsModule,
   RouterModule,
+  AppLogoModule, // v16.0 (R65 AC4): <app-logo> — its own module so CoreModule can use it too
 ];
 
 /** Reusable components + pipes (NFR6). Declared and exported here, used by every feature. */

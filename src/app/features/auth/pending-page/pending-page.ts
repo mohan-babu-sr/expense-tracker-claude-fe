@@ -4,7 +4,8 @@ import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
 /**
- * "Waiting for approval" (R13 AC2): shown to someone who asked to join a group until a member (or the admin)
+ * "Waiting for approval" (R13 AC2; v16.1 R66 AC5 — the three steps and who approves): shown to someone who asked to
+ * join a group until the group owner (or the admin)
  * approves them. "Check again" re-reads the account: approved → dashboard; rejected → account gone → Welcome.
  */
 @Component({

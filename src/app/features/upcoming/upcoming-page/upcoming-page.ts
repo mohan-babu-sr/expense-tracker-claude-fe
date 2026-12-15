@@ -8,7 +8,6 @@ import { NotificationService } from '../../../core/services/notification.service
 import { UpcomingService } from '../../../core/services/upcoming.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Upcoming } from '../../../shared/models';
-import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
 import { inrExact } from '../../../shared/utils/money';
 import { daysUntil } from '../../../shared/utils/date.utils';
 import { UpcomingDialog } from '../upcoming-dialog/upcoming-dialog';
@@ -40,7 +39,6 @@ export class UpcomingPage {
   private readonly fullScreen = inject(LayoutService).fullScreenForms; // R45 AC3
   private readonly addFlow = inject(AddExpenseFlow);
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
-  private readonly inr = new InrCurrencyPipe();
 
   protected readonly status = signal<'open' | 'done'>('open');
   protected readonly items = signal<Upcoming[] | null>(null);
@@ -67,10 +65,16 @@ export class UpcomingPage {
       .reduce((sum, g) => sum + g.items.reduce((s, i) => s + i.amount, 0), 0),
   );
 
+  /** v16.4 (R69 AC4): how many items the hero's total is made of. */
+  protected readonly next30Count = computed(() =>
+    this.groups()
+      .filter((g) => g.key !== 'later')
+      .reduce((n, g) => n + g.items.length, 0),
+  );
+
+  // v16.4: the total moved into the hero, so the subtitle stays short.
   protected readonly subtitle = computed(() =>
-    this.status() === 'done'
-      ? 'Last 50 items marked done'
-      : `Next 30 days: ${this.inr.transform(this.next30Total())} (overdue included)`,
+    this.status() === 'done' ? 'Last 50 items marked done' : 'Big payments you know are coming',
   );
 
   constructor() {

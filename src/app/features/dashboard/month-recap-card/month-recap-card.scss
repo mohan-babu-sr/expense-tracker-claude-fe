@@ -127,3 +127,25 @@
     color: v.$budget-danger;
   }
 }
+
+// v16.3 (R68 AC4): Open recap under the card's content.
+.recap__open {
+  margin-top: v.$space-3;
+}
+
+// Inside MonthRecapDialog: no card of its own (the dialog is the surface), bigger numbers.
+.recap--full {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+
+  .recap__header {
+    margin: 0 0 v.$space-4;
+  }
+
+  .recap__title {
+    font: var(--mat-sys-headline-small);
+    font-weight: 800;
+  }
+}

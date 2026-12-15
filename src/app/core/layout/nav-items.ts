@@ -5,9 +5,10 @@ export interface NavItem {
   icon: string;
 }
 
-const DASHBOARD_ITEM: NavItem = { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' };
+/** v16.3 (R68 AC1): the first page is "Home" everywhere; the URL stays /dashboard. */
+const DASHBOARD_ITEM: NavItem = { path: '/dashboard', label: 'Home', icon: 'home' };
 const EXPENSES_ITEM: NavItem = { path: '/expenses', label: 'Expenses', icon: 'receipt_long' };
-const UPCOMING_ITEM: NavItem = { path: '/upcoming', label: 'Upcoming', icon: 'event_upcoming' };
+export const UPCOMING_ITEM: NavItem = { path: '/upcoming', label: 'Upcoming', icon: 'event_upcoming' };
 const PLAN_ITEM: NavItem = { path: '/plan', label: 'Plan', icon: 'payments' };
 
 /**
@@ -22,11 +23,12 @@ export const NAV_ITEMS: readonly NavItem[] = [DASHBOARD_ITEM, EXPENSES_ITEM, UPC
 
 /**
  * Phone bar (v5): 2 tabs · centre Add · 2 tabs. Split in halves so the template can put the Add button between
- * them while the tab order stays Dashboard → Expenses → Add → Upcoming → Budgets (v8.2; was Plan).
+ * them. v16.3 (R68 AC1): Home · Expenses · + · Plan · More — More is a button (the bottom nav adds it) that opens
+ * the More sheet with Upcoming, Budgets, Categories and Settings.
  */
 export const BOTTOM_NAV_ITEMS: { readonly start: readonly NavItem[]; readonly end: readonly NavItem[] } = {
   start: [DASHBOARD_ITEM, EXPENSES_ITEM],
-  end: [UPCOMING_ITEM, BUDGETS_ITEM],
+  end: [PLAN_ITEM],
 };
 
 /**

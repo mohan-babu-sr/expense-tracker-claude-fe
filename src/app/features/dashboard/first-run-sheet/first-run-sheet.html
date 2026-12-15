@@ -1,0 +1,59 @@
+<div class="first-run" [class.first-run--dialog]="inDialog">
+  <div class="first-run__top">
+    <span class="first-run__dots" aria-hidden="true">
+      @for (p of pages; track p) {
+        <span class="first-run__dot" [class.is-on]="p === page()"></span>
+      }
+    </span>
+    <span class="cdk-visually-hidden">Page {{ page() + 1 }} of {{ pages.length }}</span>
+    <button mat-button type="button" class="first-run__skip" (click)="close(undefined)">Skip</button>
+  </div>
+
+  @switch (page()) {
+    @case (0) {
+      <h2 #pageTitle class="first-run__title" tabindex="-1">{{ data.groupName }} is ready. Here's how a month works.</h2>
+      <p class="first-run__text">What's left after regular payments and everyone's limits is what you save.</p>
+      <dl class="first-run__sum">
+        <div><dt>Salary</dt><dd>you enter it</dd></div>
+        <div><dt>− Regular payments</dt><dd>rent, EMI, LIC…</dd></div>
+        <div><dt>− Limits</dt><dd>what each person may spend</dd></div>
+        <div class="first-run__total"><dt>= Savings</dt><dd>your goal for the month</dd></div>
+      </dl>
+    }
+    @case (1) {
+      <h2 #pageTitle class="first-run__title" tabindex="-1">Everyone adds what they spend</h2>
+      <p class="first-run__text">Each person adds from their own phone. You all see the same month.</p>
+      <ul class="first-run__notes">
+        <li>
+          <span class="first-run__icon"><mat-icon aria-hidden="true">person</mat-icon></span>
+          <span>Only the person who spent it can change it.</span>
+        </li>
+        <li>
+          <span class="first-run__icon"><mat-icon aria-hidden="true">visibility_off</mat-icon></span>
+          <span>Someone looking at your screen? Tap <strong>Hide</strong> to cover every amount.</span>
+        </li>
+      </ul>
+    }
+    @case (2) {
+      <h2 #pageTitle class="first-run__title" tabindex="-1">Start with your salary</h2>
+      <p class="first-run__text">
+        It sets this month's plan. Salaries stay private: they're hidden until you unlock them with your PIN or Face ID.
+      </p>
+      <ul class="first-run__notes">
+        <li>
+          <span class="first-run__icon"><mat-icon aria-hidden="true">checklist</mat-icon></span>
+          <span>Next steps wait for you in the <strong>Get started</strong> list on Home.</span>
+        </li>
+      </ul>
+    }
+  }
+
+  <div class="first-run__actions">
+    <button matButton="tonal" type="button" class="app-big first-run__back" (click)="back()">
+      {{ page() === 0 ? 'Later' : 'Back' }}
+    </button>
+    <button mat-flat-button type="button" class="app-primary first-run__next" (click)="next()">
+      {{ page() === pages.length - 1 ? 'Enter salary' : 'Next' }}
+    </button>
+  </div>
+</div>

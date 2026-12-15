@@ -3,7 +3,7 @@
 <span class="category-chip__dot" aria-hidden="true">
   <mat-icon [fontIcon]="icon()" />
 </span>
-@if (mode() === 'chip') {
+@if (mode() !== 'avatar') {
   <span class="category-chip__name">{{ name() }}</span>
 } @else {
   <span class="cdk-visually-hidden">{{ name() }}</span>

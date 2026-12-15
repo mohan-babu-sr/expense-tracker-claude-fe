@@ -24,11 +24,13 @@ import { TrendChart } from './trend-chart/trend-chart';
 import { MyBalanceCard } from './my-balance-card/my-balance-card';
 import { ComingUpCard } from './coming-up-card/coming-up-card';
 import { MonthRecapCard } from './month-recap-card/month-recap-card';
+import { MonthRecapDialog } from './month-recap-dialog/month-recap-dialog';
 import { SpendCalendar } from './spend-calendar/spend-calendar';
 import { CustomiseDialog } from './customise-dialog/customise-dialog';
 import { InsightsCard } from './insights-card/insights-card';
 import { RunningTotalCard } from './running-total-card/running-total-card';
 import { SetupCard } from './setup-card/setup-card';
+import { FirstRunSheet } from './first-run-sheet/first-run-sheet';
 
 /**
  * Lazy-loaded dashboard feature (design §4/§5, R7, R8 AC4).
@@ -45,11 +47,13 @@ import { SetupCard } from './setup-card/setup-card';
     MyBalanceCard,
     ComingUpCard,
     MonthRecapCard,
+    MonthRecapDialog, // v16.3 (R68 AC4)
     SpendCalendar,
     CustomiseDialog,
     InsightsCard,
     RunningTotalCard,
     SetupCard,
+    FirstRunSheet, // v16.2 (R67 AC1)
   ],
   imports: [SharedModule, DashboardRoutingModule, BaseChartDirective],
   providers: [

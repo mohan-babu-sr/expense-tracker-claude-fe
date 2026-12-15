@@ -13,3 +13,19 @@
     }
   </div>
 }
+
+<!-- v16.3 (R68 AC4): the message after the confetti; role status so it is read, Done closes it -->
+<div class="celebrate-message" role="status">
+  @if (message()) {
+    <div class="celebrate-message__card">
+      <span class="celebrate-message__icon" aria-hidden="true"><mat-icon>celebration</mat-icon></span>
+      <span class="celebrate-message__text">
+        <strong>{{ title() }}</strong>
+        @if (text()) {
+          <span>{{ text() }}</span>
+        }
+      </span>
+      <button mat-flat-button type="button" (click)="done()">Done</button>
+    </div>
+  }
+</div>

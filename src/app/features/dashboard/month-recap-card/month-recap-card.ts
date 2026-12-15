@@ -5,6 +5,7 @@ import { addMonths, monthToDate } from '../../../shared/utils/date.utils';
 
 const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 const monthShort = new Intl.DateTimeFormat('en-IN', { month: 'short' });
+let nextId = 0;
 
 /**
  * Dashboard "November recap" (R32 AC1–AC2, design §18.7): last month in one glance — spent (+ change vs the month
@@ -19,10 +20,17 @@ const monthShort = new Intl.DateTimeFormat('en-IN', { month: 'short' });
 })
 export class MonthRecapCard {
   readonly recap = input.required<MonthRecap>();
+  /** v16.3 (R68 AC4): drawn inside MonthRecapDialog — no ✕, no Open button, no second celebration. */
+  readonly full = input(false);
   readonly dismiss = output<void>();
+  /** v16.3: Open recap → the page shows MonthRecapDialog. */
+  readonly openFull = output<void>();
 
+  /** Own id: the card on Home and its copy in the dialog are on the page at the same time. */
+  protected readonly titleId = `recap-title-${nextId++}`;
+  protected readonly monthName = computed(() => monthName.format(monthToDate(this.recap().month)));
   /** "November recap". */
-  protected readonly title = computed(() => `${monthName.format(monthToDate(this.recap().month))} recap`);
+  protected readonly title = computed(() => `${this.monthName()} recap`);
 
   /** "↑ 15% vs Oct" / "↓ 8% vs Oct" / "Same as Oct" — arrow + words, never colour alone (NFR5). */
   protected readonly change = computed(() => {
@@ -47,7 +55,7 @@ export class MonthRecapCard {
       const r = this.recap();
       const under = !this.overText();
       untracked(() => {
-        if (under && celebrateOnce(`recap:${r.month}`)) this.celebrate.set(true);
+        if (under && !this.full() && celebrateOnce(`recap:${r.month}`)) this.celebrate.set(true);
       });
     });
   }

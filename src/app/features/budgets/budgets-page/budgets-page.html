@@ -17,22 +17,22 @@
     </p>
   }
 
-  <!-- Overall = sum of member limits (R15 AC3) -->
+  <!-- Overall = sum of member limits (R15 AC3). v16.4 (R69 AC4): the page hero. -->
   <section class="section" aria-labelledby="overall-title">
     <h2 class="section__title" id="overall-title">Overall</h2>
     @if (overall(); as o) {
-      <div class="budget-card">
+      <div class="hero">
         <app-budget-progress [spent]="o.spent" [budget]="o.budget" [percent]="o.percent" [status]="o.status">
           <span class="overall-label">
             <mat-icon aria-hidden="true">account_balance_wallet</mat-icon>
-            Family total
+            Group total
             <span class="overall-label__note">sum of member limits</span>
           </span>
         </app-budget-progress>
       </div>
     } @else {
       <div class="hint-card">
-        <span>No member limits yet. The family total is the sum of everyone's monthly limit.</span>
+        <span>No limits yet. The group total is the sum of everyone's monthly limit.</span>
       </div>
     }
   </section>
@@ -83,7 +83,7 @@
         <span class="over-badge"><mat-icon aria-hidden="true">error</mat-icon> {{ overCount() }} over budget</span>
       }
     </h2>
-    <!-- R8 AC6 (v8.4, design §13.11): explain category totals vs. the family total in words -->
+    <!-- R8 AC6 (v8.4, design §13.11): explain category totals vs. the group total in words -->
     @if (catSummary(); as s) {
       <div class="summary-card" role="group" aria-label="Category budgets summary">
         <!-- A: totals -->
@@ -109,19 +109,19 @@
             </span>
           </p>
         }
-        <!-- B: category budgets vs. the family total (only when member limits exist) -->
+        <!-- B: category budgets vs. the group total (only when member limits exist) -->
         @switch (s.check) {
           @case ('equal') {
             <p class="summary-row summary-row--ok">
               <mat-icon aria-hidden="true">check_circle</mat-icon>
-              <span>Category budgets add up to the family total ({{ overall()!.budget | inrCurrency }}).</span>
+              <span>Category budgets add up to the group total ({{ overall()!.budget | inrCurrency }}).</span>
             </p>
           }
           @case ('short') {
             <p class="summary-row">
               <mat-icon aria-hidden="true">info</mat-icon>
               <span>
-                <strong>{{ s.diff | inrCurrency }}</strong> of the family total
+                <strong>{{ s.diff | inrCurrency }}</strong> of the group total
                 ({{ overall()!.budget | inrCurrency }}) isn't in any category budget.
               </span>
             </p>
@@ -130,7 +130,7 @@
             <p class="summary-row summary-row--warning">
               <mat-icon aria-hidden="true">warning</mat-icon>
               <span>
-                Category budgets are <strong>{{ s.diff | inrCurrency }}</strong> more than the family total
+                Category budgets are <strong>{{ s.diff | inrCurrency }}</strong> more than the group total
                 ({{ overall()!.budget | inrCurrency }}).
               </span>
             </p>

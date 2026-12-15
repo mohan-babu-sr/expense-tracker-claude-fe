@@ -29,7 +29,7 @@ export interface QuickAddData {
 export type QuickAddResult = Expense | { details: ExpensePrefill; salarySaved: boolean } | undefined;
 
 /** R53 AC1: the category row holds this many before "More". */
-const CATEGORY_CHIPS = 6;
+const CATEGORY_CHIPS = 4; // R69 AC1 (v16.4): 4 tiles + More fill one row
 
 /**
  * Quick Add on the phone (v14.2, R53, design §25.7): amount first with the app's own pad and sums, my most used

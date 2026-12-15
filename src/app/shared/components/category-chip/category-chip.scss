@@ -49,3 +49,22 @@
     font-size: 22px;
   }
 }
+
+// Tile mode (v16.4, R69 AC1): squircle over a small name, centred — the Add expense category grid.
+:host(.category-chip--tile) {
+  flex-direction: column;
+  gap: v.$space-1;
+  width: 100%;
+}
+
+:host(.category-chip--tile) .category-chip__dot {
+  width: 36px;
+  height: 36px;
+  border-radius: v.$radius-md;
+}
+
+:host(.category-chip--tile) .category-chip__name {
+  max-width: 100%;
+  font: var(--mat-sys-label-small);
+  font-weight: 600;
+}

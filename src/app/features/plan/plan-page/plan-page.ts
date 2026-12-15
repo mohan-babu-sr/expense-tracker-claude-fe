@@ -9,8 +9,8 @@ const TABS: readonly PlanTab[] = ['month', 'regular', 'savings', 'notes'];
 
 /**
  * Plan page (R17–R19, design §12.5): four views behind a segmented switch —
- *   Month    salaries, the formula and the regular checklist for one month
- *   Regular  the regular item templates
+ *   Month    salaries and the formula for one month
+ *   Regular  this month's paid checklist (v16.4, R69 AC3) + the regular item templates
  *   Savings  overall savings, history and withdrawals
  *   Notes    a shared + a private notepad per month (R44, v13)
  * The view lives in the URL (`/plan?tab=savings`), so the dashboard can link straight to it and Back works.

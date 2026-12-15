@@ -86,8 +86,8 @@
   @include amount;
   font-size: 2rem;
   line-height: 2.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 800; // v16.0 (DESIGN.md §3): amounts extra-bold, tight
+  letter-spacing: -0.03em;
 
   @include laptop {
     font-size: 2.5rem;
@@ -137,5 +137,59 @@
 @mixin no-focus-zoom($size: 1rem) {
   @media (pointer: coarse) {
     font-size: max(16px, #{$size});
+  }
+}
+
+/// v16.0 (R65 AC6, DESIGN.md §6.4): a row that scrolls sideways never shows a scrollbar (layout-quality checks it).
+@mixin no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/// v16.0 (DESIGN.md §6.4): fade the last 40px of a sideways row, so a cut-off item reads as "there is more".
+@mixin edge-fade($size: 40px) {
+  mask-image: linear-gradient(to right, #000 calc(100% - #{$size}), transparent);
+}
+
+/// v16.4 (R69 AC4, DESIGN.md §6.3): the page hero — a card with the accent glow top-right, ink text, raised shadow.
+/// One per screen (Home has its own, the same look).
+@mixin hero-surface {
+  padding: v.$space-5;
+  overflow: hidden;
+  border-radius: v.$radius-xl;
+  background:
+    radial-gradient(
+      90% 120% at 100% 0%,
+      light-dark(color-mix(in srgb, var(--app-accent) 20%, transparent), color-mix(in srgb, var(--app-accent) 30%, transparent)),
+      transparent 60%
+    ),
+    v.$surface-card;
+  color: var(--app-ink);
+  box-shadow: v.$shadow-raised;
+
+  @include laptop {
+    padding: v.$space-6;
+  }
+}
+
+/// v16.4 (R69 AC4, DESIGN.md §6.3): a list card — one card, its direct children are rows split by a hairline.
+@mixin list-card {
+  margin: 0;
+  padding: 0 v.$space-4;
+  list-style: none;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface);
+  box-shadow: v.$shadow-card;
+
+  > * + * {
+    border-top: 1px solid var(--app-line);
+  }
+
+  @include laptop {
+    padding: 0 v.$space-5;
   }
 }

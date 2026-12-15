@@ -30,6 +30,8 @@ const METHOD_KEY = 'signin.method';
  *
  * v15.0 (R61 AC8): otherwise (or after a fingerprint sign-in), a one-time "Add an email" for accounts without one.
  *
+ * v16.1 (R66 AC4, design §31.8): switch first, then the form, then "or" and the Face ID / fingerprint button.
+ *
  * v15.2 (R63, design §29.2): a Mobile | Email switch. Email = a 6-digit code instead of the PIN (CodeStep); the PIN,
  * its lock and other devices are untouched. The choice is remembered on this device.
  */
@@ -114,7 +116,7 @@ export class SignInPage {
       this.passkeyError.set(
         err instanceof HttpErrorResponse
           ? errorMessage(err)
-          : "Couldn't use fingerprint / Face ID here. Please use your PIN.",
+          : "Couldn't use Face ID / fingerprint here. Please use your PIN or an email code.",
       );
     }
   }

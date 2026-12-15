@@ -158,35 +158,33 @@
   margin-top: v.$space-1;
 }
 
-// Category chips: one row, sideways scroll; the chosen one outlined with a tick (not colour alone).
+// R69 AC1 (v16.4, board 2.02): 4 category tiles + More as one grid row — no sideways scroll (DESIGN.md §6.4).
+// Each tile: the category squircle over its name; the chosen one has the accent ring and a tick (not colour alone).
 .quick-add__cats {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: v.$space-2;
-  margin: 0 (-(v.$space-4));
-  padding: v.$space-1 v.$space-4;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
 
 .quick-add__cat {
-  @include m.touch-target;
   @include m.motion(background-color, border-color);
-  display: inline-flex;
-  flex: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: v.$space-1;
-  padding: 0 v.$space-3 0 v.$space-2;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: v.$radius-pill;
-  background: v.$surface-card;
+  justify-content: center;
+  min-width: 0;
+  min-height: 72px;
+  padding: v.$space-2 v.$space-1;
+  border: 1px solid transparent;
+  border-radius: v.$radius-lg;
+  background: v.$surface-muted;
   color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-large);
   cursor: pointer;
 
   &[aria-pressed='true'] {
     border: 2px solid var(--mat-sys-primary);
-    background: var(--mat-sys-primary-container);
-    color: var(--mat-sys-on-primary-container);
+    background: var(--app-accent-soft);
   }
 
   &:focus-visible {
@@ -196,19 +194,26 @@
 }
 
 .quick-add__cat-tick {
-  width: 18px;
-  height: 18px;
-  font-size: 18px;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 16px;
+  height: 16px;
+  color: var(--mat-sys-primary);
+  font-size: 16px;
 }
 
 .quick-add__cat--more {
-  padding: 0 v.$space-3;
+  gap: v.$space-1;
   color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-medium);
+  font-weight: 600;
 
   mat-icon {
-    width: 20px;
-    height: 20px;
-    font-size: 20px;
+    width: 28px;
+    height: 28px;
+    font-size: 24px;
+    line-height: 28px;
   }
 }
 
@@ -227,10 +232,11 @@
   }
 }
 
-// Date and Paid by
+// Date and Paid by: one chip row that wraps (R69 AC1)
 .quick-add__chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: v.$space-2;
 }
 
@@ -263,7 +269,7 @@
 // The date picker needs an input to attach to; this one is never seen (the chip is the control).
 // T205: Today · Yesterday · 📅 across the sheet.
 .quick-add__date {
-  width: 100%;
+  flex: none;
 }
 
 .quick-add__merchant {

@@ -1,7 +1,16 @@
+<!-- v16.1 (R66 AC3, board 1.10): account → code → new PIN; one reset call at the end, as before -->
 <app-auth-card
-  title="Forgot PIN"
-  icon="lock_reset"
-  [subtitle]="step() === 'account' ? 'We\'ll email you a code to set a new PIN.' : 'Enter the code and choose a new PIN.'"
+  [title]="step() === 'account' ? 'Forgot your PIN?' : step() === 'code' ? 'Enter the code' : 'Choose a new PIN'"
+  [subtitle]="
+    step() === 'account'
+      ? 'We\'ll email you a code to set a new PIN.'
+      : step() === 'code'
+        ? undefined
+        : 'Use 4–6 digits, not an easy one like 1234.'
+  "
+  [steps]="stepWords"
+  [step]="stepNo()"
+  (stepBack)="stepBack()"
 >
   @if (formError(); as message) {
     <p class="auth-form__error" role="alert">
@@ -24,26 +33,34 @@
         }
       </mat-form-field>
 
-      <button mat-flat-button class="auth-form__submit" type="submit" [disabled]="busy()">
+      <button mat-flat-button class="auth-form__submit app-primary" type="submit" [disabled]="busy()">
         {{ busy() ? 'Sending…' : 'Send code' }}
       </button>
       <p class="auth-form__hint">The code goes to the email saved on your account.</p>
     </form>
   } @else {
-    <app-code-step
-      [sentAt]="sentAt()"
-      [busy]="busy()"
-      [error]="codeError()"
-      [autoSubmit]="false"
-      submitLabel="Set new PIN"
-      busyLabel="Saving…"
-      backLabel="Back"
-      (submitAttempt)="pinForm.markAllAsTouched()"
-      (codeSubmit)="reset($event)"
-      (resend)="sendCode()"
-      (back)="back()"
-    >
-      <div class="auth-form" [formGroup]="pinForm">
+    <!-- Kept (hidden) on the PIN step: a "code not right" answer brings it back with the typed code and the message -->
+    <div [hidden]="step() !== 'code'">
+      <app-code-step
+        [sentAt]="sentAt()"
+        [busy]="busy()"
+        [error]="codeError()"
+        [autoSubmit]="false"
+        [showBack]="false"
+        submitLabel="Continue"
+        (codeSubmit)="codeEntered($event)"
+        (resend)="sendCode()"
+        (back)="stepBack()"
+      />
+
+      <p class="forgot__no-email">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>No email on your account? Ask your group owner or the admin to reset your PIN.</span>
+      </p>
+    </div>
+
+    @if (step() === 'pin') {
+      <form class="auth-form" [formGroup]="pinForm" (ngSubmit)="reset()" novalidate>
         <mat-form-field appearance="outline">
           <mat-label>New PIN (4–6 digits)</mat-label>
           <input
@@ -89,19 +106,21 @@
             <mat-error>Enter the new PIN again</mat-error>
           }
         </mat-form-field>
-      </div>
-    </app-code-step>
 
-    <p class="forgot__no-email">
-      <mat-icon aria-hidden="true">info</mat-icon>
-      <span>No email on your account? Ask your group owner or the admin to reset your PIN.</span>
-    </p>
+        <button mat-flat-button class="auth-form__submit app-primary" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Saving…' : 'Save new PIN' }}
+        </button>
+      </form>
+    }
   }
   @if (slowFlag.slow()) {
     <p class="auth-form__hint" role="status">Waking up the server… this can take up to a minute.</p>
   }
 
-  <div authFooter>
-    <a class="auth-link" routerLink="/sign-in">Back to sign in</a>
-  </div>
+  @if (step() === 'account') {
+    <div authFooter>
+      <span>Remembered it?</span>
+      <a class="auth-link" routerLink="/sign-in">Back to sign in</a>
+    </div>
+  }
 </app-auth-card>

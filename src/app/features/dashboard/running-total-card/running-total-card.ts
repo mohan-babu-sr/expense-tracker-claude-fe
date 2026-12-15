@@ -94,7 +94,7 @@ export class RunningTotalCard {
     }
     if (budget !== null) {
       datasets.push({
-        label: 'Family budget',
+        label: 'Group limit',
         data: Array.from({ length }, () => budget),
         borderColor: this.budgetColor,
         borderDash: [2, 4],

@@ -5,21 +5,19 @@
   flex-direction: column;
   align-items: center;
   gap: v.$space-3;
-  padding: v.$space-6 v.$space-4;
+  padding: v.$space-5 v.$space-4;
   text-align: center;
 }
 
-// v5: 64px icon in a soft primary tint with a lighter outer ring (design §13.4).
+// v16.4 (R69 AC4, DESIGN.md §6.7): a 64px soft squircle, no outer ring — compact.
 .empty-state__icon {
   display: grid;
   place-items: center;
   width: 64px;
   height: 64px;
-  border-radius: 50%;
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-  box-shadow: 0 0 0 10px color-mix(in srgb, var(--mat-sys-primary-container) 40%, transparent);
-  margin-bottom: v.$space-2;
+  border-radius: 20px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
 
   mat-icon {
     width: 32px;
@@ -31,6 +29,7 @@
 .empty-state__title {
   margin: 0;
   font: var(--mat-sys-title-medium);
+  font-size: 1.125rem; // 18 / 700 (DESIGN.md §6.7)
   font-weight: 700;
 }
 
@@ -38,4 +37,6 @@
   max-width: 360px;
   margin: 0;
   color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+  font-size: 0.9375rem; // 15 (DESIGN.md §6.7)
 }

@@ -1,0 +1,96 @@
+<app-celebrate [show]="celebrate()" />
+<section class="card" aria-labelledby="checklist-title">
+  <div class="card__title">
+    <h2 class="card__heading" id="checklist-title">{{ title() }}</h2>
+    <app-month-picker [(month)]="month" [max]="maxMonth" />
+  </div>
+
+  @if (plan(); as p) {
+    @if (!p.started) {
+      <p class="card__hint">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        The monthly plan hasn't started in this month.
+      </p>
+    } @else if (p.regular.length) {
+      @if (isFuture()) {
+        <p class="card__hint">
+          <mat-icon aria-hidden="true">visibility</mat-icon>
+          Preview from your regular items — amounts and ticks open when the month starts.
+        </p>
+      } @else {
+        <!-- v5.1: progress ring (conic-gradient) + the same words -->
+        <div class="progress">
+          <span class="ring" [style.--done]="paidPct() + '%'" aria-hidden="true">
+            <span class="ring__count">{{ paidCount() }}/{{ p.regular.length }}</span>
+          </span>
+          <span class="progress__text">
+            <strong>{{ paidCount() }} of {{ p.regular.length }} paid</strong>
+            <span>Tick each one when it's paid · counted in full either way</span>
+          </span>
+          <span class="progress__total">{{ p.regularTotal | inrCurrency }}</span>
+        </div>
+      }
+      <ul class="rows rows--tiles">
+        @for (e of p.regular; track e.itemId) {
+          <li class="row" [class.row--paid]="e.paidAt">
+            @if (e.id) {
+              <button
+                mat-icon-button
+                type="button"
+                class="row__check"
+                (click)="togglePaid(e)"
+                [disabled]="busyEntry() === e.id"
+                [attr.aria-pressed]="!!e.paidAt"
+                [attr.aria-label]="'Paid: ' + e.name"
+                [matTooltip]="e.paidAt ? 'Mark not paid' : 'Mark paid'"
+              >
+                <mat-icon>{{ e.paidAt ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              </button>
+            } @else {
+              <mat-icon class="row__icon" aria-hidden="true">event_repeat</mat-icon>
+            }
+            <div class="row__text">
+              <span class="row__name">{{ e.name }}</span>
+              <span class="row__meta">
+                {{ everyLabel(e.every) }}
+                @if (e.paidAt) {
+                  · <strong>Paid</strong> by {{ e.paidBy?.name }} · {{ e.paidAt | date: 'd MMM' }}
+                } @else if (e.id) {
+                  · Not paid yet
+                }
+              </span>
+            </div>
+            <span class="row__amount">{{ e.amount | inrCurrency }}</span>
+            @if (e.id && !e.paidAt) {
+              <button
+                mat-icon-button
+                type="button"
+                (click)="editAmount(e)"
+                [attr.aria-label]="'Change this month\'s amount for ' + e.name"
+                matTooltip="Change for this month"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="card__hint">
+        <mat-icon aria-hidden="true">event_available</mat-icon>
+        Nothing regular is due in this month.
+      </p>
+    }
+  } @else if (loadError()) {
+    <app-empty-state
+      icon="cloud_off"
+      title="Couldn't load this month"
+      message="Check your connection and try again."
+      actionLabel="Try again"
+      actionIcon="refresh"
+      (action)="load()"
+    />
+  } @else {
+    <app-skeleton variant="list" [count]="3" />
+  }
+</section>

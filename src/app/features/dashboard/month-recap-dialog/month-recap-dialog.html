@@ -1,0 +1,9 @@
+<div class="recap-dialog">
+  <div class="recap-dialog__body">
+    <app-month-recap-card [recap]="recap" [full]="true" />
+  </div>
+  <div class="recap-dialog__actions">
+    <button mat-button type="button" class="app-big" mat-dialog-close>Close</button>
+    <button mat-flat-button type="button" class="app-primary" (click)="see()">See {{ month }} on Home</button>
+  </div>
+</div>

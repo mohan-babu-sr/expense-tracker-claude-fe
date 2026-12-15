@@ -1,36 +1,46 @@
-@use "variables" as v;
-@use "../auth-form";
+@use 'variables' as v;
+@use '../auth-form';
 
-.register__section {
-  margin: v.$space-2 0 v.$space-2;
-  font: var(--mat-sys-title-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.register__help {
-  margin: 0 0 v.$space-3;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-// Two equal halves. R62 AC3: on a 360px phone the chosen half also shows Material's tick, so icon + label no longer
-// fit — the small icons go below 400px wide (the tick and the label carry the meaning).
+// New group | Join a group — two equal halves with Material's tick on the chosen one (not colour alone, NFR5).
 .register__mode {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin-bottom: v.$space-3;
+  margin-bottom: v.$space-4;
+}
+
+// R66 AC2: the PIN rules with live ticks, in a muted box.
+.register__rules {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin: v.$space-2 0 0;
+  padding: 14px v.$space-4;
+  border-radius: 20px;
+  background: var(--app-card-muted);
+  font-size: 0.875rem;
+  color: var(--app-muted);
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+  }
+
+  li.is-met {
+    font-weight: 600;
+    color: var(--app-accent);
+  }
 
   mat-icon {
-    margin-right: v.$space-1;
-    vertical-align: middle;
-
-    @media (max-width: 399.98px) {
-      display: none;
-    }
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
   }
 }
 
-// Room for the two-line hint under the group code.
+// Room for the two-line hints.
 mat-hint {
   white-space: normal;
 }

@@ -1,0 +1,138 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v16.3 (design §31.10, board 4.01): rows with an icon squircle, a title + sub-line and ›; grouped in soft cards.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  padding: v.$space-2 0 v.$space-4;
+}
+
+.more__list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: v.$radius-lg;
+  background: v.$surface-muted;
+}
+
+.more__me,
+.more__row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 60px;
+  padding: v.$space-2 v.$space-4;
+  border: 0;
+  background: transparent;
+  color: var(--app-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  @include m.motion(background-color);
+
+  &:hover {
+    background: color-mix(in srgb, var(--app-accent) 6%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -2px;
+  }
+}
+
+.more__row + .more__row {
+  border-top: 1px solid var(--app-line);
+}
+
+.more__me {
+  border-radius: v.$radius-lg;
+  background: v.$surface-muted;
+}
+
+.more__avatar,
+.more__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: v.$radius-sm;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.more__avatar {
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+.more__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.more__title {
+  @include m.truncate;
+  font-weight: 700;
+}
+
+.more__sub {
+  @include m.truncate;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.more__go {
+  flex: none;
+  color: var(--app-muted);
+}
+
+.more__row--active .more__title {
+  color: var(--app-accent);
+}
+
+.more__row--out {
+  color: var(--app-over);
+
+  .more__icon {
+    background: var(--app-over-soft);
+    color: var(--app-over);
+  }
+}
+
+// A switch look on the privacy row (the button itself carries aria-pressed — shape + position, not colour alone).
+.more__switch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: v.$radius-pill;
+  background: var(--app-line);
+  @include m.motion(background-color);
+
+  &::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--app-card);
+    box-shadow: v.$shadow-card;
+    content: '';
+    @include m.motion(transform);
+  }
+}
+
+.more__switch--on {
+  background: var(--app-accent);
+
+  &::after {
+    transform: translateX(18px);
+  }
+}

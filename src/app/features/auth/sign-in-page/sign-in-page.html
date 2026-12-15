@@ -1,178 +1,130 @@
+<!-- v16.1 (R66 AC4, board 1.02–1.03): switch → form → "or" → Face ID / fingerprint. The email code step titles itself. -->
 <app-auth-card
-  title="Sign in"
-  [subtitle]="passkeys.supported() ? 'Use fingerprint / Face ID, your PIN or an email code' : 'Use your PIN or an email code'"
+  [title]="emailStep() === 'code' ? 'Check your email' : 'Welcome back'"
+  [subtitle]="emailStep() === 'code' ? undefined : 'Sign in to see your household\'s month.'"
 >
-  <!-- R26 AC5: passkey sign-in — no mobile number needed. Hidden when the browser can't do passkeys. -->
-  @if (passkeys.supported()) {
-  <div class="passkey">
-    @if (passkeyError(); as message) {
-    <p class="auth-form__error" role="alert">
-      <mat-icon aria-hidden="true">error</mat-icon>
-      <span>{{ message }}</span>
-    </p>
-    }
-    <button
-      matButton="tonal"
-      type="button"
-      class="passkey__button"
-      [disabled]="passkeyBusy()"
-      (click)="passkeySignIn()"
-    >
-      <mat-icon>fingerprint</mat-icon>
-      {{ passkeyBusy() ? 'Waiting for your device…' : 'Sign in with fingerprint
-      / Face ID' }}
-    </button>
-    <p class="passkey__divider"><span>or</span></p>
-  </div>
-  }
-
   <!-- R63: Mobile + PIN, or Email + code. Two separate fields so the mobile number keeps the iPhone number keypad. -->
   @if (emailStep() === 'email') {
-  <mat-button-toggle-group
-    class="sign-in__method"
-    aria-label="Sign in with"
-    [value]="method()"
-    (change)="setMethod($event.value)"
-  >
-    <mat-button-toggle value="mobile">Mobile</mat-button-toggle>
-    <mat-button-toggle value="email">Email</mat-button-toggle>
-  </mat-button-toggle-group>
-  } @if (method() === 'mobile') {
-  <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    @if (formError(); as message) {
-    <p class="auth-form__error" role="alert">
-      <mat-icon aria-hidden="true">error</mat-icon>
-      <span>{{ message }}</span>
-    </p>
-    }
-
-    <!-- type=tel + inputmode=numeric → number pad on phones; autocomplete=username lets password managers pair it with the PIN -->
-    <mat-form-field appearance="outline">
-      <mat-label>Mobile number</mat-label>
-      <span matTextPrefix>+91&nbsp;</span>
-      <input
-        matInput
-        type="tel"
-        inputmode="numeric"
-        autocomplete="username"
-        formControlName="mobile"
-        maxlength="16"
-      />
-      @if (form.controls.mobile.hasError('server')) {
-      <mat-error>{{ form.controls.mobile.getError('server') }}</mat-error>
-      } @else if (form.controls.mobile.hasError('mobile')) {
-      <mat-error>Enter a 10-digit mobile number</mat-error>
-      } @else {
-      <mat-error>Mobile number is required</mat-error>
+    <mat-button-toggle-group
+      class="sign-in__method"
+      aria-label="Sign in with"
+      [value]="method()"
+      (change)="setMethod($event.value)"
+    >
+      <mat-button-toggle value="mobile">Mobile + PIN</mat-button-toggle>
+      <mat-button-toggle value="email">Email code</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
+  @if (method() === 'mobile') {
+    <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (formError(); as message) {
+        <p class="auth-form__error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <span>{{ message }}</span>
+        </p>
       }
-    </mat-form-field>
 
-    <mat-form-field appearance="outline">
-      <mat-label>PIN</mat-label>
-      <input
-        matInput
-        [type]="showPin() ? 'text' : 'password'"
-        inputmode="numeric"
-        autocomplete="current-password"
-        formControlName="pin"
-        maxlength="6"
-      />
-      <button
-        mat-icon-button
-        matSuffix
-        type="button"
-        (click)="showPin.set(!showPin())"
-        [attr.aria-label]="showPin() ? 'Hide PIN' : 'Show PIN'"
-        [attr.aria-pressed]="showPin()"
-      >
-        <mat-icon>{{ showPin() ? 'visibility_off' : 'visibility' }}</mat-icon>
+      <!-- type=tel + inputmode=numeric → number pad on phones; autocomplete=username lets password managers pair it with the PIN -->
+      <mat-form-field appearance="outline" floatLabel="always">
+        <mat-label>Mobile number</mat-label>
+        <span matTextPrefix>+91&nbsp;</span>
+        <input matInput type="tel" inputmode="numeric" autocomplete="username" formControlName="mobile" maxlength="16" />
+        @if (form.controls.mobile.hasError('server')) {
+          <mat-error>{{ form.controls.mobile.getError('server') }}</mat-error>
+        } @else if (form.controls.mobile.hasError('mobile')) {
+          <mat-error>Enter a 10-digit mobile number</mat-error>
+        } @else {
+          <mat-error>Mobile number is required</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>PIN</mat-label>
+        <input
+          matInput
+          [type]="showPin() ? 'text' : 'password'"
+          inputmode="numeric"
+          autocomplete="current-password"
+          formControlName="pin"
+          maxlength="6"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="showPin.set(!showPin())"
+          [attr.aria-label]="showPin() ? 'Hide PIN' : 'Show PIN'"
+          [attr.aria-pressed]="showPin()"
+        >
+          <mat-icon>{{ showPin() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-error>PIN is required</mat-error>
+      </mat-form-field>
+      <!-- R61 AC5: the typed mobile number goes along in the router state (not the URL) to prefill the next page -->
+      <a class="auth-link sign-in__forgot" routerLink="/forgot-pin" [state]="{ account: form.controls.mobile.value }">Forgot PIN?</a>
+
+      <button mat-flat-button class="auth-form__submit app-primary" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Signing in…' : 'Sign in' }}
       </button>
-      <mat-error>PIN is required</mat-error>
-    </mat-form-field>
-    <!-- R61 AC5: the typed mobile number goes along in the router state (not the URL) to prefill the next page -->
-    <a
-      class="auth-link sign-in__forgot"
-      routerLink="/forgot-pin"
-      [state]="{ account: form.controls.mobile.value }"
-      >Forgot PIN?</a
-    >
-
-    <button
-      mat-flat-button
-      class="auth-form__submit"
-      type="submit"
-      [disabled]="submitting()"
-    >
-      {{ submitting() ? 'Signing in…' : 'Sign in' }}
-    </button>
-    @if (slowFlag.slow()) {
-    <p class="auth-form__hint" role="status">
-      Waking up the server… this can take up to a minute.
-    </p>
-    }
-  </form>
+    </form>
   } @else if (emailStep() === 'email') {
-  <form
-    class="auth-form"
-    [formGroup]="emailForm"
-    (ngSubmit)="sendEmailCode()"
-    novalidate
-  >
-    @if (formError(); as message) {
-    <p class="auth-form__error" role="alert">
-      <mat-icon aria-hidden="true">error</mat-icon>
-      <span>{{ message }}</span>
-    </p>
-    }
-    <mat-form-field appearance="outline">
-      <mat-label>Email</mat-label>
-      <input
-        matInput
-        type="email"
-        inputmode="email"
-        autocomplete="email"
-        formControlName="email"
-        maxlength="254"
-      />
-      <mat-hint>We'll email you a 6-digit code — no PIN needed.</mat-hint>
-      @if (emailForm.controls.email.hasError('server')) {
-      <mat-error>{{ emailForm.controls.email.getError('server') }}</mat-error>
-      } @else if (emailForm.controls.email.hasError('email')) {
-      <mat-error>Enter a valid email address</mat-error>
-      } @else {
-      <mat-error>Email is required</mat-error>
+    <form class="auth-form" [formGroup]="emailForm" (ngSubmit)="sendEmailCode()" novalidate>
+      @if (formError(); as message) {
+        <p class="auth-form__error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <span>{{ message }}</span>
+        </p>
       }
-    </mat-form-field>
-    <button
-      mat-flat-button
-      class="auth-form__submit"
-      type="submit"
-      [disabled]="submitting()"
-    >
-      {{ submitting() ? 'Sending…' : 'Send code' }}
-    </button>
-    @if (slowFlag.slow()) {
-    <p class="auth-form__hint" role="status">
-      Waking up the server… this can take up to a minute.
-    </p>
-    }
-  </form>
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" inputmode="email" autocomplete="email" formControlName="email" maxlength="254" />
+        <mat-hint>We'll email you a 6-digit code — no PIN needed.</mat-hint>
+        @if (emailForm.controls.email.hasError('server')) {
+          <mat-error>{{ emailForm.controls.email.getError('server') }}</mat-error>
+        } @else if (emailForm.controls.email.hasError('email')) {
+          <mat-error>Enter a valid email address</mat-error>
+        } @else {
+          <mat-error>Email is required</mat-error>
+        }
+      </mat-form-field>
+      <button mat-flat-button class="auth-form__submit app-primary" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Sending…' : 'Send code' }}
+      </button>
+    </form>
   } @else {
-  <app-code-step
-    genericText="If an account uses this email, we've sent a 6-digit code to it."
-    [sentAt]="sentAt()"
-    [busy]="submitting()"
-    [error]="codeError()"
-    submitLabel="Sign in"
-    busyLabel="Signing in…"
-    (codeSubmit)="verifyEmailCode($event)"
-    (resend)="sendEmailCode()"
-    (back)="backToEmail()"
-  />
+    <app-code-step
+      genericText="If an account uses this email, we've sent a 6-digit code to it."
+      [sentAt]="sentAt()"
+      [busy]="submitting()"
+      [error]="codeError()"
+      submitLabel="Sign in"
+      busyLabel="Signing in…"
+      (codeSubmit)="verifyEmailCode($event)"
+      (resend)="sendEmailCode()"
+      (back)="backToEmail()"
+    />
+  }
+  @if (slowFlag.slow()) {
+    <p class="auth-form__hint" role="status">Waking up the server… this can take up to a minute.</p>
+  }
+
+  <!-- R26 AC5: passkey sign-in — no mobile number needed. Hidden when the browser can't do passkeys. -->
+  @if (passkeys.supported() && emailStep() === 'email') {
+    <p class="auth-or"><span>or</span></p>
+    @if (passkeyError(); as message) {
+      <p class="auth-form__error" role="alert">
+        <mat-icon aria-hidden="true">error</mat-icon>
+        <span>{{ message }}</span>
+      </p>
+    }
+    <button mat-stroked-button type="button" class="app-big sign-in__passkey" [disabled]="passkeyBusy()" (click)="passkeySignIn()">
+      <mat-icon>face</mat-icon>
+      {{ passkeyBusy() ? 'Waiting for your device…' : 'Sign in with Face ID / fingerprint' }}
+    </button>
   }
 
   <div authFooter>
+    <span>New here?</span>
     <a class="auth-link" routerLink="/register">Create account</a>
-    <a class="auth-link" routerLink="/welcome">Back</a>
   </div>
 </app-auth-card>

@@ -1,10 +1,154 @@
-<app-page-header title="Settings" />
+@if (isPhone() && !hub()) {
+  <!-- v16.5 (R70 AC1): a section on the phone is a sub-page — Back to the hub + its title, no tab bar. -->
+  <header class="subpage-head">
+    <button mat-icon-button type="button" aria-label="Back to Settings" (click)="backToHub()">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <h1 class="subpage-head__title" id="subpage-title">{{ tabLabel() }}</h1>
+  </header>
+} @else {
+  <app-page-header title="Settings" />
+}
 
-<!-- v14.4 (R60, design §26): four tabs; the chosen one lives in ?tab=. Same actions and rules as before. -->
+@if (hub()) {
+  <!-- v16.5 (R70 AC1, design §31.12): the phone hub — one grouped list; each › row opens its section. -->
+  <div class="settings">
+    <section aria-labelledby="hub-account">
+      <h2 class="group__label" id="hub-account">Account</h2>
+      <ul class="group-list">
+        <li>
+          <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'profile' }">
+            @if (userMe(); as m) {
+              <span class="list-row__icon" aria-hidden="true">{{ initials(m.user.name) }}</span>
+              <span class="list-row__text">
+                <span class="list-row__label">{{ m.user.name }}</span>
+                <span class="list-row__sub">+91 {{ m.user.mobile }}</span>
+                @if (roleLine()) {
+                  <span class="list-row__sub">{{ roleLine() }}</span>
+                }
+              </span>
+            } @else {
+              <span class="list-row__icon" aria-hidden="true"><mat-icon>admin_panel_settings</mat-icon></span>
+              <span class="list-row__text">
+                <span class="list-row__label">{{ adminName() }}</span>
+                <span class="list-row__sub">Administrator</span>
+              </span>
+            }
+            <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    @if (group(); as g) {
+      <section aria-labelledby="hub-group">
+        <h2 class="group__label" id="hub-group">Group</h2>
+        <ul class="group-list">
+          <li class="list-row">
+            <span class="list-row__icon list-row__icon--muted" aria-hidden="true"><mat-icon>link</mat-icon></span>
+            <span class="list-row__text">
+              <span class="list-row__label">Invite code</span>
+              <span class="list-row__sub">{{ g.code }}</span>
+            </span>
+            <button mat-stroked-button type="button" (click)="copyCode(g.code)">
+              <mat-icon>content_copy</mat-icon>
+              Copy code
+            </button>
+          </li>
+          <li>
+            <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'profile' }">
+              <span class="list-row__icon" aria-hidden="true"><mat-icon>group</mat-icon></span>
+              <span class="list-row__text">
+                <span class="list-row__label">Members</span>
+                <span class="list-row__sub">
+                  {{ g.members.length }} {{ g.members.length === 1 ? 'person' : 'people' }}
+                  @if (g.pending.length) {
+                    · <strong>{{ g.pending.length }} waiting to join</strong>
+                  }
+                </span>
+              </span>
+              <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="hub-spending">
+        <h2 class="group__label" id="hub-spending">Spending &amp; plan</h2>
+        <ul class="group-list">
+          <li>
+            <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'spending' }">
+              <span class="list-row__icon" aria-hidden="true"><mat-icon>trending_up</mat-icon></span>
+              <span class="list-row__text">
+                <span class="list-row__label">Spending &amp; plan</span>
+                <span class="list-row__sub">Not counted, Safe to spend</span>
+              </span>
+              <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          </li>
+        </ul>
+      </section>
+    }
+
+    <section aria-labelledby="hub-app">
+      <h2 class="group__label" id="hub-app">App &amp; display</h2>
+      <ul class="group-list">
+        <li>
+          <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'app' }">
+            <span class="list-row__icon" aria-hidden="true"><mat-icon>palette</mat-icon></span>
+            <span class="list-row__text">
+              <span class="list-row__label">App &amp; display</span>
+              <span class="list-row__sub">Theme, colour, text size, updates</span>
+            </span>
+            <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="hub-security">
+      <h2 class="group__label" id="hub-security">Security</h2>
+      <ul class="group-list">
+        <li>
+          <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'security' }">
+            <span class="list-row__icon" aria-hidden="true"><mat-icon>shield</mat-icon></span>
+            <span class="list-row__text">
+              <span class="list-row__label">Security &amp; account</span>
+              <span class="list-row__sub">{{ userMe() ? 'PIN, email, Face ID, sign out' : 'Password, sign out' }}</span>
+            </span>
+            <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="hub-about">
+      <h2 class="group__label" id="hub-about">About</h2>
+      <ul class="group-list">
+        <li class="list-row">
+          <app-logo class="list-row__logo" [size]="40" />
+          <span class="list-row__text">
+            <span class="list-row__label">ExpenseTracker</span>
+            <span class="list-row__sub">Version {{ appVersion }}</span>
+          </span>
+        </li>
+      </ul>
+    </section>
+  </div>
+} @else {
+<!-- v14.4 (R60, design §26): four tabs; the chosen one lives in ?tab=. Same actions and rules as before.
+     v16.5: on the phone the tab bar is replaced by the sub-page head above, and the panel is a region. -->
 <div class="settings">
-  <app-tab-bar idPrefix="settings" label="Settings sections" [tabs]="tabs()" [selected]="tab()" (selectedChange)="select($event)" />
+  @if (!isPhone()) {
+    <app-tab-bar idPrefix="settings" label="Settings sections" [tabs]="tabs()" [selected]="tab()" (selectedChange)="select($event)" />
+  }
 
-  <div class="settings__panel" id="settings-panel" role="tabpanel" [attr.aria-labelledby]="'settings-tab-' + tab()">
+  <div
+    class="settings__panel"
+    id="settings-panel"
+    [attr.role]="isPhone() ? 'region' : 'tabpanel'"
+    [attr.aria-labelledby]="isPhone() ? 'subpage-title' : 'settings-tab-' + tab()"
+  >
     @switch (tab()) {
       <!-- ================= Profile & Group (R60 AC2) ================= -->
       @case ('profile') {
@@ -41,10 +185,10 @@
           <div class="group-grid">
             <div class="group-grid__col">
               <section aria-labelledby="invite-title">
-                <h2 class="block-title" id="invite-title">Group Details &amp; Invite</h2>
+                <h2 class="block-title" id="invite-title">Group and invite</h2>
                 <div class="card">
                   <div class="card__head">
-                    <span class="card__title">Group Invite</span>
+                    <span class="card__title">Invite</span>
                     <span class="card__sub">{{ g.name }}</span>
                   </div>
                   <!-- Invite: share the code; joiners still need approval (R13 AC2) -->
@@ -56,7 +200,7 @@
                     </span>
                     <button mat-stroked-button type="button" (click)="copyCode(g.code)">
                       <mat-icon>content_copy</mat-icon>
-                      Copy Code
+                      Copy code
                     </button>
                   </div>
                 </div>
@@ -64,7 +208,7 @@
 
               @if (g.pending.length) {
                 <section aria-labelledby="pending-title">
-                  <h2 class="block-title" id="pending-title">Pending Requests</h2>
+                  <h2 class="block-title" id="pending-title">Join requests</h2>
                   <div class="card">
                     <div class="card__head card__head--row">
                       <span class="card__title">Wants to join</span>
@@ -92,10 +236,10 @@
 
             <div class="group-grid__col">
               <section aria-labelledby="members-title">
-                <h2 class="block-title" id="members-title">Group Members</h2>
+                <h2 class="block-title" id="members-title">Members</h2>
                 <div class="card">
                   <div class="card__head">
-                    <span class="card__title">Members list ({{ g.members.length }})</span>
+                    <span class="card__title">Members ({{ g.members.length }})</span>
                     <span class="card__sub">{{ g.name }}</span>
                   </div>
                   <ul class="card__list">
@@ -238,6 +382,35 @@
                 </div>
               </li>
 
+              <!-- v16.0 (R65 AC3, design §31.3): colour theme. Each choice shows its colour; the chosen one also a ✓. -->
+              <li class="list-row list-row--static list-row--wrap">
+                <span class="list-row__icon" aria-hidden="true"><mat-icon>colors</mat-icon></span>
+                <span class="list-row__text">
+                  <span class="list-row__label" id="colour-label">Colour</span>
+                  <span class="list-row__sub" id="colour-hint">Buttons, bars and highlights</span>
+                </span>
+                <div class="segmented" role="radiogroup" aria-labelledby="colour-label" aria-describedby="colour-hint">
+                  @for (option of colourOptions; track option.value) {
+                    <label class="segmented__option">
+                      <input
+                        type="radio"
+                        name="colour"
+                        class="cdk-visually-hidden"
+                        [value]="option.value"
+                        [checked]="colour() === option.value"
+                        (change)="setColour(option.value)"
+                      />
+                      <span class="swatch swatch--{{ option.value }}" aria-hidden="true">
+                        @if (colour() === option.value) {
+                          <mat-icon>check</mat-icon>
+                        }
+                      </span>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  }
+                </div>
+              </li>
+
               <!-- v14.0 (R47 AC1): text size, with a live preview line (it follows the choice at once). -->
               <li class="list-row list-row--static list-row--wrap">
                 <span class="list-row__icon" aria-hidden="true"><mat-icon>format_size</mat-icon></span>
@@ -374,7 +547,8 @@
               <!-- Check for update (R24) -->
               <li>
                 <button type="button" class="list-row" [disabled]="checkingUpdate()" (click)="checkForUpdate()">
-                  <span class="list-row__icon" aria-hidden="true"><mat-icon>update</mat-icon></span>
+                  <!-- v16.0 (R65 AC4): the app's own logo next to its version -->
+                  <app-logo class="version-logo" [size]="40" />
                   <span class="list-row__text">
                     <span class="list-row__label">{{ checkingUpdate() ? 'Checking…' : 'Check for update' }}</span>
                     <span class="list-row__sub" data-testid="app-version">Version {{ appVersion }} · Get the newest version and refresh</span>
@@ -514,3 +688,4 @@
     }
   </div>
 </div>
+}

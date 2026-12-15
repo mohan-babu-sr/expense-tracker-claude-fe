@@ -23,7 +23,7 @@
       <li><span class="swatch swatch--previous"></span>{{ prevShort() }}</li>
     }
     @if (data().budget !== null) {
-      <li><span class="swatch swatch--budget"></span>Family budget</li>
+      <li><span class="swatch swatch--budget"></span>Group limit</li>
     }
   </ul>
 
@@ -33,7 +33,7 @@
       {{ prevShort() }}: {{ previousTotal() | inrCurrency }} for the whole month.
     }
     @if (data().budget !== null) {
-      Family budget {{ data().budget | inrCurrency }}.
+      Group limit {{ data().budget | inrCurrency }}.
     }
   </p>
 </section>

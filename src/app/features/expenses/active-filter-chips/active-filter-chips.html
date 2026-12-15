@@ -1,16 +1,15 @@
+<!-- R69 AC2 (v16.4): one row, never wrapping, no scrollbar (DESIGN.md §6.4: no-scrollbar + edge fade). "Clear all"
+     comes first so it is always in sight; each chip removes its own filter. -->
 @if (chips().length) {
-  <div class="chips">
-    <mat-chip-set aria-label="Active filters">
-      @for (chip of chips(); track chip.key) {
-        <mat-chip (removed)="chip.remove()">
-          <mat-icon matChipAvatar>{{ chip.icon }}</mat-icon>
-          {{ chip.label }}
-          <button matChipRemove [attr.aria-label]="'Remove filter ' + chip.label">
-            <mat-icon>cancel</mat-icon>
-          </button>
-        </mat-chip>
-      }
-    </mat-chip-set>
-    <button mat-button type="button" (click)="clearAll()">Clear all</button>
+  <div class="chips" role="group" aria-label="Active filters">
+    <button type="button" class="chips__clear" (click)="clearAll()">Clear all</button>
+    @for (chip of chips(); track chip.key) {
+      <button type="button" class="chip" (click)="chip.remove()">
+        <mat-icon aria-hidden="true">{{ chip.icon }}</mat-icon>
+        <span class="chip__label">{{ chip.label }}</span>
+        <span class="cdk-visually-hidden">, remove filter</span>
+        <mat-icon class="chip__x" aria-hidden="true">close</mat-icon>
+      </button>
+    }
   </div>
 }

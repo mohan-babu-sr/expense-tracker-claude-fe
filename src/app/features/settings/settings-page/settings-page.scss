@@ -1,4 +1,5 @@
 // Settings v6 (R25 AC1, design §14.4) grouped lists; v14.4 (R60, design §26) tabs + Profile & Group cards.
+@use 'sass:list';
 @use 'variables' as v;
 @use 'mixins' as m;
 
@@ -267,10 +268,31 @@
 }
 
 // ---- Groups ----
+// v16.5 (R70 AC2, DESIGN.md §6.3): section headers 13 / 700, muted, sentence case (no more capitals).
 .group__label {
-  @include m.eyebrow;
   margin: 0 0 v.$space-2 v.$space-4;
-  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+// v16.5 (R70 AC1): the phone sub-page head — Back + the section title.
+.subpage-head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  margin: 0 0 v.$space-4 (-(v.$space-2));
+}
+
+.subpage-head__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+}
+
+.list-row__logo {
+  flex: none;
 }
 
 .group-list {
@@ -494,8 +516,32 @@ a.list-row {
   }
 }
 
-.segmented__option span {
+.segmented__option span:not(.swatch) {
   @include m.truncate;
+}
+
+// v16.0 (R65 AC3): Colour choices — a dot in each theme's own accent (light → dark shade), the chosen one with a ✓.
+.swatch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+
+  .segmented__option & mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+@each $name, $a in v.$palettes {
+  .swatch--#{$name} {
+    background: linear-gradient(135deg, list.nth($a, 1), list.nth($a, 4));
+    color: list.nth($a, 2); // white ✓ on the deep half
+  }
 }
 
 // Live preview of the chosen text size (R47 AC1) — under the control, full row width.

@@ -1,0 +1,13 @@
+<svg viewBox="0 0 64 64" [attr.width]="size()" [attr.height]="size()" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient [attr.id]="gradientId" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="app-logo__from" />
+      <stop offset="1" class="app-logo__to" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" [attr.fill]="'url(#' + gradientId + ')'" />
+  <g fill="none" stroke-width="8" stroke-linecap="round">
+    <path class="app-logo__ring" d="M36.4 15.6A17 17 0 1 1 15.6 36.4" />
+    <path class="app-logo__slice" d="M11.6 23.6A17 17 0 0 1 23.6 11.6" />
+  </g>
+</svg>

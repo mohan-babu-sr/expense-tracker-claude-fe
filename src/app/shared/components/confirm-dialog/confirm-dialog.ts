@@ -11,6 +11,8 @@ export interface ConfirmDialogData {
   cancelText?: string;
   /** Red confirm button for destructive actions. Default true. */
   destructive?: boolean;
+  /** v16.6: the icon in the squircle. Default: delete (destructive) / help (otherwise). */
+  icon?: string;
 }
 
 /**
@@ -28,13 +30,15 @@ export interface ConfirmDialogData {
 })
 export class ConfirmDialog {
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);
+  protected readonly destructive = this.data.destructive ?? true;
+  protected readonly icon = this.data.icon ?? (this.destructive ? 'delete' : 'help');
 
   /** Opens the dialog; emits true on confirm, false on cancel / Esc / backdrop click. */
   static open(dialog: MatDialog, data: ConfirmDialogData): Observable<boolean> {
     return dialog
       .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
         data,
-        width: '400px',
+        width: '520px', // DESIGN.md §6.5: 520 on laptop; the phone gets the screen minus 16 px each side
         maxWidth: 'calc(100vw - 32px)',
         autoFocus: 'dialog', // focus the dialog, not the destructive button (avoids accidental Enter)
         restoreFocus: true,

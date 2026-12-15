@@ -1,4 +1,5 @@
 @use 'variables' as v;
+@use 'mixins' as m;
 
 // R38 AC3: theme-token colours only; pointer-events off so it never gets in the way.
 .confetti {
@@ -62,5 +63,57 @@
   100% {
     opacity: 0;
     transform: translate(var(--drift), 70vh) rotate(var(--spin));
+  }
+}
+
+// ---- v16.3 (R68 AC4): message card — bottom centre; on the phone above the floating bar (and the home bar).
+.celebrate-message {
+  position: fixed;
+  right: v.$space-4;
+  bottom: calc(#{v.$bottom-nav-height} + #{v.$bottom-nav-gap} * 2 + #{v.$space-6} + env(safe-area-inset-bottom));
+  left: v.$space-4;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+
+  @include m.tablet-up {
+    bottom: v.$space-5;
+  }
+}
+
+.celebrate-message__card {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  width: min(100%, 440px);
+  padding: v.$space-3 v.$space-3 v.$space-3 v.$space-4;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  color: var(--app-ink);
+  box-shadow: v.$shadow-raised;
+  pointer-events: auto;
+}
+
+.celebrate-message__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: v.$radius-sm;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.celebrate-message__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  span {
+    color: var(--app-muted);
+    font: var(--mat-sys-body-small);
   }
 }

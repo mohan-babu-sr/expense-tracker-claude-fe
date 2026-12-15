@@ -7,6 +7,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type TextSize = 'small' | 'default' | 'large' | 'larger';
 /** v14.0 (R47 AC2). */
 export type Density = 'comfortable' | 'compact';
+/** v16.0 (R65 AC3, design §31.3): the accent colour — Mint (default), Ocean, Violet (DESIGN.md §2.2). */
+export type ColourTheme = 'mint' | 'ocean' | 'violet';
 
 /**
  * User preferences (R11). Add future settings as new fields here + in DEFAULT_SETTINGS;
@@ -14,6 +16,8 @@ export type Density = 'comfortable' | 'compact';
  */
 export interface AppSettings {
   theme: ThemePreference;
+  /** v16.0 (R65 AC3): Settings › App & display › Colour. */
+  palette: ColourTheme;
   textSize: TextSize;
   density: Density;
   /** v14.0 (R48 AC3): privacy mode is on — remembered on this device. */
@@ -28,6 +32,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
+  palette: 'mint',
   textSize: 'default',
   density: 'comfortable',
   hideAmounts: false,
@@ -40,6 +45,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 export const SETTINGS_STORAGE_KEY = 'expense-tracker.settings';
 
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
+const PALETTES: readonly ColourTheme[] = ['mint', 'ocean', 'violet'];
 const TEXT_SIZES: readonly TextSize[] = ['small', 'default', 'large', 'larger'];
 const DENSITIES: readonly Density[] = ['comfortable', 'compact'];
 
@@ -70,9 +76,12 @@ export class SettingsService {
       const settings = this.state();
       this.save(settings);
       this.applyTheme(settings.theme);
+      this.applyAttribute('data-palette', settings.palette, 'mint'); // R65 AC3 (styles.scss html[data-palette])
       this.applyAttribute('data-text-size', settings.textSize, 'default'); // R47 AC1 (styles.scss)
       this.applyAttribute('data-density', settings.density, 'comfortable'); // R47 AC2
       amountsHidden.set(settings.hideAmounts); // R48 — the signal every formatter reads (shared/utils/privacy.ts)
+      // v16.3 (R68 AC3): hidden amounts also drop Home's red / green — CSS keys off html[data-amounts-hidden]
+      this.document.documentElement.toggleAttribute('data-amounts-hidden', settings.hideAmounts);
     });
   }
 
@@ -126,6 +135,7 @@ export class SettingsService {
       const raw = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as Partial<AppSettings>;
       return {
         theme: oneOf(raw.theme, THEMES, DEFAULT_SETTINGS.theme),
+        palette: oneOf(raw.palette, PALETTES, DEFAULT_SETTINGS.palette),
         textSize: oneOf(raw.textSize, TEXT_SIZES, DEFAULT_SETTINGS.textSize),
         density: oneOf(raw.density, DENSITIES, DEFAULT_SETTINGS.density),
         // R48 AC3: "Start with amounts hidden" wins over how the app was left.

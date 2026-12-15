@@ -1,4 +1,4 @@
-// Shared by the auth pages' forms (R13). Usage: @use '../auth-form';
+// Shared by the guest pages' forms (R13; v16.1 R66, design §31.8). Usage: @use '../auth-form';
 @use 'variables' as v;
 
 .auth-form {
@@ -18,37 +18,74 @@
   gap: v.$space-2;
   margin: 0 0 v.$space-3;
   padding: v.$space-3;
-  border-radius: v.$radius-sm;
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-  font: var(--mat-sys-body-medium);
+  border-radius: v.$radius-md;
+  background: var(--app-over-soft);
+  color: var(--app-over);
+  font-size: 0.9375rem;
+  font-weight: 600;
 
   mat-icon {
     flex: none;
   }
 }
 
+// The step's one primary button (the classes .app-primary / .app-big in styles.scss give height + glow).
 .auth-form__submit {
   width: 100%;
-  min-height: v.$touch-target;
-  margin-top: v.$space-2;
+  margin-top: v.$space-3;
 }
 
 .auth-form__hint {
-  margin: v.$space-2 0 0;
+  margin: v.$space-3 0 0;
   text-align: center;
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--app-muted);
 }
 
-// Footer links under the card ("Create account", "Back"…)
+// A short note in a soft accent box — icon + text (e.g. "The group owner approves you first").
+.auth-note {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-3;
+  margin: v.$space-2 0;
+  padding: 14px v.$space-4;
+  border-radius: 20px;
+  background: var(--app-accent-soft);
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  mat-icon {
+    flex: none;
+    color: var(--app-accent);
+  }
+}
+
+// "or" between two ways in (Sign in: the form, then Face ID / fingerprint).
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  margin: v.$space-4 0;
+  font-size: 0.8125rem;
+  color: var(--app-muted);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+// Links under the form ("Create account", "Back to sign in"…)
 .auth-link {
   display: inline-flex;
   align-items: center;
   min-height: v.$touch-target;
-  padding: 0 v.$space-2;
-  color: var(--mat-sys-primary);
-  font: var(--mat-sys-label-large);
+  padding: 0 v.$space-1;
+  color: var(--app-accent);
+  font-weight: 700;
   text-decoration: none;
 
   &:hover {

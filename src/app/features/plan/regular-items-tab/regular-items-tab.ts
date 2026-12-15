@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { filter, switchMap } from 'rxjs';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -9,6 +9,7 @@ import { everyLabel } from '../../../shared/constants';
 import { RegularItem } from '../../../shared/models';
 import { monthLabel } from '../../../shared/utils/date.utils';
 import { RegularItemDialog } from '../regular-item-dialog/regular-item-dialog';
+import { RegularChecklist } from '../regular-checklist/regular-checklist';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RefreshService } from '../../../core/services/refresh.service';
 
@@ -32,6 +33,8 @@ export class RegularItemsTab {
   private readonly fullScreen = inject(LayoutService).fullScreenForms; // R45 AC3
 
   protected readonly items = signal<RegularItem[] | null>(null);
+  /** v16.4 (R69 AC3): this month's checklist above the list — reloaded when an item changes. */
+  private readonly checklist = viewChild(RegularChecklist);
   /** v13.3 (UX-PLAN-001): first load failed → error state with Try again. */
   protected readonly loadError = signal(false);
   protected readonly everyLabel = everyLabel;
@@ -68,13 +71,13 @@ export class RegularItemsTab {
   protected add(): void {
     RegularItemDialog.open(this.dialog, this.fullScreen())
       .pipe(filter(Boolean))
-      .subscribe(() => this.load());
+      .subscribe(() => this.changed());
   }
 
   protected edit(item: RegularItem): void {
     RegularItemDialog.open(this.dialog, this.fullScreen(), { item })
       .pipe(filter(Boolean))
-      .subscribe(() => this.load());
+      .subscribe(() => this.changed());
   }
 
   /** Past months keep their entries (R18 AC5), so no Undo is needed — just a confirmation. */
@@ -89,7 +92,13 @@ export class RegularItemsTab {
       )
       .subscribe(() => {
         this.notification.success(`${item.name} deleted`);
-        this.load();
+        this.changed();
       });
+  }
+
+  /** An item was added, changed or deleted: the list and this month's checklist both reload. */
+  private changed(): void {
+    this.load();
+    this.checklist()?.load();
   }
 }

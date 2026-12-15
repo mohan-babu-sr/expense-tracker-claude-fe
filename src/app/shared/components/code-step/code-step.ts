@@ -55,6 +55,8 @@ export class CodeStep {
   readonly submitLabel = input('Continue');
   readonly busyLabel = input('Checking…');
   readonly backLabel = input('Change email');
+  /** v16.1 (R66 AC3): off when the page's own header has a Back button (Forgot PIN's step bar). */
+  readonly showBack = input(true);
 
   readonly codeSubmit = output<string>();
   /** Every press of the submit button, valid code or not — a page with projected fields shows their errors too. */

@@ -26,17 +26,7 @@
       outlined-outline-color: transparent,
     )
   );
-
-  ::ng-deep .mdc-text-field--outlined {
-    background: v.$surface-card;
-    border-radius: 28px;
-    box-shadow: v.$shadow-card;
-  }
-
-  // Text sits 8px after the search glyph (Material default is 16px + the label offset).
-  ::ng-deep .mat-mdc-form-field-icon-prefix > .mat-icon {
-    padding-right: v.$space-1;
-  }
+  // v16.6: the card fill + shadow on Material's inner wrapper live in styles.scss (.pill-search) — no ::ng-deep.
 }
 
 .mobile-filters__button {
@@ -52,48 +42,31 @@
   );
 }
 
-// v5: summary as a card — count on the left, the filter total big and bold on the right (R2 AC3).
-.summary {
-  @include m.card-surface;
+// R69 AC2 (v16.4): count + total in the header line under the month — muted words, the total bold in ink.
+.header-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: v.$space-2;
-  margin-bottom: v.$space-3;
-  padding: v.$space-3 v.$space-4;
-
-  @include m.laptop {
-    padding: v.$space-4 v.$space-5;
-  }
+  align-items: baseline;
+  gap: v.$space-1 v.$space-2;
+  margin: v.$space-1 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
 }
 
-.summary__count {
-  @include m.eyebrow;
+.header-line__total {
+  @include m.amount;
+
+  strong {
+    font: var(--mat-sys-title-medium);
+    font-weight: 800;
+    color: var(--mat-sys-on-surface);
+  }
 }
 
 // R42 AC7 (v12): small and muted next to the total — informs, doesn't compete.
-.summary__not-counted {
+.header-line__not-counted {
   font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
   white-space: nowrap;
-}
-
-.summary__total {
-  @include m.amount;
-  display: inline-flex;
-  flex-wrap: wrap; // R42 AC7: "+ ₹Y not counted" drops under the total on a narrow phone
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: v.$space-1 v.$space-2;
-  font: var(--mat-sys-body-medium);
-  color: var(--mat-sys-on-surface-variant);
-
-  strong {
-    font: var(--mat-sys-title-large);
-    font-weight: 700;
-    color: var(--mat-sys-on-surface);
-  }
 }
 
 // R57 (v14.3): table + detail panel side by side (laptop only — the page shows the panel only there).

@@ -64,8 +64,8 @@
     padding-block: v.$space-1;
     font: var(--mat-sys-label-small);
 
-    ::ng-deep .mat-icon {
-      margin: 0 0 2px;
+    mat-icon {
+      margin: 0 0 2px; // the icon is in this template: no ::ng-deep needed (v16.6)
     }
   }
 }

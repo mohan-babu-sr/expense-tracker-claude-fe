@@ -121,3 +121,29 @@
     padding: v.$space-6 v.$space-4;
   }
 }
+
+// v16.2 (R67 AC2, design §31.9): "Back to Get started" — a pill link at the top of the page content.
+.shell__back-setup {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-height: v.$touch-target;
+  margin-bottom: v.$space-3;
+  padding: 0 v.$space-4 0 v.$space-3;
+  border-radius: v.$radius-pill;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

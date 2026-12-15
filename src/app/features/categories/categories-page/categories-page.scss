@@ -1,49 +1,21 @@
-// Categories v6 (R25 AC2, design §14.4): category cards with a large tinted icon. The colour is user data → it
+// Categories v6 (R25 AC2, design §14.4); v16.4: list rows with a tinted icon squircle. The colour is user data → it
 // arrives as --category-color (set per card); tints are color-mix() of it, so no hard-coded colours here.
 @use 'variables' as v;
 @use 'mixins' as m;
 
+// v16.4 (R69 AC4, board 3.x): one list card, rows split by a hairline (was one card per category).
 .category-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: v.$space-3;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include m.list-card;
 
-  // v14.0 (R45 AC2): from tablet width — two cards per row on a 768px tablet.
-  @include m.tablet-up {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: v.$space-4;
+  @include m.laptop {
+    max-width: 760px;
   }
 }
 
 .category-card {
-  position: relative;
   display: flex;
   align-items: center;
-  overflow: hidden;
-  padding-right: v.$space-1;
-  background: v.$surface-card;
-  border-radius: v.$radius-lg;
-  box-shadow: v.$shadow-card;
-
-  @include m.motion(box-shadow, transform);
-
-  // A thin strip of the category colour on the left edge.
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 4px;
-    background: var(--category-color, var(--mat-sys-outline));
-  }
-
-  @media (hover: hover) {
-    &:hover {
-      box-shadow: v.$shadow-raised;
-    }
-  }
+  padding-right: 0;
 }
 
 .category-card__main {
@@ -52,8 +24,8 @@
   align-items: center;
   gap: v.$space-3;
   min-width: 0;
-  min-height: 76px;
-  padding: v.$space-3 v.$space-2 v.$space-3 v.$space-4;
+  min-height: 64px;
+  padding: v.$space-2 v.$space-2 v.$space-2 0;
   border: 0;
   background: none;
   color: inherit;
@@ -69,7 +41,7 @@
 }
 
 .category-card__avatar {
-  @include m.icon-avatar(52px, 28px);
+  @include m.icon-avatar(44px, 24px);
   border-radius: v.$radius-md;
   background: color-mix(in srgb, var(--category-color, var(--mat-sys-outline)) 18%, transparent);
   color: var(--category-color, var(--mat-sys-on-surface-variant));

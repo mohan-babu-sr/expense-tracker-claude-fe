@@ -8,8 +8,10 @@ const VISIBLE_MS = 1800;
  * A short confetti burst over the page (R38 AC3, design §19.7): CSS only, ~1.2 s per piece, `aria-hidden`
  * (the words beside it — "Goal reached 🎉", "All paid" — say it for screen readers). Removed from the DOM when
  * done. Reduce motion → nothing. Decide WHEN with `celebrateOnce(key)`; this only draws.
+ * v16.3 (R68 AC4, design §31.10): with a `title`, a short message card follows the confetti (at once with Reduce
+ * motion) — bottom centre, above the phone bar — until Done.
  *
- *   <app-celebrate [show]="celebrate()" />
+ *   <app-celebrate [show]="celebrate()" title="Goal reached" text="…" />
  */
 @Component({
   selector: 'app-celebrate',
@@ -19,6 +21,12 @@ const VISIBLE_MS = 1800;
 })
 export class Celebrate {
   readonly show = input(false);
+  /** v16.3: the message card's title; none = confetti only. */
+  readonly title = input('');
+  readonly text = input('');
+
+  /** The message card is up (after the confetti) until Done. */
+  protected readonly message = signal(false);
 
   protected readonly active = signal(false);
   /** Fixed spread per piece (deterministic — no Math.random in the template): left %, drift, spin, delay, colour. */
@@ -37,12 +45,22 @@ export class Celebrate {
     effect(() => {
       if (!this.show()) return;
       untracked(() => {
-        if (prefersReducedMotion()) return;
         clearTimeout(timer);
+        if (prefersReducedMotion()) {
+          this.message.set(!!this.title());
+          return;
+        }
         this.active.set(true);
-        timer = setTimeout(() => this.active.set(false), VISIBLE_MS);
+        timer = setTimeout(() => {
+          this.active.set(false);
+          this.message.set(!!this.title());
+        }, VISIBLE_MS);
       });
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  }
+
+  protected done(): void {
+    this.message.set(false);
   }
 }

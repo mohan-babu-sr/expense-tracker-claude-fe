@@ -16,6 +16,14 @@
 
 @if (items(); as list) {
   @if (status() === 'open') {
+    <!-- v16.4 (R69 AC4, board 3.x): the page hero — what is due soon, overdue included (R14 AC3) -->
+    @if (groups().length) {
+      <section class="hero" aria-labelledby="due-title">
+        <h2 class="hero__label" id="due-title">Due in the next 30 days</h2>
+        <p class="hero__value">{{ next30Total() | inrCurrency }}</p>
+        <p class="hero__meta">{{ next30Count() }} {{ next30Count() === 1 ? 'item' : 'items' }} · overdue included</p>
+      </section>
+    }
     @for (g of groups(); track g.key) {
       <section class="group" [attr.aria-labelledby]="'group-' + g.key">
         <h2 class="group__title" [id]="'group-' + g.key" [class]="'group__title--' + g.key">

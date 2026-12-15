@@ -61,6 +61,33 @@ export class SummaryCards {
   protected readonly monthName = computed(() => this.monthFmt.format(monthToDate(this.data().month)));
 
   /**
+   * v16.3 (R68 AC2): what is left of the members' limits this month — only when limits exist and the month has
+   * started. Over the limits → `over` with the amount past them. "N days to go" for the current month.
+   */
+  protected readonly left = computed(() => {
+    const d = this.data();
+    const cur = currentMonth();
+    const limits = d.members.reduce((sum, m) => sum + (m.limit ?? 0), 0);
+    if (!limits || d.month > cur) return null;
+    const rest = Math.round((limits - d.totalSpent) * 100) / 100;
+    let daysToGo = '';
+    if (d.month === cur) {
+      const [y, mo] = cur.split('-').map(Number);
+      const days = new Date(y, mo, 0).getDate() - Number(todayIso().slice(8));
+      daysToGo = days === 0 ? 'last day' : `${days} ${days === 1 ? 'day' : 'days'} to go`;
+    }
+    return { limits, over: rest < 0, amount: Math.abs(rest), daysToGo };
+  });
+
+  /** The hero's name (also its region name): what the big number is. */
+  protected readonly headline = computed(() => {
+    const l = this.left();
+    const month = this.monthName();
+    if (!l) return `Spent in ${month}`;
+    return l.over ? `Over your limits in ${month}` : `Left to spend in ${month}`;
+  });
+
+  /**
    * Spending UP is bad news, DOWN is good — shown with an arrow AND words (NFR5).
    * v10 (R7 AC1): the current month is compared with the same days of last month → "7.2% more than 1–4 Nov".
    * v11 (R39 AC1): null (no pill) when last month had nothing to compare.
@@ -86,7 +113,7 @@ export class SummaryCards {
   });
 
   /**
-   * Spending pace (R39 AC2). Current month: bar = family budget used, marker = share of the month gone.
+   * Spending pace (R39 AC2). Current month: bar = group limit used, marker = share of the month gone.
    * Past month: used vs budget only. No limits anywhere, or a future month → null (only the day line, if any).
    */
   protected readonly pace = computed<Pace | null>(() => {
@@ -105,7 +132,7 @@ export class SummaryCards {
     const status: PaceStatus = used > 100 ? 'over' : !isCurrent ? 'under' : used > share + PACE_SLACK ? 'ahead' : 'on';
     const percent = Math.round(used);
     const { label, icon } = PACE[status];
-    const words = `${this.inr.transform(d.totalSpent)} of ${this.inr.transform(budget)} family budget used, ${percent}%`;
+    const words = `${this.inr.transform(d.totalSpent)} of ${this.inr.transform(budget)} group limit used, ${percent}%`;
     return {
       budget,
       spent: d.totalSpent,

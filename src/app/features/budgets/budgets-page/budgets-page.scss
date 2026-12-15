@@ -32,28 +32,16 @@
   }
 }
 
+// v16.4 (R69 AC4, board 3.x): people and category budgets are list cards — one card, rows split by a hairline.
 .budget-list {
-  display: grid;
-  gap: v.$space-3;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  // Two columns on wide screens; v14.0 (R45 AC2): on tablets too, with narrower cards.
-  @include m.tablet-up {
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  }
-
-  @include m.laptop {
-    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
-  }
+  @include m.list-card;
 }
 
 .budget-card {
-  @include m.card-surface;
   display: flex;
   align-items: flex-start;
   gap: v.$space-2;
+  padding: v.$space-4 0;
 
   app-budget-progress {
     flex: 1;
@@ -64,6 +52,11 @@
 .budget-card__edit {
   flex: none;
   margin: -(v.$space-2) (-(v.$space-2)) 0 0;
+}
+
+// The overall card is the page hero (DESIGN.md §6.3).
+.hero {
+  @include m.hero-surface;
 }
 
 .overall-label {
@@ -176,10 +169,9 @@
 .no-limit {
   display: flex;
   flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: v.$space-1 v.$space-3;
+  flex-direction: column; // v16.4: "Spent … · No limit" always under the name, so every row has the same shape
+  align-items: flex-start;
+  gap: v.$space-2;
   min-width: 0;
 }
 

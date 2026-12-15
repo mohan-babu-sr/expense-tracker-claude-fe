@@ -1,0 +1,26 @@
+// v16.0 (DESIGN.md §5): brand colours from the --app-brand-* tokens (styles.scss) — never the theme accent.
+:host {
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+}
+
+svg {
+  max-width: none; // the global `svg { max-width: 100% }` must not shrink the logo inside a tight flex row
+}
+
+.app-logo__from {
+  stop-color: var(--app-brand-from);
+}
+
+.app-logo__to {
+  stop-color: var(--app-brand-to);
+}
+
+.app-logo__ring {
+  stroke: var(--app-brand-on);
+}
+
+.app-logo__slice {
+  stroke: var(--app-brand-gold);
+}

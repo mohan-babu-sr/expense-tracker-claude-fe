@@ -19,7 +19,7 @@
   }
 }
 
-// ---- Hero: --app-hero (indigo; deep indigo in dark mode, R39 AC6) with a soft sheen from theme tokens.
+// ---- Hero (v16.3, R68 AC2, DESIGN.md §6.3): a card with the accent glow top-right; ink text, the number 44 / 48.
 .hero {
   display: flex;
   flex-direction: column;
@@ -29,11 +29,15 @@
   container-type: inline-size; // lets the total's font follow the card's width (cqi below)
   padding: v.$space-5;
   overflow: hidden;
-  border-radius: v.$radius-lg;
+  border-radius: v.$radius-xl;
   background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--app-on-hero) 14%, transparent), transparent 55%),
-    var(--app-hero);
-  color: var(--app-on-hero);
+    radial-gradient(
+      90% 120% at 100% 0%,
+      light-dark(color-mix(in srgb, var(--app-accent) 20%, transparent), color-mix(in srgb, var(--app-accent) 30%, transparent)),
+      transparent 60%
+    ),
+    v.$surface-card;
+  color: var(--app-ink);
   box-shadow: v.$shadow-raised;
 
   @include m.laptop {
@@ -46,28 +50,59 @@
   align-items: center;
   gap: v.$space-2;
   max-width: 100%;
+  color: var(--app-muted);
   font: var(--mat-sys-label-large);
-  opacity: 0.9;
+  font-weight: 700;
 
   mat-icon {
     flex: none;
     width: 18px;
     height: 18px;
+    color: var(--app-accent);
     font-size: 18px;
   }
 }
 
 .hero__value {
-  @include m.amount-xl;
+  @include m.amount;
   @include m.truncate; // last resort only — the font below shrinks first
   align-self: stretch;
-  // Full size when the card is wide; on a narrow card a little smaller so ₹1,23,45,678.90 still fits.
-  font-size: clamp(1.75rem, 12cqi, 2.25rem);
-  line-height: 1.15;
+  // DESIGN.md §3: 44 / 800 phone, 48 laptop — a little smaller on a narrow card so ₹1,23,45,678.90 still fits.
+  font-size: clamp(1.75rem, 12cqi, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
 
   @include m.laptop {
     font-size: clamp(2rem, 10cqi, 3rem);
   }
+}
+
+.hero__over-word {
+  margin-right: v.$space-2;
+  font-size: 0.55em;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+// Over the limits: the "over" colour + the icon and words (NFR5) — but not while amounts are hidden (R68 AC3).
+.hero--over {
+  .hero__label mat-icon,
+  .hero__value--left {
+    color: var(--app-over);
+  }
+}
+
+:host-context(html[data-amounts-hidden]) .hero--over {
+  .hero__label mat-icon,
+  .hero__value--left {
+    color: inherit;
+  }
+}
+
+.hero__of {
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
 }
 
 // Change vs last month: a translucent pill. The arrow + words carry the meaning (NFR5), so no red/green on indigo.
@@ -78,7 +113,7 @@
   max-width: 100%;
   padding: 2px v.$space-3 2px v.$space-2;
   border-radius: v.$radius-pill;
-  background: color-mix(in srgb, var(--app-on-hero) 16%, transparent);
+  background: v.$surface-muted;
   font: var(--mat-sys-label-large);
   text-wrap: balance; // may wrap as a last resort instead of spilling out of the card
 
@@ -90,7 +125,7 @@
   }
 }
 
-// ---- Two quiet stats, separated by a hairline — no boxes (spacious, R39).
+// ---- Two quiet stats, spaced apart — no boxes (spacious, R39).
 .hero__stats {
   display: flex;
   flex-wrap: wrap;
@@ -102,12 +137,7 @@
   display: flex;
   align-items: baseline;
   gap: v.$space-1;
-  min-width: 0;
-
-  & + & {
-    padding-left: v.$space-5;
-    border-left: 1px solid color-mix(in srgb, var(--app-on-hero) 25%, transparent);
-  }
+  min-width: 0; // v16.3: no divider — on a narrow phone the two stats wrap and a divider would start the 2nd line
 }
 
 .stat__value {
@@ -117,8 +147,8 @@
 }
 
 .stat__label {
+  color: var(--app-muted);
   font: var(--mat-sys-body-medium);
-  opacity: 0.8;
 }
 
 // R42 AC8 (v12): a quiet link under the stats — same hero text colour, 44px tall touch target on the phone.
@@ -143,12 +173,12 @@
   }
 
   &:hover {
-    background: color-mix(in srgb, var(--app-on-hero) 12%, transparent);
+    background: v.$surface-muted;
     opacity: 1;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--app-on-hero);
+    outline: 2px solid var(--app-accent);
     outline-offset: 2px;
   }
 }
@@ -186,7 +216,8 @@
   gap: v.$space-1;
   padding: 2px v.$space-3 2px v.$space-2;
   border-radius: v.$radius-pill;
-  background: color-mix(in srgb, var(--app-on-hero) 16%, transparent);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
   font: var(--mat-sys-label-large);
 
   mat-icon {
@@ -198,22 +229,36 @@
 
 // Over budget: the theme's error container — icon + words say it too (NFR5).
 .pace__status--over {
-  background: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+// R68 AC3: no red / green while amounts are hidden (the words stay).
+:host-context(html[data-amounts-hidden]) {
+  .pace__status,
+  .pace__status--over {
+    background: v.$surface-muted;
+    color: inherit;
+  }
+
+  .pace__fill,
+  .pace__fill--over {
+    background: var(--app-muted);
+  }
 }
 
 .pace__track {
   position: relative;
   height: 10px;
   border-radius: v.$radius-pill;
-  background: color-mix(in srgb, var(--app-on-hero) 20%, transparent);
+  background: v.$surface-muted;
 }
 
 .pace__fill {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: inherit;
-  background: var(--app-on-hero);
+  background: var(--app-accent);
   transform-origin: left;
   animation: pace-fill 700ms cubic-bezier(0.2, 0, 0, 1) both;
 
@@ -223,7 +268,7 @@
 }
 
 .pace__fill--over {
-  background: var(--mat-sys-error-container);
+  background: var(--app-over);
 }
 
 // "Where you should be by today": a thin upright tick that rises above and below the track.
@@ -234,13 +279,13 @@
   width: 3px;
   margin-left: -1.5px;
   border-radius: 2px;
-  background: var(--app-on-hero);
-  box-shadow: 0 0 0 2px var(--app-hero);
+  background: var(--app-ink);
+  box-shadow: 0 0 0 2px v.$surface-card;
 }
 
 .pace__day {
+  color: var(--app-muted);
   font: var(--mat-sys-label-medium);
-  opacity: 0.8;
 }
 
 @keyframes pace-fill {

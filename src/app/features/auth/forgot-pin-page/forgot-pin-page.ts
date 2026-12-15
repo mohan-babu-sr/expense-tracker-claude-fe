@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -10,14 +10,17 @@ import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 import { PIN_PATTERN, mobileOrEmail, notEasyPin, sameAs } from '../../../shared/utils/validators';
 
-type Step = 'account' | 'reset';
+type Step = 'account' | 'code' | 'pin';
+const STEPS: readonly Step[] = ['account', 'code', 'pin'];
 
 /**
- * Forgot PIN (R61 AC5–AC6, design §27.5), two steps:
+ * Forgot PIN (R61 AC5–AC6, design §27.5; v16.1 R66 AC3, design §31.8), three steps:
  * 1. "Mobile number or email" → Send code. The server answers the same whether or not the account exists or has an
  *    email, so this page never says whether a code was really sent.
- * 2. The shared CodeStep with the new PIN (twice) projected into it → the PIN is changed, every other device signed
- *    out, and this one signed in.
+ * 2. The shared CodeStep → Continue (only the 6-digit shape is checked here; there is no "check the code" call).
+ * 3. The new PIN (twice) → the one reset call: the PIN is changed, every other device signed out, and this one
+ *    signed in. A wrong / expired code is found only now → back to step 2 with the server's message; the new PIN
+ *    stays typed.
  * Accounts without an email can't use this: the page points them to their group owner or the admin.
  */
 @Component({
@@ -42,6 +45,10 @@ export class ForgotPinPage {
   });
 
   protected readonly step = signal<Step>('account');
+  protected readonly stepNo = computed(() => STEPS.indexOf(this.step()) + 1);
+  protected readonly stepWords = ['Account', 'Code', 'New PIN'] as const;
+  /** The code from step 2, sent with the new PIN at step 3. */
+  private code = '';
   protected readonly busy = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly codeError = signal<string | null>(null);
@@ -73,7 +80,7 @@ export class ForgotPinPage {
         this.slowFlag.stop();
         this.busy.set(false);
         this.sentAt.set(Date.now());
-        this.step.set('reset');
+        this.step.set('code');
       },
       error: (err: HttpErrorResponse) => {
         this.slowFlag.stop();
@@ -83,8 +90,16 @@ export class ForgotPinPage {
     });
   }
 
-  /** Step 2: code (from CodeStep) + the new PIN. */
-  protected reset(code: string): void {
+  /** Step 2 → 3: keep the code for the reset call. */
+  protected codeEntered(code: string): void {
+    this.code = code;
+    this.codeError.set(null);
+    this.formError.set(null);
+    this.step.set('pin');
+  }
+
+  /** Step 3: the new PIN + the code from step 2 — the one reset call. */
+  protected reset(): void {
     if (this.pinForm.invalid) {
       this.pinForm.markAllAsTouched();
       return;
@@ -93,7 +108,7 @@ export class ForgotPinPage {
     this.busy.set(true);
     this.formError.set(null);
     this.codeError.set(null);
-    this.auth.resetPin(this.account(), code, this.pinForm.controls.newPin.value).subscribe({
+    this.auth.resetPin(this.account(), this.code, this.pinForm.controls.newPin.value).subscribe({
       next: (me) => {
         this.notify.success('PIN changed. Your other devices were signed out.');
         void this.router.navigateByUrl(homeUrl(me));
@@ -101,14 +116,20 @@ export class ForgotPinPage {
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);
         const codeMessage: string | undefined = err.error?.errors?.code;
-        if (codeMessage) this.codeError.set(codeMessage);
-        else if (!applyServerErrors(this.pinForm, err)) this.formError.set(errorMessage(err));
+        if (codeMessage) {
+          this.codeError.set(codeMessage);
+          this.step.set('code');
+        } else if (!applyServerErrors(this.pinForm, err)) this.formError.set(errorMessage(err));
       },
     });
   }
 
-  protected back(): void {
-    this.step.set('account');
-    this.codeError.set(null);
+  /** The frame's Back: the step before (step 1 → Sign in). */
+  protected stepBack(): void {
+    const i = STEPS.indexOf(this.step());
+    this.formError.set(null);
+    if (i === 0) void this.router.navigateByUrl('/sign-in');
+    else this.step.set(STEPS[i - 1]);
+    if (this.step() === 'account') this.codeError.set(null);
   }
 }

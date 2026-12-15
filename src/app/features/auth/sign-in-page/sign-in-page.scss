@@ -1,31 +1,11 @@
 @use '../auth-form';
 @use 'variables' as v;
 
-// v7 (R26 AC5): fingerprint / Face ID button + "or use your PIN" divider above the PIN form.
-.passkey {
-  display: flex;
-  flex-direction: column;
-}
-
-.passkey__button {
-  width: 100%;
-  min-height: v.$touch-target;
-}
-
-.passkey__divider {
-  display: flex;
-  align-items: center;
-  gap: v.$space-3;
-  margin: v.$space-4 0;
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--mat-sys-outline-variant);
-  }
+// R63: Mobile + PIN | Email code — two equal halves with the tick on the chosen one (not colour alone, NFR5).
+.sign-in__method {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: v.$space-4;
 }
 
 // R61 AC5: "Forgot PIN?" right under the PIN field, at the end of the line.
@@ -34,9 +14,9 @@
   margin-top: calc(-1 * #{v.$space-1});
 }
 
-// R63: Mobile | Email — two equal halves with the tick on the chosen one (not colour alone, NFR5); fits a 360px phone.
-.sign-in__method {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-bottom: v.$space-4;
+// R26 AC5 / R66 AC4: the passkey way in, after the form — neutral (card fill), full width.
+.sign-in__passkey {
+  width: 100%;
+  --mat-button-outlined-outline-color: var(--app-line);
+  background: var(--app-card);
 }

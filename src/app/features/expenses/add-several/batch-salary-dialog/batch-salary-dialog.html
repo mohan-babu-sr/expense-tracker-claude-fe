@@ -6,7 +6,7 @@
     </p>
     @for (m of data.missing; track m.userId + m.month; let i = $index) {
       <section class="batch-salary__line" [attr.aria-label]="title(m)">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
           <mat-label>{{ title(m) }}</mat-label>
           <span matTextPrefix>₹&nbsp;</span>
           <input matInput type="number" inputmode="decimal" min="0" step="0.01" [formControl]="amounts.at(i)" autocomplete="off" />

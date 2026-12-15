@@ -1,12 +1,143 @@
 @use 'variables' as v;
+@use 'mixins' as m;
 @use '../auth-form';
 
+// The preview card (board 1.01): a small Home "Left to spend" card with a soft accent glow, and a toast over its
+// corner. Decoration only (aria-hidden); built from theme tokens, so it follows the colour theme and dark mode.
+.welcome__preview {
+  position: relative;
+  margin: 0 0 v.$space-6;
+}
+
+.welcome__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 18px 20px;
+  border-radius: v.$radius-xl;
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      light-dark(
+        color-mix(in srgb, var(--app-accent) 18%, transparent),
+        color-mix(in srgb, var(--app-accent) 28%, transparent)
+      ),
+      transparent 60%
+    ),
+    var(--app-card);
+  box-shadow: v.$shadow-raised;
+}
+
+.welcome__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--app-muted);
+}
+
+.welcome__amount {
+  @include m.amount;
+  font-weight: 800;
+  font-size: 2.375rem;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.welcome__spark {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin-top: 6px;
+}
+
+.welcome__stop {
+  stop-color: var(--app-accent);
+}
+
+.welcome__line {
+  fill: none;
+  stroke: var(--app-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.welcome__dot {
+  fill: var(--app-card);
+  stroke: var(--app-accent);
+  stroke-width: 3;
+}
+
+.welcome__toast {
+  position: absolute;
+  right: -6px;
+  bottom: -22px;
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  padding: v.$space-2 v.$space-3 v.$space-2 v.$space-2;
+  border-radius: 18px;
+  background: var(--app-card);
+  box-shadow: v.$shadow-raised;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.welcome__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-weight: 700;
+}
+
+.welcome__muted {
+  color: var(--app-muted);
+}
+
+// Three points as quiet pills (icon + word), wrapping if the text is large.
+.welcome__points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+  margin: v.$space-1 0 v.$space-5;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 v.$space-3;
+    border-radius: v.$radius-pill;
+    background: var(--app-card);
+    box-shadow: v.$shadow-card;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--app-accent);
+  }
+}
+
+// Phone: the two buttons sit at the bottom of the screen (thumb reach); larger screens: under the points.
 .welcome__actions {
   display: flex;
   flex-direction: column;
   gap: v.$space-3;
+  margin-top: auto;
 }
 
-.welcome__button {
-  min-height: 48px;
+.welcome__hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--app-muted);
 }

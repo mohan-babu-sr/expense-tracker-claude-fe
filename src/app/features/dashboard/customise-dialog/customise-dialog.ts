@@ -29,7 +29,7 @@ export class CustomiseDialog {
   protected readonly canDrag = inject(LayoutService).hasHover();
 
   static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(CustomiseDialog, { ariaLabel: 'Customise dashboard' });
+    if (phone) sheet.open(CustomiseDialog, { ariaLabel: 'Customise Home' });
     else dialog.open(CustomiseDialog, { width: '480px', maxWidth: 'calc(100vw - 32px)', ariaLabelledBy: 'customise-title' });
   }
 
@@ -54,7 +54,7 @@ export class CustomiseDialog {
 
   protected reset(): void {
     this.layout.reset();
-    this.announcer.announce('Dashboard reset: standard order, every card shown');
+    this.announcer.announce('Home reset: standard order, every card shown');
   }
 
   protected close(): void {

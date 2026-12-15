@@ -15,9 +15,5 @@
   }
 }
 
-// v14.0 (R47 AC4): on the phone the four labels get less side padding so they still fit at 130 % text.
-@include m.phone {
-  .tabs ::ng-deep .mat-button-toggle-label-content {
-    padding: 0 v.$space-2;
-  }
-}
+// v14.0 (R47 AC4): on the phone the four labels get less side padding so they still fit at 130 % text —
+// v16.6: in styles.scss (.tight-toggles), Material's inner label is only reachable from global CSS.

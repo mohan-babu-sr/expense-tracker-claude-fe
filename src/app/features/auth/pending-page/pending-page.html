@@ -1,20 +1,39 @@
-<app-auth-card title="Waiting for approval" icon="hourglass_top">
+<!-- v16.1 (R66 AC5, board 1.09): what happens next, and who approves -->
+<app-auth-card title="Waiting for approval">
   @if (me(); as m) {
     <p class="pending__text">
-      Hi {{ m.user.name }}, you asked to join <strong>{{ m.group?.name }}</strong>
-      (code <strong>{{ m.group?.code }}</strong>).
-    </p>
-    <p class="pending__text">
-      Ask someone in that group to approve you in <strong>Settings → Group</strong>, then tap “Check again”.
+      Hi {{ m.user.name }}, you asked to join <strong>{{ m.group?.name }}</strong> (code
+      <strong>{{ m.group?.code }}</strong>).
     </p>
   }
 
+  <ol class="pending__steps">
+    <li class="pending__step is-done">
+      <span class="pending__mark"><mat-icon aria-hidden="true">check</mat-icon><span class="cdk-visually-hidden">Done:</span></span>
+      <span class="pending__words"><strong>Request sent</strong></span>
+    </li>
+    <li class="pending__step is-current" aria-current="step">
+      <span class="pending__mark" aria-hidden="true">2</span>
+      <span class="pending__words">
+        <strong>The group owner approves you</strong>
+        <span>In Settings › Profile &amp; group. Ask them to have a look.</span>
+      </span>
+    </li>
+    <li class="pending__step">
+      <span class="pending__mark" aria-hidden="true">3</span>
+      <span class="pending__words">
+        <strong>You're in</strong>
+        <span>You'll see the group's month and can add expenses.</span>
+      </span>
+    </li>
+  </ol>
+
   <div class="pending__actions">
-    <button mat-flat-button type="button" (click)="checkAgain()" [disabled]="checking()">
+    <button mat-flat-button class="app-primary" type="button" (click)="checkAgain()" [disabled]="checking()">
       <mat-icon>refresh</mat-icon>
       {{ checking() ? 'Checking…' : 'Check again' }}
     </button>
-    <button mat-stroked-button type="button" (click)="signOut()">
+    <button matButton="tonal" class="app-big" type="button" (click)="signOut()">
       <mat-icon>logout</mat-icon>
       Sign out
     </button>

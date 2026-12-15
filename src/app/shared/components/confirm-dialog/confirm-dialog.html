@@ -1,14 +1,14 @@
-<h2 mat-dialog-title>{{ data.title }}</h2>
+<!-- v16.6 (R71 AC1, DESIGN.md §6.5): icon in a soft squircle, title 20 / 700, text 15 muted, two equal buttons. -->
+<div class="confirm__icon" [class.confirm__icon--danger]="destructive" aria-hidden="true">
+  <mat-icon>{{ icon }}</mat-icon>
+</div>
+<h2 mat-dialog-title class="confirm__title">{{ data.title }}</h2>
 <mat-dialog-content>
   <p class="confirm__message">{{ data.message }}</p>
 </mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button mat-button [mat-dialog-close]="false">{{ data.cancelText ?? 'Cancel' }}</button>
-  <button
-    mat-flat-button
-    [class.confirm__danger]="data.destructive ?? true"
-    [mat-dialog-close]="true"
-  >
+<mat-dialog-actions class="confirm__actions">
+  <button mat-stroked-button class="app-big" [mat-dialog-close]="false">{{ data.cancelText ?? 'Cancel' }}</button>
+  <button mat-flat-button class="app-big" [class.confirm__danger]="destructive" [mat-dialog-close]="true">
     {{ data.confirmText ?? 'Delete' }}
   </button>
 </mat-dialog-actions>

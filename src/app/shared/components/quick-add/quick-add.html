@@ -16,7 +16,7 @@
         <h3 class="quick-add__salary-title" id="qa-salary-title">Your salary for {{ salaryMonthLabel }}</h3>
         <p class="quick-add__salary-text">Needed once a month before adding expenses — the plan uses it.</p>
         <div class="quick-add__salary-row">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
             <mat-label>Salary for {{ salaryMonthLabel }}</mat-label>
             <span matTextPrefix>₹&nbsp;</span>
             <input matInput type="number" inputmode="decimal" min="0" step="0.01" [formControl]="salary" autocomplete="off" />
@@ -76,7 +76,7 @@
       }
     </div>
 
-    <!-- Category: my most used + More (the grid, R54) -->
+    <!-- Category: my 4 most used + More (the grid, R54) — R69 AC1: one row of tiles, never a sideways scroll -->
     <div class="quick-add__cats" role="group" aria-label="Category">
       @for (c of chips(); track c.id) {
         <button
@@ -85,7 +85,7 @@
           [attr.aria-pressed]="c.id === categoryId()"
           (click)="chooseCategory(c.id)"
         >
-          <app-category-chip [category]="c" />
+          <app-category-chip [category]="c" mode="tile" />
           @if (c.id === categoryId()) {
             <mat-icon class="quick-add__cat-tick" aria-hidden="true">check</mat-icon>
           }
@@ -125,11 +125,10 @@
       }
     </mat-form-field>
 
-    <!-- T205: Date as Today · Yesterday · 📅 (same control as every expense form) -->
-    <app-date-choice class="quick-add__date" label="Date" [formControl]="date" />
-
-    <!-- Paid by ("You" ▾) -->
+    <!-- R69 AC1 (v16.4, board 2.02): the date (Today · Yest. · 📅, T205) and Paid by in one chip row; it wraps when
+         the screen is too narrow. Payment method and note stay behind More details. -->
     <div class="quick-add__chips">
+      <app-date-choice class="quick-add__date" label="Date" compact [formControl]="date" />
       <button type="button" class="quick-add__chip" [matMenuTriggerFor]="payerMenu" [attr.aria-label]="'Paid by: ' + payerLabel()">
         <mat-icon aria-hidden="true">person</mat-icon>
         Paid by: {{ payerLabel() }}

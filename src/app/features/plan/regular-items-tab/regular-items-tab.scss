@@ -9,10 +9,15 @@
 @include plan.cards;
 @include plan.rows;
 
-.card {
+.card,
+app-regular-checklist {
   @include m.laptop {
     max-width: 900px;
   }
+}
+
+app-regular-checklist {
+  margin-bottom: v.$space-3;
 }
 
 .card__title {

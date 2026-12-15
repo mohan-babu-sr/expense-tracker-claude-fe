@@ -1,4 +1,5 @@
-<!-- v5 (R21 AC3, design §13.3): floating bar — 2 tabs · centre Add · 2 tabs. The admin has no Add (2 tabs only). -->
+<!-- v5 (R21 AC3, design §13.3): floating bar — 2 tabs · centre Add · 2 tabs. The admin has no Add (2 tabs only).
+     v16.3 (R68 AC1): Home · Expenses · + · Plan · More; the admin: Users · Groups · More. -->
 <ng-template #tab let-item>
   <a
     class="bottom-nav__item"
@@ -36,4 +37,21 @@
       <ng-container *ngTemplateOutlet="tab; context: { $implicit: item }" />
     }
   }
+  <!-- More: a button, not a page — it opens the More sheet (the rest of the pages, Hide amounts, Sign out) -->
+  <button
+    class="bottom-nav__item bottom-nav__more"
+    type="button"
+    (click)="more()"
+    [attr.aria-label]="pendingCount() ? 'More (' + pendingCount() + ' waiting for approval)' : 'More'"
+  >
+    <!-- v16.5: a dot, not a number (design §31.10 "badge dot + words") — a visible "1" next to "More" made the
+         spoken name ("More (1 waiting for approval)") not match the visible words (axe label-content-name-mismatch). -->
+    <span class="bottom-nav__pill">
+      <mat-icon aria-hidden="true">more_horiz</mat-icon>
+      @if (pendingCount()) {
+        <span class="bottom-nav__dot" aria-hidden="true"></span>
+      }
+    </span>
+    <span class="bottom-nav__label">More</span>
+  </button>
 </nav>

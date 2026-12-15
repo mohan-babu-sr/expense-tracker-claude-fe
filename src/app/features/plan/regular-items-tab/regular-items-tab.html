@@ -1,8 +1,12 @@
 @if (items(); as list) {
+  <!-- v16.4 (R69 AC3): the month's paid checklist first (moved from Month), then every item -->
+  @if (list.length) {
+    <app-regular-checklist />
+  }
   <section class="card" aria-labelledby="items-title">
     <!-- v13.4 (UX-PLAN-008): the button sits next to the heading, not inside it; empty → the empty state's one action -->
     <div class="card__title">
-      <h2 class="card__heading" id="items-title">Regular items</h2>
+      <h2 class="card__heading" id="items-title">All regular items</h2>
       @if (list.length) {
         <button mat-flat-button type="button" (click)="add()">
           <mat-icon>add</mat-icon>

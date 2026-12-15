@@ -34,10 +34,8 @@
   // R38 AC2 / AC6: the bar fills from empty when shown (Material sets the final scaleX inline; a keyframe with
   // only `from` animates up to it), and at ≥ 80% (warning / danger) it pulses once after filling.
   // `animation` OUTSIDE @media: Angular renames component @keyframes and only fixes references in plain rules.
-  // Material's inner element: ::ng-deep, but only under THIS component's bar.
-  mat-progress-bar ::ng-deep .mdc-linear-progress__primary-bar {
-    animation: bp-fill 700ms v.$motion-easing both;
-  }
+  // The fill on Material's inner bar lives in styles.scss (app-budget-progress .mdc-linear-progress__primary-bar,
+  // keyframes app-bar-fill) — v16.6: no ::ng-deep.
 
   &--warning mat-progress-bar,
   &--danger mat-progress-bar {
@@ -45,16 +43,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    mat-progress-bar,
-    mat-progress-bar ::ng-deep .mdc-linear-progress__primary-bar {
+    mat-progress-bar {
       animation: none !important;
     }
-  }
-}
-
-@keyframes bp-fill {
-  from {
-    transform: scaleX(0);
   }
 }
 

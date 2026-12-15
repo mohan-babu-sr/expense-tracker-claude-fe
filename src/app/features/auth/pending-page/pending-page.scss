@@ -1,17 +1,76 @@
 @use 'variables' as v;
 
 .pending__text {
-  margin: 0 0 v.$space-3;
-  font: var(--mat-sys-body-large);
+  margin: 0 0 v.$space-4;
+  line-height: 1.5;
+}
+
+// Three steps in a list card: done (✓), now (accent number), next (muted number) — the words carry the meaning.
+.pending__steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: v.$space-2 v.$space-4;
+  border-radius: v.$radius-lg;
+  background: var(--app-card);
+  box-shadow: v.$shadow-card;
+  list-style: none;
+}
+
+.pending__step {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-3;
+  padding: v.$space-3 0;
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.pending__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--app-card-muted);
+  color: var(--app-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+
+  .is-done &,
+  .is-current & {
+    background: var(--app-accent-soft);
+    color: var(--app-accent);
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.pending__words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 4px;
+  font-size: 0.875rem;
+  color: var(--app-muted);
+
+  strong {
+    font-size: 1rem;
+    color: var(--app-ink);
+  }
 }
 
 .pending__actions {
   display: flex;
   flex-direction: column;
   gap: v.$space-3;
-  margin-top: v.$space-4;
-
-  button {
-    min-height: 48px;
-  }
+  margin-top: v.$space-5;
 }

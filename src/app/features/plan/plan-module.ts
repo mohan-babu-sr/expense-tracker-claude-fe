@@ -5,6 +5,7 @@ import { PlanRoutingModule } from './plan-routing-module';
 import { PlanPage } from './plan-page/plan-page';
 import { MonthTab } from './month-tab/month-tab';
 import { RegularItemsTab } from './regular-items-tab/regular-items-tab';
+import { RegularChecklist } from './regular-checklist/regular-checklist';
 import { SavingsTab } from './savings-tab/savings-tab';
 import { RegularEntryDialog } from './regular-entry-dialog/regular-entry-dialog';
 import { RegularItemDialog } from './regular-item-dialog/regular-item-dialog';
@@ -19,6 +20,7 @@ import { GoalDialog } from './goal-dialog/goal-dialog';
     PlanPage,
     MonthTab,
     RegularItemsTab,
+    RegularChecklist,
     SavingsTab,
     RegularEntryDialog,
     RegularItemDialog,

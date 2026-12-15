@@ -21,6 +21,10 @@ import { SetupStep, SetupStepId } from '../setup-card/setup-card';
 import { PushService } from '../../../core/services/push.service';
 import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
 import { celebrateOnce } from '../../../shared/utils/motion';
+import { SetupReturnService } from '../../../core/services/setup-return.service';
+import { takeFirstRun } from '../../../shared/utils/first-run';
+import { MonthRecapDialog } from '../month-recap-dialog/month-recap-dialog';
+import { FirstRunSheet } from '../first-run-sheet/first-run-sheet';
 
 /** Holds the `YYYY-MM` of the recap last dismissed on this device (R32 AC2). */
 const RECAP_DISMISSED_KEY = 'recapDismissed';
@@ -130,6 +134,7 @@ export class DashboardPage {
 
   /** R52: Get started — the group's / my steps from the server, step 6 from this device's notifications. */
   private readonly push = inject(PushService);
+  private readonly setupReturn = inject(SetupReturnService);
   private readonly setupStatus = signal<SetupStatus | null>(null);
   private setupRequest?: Subscription;
   private readonly setupState = signal<SetupState | null>(null);
@@ -138,15 +143,16 @@ export class DashboardPage {
     const s = this.setupStatus();
     if (!s) return [];
     const steps: SetupStep[] = [
+      // v16.2 (R67 AC2): each button says what it does.
       { id: 'salary', label: 'Enter your salary for this month', action: 'Enter salary', done: s.salary },
       { id: 'expense', label: 'Add your first expense', action: 'Add expense', done: s.firstExpense },
-      { id: 'limits', label: 'Set monthly limits', action: 'Budgets', done: s.limits },
-      { id: 'regular', label: 'Add regular payments', action: 'Regular', done: s.regular },
-      { id: 'goal', label: 'Set a savings goal', action: 'Savings', done: s.goal },
+      { id: 'limits', label: 'Set monthly limits', action: 'Set limits', done: s.limits },
+      { id: 'regular', label: 'Add regular payments', action: 'Add payments', done: s.regular },
+      { id: 'goal', label: 'Set a savings goal', action: 'Set a goal', done: s.goal },
     ];
     // Step 6 only where this browser can show notifications (R52 AC1) — and the server can send them.
     if (this.push.state() !== 'unsupported' && this.push.state() !== 'unavailable') {
-      steps.push({ id: 'reminders', label: 'Turn on reminders', action: 'Settings', done: this.push.state() === 'on' });
+      steps.push({ id: 'reminders', label: 'Turn on reminders', action: 'Turn on', done: this.push.state() === 'on' });
     }
     return steps;
   });
@@ -273,6 +279,17 @@ export class DashboardPage {
         untracked(() => this.saveSetupState('open'));
       }
     });
+    // R67 AC1: right after creating a group, "How a month works" once (the flag is taken before opening).
+    effect(() => {
+      const me = this.auth.userMe();
+      if (me?.kind !== 'user' || !me.group) return;
+      untracked(() => {
+        if (!takeFirstRun(me.user.id)) return;
+        FirstRunSheet.open(this.dialog, this.bottomSheet, this.layout.navMode() === 'bar', { groupName: me.group!.name })
+          .pipe(filter((result) => result === 'salary'))
+          .subscribe(() => this.setupGo('salary'));
+      });
+    });
     effect(() => {
       const group = this.groupId();
       const month = this.month();
@@ -314,14 +331,18 @@ export class DashboardPage {
       case 'expense':
         this.addFlow.open().subscribe(); // the form announces the new expense → added$ → reload
         return;
+      // R67 AC2: these leave Home → "Back to Get started" at the top of the next page.
       case 'limits':
+        this.setupReturn.leaveHome();
         this.router.navigate(['/budgets']);
         return;
       case 'regular':
       case 'goal':
+        this.setupReturn.leaveHome();
         this.router.navigate(['/plan'], { queryParams: { tab: step === 'regular' ? 'regular' : 'savings' } });
         return;
       case 'reminders':
+        this.setupReturn.leaveHome();
         this.router.navigate(['/settings']);
         return;
     }
@@ -360,6 +381,13 @@ export class DashboardPage {
     } catch {
       // storage blocked (private mode) — hidden until the next reload, which is fine
     }
+  }
+
+  /** v16.3 (R68 AC4): the recap in full; "See <Month> on Home" moves Home to that month. */
+  protected openRecap(recap: MonthRecap): void {
+    MonthRecapDialog.open(this.dialog, recap, this.layout.navMode() === 'bar')
+      .pipe(filter((r) => r === 'see'))
+      .subscribe(() => this.month.set(recap.month));
   }
 
   /** R51: a dialog on tablet / laptop, a bottom sheet on the phone. */

@@ -1,19 +1,52 @@
-<!-- v15.2 (R64): aurora glows behind the page — decoration only -->
-<div class="auth-card__aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+<!-- v16.1 (R66 AC6): one soft accent glow at the top of the page — decoration only, never moves -->
+<div class="auth-card__glow" aria-hidden="true"></div>
 
-<header class="auth-card__header">
-  <!-- v5 brand header (R21 AC8): the icon in a raised indigo tile with a soft glow behind it -->
-  <span class="auth-card__logo" aria-hidden="true"><mat-icon>{{ icon() }}</mat-icon></span>
-  <h1 class="auth-card__title">{{ title() }}</h1>
-  @if (subtitle()) {
-    <p class="auth-card__subtitle">{{ subtitle() }}</p>
-  }
-</header>
+<div class="auth-card__frame">
+  <header class="auth-card__header">
+    @if (step() >= 1 && steps().length) {
+      <div class="auth-card__nav">
+        <button mat-icon-button type="button" class="auth-card__back" aria-label="Back" (click)="stepBack.emit()">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+        <span class="auth-card__count">Step {{ step() }} of {{ steps().length }}</span>
+      </div>
+      <ol class="auth-card__steps" aria-label="Steps">
+        @for (word of steps(); track word; let i = $index) {
+          <li
+            class="auth-card__stepitem"
+            [class.is-done]="i + 1 < step()"
+            [class.is-current]="i + 1 === step()"
+            [attr.aria-current]="i + 1 === step() ? 'step' : null"
+          >
+            <span class="auth-card__bar" aria-hidden="true"></span>
+            <span class="auth-card__word">
+              @if (i + 1 < step()) {
+                <mat-icon aria-hidden="true">check</mat-icon><span class="cdk-visually-hidden">Done: </span>
+              }
+              {{ word }}
+            </span>
+          </li>
+        }
+      </ol>
+    } @else {
+      <div class="auth-card__brand">
+        <app-logo class="auth-card__logo" [size]="40" />
+        <span>ExpenseTracker</span>
+      </div>
+    }
+    <ng-content select="[authHero]" />
+    <ng-content select="[authEyebrow]" />
+    <h1 #titleEl class="auth-card__title" tabindex="-1">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="auth-card__subtitle">{{ subtitle() }}</p>
+    }
+  </header>
 
-<section class="auth-card__body">
-  <ng-content />
-</section>
+  <section class="auth-card__body">
+    <ng-content />
+  </section>
 
-<footer class="auth-card__footer">
-  <ng-content select="[authFooter]" />
-</footer>
+  <footer class="auth-card__footer">
+    <ng-content select="[authFooter]" />
+  </footer>
+</div>

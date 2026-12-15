@@ -1,6 +1,6 @@
 <app-page-header title="Plan" [subtitle]="subtitle()">
   <mat-button-toggle-group
-    class="tabs"
+    class="tabs tight-toggles"
     [value]="tab()"
     (change)="select($event.value)"
     hideSingleSelectionIndicator
@@ -39,6 +39,6 @@
     }
   }
   @default {
-    <app-month-tab (manageRegular)="select('regular')" />
+    <app-month-tab />
   }
 }
