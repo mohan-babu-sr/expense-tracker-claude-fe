@@ -1,17 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  afterNextRender,
-  effect,
-  inject,
-  input,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { LayoutService } from '../../../core/services/layout.service';
-import { ShellTitleService } from '../../../core/services/shell-title.service';
-import { TOOLBAR_HEIGHT_PX } from '../../utils/layout-constants';
 
 /**
  * Page title + optional subtitle + projected actions (NFR6). Used at the top of every page:
@@ -20,9 +8,9 @@ import { TOOLBAR_HEIGHT_PX } from '../../utils/layout-constants';
  *     <button mat-flat-button>Add expense</button>
  *   </app-page-header>
  *
- * v14.0 (R46 AC2): on the phone the title shows large under the toolbar; an IntersectionObserver tells the shell
- * (ShellTitleService) whether it is still in view, so the toolbar shows the small title only once this one has
- * scrolled under it.
+ * v16.7 (R72 AC5, design §32, board 8.06): the phone has no toolbar row any more — the title row carries the eye
+ * (privacy) and the page's own icon button, projected with the `headerIcon` attribute (⋮ on Expenses, Customise on
+ * Home). Tablet / laptop are unchanged (the eye lives in their rail / side nav).
  */
 @Component({
   selector: 'app-page-header',
@@ -36,40 +24,7 @@ export class PageHeader {
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
 
-  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly layout = inject(LayoutService);
-  private readonly shellTitle = inject(ShellTitleService);
-  /** What this header last reported — so it never counts twice or forgets to take itself back. */
-  private inView = false;
-
-  constructor() {
-    let observer: IntersectionObserver | undefined;
-    afterNextRender(() => {
-      if (typeof IntersectionObserver !== 'function') return;
-      // The toolbar covers the top 56px: a title under it counts as scrolled away.
-      observer = new IntersectionObserver(([entry]) => this.report(entry.isIntersecting), {
-        rootMargin: `-${TOOLBAR_HEIGHT_PX}px 0px 0px 0px`,
-      });
-      observer.observe(this.heading().nativeElement);
-    });
-    // Only the phone has the toolbar; elsewhere the page title is simply the heading.
-    effect(() => {
-      if (this.layout.navMode() !== 'bar') this.report(false);
-      else if (observer) {
-        observer.unobserve(this.heading().nativeElement);
-        observer.observe(this.heading().nativeElement); // re-report the current state
-      }
-    });
-    inject(DestroyRef).onDestroy(() => {
-      observer?.disconnect();
-      this.report(false);
-    });
-  }
-
-  private report(visible: boolean): void {
-    const show = visible && this.layout.navMode() === 'bar';
-    if (show === this.inView) return;
-    this.inView = show;
-    this.shellTitle.change(show ? 1 : -1);
-  }
+  /** The phone's bar layout: the eye and the page's icon button sit on the title row. */
+  protected readonly bar = computed(() => this.layout.navMode() === 'bar');
 }

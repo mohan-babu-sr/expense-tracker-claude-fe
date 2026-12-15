@@ -5,6 +5,7 @@ import { AuthService } from '../../services/auth.service';
 import { GroupService } from '../../services/group.service';
 import { NotificationService } from '../../services/notification.service';
 import { SettingsService } from '../../services/settings.service';
+import { APP_VERSION } from '../../app-version';
 import { BUDGETS_ITEM, CATEGORIES_ITEM, NavItem, SETTINGS_ITEM, UPCOMING_ITEM } from '../nav-items';
 
 interface MoreRow extends NavItem {
@@ -32,6 +33,8 @@ export class MoreSheet {
   protected readonly userMe = this.auth.userMe;
   protected readonly hidden = this.settings.amountsHidden;
   protected readonly settingsPath = SETTINGS_ITEM.path;
+  /** v16.7 (R72 AC5): the phone has no top bar now, so the logo + version live at the foot of this sheet. */
+  protected readonly version = APP_VERSION;
 
   /** "Owner · Sharma Home" under my name. */
   protected readonly who = computed(() => {

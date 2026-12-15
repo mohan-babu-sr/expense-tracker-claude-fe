@@ -42,6 +42,7 @@
 // ---- Profile card: the hero recipe (primary + sheen from theme tokens) ----
 .profile {
   display: flex;
+  flex-wrap: wrap; // v16.7: the lock note takes its own row
   align-items: center;
   gap: v.$space-4;
   padding: v.$space-5 v.$space-4;
@@ -99,24 +100,64 @@
   background: color-mix(in srgb, var(--app-on-hero) 14%, transparent);
 }
 
-// R60 AC2: the lock note as a translucent pill inside the hero.
+// R60 AC2: the lock note inside the hero. v16.7 (R72 AC4): its own full-width row under the details → 2 lines.
 .profile__note {
-  display: inline-flex;
-  align-self: flex-start;
+  display: flex;
+  flex: 1 1 100%;
   align-items: center;
-  gap: v.$space-1;
-  margin-top: v.$space-3;
-  padding: v.$space-1 v.$space-3;
-  border-radius: v.$radius-pill;
+  gap: v.$space-2;
+  margin: 0;
+  padding: v.$space-2 v.$space-3;
+  border-radius: v.$radius-md;
   background: color-mix(in srgb, var(--app-on-hero) 14%, transparent);
-  font: var(--mat-sys-body-small);
+  font: var(--mat-sys-body-medium);
+  font-weight: 600;
 
   mat-icon {
     flex: none;
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
   }
+}
+
+// v16.7 (R72 AC4, board 8.01): the invite — a hint, the code once in a big tile with Copy inside, Share invite.
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  padding: v.$space-4;
+}
+
+.invite__hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.invite__code {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-height: 60px;
+  padding: 0 v.$space-2 0 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
+
+.invite__value {
+  @include m.truncate;
+  flex: 1;
+  font: var(--mat-sys-headline-small);
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.invite__copy {
+  flex: none;
+  background: v.$surface-card;
+  color: var(--app-accent);
 }
 
 // ---- Profile & Group: invite / pending (left) and members (right); one column below the laptop ----
@@ -286,7 +327,10 @@
 }
 
 .subpage-head__title {
+  flex: 1; // v16.7 (R72 AC5): pushes the eye to the right edge (its host is display: contents — no margin there)
+  min-width: 0;
   margin: 0;
+  @include m.truncate;
   font: var(--mat-sys-headline-small);
   font-weight: 700;
 }
@@ -429,17 +473,6 @@ a.list-row {
   color: var(--mat-sys-on-surface-variant);
 }
 
-.code {
-  flex: none;
-  padding: v.$space-1 v.$space-2;
-  border-radius: v.$radius-sm;
-  background: v.$surface-muted;
-  font: var(--mat-sys-label-medium);
-  font-family: ui-monospace, monospace;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  margin-left: v.$space-1;
-}
 
 // ---- Theme: segmented control (native radios) ----
 // Phone: wraps under the label as a full-width row; laptop: sits at the end of the row.

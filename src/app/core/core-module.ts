@@ -4,15 +4,13 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSidenavModule } from '@angular/material/sidenav';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterModule } from '@angular/router';
 
 import { BottomNav } from './layout/bottom-nav/bottom-nav';
 import { NavRail } from './layout/nav-rail/nav-rail';
-import { PrivacyToggle } from './layout/privacy-toggle/privacy-toggle';
+import { PrivacyToggleModule } from './layout/privacy-toggle/privacy-toggle-module';
 import { Shell } from './layout/shell/shell';
 import { SideNav } from './layout/side-nav/side-nav';
-import { TopToolbar } from './layout/top-toolbar/top-toolbar';
 import { AppLogoModule } from '../shared/components/app-logo/app-logo-module';
 
 /**
@@ -27,16 +25,17 @@ import { AppLogoModule } from '../shared/components/app-logo/app-logo-module';
  * Import ONLY in AppModule; the constructor throws if it is imported a second time.
  */
 @NgModule({
-  declarations: [Shell, SideNav, NavRail, PrivacyToggle, TopToolbar, BottomNav],
+  // v16.7 (R72 AC5): no phone toolbar any more — the page header carries the eye (PrivacyToggleModule, shared).
+  declarations: [Shell, SideNav, NavRail, BottomNav],
   imports: [
     CommonModule,
     RouterModule,
     MatSidenavModule,
-    MatToolbarModule,
     MatIconModule,
     MatProgressBarModule,
     MatBadgeModule, // pending join requests on Settings (R13 AC7) — a few kB
-    AppLogoModule, // v16.0 (R65 AC4): the Slice logo in the side nav, rail and phone toolbar — no SharedModule
+    AppLogoModule, // v16.0 (R65 AC4): the Slice logo in the side nav and rail — no SharedModule
+    PrivacyToggleModule, // v16.7: the eye — also used by the phone's page header (SharedModule)
   ],
   exports: [Shell],
 })

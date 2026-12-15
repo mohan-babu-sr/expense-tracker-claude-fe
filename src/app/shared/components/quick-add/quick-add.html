@@ -52,6 +52,7 @@
           aria-describedby="quick-amount-result"
           [attr.aria-invalid]="result().kind === 'invalid'"
           [value]="expr()"
+          [style.--amount-ch]="expr().length || 1"
           (input)="typed(amountInput)"
           (keydown.enter)="$event.preventDefault(); save()"
         />

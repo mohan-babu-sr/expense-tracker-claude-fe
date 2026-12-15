@@ -1,6 +1,15 @@
 <header class="page-header">
   <div class="page-header__text">
-    <h1 #heading class="page-header__title">{{ title() }}</h1>
+    <!-- v16.7 (R72 AC5): on the phone the title row also holds the eye and the page's own icon button -->
+    <div class="page-header__top">
+      <h1 class="page-header__title">{{ title() }}</h1>
+      @if (bar()) {
+        <div class="page-header__icons">
+          <app-privacy-toggle />
+          <ng-content select="[headerIcon]" />
+        </div>
+      }
+    </div>
     @if (subtitle()) {
       <p class="page-header__subtitle">{{ subtitle() }}</p>
     }

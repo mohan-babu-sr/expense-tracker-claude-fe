@@ -61,7 +61,7 @@
          keyboard popping over the form before the user has seen it — same as before v8.3). -->
     <div class="expense-form__hero">
       <label class="expense-form__hero-label" for="expense-amount">Amount</label>
-      <mat-form-field appearance="outline" class="expense-form__amount" subscriptSizing="dynamic">
+      <mat-form-field appearance="outline" class="expense-form__amount amount-hero-field" subscriptSizing="dynamic">
         <span matTextPrefix class="expense-form__rupee">₹&nbsp;</span>
         <input
           matInput
@@ -73,6 +73,7 @@
           placeholder="0"
           formControlName="amount"
           autocomplete="off"
+          [style.--amount-ch]="amountChars()"
           [attr.cdkFocusInitial]="layout.isMobile() || showSalary() ? null : ''"
         />
         @if (form.controls.amount.invalid) {

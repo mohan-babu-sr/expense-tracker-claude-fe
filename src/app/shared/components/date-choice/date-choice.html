@@ -1,4 +1,4 @@
-<!-- T205: Today · Yesterday · 📅 — pressed = the chosen day. -->
+<!-- T205: Today · Yesterday · 📅 — pressed = the chosen day. v16.7 (R72 AC1): one round track; the phone's 📅 opens the date sheet. -->
 <div class="date-choice__group" role="group" [attr.aria-label]="label()">
   <button
     type="button"
@@ -26,7 +26,7 @@
       [attr.aria-pressed]="isOther()"
       [attr.aria-label]="isOther() ? 'Date ' + otherLabel() + ', change' : null"
       [disabled]="disabled()"
-      (click)="picker.open()"
+      (click)="openPicker(picker)"
     >
       <mat-icon aria-hidden="true">event</mat-icon>
       <span>{{ otherLabel() }}</span>
@@ -45,4 +45,4 @@
   </span>
 </div>
 
-<mat-datepicker #picker [touchUi]="layout.isMobile()" (closed)="onTouched()" />
+<mat-datepicker #picker (closed)="onTouched()" />

@@ -23,16 +23,17 @@
   }
 }
 
-// Toolbar / side nav: a round 48px icon button.
+// v16.7 (R72 AC5, board 8.06): the phone's page-header title row — a round 44px button on a soft fill.
 .eye--icon {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: v.$touch-target;
+  height: v.$touch-target;
   border-radius: 50%;
+  background: v.$surface-muted;
   @include m.motion(background-color);
 
   &:hover {
-    background: v.$surface-muted;
+    background: var(--app-accent-soft);
   }
 }
 

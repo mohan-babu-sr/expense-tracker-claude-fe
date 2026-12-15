@@ -3,43 +3,29 @@
     <h2 class="customise__title" id="customise-title">Customise Home</h2>
     <button mat-flat-button type="button" (click)="close()">Done</button>
   </div>
-  <p class="customise__hint">The month summary always comes first. Changes are kept on this device.</p>
+  <p class="customise__hint">Tick what to show. Drag the dots to change the order. Kept on this device.</p>
+  <span class="cdk-visually-hidden" id="customise-keys">Use the up and down arrow keys to move it.</span>
 
+  <!-- v16.7 (R72 AC6): plain full-width rows; checkbox + name, drag handle on the right (touch too). -->
   <ol class="customise__list" cdkDropList (cdkDropListDropped)="drop($event)" aria-labelledby="customise-title">
-    @for (id of layout.order(); track id; let first = $first, last = $last) {
-      <li class="row" cdkDrag cdkDragLockAxis="y" [cdkDragDisabled]="!canDrag" [attr.data-card]="id">
-        @if (canDrag) {
-          <mat-icon class="row__handle" cdkDragHandle aria-hidden="true">drag_indicator</mat-icon>
-        }
-        <mat-icon class="row__icon" aria-hidden="true">{{ icon(id) }}</mat-icon>
-        <span class="row__label" [id]="'card-label-' + id">{{ label(id) }}</span>
-        <mat-slide-toggle
-          class="row__toggle"
-          [checked]="!layout.hidden().has(id)"
-          [aria-labelledby]="'card-label-' + id"
-          (change)="layout.setShown(id, $event.checked)"
-        />
+    @for (id of layout.order(); track id) {
+      <li class="row" cdkDrag cdkDragLockAxis="y" [attr.data-card]="id">
+        <mat-checkbox class="row__check" [checked]="!layout.hidden().has(id)" (change)="layout.setShown(id, $event.checked)">
+          <span class="row__name">
+            <mat-icon class="row__icon" aria-hidden="true">{{ icon(id) }}</mat-icon>
+            <span class="row__label">{{ label(id) }}</span>
+          </span>
+        </mat-checkbox>
         <button
-          mat-icon-button
+          class="row__handle"
           type="button"
-          data-move="up"
-          [disabled]="first"
-          [disabledInteractive]="true"
-          [attr.aria-label]="'Move ' + label(id) + ' up'"
-          (click)="!first && move(id, -1, 'up')"
+          cdkDragHandle
+          [attr.aria-label]="'Move ' + label(id)"
+          aria-describedby="customise-keys"
+          (keydown.arrowup)="move($event, id, -1)"
+          (keydown.arrowdown)="move($event, id, 1)"
         >
-          <mat-icon>arrow_upward</mat-icon>
-        </button>
-        <button
-          mat-icon-button
-          type="button"
-          data-move="down"
-          [disabled]="last"
-          [disabledInteractive]="true"
-          [attr.aria-label]="'Move ' + label(id) + ' down'"
-          (click)="!last && move(id, 1, 'down')"
-        >
-          <mat-icon>arrow_downward</mat-icon>
+          <mat-icon aria-hidden="true">drag_indicator</mat-icon>
         </button>
       </li>
     }

@@ -265,9 +265,24 @@ html {
       container-elevation-shadow: v.$shadow-raised,
     )
   );
+  // v16.7 (R72 AC1): the calendar in the app colours — card surface (not Material's tinted container), the picked
+  // day in the accent, today ringed in it; the same calendar inside the phone's date sheet.
   @include mat.datepicker-overrides(
     (
       calendar-container-shape: v.$radius-lg,
+      calendar-container-touch-shape: v.$radius-xl,
+      calendar-container-background-color: var(--app-card),
+      calendar-container-elevation-shadow: v.$shadow-raised,
+      calendar-date-selected-state-background-color: var(--app-accent),
+      calendar-date-selected-state-text-color: var(--app-on-accent),
+      calendar-date-today-outline-color: var(--app-accent),
+      calendar-date-today-selected-state-outline-color: var(--app-on-accent),
+      calendar-date-hover-state-background-color: var(--app-accent-soft),
+      calendar-date-focus-state-background-color: var(--app-accent-soft),
+      calendar-header-text-weight: 700,
+      calendar-period-button-text-color: var(--mat-sys-on-surface),
+      calendar-period-button-icon-color: var(--mat-sys-on-surface-variant),
+      calendar-navigation-button-icon-color: var(--mat-sys-on-surface),
     )
   );
   // Tables (v5): muted uppercase header row, roomier rows — every mat-table (Expenses, admin Users).
@@ -713,4 +728,11 @@ app-budget-progress .mdc-linear-progress__primary-bar {
 // the screen edge; while the shell shows the bar (app-bottom-nav in the page) lift it by the bar + its gaps.
 body:has(app-bottom-nav) .mat-mdc-snack-bar-container {
   margin-bottom: calc(#{v.$bottom-nav-height} + 2 * #{v.$bottom-nav-gap} + env(safe-area-inset-bottom));
+}
+
+// v16.7 (R72 AC2): the Edit / Add form's amount field is as wide as its number — Material gives the inner part a
+// fixed 180px basis; let it follow the input (whose width the form sets from the digits).
+.amount-hero-field .mat-mdc-form-field-infix {
+  width: auto;
+  min-width: 0;
 }

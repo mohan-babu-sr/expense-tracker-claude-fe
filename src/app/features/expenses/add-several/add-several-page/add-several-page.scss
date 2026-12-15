@@ -7,6 +7,11 @@
   flex-direction: column;
   gap: v.$space-3;
   padding-bottom: v.$space-4;
+
+  // v16.7 (R72 AC3): the docked footer is the last thing on the phone — no gap under it at the end of the page.
+  @include m.phone {
+    padding-bottom: 0;
+  }
 }
 
 .add-several__tips {
@@ -426,9 +431,13 @@ th.master__amount {
   padding: v.$space-2 v.$space-3;
   box-shadow: v.$shadow-raised;
 
-  // Phone: above the floating bottom bar, not under it.
+  // v16.7 (R72 AC3, board 8.02): the phone has no bottom bar here (a task page) — the footer is docked to the
+  // screen's bottom edge, full width, rounded on top; it can no longer float mid-screen when the bar hides.
   @include m.phone {
-    bottom: calc(#{v.$bottom-nav-height} + #{v.$bottom-nav-gap} + #{v.$space-2} + env(safe-area-inset-bottom));
+    bottom: 0;
+    margin: 0 (-(v.$space-4));
+    padding: v.$space-3 v.$space-4 calc(#{v.$space-3} + env(safe-area-inset-bottom));
+    border-radius: v.$radius-lg v.$radius-lg 0 0;
   }
 }
 

@@ -1,9 +1,0 @@
-<!-- v16.3 (R68 AC1, AC3): title · eye with its word · logo. The ☰ went: the bar's More has the other pages. -->
-<mat-toolbar class="toolbar">
-  <!-- R46 AC2: hidden (not removed) while the page's large title is visible; aria-hidden then, the <h1> is read. -->
-  <span class="toolbar__title" [class.toolbar__title--away]="largeTitleVisible()" [attr.aria-hidden]="largeTitleVisible() || null">{{
-    title()
-  }}</span>
-  <app-privacy-toggle variant="word" />
-  <app-logo class="toolbar__icon" [size]="36" />
-</mat-toolbar>

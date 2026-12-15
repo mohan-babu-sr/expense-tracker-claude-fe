@@ -203,6 +203,17 @@ export class SettingsPage {
     );
   }
 
+  /** v16.7 (R72 AC4): the phone's share sheet (WhatsApp, Messages…); where there is none, copy the code instead. */
+  protected shareInvite(code: string, groupName: string): void {
+    if (typeof navigator.share !== 'function') {
+      this.copyCode(code);
+      return;
+    }
+    navigator
+      .share({ title: 'Join ' + groupName, text: `Join "${groupName}" on ExpenseTracker — use the group code ${code} when you create your account.` })
+      .catch(() => undefined); // closing the share sheet is not an error
+  }
+
   protected approve(member: GroupMember): void {
     this.busyId.set(member.id);
     this.groupService.approve(member.id).subscribe({

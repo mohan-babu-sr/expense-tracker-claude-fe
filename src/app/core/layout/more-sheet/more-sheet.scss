@@ -136,3 +136,14 @@
     transform: translateX(18px);
   }
 }
+
+// v16.7 (R72 AC5): logo + version, where the old phone top bar showed the logo
+.more__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-2;
+  padding: v.$space-3 0 v.$space-1;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}

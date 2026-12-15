@@ -49,6 +49,7 @@ import { CategoryGrid } from './components/category-picker/category-grid';
 import { CategoryPickerSheet } from './components/category-picker/category-picker.service';
 import { CategorySelect } from './components/category-picker/category-select';
 import { DateChoice } from './components/date-choice/date-choice';
+import { DateSheet } from './components/date-sheet/date-sheet';
 import { AmountPad } from './components/amount-pad/amount-pad';
 import { QuickAdd } from './components/quick-add/quick-add';
 import { ExpenseFormDialog } from './components/expense-form-dialog/expense-form-dialog';
@@ -71,6 +72,7 @@ import { TabBar } from './components/tab-bar/tab-bar';
 import { CodeStep } from './components/code-step/code-step';
 import { EmailDialog } from './components/email-dialog/email-dialog';
 import { AppLogoModule } from './components/app-logo/app-logo-module';
+import { PrivacyToggleModule } from '../core/layout/privacy-toggle/privacy-toggle-module';
 
 /** Every Angular Material module the app uses (design §4). Features never import these directly. */
 const MATERIAL_MODULES = [
@@ -112,6 +114,7 @@ const ANGULAR_MODULES = [
   ReactiveFormsModule,
   RouterModule,
   AppLogoModule, // v16.0 (R65 AC4): <app-logo> — its own module so CoreModule can use it too
+  PrivacyToggleModule, // v16.7 (R72 AC5): the eye on the phone's page-header title row
 ];
 
 /** Reusable components + pipes (NFR6). Declared and exported here, used by every feature. */
@@ -151,6 +154,7 @@ const DECLARATIONS = [
   CategoryPickerSheet,
   CategorySelect, // v14.2 (R54): the expense's Category field (formControlName)
   DateChoice, // T205: Today · Yesterday · 📅 — every expense date field
+  DateSheet, // v16.7 (R72 AC1): the phone's calendar sheet
   AmountPad, // v14.2 (R53): Quick Add's number pad
   QuickAdd, // v14.2 (R53): phone Add — amount first
 ];

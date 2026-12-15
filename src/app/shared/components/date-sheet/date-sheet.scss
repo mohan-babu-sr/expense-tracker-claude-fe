@@ -1,0 +1,35 @@
+@use '../../styles/variables' as v;
+
+// v16.7 (R72 AC1, board 8.03): a phone sheet — title 20 / 700, the calendar, two equal big buttons.
+.date-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  padding: 0 v.$space-2 v.$space-4;
+}
+
+.date-sheet__title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+}
+
+.date-sheet__sub {
+  margin: 2px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+}
+
+.date-sheet__calendar {
+  margin: 0 (-(v.$space-2));
+}
+
+.date-sheet__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: v.$space-2;
+
+  .mat-mdc-button-base {
+    margin: 0;
+  }
+}

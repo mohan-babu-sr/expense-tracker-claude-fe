@@ -3,7 +3,7 @@ import { NotificationService } from '../../services/notification.service';
 import { SettingsService } from '../../services/settings.service';
 
   /**
- * v14.0 — the eye button of privacy mode (R48 AC1, design §25.4): phone toolbar, tablet rail, laptop side nav.
+ * v14.0 — the eye button of privacy mode (R48 AC1, design §25.4): phone page header (v16.7), tablet rail, laptop side nav.
  * A toggle button (aria-pressed) whose name starts with the words it shows (NFR5 v13.2): "Hide amounts" /
  * "Show amounts". The snackbar confirms the change (also read by screen readers).
  */

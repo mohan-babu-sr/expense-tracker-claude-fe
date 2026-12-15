@@ -26,7 +26,6 @@ $nav-rail-width: 80px; // v14.0 tablet navigation rail (R45, design §25.1)
 $content-max-width: 1200px;
 $auth-content-width: 440px; // Welcome / sign-in / register column (design §8.5)
 $touch-target: 44px; // R10 / NFR5 minimum tap size
-$toolbar-height-mobile: 56px; // Material's phone toolbar (sticky) — things that stick go just below it (v11)
 
 // Budget status colors (R8 AC3). Defined as CSS custom properties in styles.scss
 // so they follow the Material theme; reference them through these variables.

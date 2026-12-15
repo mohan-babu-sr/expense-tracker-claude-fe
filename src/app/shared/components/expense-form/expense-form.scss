@@ -47,6 +47,11 @@
   mat-form-field {
     width: 100%;
   }
+
+  // v16.7 (R72 AC2): except the amount — it is only as wide as its number (beats the rule above on specificity).
+  .expense-form__amount {
+    width: auto;
+  }
 }
 
 // ---- Salary section (R17 AC3 v10): primary-tinted so it reads as "do this first" ---------------------------------
@@ -126,10 +131,10 @@
 
 // The number IS the field: no resting outline (the panel frames it), primary outline on focus (visible focus,
 // NFR5), error colours unchanged. Overrides are scoped to this one field.
-// Narrow field centred in the panel, number left-aligned → "₹ 450" reads as one unit.
+// v16.7 (R72 AC2, board 8.05): the field is as wide as "₹ 450" (input width from --amount-ch; Material's own inner
+// width is released by the global .amount-hero-field), so the unit sits in the middle of the panel.
 .expense-form__amount {
-  width: 100%;
-  max-width: 240px;
+  max-width: 100%;
 
   @include mat.form-field-overrides(
     (
@@ -143,6 +148,8 @@
 
   input {
     @include m.amount;
+    width: calc(var(--amount-ch, 1) * 1ch + 4px);
+    min-width: 1ch;
     font: var(--mat-sys-display-small);
     font-weight: 700;
     // No browser up/down spinner on a money field (nobody adds ₹0.01 at a time).

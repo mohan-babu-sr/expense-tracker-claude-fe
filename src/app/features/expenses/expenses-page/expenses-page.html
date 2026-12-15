@@ -22,20 +22,22 @@
   }
   <!-- R9: exports exactly what the current filters show. R55: Add several — a header button from the tablet up;
        on the phone both live in the ⋯ menu to keep the header short. -->
+  <!-- v16.7 (R72 AC5): the phone's ⋮ sits on the title row ([headerIcon]); a block with ONE root is projected by
+       its selector, so the menu itself stays outside the @if (it draws nothing until opened). -->
+  <mat-menu #moreMenu="matMenu" xPosition="before">
+    <a mat-menu-item routerLink="add-several">
+      <mat-icon>playlist_add</mat-icon>
+      <span>Add several</span>
+    </a>
+    <button mat-menu-item type="button" (click)="exportCsv()" [disabled]="exporting() || total() === 0">
+      <mat-icon>download</mat-icon>
+      <span>{{ exporting() ? 'Exporting…' : 'Export CSV' }}</span>
+    </button>
+  </mat-menu>
   @if (isPhone()) {
-    <button mat-icon-button type="button" [matMenuTriggerFor]="moreMenu" aria-label="More actions">
+    <button mat-icon-button headerIcon type="button" [matMenuTriggerFor]="moreMenu" aria-label="More actions">
       <mat-icon>more_vert</mat-icon>
     </button>
-    <mat-menu #moreMenu="matMenu" xPosition="before">
-      <a mat-menu-item routerLink="add-several">
-        <mat-icon>playlist_add</mat-icon>
-        <span>Add several</span>
-      </a>
-      <button mat-menu-item type="button" (click)="exportCsv()" [disabled]="exporting() || total() === 0">
-        <mat-icon>download</mat-icon>
-        <span>{{ exporting() ? 'Exporting…' : 'Export CSV' }}</span>
-      </button>
-    </mat-menu>
   } @else {
     @if (isMobile()) {
       <button

@@ -16,7 +16,7 @@ app-rich-text-editor {
 // ---- formatting bar: sticks under the phone toolbar / at the page top (laptop: every tool; phone: quick tools)
 .rte__bar {
   position: sticky;
-  top: var(--shell-sticky-top, 0px); // v14.0: under the phone toolbar, page top elsewhere (shell.scss)
+  top: var(--shell-sticky-top, 0px); // v14.0; v16.7: the page top (shell.scss)
   z-index: 2;
   display: flex;
   gap: v.$space-1;

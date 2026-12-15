@@ -7,13 +7,20 @@
   min-width: 0;
 }
 
-// Three joined segments, like a small segmented button.
+// v16.7 (R72 AC1, DESIGN.md §6.4, board 8.02): one round track; the chosen option is a pill — round on BOTH ends
+// (the old joined segments rounded the outer corners by :first/:last-child, and the 📅 button is not the last child:
+// the calendar's hidden input follows it, so its right end stayed square).
 .date-choice__group {
   display: flex;
+  gap: 2px;
   min-width: 0;
+  padding: 4px;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
 }
 
 .date-choice__opt {
+  @include m.motion(background-color, color, box-shadow);
   display: inline-flex;
   flex: 1 1 auto;
   align-items: center;
@@ -22,43 +29,27 @@
   min-width: 0;
   min-height: 40px;
   padding: 0 v.$space-2;
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 0;
+  border-radius: v.$radius-pill;
   background: transparent;
-  color: var(--mat-sys-on-surface);
+  color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-label-large);
   white-space: nowrap;
   cursor: pointer;
 
-  & + & {
-    margin-inline-start: -1px; // shared borders
-  }
-
-  &:first-child {
-    border-start-start-radius: v.$radius-md;
-    border-end-start-radius: v.$radius-md;
-  }
-
-  &:last-child {
-    border-start-end-radius: v.$radius-md;
-    border-end-end-radius: v.$radius-md;
-  }
-
   &[aria-pressed='true'] {
-    position: relative; // its border sits above the neighbours'
-    border-color: var(--mat-sys-primary);
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
+    background: v.$surface-card;
+    box-shadow: v.$shadow-card;
+    color: var(--mat-sys-on-surface);
+    font-weight: 700;
   }
 
   &:focus-visible {
-    position: relative;
-    z-index: 1;
     outline: 2px solid var(--mat-sys-primary);
     outline-offset: 1px;
   }
 
   &:disabled {
-    color: var(--mat-sys-on-surface-variant);
     cursor: default;
     opacity: 0.6;
   }
@@ -75,19 +66,15 @@
   }
 }
 
-// R62 AC2: the Pick button shares a wrapper with the calendar's invisible input, so the calendar opens under it.
-// The wrapper takes the button's place in the joined row (its share of the width, the shared left border).
+// R62 AC2: the Pick button shares a wrapper with the calendar's invisible input, so the laptop calendar opens under it.
 .date-choice__pick-wrap {
   position: relative;
   display: flex;
   flex: 1.4 1 auto;
   min-width: 0;
-  margin-inline-start: -1px;
 
   .date-choice__pick {
     flex: 1 1 auto;
-    border-start-start-radius: 0;
-    border-end-start-radius: 0;
   }
 }
 

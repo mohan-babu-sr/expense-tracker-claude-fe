@@ -81,6 +81,8 @@ export class DashboardPage {
   private readonly dialog = inject(MatDialog);
   private readonly layout = inject(LayoutService);
   private readonly isMobile = this.layout.isMobile;
+  /** v16.7 (R72 AC5): the phone's Customise button sits on the page header's title row. */
+  protected readonly isPhone = this.layout.isPhone;
   private readonly balance = new BalancePipe();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);

@@ -17,12 +17,32 @@
 
 .page-header__text {
   min-width: 0;
+
+  // v16.7 (R72 AC5): the phone's title row runs the full width, so the eye and ⋮ sit at its end.
+  @include m.phone {
+    flex: 1 1 100%;
+  }
 }
 
-// Laptop / tablet: a large, bold title (the page's main heading).
-// v5 hid it on the phone (the toolbar showed the page name); v14.0 (R46 AC2): the phone shows it as a "large title"
-// too — slightly smaller — and the toolbar shows the small title only once this one has scrolled under it.
+.page-header__top {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-width: 0;
+}
+
+.page-header__icons {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: v.$space-1;
+  margin-inline-start: auto;
+}
+
+// A large, bold title (the page's main heading). v16.7 (R72 AC5): the phone has no toolbar — this is its only title.
 .page-header__title {
+  @include m.truncate;
+  min-width: 0;
   margin: 0;
   font: var(--mat-sys-headline-medium);
   font-weight: 700;
@@ -40,7 +60,6 @@
   font: var(--mat-sys-body-large);
   color: var(--mat-sys-on-surface-variant);
 
-  // v14.0 (R46): the large title is visible on the phone now, so the subtitle is the quiet second line everywhere.
   @include m.phone {
     margin: 2px 0 0;
     font: var(--mat-sys-body-medium);

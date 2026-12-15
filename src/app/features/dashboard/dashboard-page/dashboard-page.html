@@ -1,9 +1,15 @@
 <app-page-header title="Home" [subtitle]="subtitle()">
   <app-month-picker [(month)]="month" />
-  <!-- R51 AC1 (v14.1): choose and order the cards -->
-  <button mat-icon-button type="button" class="customise-button" aria-label="Customise Home" matTooltip="Customise Home" (click)="customise()">
-    <mat-icon>tune</mat-icon>
-  </button>
+  <!-- R51 AC1 (v14.1): choose and order the cards. v16.7 (R72 AC5): on the phone it sits on the title row. -->
+  @if (isPhone()) {
+    <button mat-icon-button headerIcon type="button" class="customise-button" aria-label="Customise Home" (click)="customise()">
+      <mat-icon>tune</mat-icon>
+    </button>
+  } @else {
+    <button mat-icon-button type="button" class="customise-button" aria-label="Customise Home" matTooltip="Customise Home" (click)="customise()">
+      <mat-icon>tune</mat-icon>
+    </button>
+  }
   <app-add-expense-button />
 </app-page-header>
 

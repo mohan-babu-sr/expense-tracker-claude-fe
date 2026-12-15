@@ -208,6 +208,9 @@ export class ExpenseFormComponent implements OnInit {
     initialValue: this.form.controls.amount.value,
   });
 
+  /** v16.7 (R72 AC2): characters in the amount (min 1, the "0" placeholder) — the field is exactly that wide. */
+  protected readonly amountChars = computed(() => String(this.amountValue() ?? '').length || 1);
+
   protected setQuickAmount(amount: number): void {
     const control = this.form.controls.amount;
     control.setValue(amount);

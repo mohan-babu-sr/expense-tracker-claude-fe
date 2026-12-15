@@ -1,5 +1,8 @@
 import { Component, booleanAttribute, computed, forwardRef, inject, input, signal } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import type { MatDatepicker } from '@angular/material/datepicker';
+import { DateSheet } from '../date-sheet/date-sheet';
 import { LayoutService } from '../../../core/services/layout.service';
 import { addDaysIso, fromIsoDate, toIsoDate, todayIso } from '../../utils/date.utils';
 
@@ -20,6 +23,7 @@ import { addDaysIso, fromIsoDate, toIsoDate, todayIso } from '../../utils/date.u
 })
 export class DateChoice implements ControlValueAccessor {
   protected readonly layout = inject(LayoutService);
+  private readonly sheet = inject(MatBottomSheet);
 
   /** Name of the group for screen readers ("Date", "Date, row 3"). */
   readonly label = input('Date');
@@ -67,6 +71,18 @@ export class DateChoice implements ControlValueAccessor {
     this.value.set(iso);
     this.onChange(iso);
     this.onTouched();
+  }
+
+  /** v16.7 (R72 AC1): the phone gets the date sheet (app colours, Cancel / Use); bigger screens the pop-up. */
+  protected openPicker(picker: MatDatepicker<Date>): void {
+    if (!this.layout.isPhone()) {
+      picker.open();
+      return;
+    }
+    DateSheet.open(this.sheet, { value: this.value() || null, max: this.max() }).subscribe((iso) => {
+      this.onTouched();
+      if (iso) this.choose(iso);
+    });
   }
 
   protected picked(d: Date | null): void {

@@ -16,10 +16,11 @@ import { RefreshService } from '../../services/refresh.service';
 const PULL_THRESHOLD = 72;
 const PULL_MAX = 110;
 
-/** True when the current route (or any parent) has `data: { bare: true }` — the auth pages (design §8.5). */
-function isBareRoute(snapshot: ActivatedRouteSnapshot | null): boolean {
+/** True when the current route (or any parent) has `data: { [key]: true }` — `bare`: the auth pages (design §8.5);
+ *  `focus` (v16.7, R72 AC3): a task page (Add several) — no bottom bar on the phone, its own footer is docked. */
+function routeFlag(snapshot: ActivatedRouteSnapshot | null, key: 'bare' | 'focus'): boolean {
   for (let r = snapshot; r; r = r.firstChild) {
-    if (r.data['bare']) return true;
+    if (r.data[key]) return true;
   }
   return false;
 }
@@ -152,9 +153,18 @@ export class Shell {
       filter((e) => e instanceof NavigationEnd),
       map(() => {
         this.barHidden.set(false); // R46 AC1: a new page starts with the bar shown
-        return isBareRoute(this.router.routerState.snapshot.root);
+        return routeFlag(this.router.routerState.snapshot.root, 'bare');
       }),
     ),
     { initialValue: true },
+  );
+
+  /** v16.7 (R72 AC3): a task page — the phone shows no bottom bar. */
+  protected readonly focus = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => routeFlag(this.router.routerState.snapshot.root, 'focus')),
+    ),
+    { initialValue: false },
   );
 }

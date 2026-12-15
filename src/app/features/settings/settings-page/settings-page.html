@@ -5,6 +5,7 @@
       <mat-icon>arrow_back</mat-icon>
     </button>
     <h1 class="subpage-head__title" id="subpage-title">{{ tabLabel() }}</h1>
+    <app-privacy-toggle />
   </header>
 } @else {
   <app-page-header title="Settings" />
@@ -161,14 +162,15 @@
               @if (m.group; as g) {
                 <span class="profile__meta"><mat-icon aria-hidden="true">group</mat-icon> Group: {{ g.name }}</span>
               }
-              <span class="profile__note">
-                <mat-icon aria-hidden="true">lock</mat-icon>
-                Only the admin can change your mobile number or group.
-              </span>
             </div>
             <button mat-icon-button type="button" class="profile__edit" (click)="editName()" aria-label="Edit your name" matTooltip="Edit name">
               <mat-icon>edit</mat-icon>
             </button>
+            <!-- v16.7 (R72 AC4): the note spans the hero's width — 2 lines on a phone, not 3 -->
+            <p class="profile__note">
+              <mat-icon aria-hidden="true">lock</mat-icon>
+              <span>Only the admin can change your mobile number or group.</span>
+            </p>
           </section>
         } @else if (me()?.kind === 'admin') {
           <section class="profile" aria-label="Your profile">
@@ -185,24 +187,21 @@
           <div class="group-grid">
             <div class="group-grid__col">
               <section aria-labelledby="invite-title">
-                <h2 class="block-title" id="invite-title">Group and invite</h2>
-                <div class="card">
-                  <div class="card__head">
-                    <span class="card__title">Invite</span>
-                    <span class="card__sub">{{ g.name }}</span>
-                  </div>
-                  <!-- Invite: share the code; joiners still need approval (R13 AC2) -->
-                  <div class="card__row card__row--wrap">
-                    <span class="list-row__icon list-row__icon--muted" aria-hidden="true"><mat-icon>link</mat-icon></span>
-                    <span class="list-row__text">
-                      <span class="list-row__label">Invite code <span class="code">{{ g.code }}</span></span>
-                      <span class="list-row__sub">Share it to invite someone</span>
-                    </span>
-                    <button mat-stroked-button type="button" (click)="copyCode(g.code)">
+                <h2 class="block-title" id="invite-title">Invite someone</h2>
+                <!-- Invite: share the code; joiners still need approval (R13 AC2). v16.7 (R72 AC4, board 8.01): the code
+                     once, large, Copy inside it; Share invite opens the phone's share sheet. -->
+                <div class="card invite">
+                  <p class="invite__hint">They type this code when they create an account. You approve them here.</p>
+                  <div class="invite__code">
+                    <span class="invite__value">{{ g.code }}</span>
+                    <button mat-icon-button type="button" class="invite__copy" aria-label="Copy code" matTooltip="Copy code" (click)="copyCode(g.code)">
                       <mat-icon>content_copy</mat-icon>
-                      Copy code
                     </button>
                   </div>
+                  <button matButton="tonal" type="button" (click)="shareInvite(g.code, g.name)">
+                    <mat-icon>share</mat-icon>
+                    Share invite
+                  </button>
                 </div>
               </section>
 
@@ -240,7 +239,6 @@
                 <div class="card">
                   <div class="card__head">
                     <span class="card__title">Members ({{ g.members.length }})</span>
-                    <span class="card__sub">{{ g.name }}</span>
                   </div>
                   <ul class="card__list">
                     @for (p of g.members; track p.id) {

@@ -38,15 +38,11 @@
 }
 
 // R35 AC1: no rubber-band bounce at the top of the page — our own pull indicator replaces it.
-// v14.0 (R45): --shell-sticky-top = where sticky things (day headers, note toolbar) stop: under the phone toolbar,
-// at the very top when there is no toolbar (rail / side nav).
+// v14.0 (R45): --shell-sticky-top = where sticky things (day headers, note toolbar) stop. v16.7 (R72 AC5): the phone
+// has no toolbar any more, so that is the very top everywhere (plus the iPhone's top safe area, if any).
 .shell__body {
   overscroll-behavior-y: contain;
-  --shell-sticky-top: 0px;
-}
-
-.shell--bar .shell__body {
-  --shell-sticky-top: #{v.$toolbar-height-mobile};
+  --shell-sticky-top: env(safe-area-inset-top, 0px);
 }
 
 // Pull-to-refresh indicator: a round chip that slides down with the finger (--ptr-y from the template) and turns
@@ -107,7 +103,13 @@
 }
 
 .shell__content--bar {
+  padding-top: max(#{v.$space-4}, env(safe-area-inset-top)); // v16.7: no toolbar above the title any more
   padding-bottom: calc(#{v.$bottom-nav-height} + #{v.$bottom-nav-gap} + #{v.$space-6} + env(safe-area-inset-bottom));
+}
+
+// v16.7 (R72 AC3): a task page on the phone — no bottom bar; its own footer docks to the screen's bottom edge.
+.shell__content--focus {
+  padding-bottom: 0;
 }
 
 // Auth pages (design §8.5): no nav, so no bottom space for it; a narrow centred column on every screen.
