@@ -1,5 +1,7 @@
-<section class="running" aria-labelledby="running-title">
-  <h2 class="running__title" id="running-title">This month vs last</h2>
+<section class="running" [class.running--embedded]="embedded()" [attr.aria-labelledby]="embedded() ? null : 'running-title'">
+  @if (!embedded()) {
+    <h2 class="running__title" id="running-title">This month vs last</h2>
+  }
 
   <!-- R50 AC2–AC3: "₹18,200 by 9 Dec · ₹2,100 less than by 9 Nov" -->
   @let s = summary();

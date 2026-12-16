@@ -1,0 +1,21 @@
+<div class="search">
+  <mat-icon class="search__icon" aria-hidden="true">search</mat-icon>
+  <input
+    #box
+    class="search__input"
+    type="search"
+    aria-label="Search settings"
+    [attr.aria-controls]="query() ? 'settings-results' : null"
+    placeholder="Search settings"
+    autocomplete="off"
+    enterkeyhint="search"
+    [value]="query()"
+    (input)="query.set(box.value)"
+    (keydown.escape)="clear(box)"
+  />
+  @if (query()) {
+    <button mat-icon-button type="button" class="search__clear" aria-label="Clear search" (click)="clear(box)">
+      <mat-icon>close</mat-icon>
+    </button>
+  }
+</div>

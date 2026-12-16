@@ -1,6 +1,6 @@
 <section class="chart-card" aria-labelledby="cat-chart-title">
   <div class="chart-card__head">
-    <h2 class="chart-card__title" id="cat-chart-title">Spending by category</h2>
+    <h2 class="chart-card__title" id="cat-chart-title">By category</h2>
     <!-- R36 AC3: All | By member (default All) -->
     @if (canSplit()) {
       <mat-button-toggle-group
@@ -59,37 +59,35 @@
     </ul>
     </div>
   } @else {
-    <!-- v11 (§20.8): doughnut beside the legend when the card is wide enough (container query), stacked otherwise -->
-    <div class="cat-body">
-    <div class="chart-card__canvas chart-card__canvas--doughnut">
-      <canvas baseChart type="doughnut" [data]="chartData()" [options]="options" aria-hidden="true"></canvas>
-      <div class="chart-card__center" aria-hidden="true">
-        <span class="chart-card__center-label">Total</span>
-        <span class="chart-card__center-value">{{ total() | inrCurrency: false }}</span>
-      </div>
-    </div>
-    <!-- R36 AC2: tap a category → its expenses for the month. Real text, so no separate screen-reader list. -->
-    <ul class="cat-legend">
-      @for (d of data(); track d.category?.id) {
+    <!-- v17.0 (R75 AC3, design §35.4): sorted bars instead of the doughnut — largest first, top 5 then "n more".
+         Each row is a button: tap → that category's expenses (R36 AC2). The bar is in the category's own colour. -->
+    <ul class="cat-bars">
+      @for (d of shownBars(); track d.category?.id) {
         <li>
-          <button
-            type="button"
-            class="cat-legend__item"
-            [disabled]="!d.category"
-            (click)="open(d.category?.id)"
-          >
-            <!-- v13.2 (NFR5, WCAG 2.5.3): named by what it shows; "show these expenses" follows as hidden text -->
-            <span class="cat-legend__dot" [style.background]="d.category?.color" aria-hidden="true"></span>
-            <span class="cat-legend__name">{{ d.category?.name ?? 'Uncategorised' }}</span>
-            <span class="cat-legend__amount">{{ d.amount | inrCurrency: false }}</span>
-            <span class="cat-legend__pct">{{ percent(d.amount) }}%</span>
-            @if (d.category) {
-              <span class="cdk-visually-hidden">, show these expenses</span>
-            }
+          <!-- Named by its visible words (WCAG 2.5.3): "Health, ₹4,200, 28%, show these expenses" — the commas and the
+               last part are hidden text, so the visible text stays part of the name. -->
+          <button type="button" class="cat-bar" [disabled]="!d.category" (click)="open(d.category?.id)">
+            <span class="cat-bar__top">
+              <span class="cat-bar__name">{{ d.category?.name ?? 'Uncategorised' }}</span>
+              <span class="cdk-visually-hidden">,&ngsp;</span>
+              <span class="cat-bar__amount">{{ d.amount | inrCurrency: false }}</span>
+              <span class="cdk-visually-hidden">,&ngsp;</span>
+              <span class="cat-bar__pct">{{ percent(d.amount) }}%</span>
+              @if (d.category) {
+                <span class="cdk-visually-hidden">, show these expenses</span>
+              }
+            </span>
+            <span class="cat-bar__track" aria-hidden="true">
+              <span class="cat-bar__fill" [style.width.%]="scale(d.amount)" [style.background]="d.category?.color"></span>
+            </span>
           </button>
         </li>
       }
     </ul>
-    </div>
+    @if (moreCount() > 0) {
+      <button type="button" class="cat-more" (click)="showAll.set(!showAll())">
+        {{ showAll() ? 'Show fewer' : moreCount() + ' more ' + (moreCount() === 1 ? 'category' : 'categories') }}
+      </button>
+    }
   }
 </section>

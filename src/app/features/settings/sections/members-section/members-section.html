@@ -1,0 +1,104 @@
+<!-- v16.9 (R74 AC7–AC8, design §34.8; board "NewMembers"). Owner tools (New code, member actions, Leave group)
+     come in a later phase; the rows are built so they slot in. -->
+@if (group(); as g) {
+  <!-- Invite (v16.7 R72 AC4): the code once, Copy inside it, Share invite -->
+  <section class="card invite" aria-label="Invite someone">
+    <p class="invite__hint">People type this code when they create an account. You approve them here.</p>
+    <div class="invite__code">
+      <span class="invite__value">{{ g.code }}</span>
+      <button mat-icon-button type="button" class="invite__copy" aria-label="Copy code" matTooltip="Copy code" (click)="copyCode(g.code)">
+        <mat-icon>content_copy</mat-icon>
+      </button>
+    </div>
+    <button matButton="tonal" type="button" (click)="shareInvite(g.code, g.name)">
+      <mat-icon>share</mat-icon>
+      Share invite
+    </button>
+  </section>
+
+  <!-- R13 AC2: any active member may approve or reject -->
+  @if (g.pending.length) {
+    <div class="block">
+      <h2 class="group__label count-head">
+        <span>Waiting to join</span>
+        <span>{{ g.pending.length }}</span>
+      </h2>
+      <ul class="group-list">
+        @for (p of g.pending; track p.id) {
+          <li class="request">
+            <div class="request__who">
+              <app-member-avatar [userId]="null" [name]="p.name" size="lg" />
+              <span class="list-row__text">
+                <span class="row-label">{{ p.name }}</span>
+                <span class="row-hint">+91 {{ p.mobile }}</span>
+              </span>
+            </div>
+            <div class="request__actions">
+              <button matButton="tonal" type="button" [disabled]="busyId() === p.id" (click)="reject(p)">Reject</button>
+              <button mat-flat-button type="button" [disabled]="busyId() === p.id" (click)="approve(p)">Approve</button>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="block">
+    <h2 class="group__label count-head">
+      <span>Members</span>
+      <span>{{ g.members.length }}</span>
+    </h2>
+    <ul class="group-list">
+      @for (p of g.members; track p.id) {
+        <li class="list-row">
+          <!-- R41 AC1: each member's own colour, as everywhere -->
+          <app-member-avatar [userId]="p.id" [name]="p.name" size="lg" />
+          <span class="list-row__text">
+            <span class="row-label">{{ p.name }}{{ p.id === userMe()?.user?.id ? ' (you)' : '' }}</span>
+            <span class="row-hint">+91 {{ p.mobile }}</span>
+          </span>
+          @if (p.role === 'owner') {
+            <span class="pill pill--owner">Owner</span>
+          } @else {
+            <span class="pill">Member</span>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+  <p class="note">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <span>
+      @if (isOwner()) {
+        You see everyone's full number. Members see only the last digits of each other's.
+      } @else {
+        You see only the last digits of other people's numbers.
+      }
+    </span>
+  </p>
+
+  <div class="block">
+    <h2 class="group__label">Group settings</h2>
+    <ul class="group-list">
+      <!-- Read-only until the owner tools arrive (R74 AC7): no › -->
+      <li class="list-row">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>badge</mat-icon></span>
+        <span class="list-row__text"><span class="row-label">Group name</span></span>
+        <span class="row-value">{{ g.name }}</span>
+      </li>
+      <li>
+        <button type="button" class="list-row" (click)="openNotCounted()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>money_off</mat-icon></span>
+          <span class="list-row__text">
+            <span class="row-label">Not-counted category</span>
+            <span class="row-hint">
+              {{ isOwner() ? 'Left out of totals while on' : 'Only the group owner can change this' }}
+            </span>
+          </span>
+          <span class="row-value">{{ notCountedValue() }}</span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+    </ul>
+  </div>
+}

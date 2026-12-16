@@ -1,0 +1,31 @@
+<div id="settings-results">
+<!-- The status line is always there, so a screen reader hears the count / "no match" as the text changes. -->
+<p class="results__status" [class.cdk-visually-hidden]="results().length" role="status">
+  @if (results().length) {
+    {{ results().length }} {{ results().length === 1 ? 'setting' : 'settings' }} found
+  } @else {
+    No settings match “{{ query().trim() }}”
+  }
+</p>
+@if (results().length) {
+  <ul class="group-list" aria-label="Search results">
+    @for (r of results(); track r.entry.label) {
+      <li>
+        <a
+          class="list-row"
+          routerLink="/settings"
+          [queryParams]="{ tab: r.section.key, open: r.entry.open ?? null }"
+          (click)="picked.emit()"
+        >
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>{{ r.section.icon }}</mat-icon></span>
+          <span class="list-row__text">
+            <span class="list-row__label">{{ r.entry.label }}</span>
+            <span class="list-row__sub">{{ r.section.title }}</span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+    }
+  </ul>
+}
+</div>

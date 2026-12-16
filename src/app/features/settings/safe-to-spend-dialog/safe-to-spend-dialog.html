@@ -1,17 +1,17 @@
-<div class="dialog-head" mat-dialog-title>
-  <span class="dialog-head__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
-  <span>Safe to spend</span>
-</div>
-
-<mat-dialog-content class="dialog-form">
-  <p class="dialog-form__hint" id="sts-hint">
-    How “Safe to spend” on your balance card treats your family’s upcoming payments due before the month ends.
-    Only for you.
+<!-- v16.9 (R74 AC9, board "NewSafeSheet"): one line per choice saying what Home then shows; "group", never "family". -->
+<div class="pop">
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
+    <h2 class="pop__title" id="sts-title">Safe to spend</h2>
+  </div>
+  <p class="pop__hint" id="sts-hint">
+    How upcoming payments change the number on Home. “Due” means the group’s open payments up to the end of the month.
   </p>
 
   <mat-radio-group
     class="choices"
-    aria-labelledby="sts-hint"
+    aria-labelledby="sts-title"
+    aria-describedby="sts-hint"
     [value]="choice()"
     (change)="choice.set($event.value)"
   >
@@ -22,11 +22,13 @@
       </mat-radio-button>
     }
   </mat-radio-group>
-</mat-dialog-content>
 
-<mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close>Cancel</button>
-  <button mat-flat-button type="button" [disabled]="saving()" (click)="save()">
-    {{ saving() ? 'Saving…' : 'Save' }}
-  </button>
-</mat-dialog-actions>
+  <p class="pop__hint">Only for you — others choose their own.</p>
+
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+    <button mat-flat-button type="button" [disabled]="saving()" (click)="save()">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
+  </div>
+</div>

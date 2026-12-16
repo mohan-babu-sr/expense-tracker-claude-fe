@@ -78,9 +78,9 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 13px;
-  background: var(--app-accent-soft);
-  color: var(--app-accent);
+  border-radius: 50%; // a person = a round avatar (as the hub and the More sheet)
+  background: var(--me-bg, var(--app-accent-soft)); // my member colour (R74 AC16); the admin keeps the accent
+  color: var(--me-fg, var(--app-accent));
   font-weight: 700;
 }
 

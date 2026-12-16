@@ -1,7 +1,7 @@
 <h2 class="cdk-visually-hidden">More</h2>
 @if (who(); as w) {
   <a class="more__me" routerLink="/settings" [queryParams]="{ tab: 'profile' }" (click)="close()">
-    <span class="more__avatar" aria-hidden="true">{{ w.initial }}</span>
+    <span class="more__avatar" [style.--me-bg]="w.bg" [style.--me-fg]="w.fg" aria-hidden="true">{{ w.initial }}</span>
     <span class="more__text">
       <span class="more__title">{{ w.name }}</span>
       <span class="more__sub">{{ w.line }}</span>

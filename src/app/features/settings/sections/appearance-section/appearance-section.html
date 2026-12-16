@@ -1,0 +1,153 @@
+<!-- v16.9 (R74 AC10, board "NewAppearance"): a live preview, four compact pickers, the device rows, one footnote. -->
+
+<!-- A small Home hero in the chosen look: it follows theme, colour, text size and density at once. Decorative. -->
+<div class="preview" data-testid="appearance-preview" aria-hidden="true">
+  <span class="preview__eyebrow">Preview</span>
+  <span class="preview__label">Left to spend in {{ monthName }}</span>
+  <span class="preview__amount">₹12,450</span>
+  <span class="preview__bar"><span class="preview__fill"></span></span>
+  <span class="preview__line">
+    <span class="preview__spent">₹2,300</span>
+    · Swiggy · Today
+  </span>
+</div>
+
+<!-- Native radios: arrow keys + screen readers work as-is. Selected = raised pill + bold + check (NFR5). -->
+<div class="pickers">
+  <!-- Theme (R11) -->
+  <div class="picker">
+    <span class="picker__label" id="theme-label">Theme</span>
+    <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
+      @for (option of themeOptions; track option.value) {
+        <label class="segmented__option">
+          <input
+            type="radio"
+            name="theme"
+            class="cdk-visually-hidden"
+            [value]="option.value"
+            [checked]="theme() === option.value"
+            (change)="setTheme(option.value)"
+          />
+          @if (theme() === option.value) {
+            <mat-icon aria-hidden="true">check</mat-icon>
+          }
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </div>
+  </div>
+
+  <!-- v16.0 (R65 AC3, design §31.3): colour theme. Each choice shows its colour; the chosen one also a ✓. -->
+  <div class="picker">
+    <span class="picker__label" id="colour-label">Colour</span>
+    <div class="segmented" role="radiogroup" aria-labelledby="colour-label">
+      @for (option of colourOptions; track option.value) {
+        <label class="segmented__option">
+          <input
+            type="radio"
+            name="colour"
+            class="cdk-visually-hidden"
+            [value]="option.value"
+            [checked]="colour() === option.value"
+            (change)="setColour(option.value)"
+          />
+          <span class="swatch swatch--{{ option.value }}" aria-hidden="true">
+            @if (colour() === option.value) {
+              <mat-icon>check</mat-icon>
+            }
+          </span>
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </div>
+  </div>
+
+  <!-- v14.0 (R47 AC1): text size — four growing "Aa"; each radio keeps its name (Small … Larger). -->
+  <div class="picker">
+    <span class="picker__label" id="text-size-label">Text size</span>
+    <div class="segmented segmented--four" role="radiogroup" aria-labelledby="text-size-label">
+      @for (option of textSizeOptions; track option.value) {
+        <label class="segmented__option" [attr.data-size]="option.value">
+          <input
+            type="radio"
+            name="text-size"
+            class="cdk-visually-hidden"
+            [attr.aria-label]="option.label"
+            [value]="option.value"
+            [checked]="textSize() === option.value"
+            (change)="setTextSize(option.value)"
+          />
+          <span class="aa aa--{{ option.value }}" aria-hidden="true">Aa</span>
+        </label>
+      }
+    </div>
+  </div>
+
+  <!-- v14.0 (R47 AC2): density -->
+  <div class="picker">
+    <span class="picker__label" id="density-label">Density</span>
+    <div class="segmented segmented--two" role="radiogroup" aria-labelledby="density-label">
+      @for (option of densityOptions; track option.value) {
+        <label class="segmented__option">
+          <input
+            type="radio"
+            name="density"
+            class="cdk-visually-hidden"
+            [value]="option.value"
+            [checked]="density() === option.value"
+            (change)="setDensity(option.value)"
+          />
+          @if (density() === option.value) {
+            <mat-icon aria-hidden="true">check</mat-icon>
+          }
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </div>
+  </div>
+</div>
+
+@if (showHaptics() || showConfirmEdits()) {
+  <ul class="group-list">
+    <!-- v16.8 (R73 AC5): number-pad / swipe taps — touch devices only -->
+    @if (showHaptics()) {
+      <li class="list-row list-row--static">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>vibration</mat-icon></span>
+        <span class="list-row__text">
+          <span class="list-row__label" id="haptics-label">Vibrate on taps</span>
+          <span class="list-row__sub list-row__sub--wrap" id="haptics-sub">
+            Keypad, swipe and select. iPhone: iOS 18 or later
+          </span>
+        </span>
+        <mat-slide-toggle
+          data-testid="haptics-toggle"
+          aria-labelledby="haptics-label"
+          aria-describedby="haptics-sub"
+          [checked]="haptics()"
+          (change)="setHaptics($event.checked)"
+        />
+      </li>
+    }
+    <!-- v14.3 (R59 AC3): editing in the expense table asks before saving — the table is on tablet and laptop -->
+    @if (showConfirmEdits()) {
+      <li class="list-row list-row--static">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>edit_note</mat-icon></span>
+        <span class="list-row__text">
+          <span class="list-row__label" id="confirm-edits-label">Ask before saving table edits</span>
+          <span class="list-row__sub list-row__sub--wrap" id="confirm-edits-sub">
+            A change typed in the Expenses table asks “Change amount from ₹250 to ₹300?” first
+          </span>
+        </span>
+        <mat-slide-toggle
+          data-testid="confirm-edits-toggle"
+          aria-labelledby="confirm-edits-label"
+          aria-describedby="confirm-edits-sub"
+          [checked]="confirmTableEdits()"
+          (change)="setConfirmTableEdits($event.checked)"
+        />
+      </li>
+    }
+  </ul>
+}
+
+<p class="footnote">Saved on this device only.</p>

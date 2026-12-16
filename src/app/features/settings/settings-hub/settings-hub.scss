@@ -1,0 +1,122 @@
+// Settings hub (R74 AC2, AC16; design §34.3, §34.10): profile card (hero-surface), list cards with values on the
+// right, Sign out as a danger row. Row basics (icon tile, chevron, group header) come from settings-list.scss.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+}
+
+// ---- Profile card → Profile & sign-in ----
+.profile-card {
+  @include m.hero-surface;
+  display: flex;
+  align-items: center;
+  gap: v.$space-4;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.profile-card__avatar {
+  flex: none;
+}
+
+.profile-card__avatar--admin {
+  @include m.icon-avatar(40px, 22px);
+  background: color-mix(in srgb, var(--app-accent) 16%, transparent);
+  color: var(--app-accent);
+}
+
+.profile-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere; // a long name wraps, never "…" (R74 AC16)
+}
+
+.profile-card__name {
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+}
+
+.profile-card__line {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.profile-card__hint {
+  margin-top: v.$space-1;
+  color: var(--app-accent);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+// ---- Groups ----
+.hub-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.hub-list {
+  @include m.list-card;
+  overflow: hidden;
+  padding: 0; // rows carry their own padding so the hover fill reaches the card's edges
+
+  .list-row {
+    min-height: 60px;
+  }
+}
+
+// The row name and its hint wrap (min-width: 0 on .list-row__text); the value never does (design §34.3).
+.hub-label {
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
+}
+
+.hub-hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.hub-value {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  text-align: right;
+  white-space: nowrap;
+}
+
+// Waiting to join: a red count (the word is read out from the visually-hidden text next to it).
+.hub-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: v.$radius-pill;
+  background: var(--mat-sys-error);
+  color: var(--mat-sys-on-error);
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+}
+
+// Danger row, like the More sheet's Sign out (DESIGN.md §6.3).
+.hub-signout {
+  color: var(--app-over);
+
+  .list-row__icon {
+    background: var(--app-over-soft);
+    color: var(--app-over);
+  }
+}

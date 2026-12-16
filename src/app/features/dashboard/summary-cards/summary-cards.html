@@ -26,16 +26,15 @@
       </span>
     }
 
-    <div class="hero__stats">
-      <span class="stat">
-        <strong class="stat__value" data-testid="count" [appCountUp]="data().count" countFormat="int"></strong>
-        <span class="stat__label">{{ data().count === 1 ? 'expense' : 'expenses' }}</span>
-      </span>
-      <span class="stat">
-        <strong class="stat__value" data-testid="avg-per-day" [appCountUp]="data().avgPerDay"></strong>
-        <span class="stat__label">a day on average</span>
-      </span>
-    </div>
+    <!-- v17.0 (R75 AC5): the stats on one line — "8 expenses · ₹990 a day · day 16 of 31" -->
+    <p class="hero__line" data-testid="hero-line">
+      <strong data-testid="count" [appCountUp]="data().count" countFormat="int"></strong>
+      {{ data().count === 1 ? 'expense' : 'expenses' }}
+      · <strong data-testid="avg-per-day" [appCountUp]="data().avgPerDay"></strong> a day
+      @if (dayText(); as day) {
+        · {{ day }}
+      }
+    </p>
 
     <!-- R42 AC8 (v12, idea A): the not-counted money is visible, not silently gone — opens those expenses -->
     @if (data().notCounted?.amount; as amount) {
@@ -71,13 +70,6 @@
             <span class="pace__marker" [style.left.%]="p.marker"></span>
           }
         </div>
-        @if (p.dayText) {
-          <span class="pace__day">{{ p.dayText }}</span>
-        }
-      </div>
-    } @else if (dayText(); as day) {
-      <div class="pace" data-testid="pace">
-        <span class="pace__day">{{ day }}</span>
       </div>
     }
   </section>

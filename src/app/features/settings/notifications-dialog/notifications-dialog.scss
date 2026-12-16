@@ -1,115 +1,78 @@
-// Settings → Notifications (R28, design §16.5). Same list look as the passkeys dialog.
+// Settings › Notifications (R28, design §16.5); v16.9 (R74 AC9, board "NewNotifSheet").
 @use 'variables' as v;
 @use 'mixins' as m;
 
-.status {
+// This device: a soft card; accent tint while on.
+.device {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: v.$space-2 v.$space-3;
-  padding: v.$space-3;
-  border-radius: v.$radius-sm;
-  background: var(--mat-sys-surface-container-highest); // visible on the dialog surface in dark mode too
-  color: var(--mat-sys-on-surface);
+  gap: v.$space-3;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
 
-  > mat-icon {
-    flex: none;
-    color: var(--mat-sys-on-surface-variant);
-  }
+.device--on {
+  background: var(--app-accent-soft);
+}
 
-  > button {
-    margin-left: auto;
+.device__icon {
+  @include m.icon-avatar(36px, 20px);
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface-variant);
+
+  .device--on & {
+    color: var(--app-accent);
   }
 }
 
-.status--on > mat-icon {
-  color: var(--mat-sys-primary);
-}
-
-.status__text {
+.device__text,
+.pref__text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  font: var(--mat-sys-body-medium);
 }
 
+.device__label,
+.pref__label {
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
+}
+
+.device__sub,
+.pref__sub {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// What I get: plain rows split by a hairline (no card inside the sheet).
 .prefs {
-  margin: v.$space-4 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: v.$radius-sm;
-  background: var(--mat-sys-surface-container-highest); // visible on the dialog surface in dark mode too
-  overflow: hidden;
 }
 
 .pref {
   display: flex;
   align-items: center;
   gap: v.$space-3;
-  min-height: 64px;
-  padding: v.$space-2 v.$space-3;
+  min-height: 60px;
+  padding: v.$space-2 0;
 
   & + & {
-    border-top: 1px solid var(--mat-sys-outline-variant);
+    border-top: 1px solid var(--app-line);
   }
 }
 
-.pref--sub {
-  min-height: 0;
-  padding-left: calc(#{v.$space-3} + 36px + #{v.$space-3}); // lines up with the label above
-  border-top: none !important;
-}
-
-.pref__icon {
-  @include m.icon-avatar(36px, 20px);
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-}
-
-.pref__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pref__label {
-  font: var(--mat-sys-body-large);
-  color: var(--mat-sys-on-surface);
-}
-
-.pref__sub {
-  font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.pref--sub {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: v.$space-2;
-  padding-bottom: v.$space-3;
-}
-
-.pref__days-label {
-  width: 100%;
-}
-
 .pref__days {
+  align-self: flex-start;
+  margin-top: v.$space-2;
   // Each choice ≥ 44px tall for touch (R21 / NFR5); the group keeps its pill shape from the theme.
   --mat-standard-button-toggle-height: 44px;
 }
 
 .note {
-  display: flex;
-  align-items: flex-start;
-  gap: v.$space-2;
-  margin: v.$space-3 0 0;
   font: var(--mat-sys-body-small);
-  color: var(--mat-sys-on-surface-variant);
-
-  mat-icon {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
 }

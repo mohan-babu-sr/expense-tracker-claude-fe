@@ -59,7 +59,7 @@
 @if (who(); as w) {
   <div class="side-nav__me">
     <a class="side-nav__me-link" [routerLink]="settings.path" [queryParams]="w.query">
-      <span class="side-nav__avatar" aria-hidden="true">{{ w.initial }}</span>
+      <span class="side-nav__avatar" [style.--me-bg]="w.bg" [style.--me-fg]="w.fg" aria-hidden="true">{{ w.initial }}</span>
       <span class="side-nav__me-text">
         <span class="side-nav__me-name">{{ w.name }}</span>
         <span class="side-nav__me-line">{{ w.line }}</span>

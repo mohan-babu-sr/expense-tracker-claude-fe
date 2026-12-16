@@ -6,6 +6,7 @@ import { GroupService } from '../../services/group.service';
 import { NotificationService } from '../../services/notification.service';
 import { SettingsService } from '../../services/settings.service';
 import { APP_VERSION } from '../../app-version';
+import { memberColorIndex, memberColorKey } from '../../../shared/utils/member-color';
 import { BUDGETS_ITEM, CATEGORIES_ITEM, NavItem, SETTINGS_ITEM, UPCOMING_ITEM } from '../nav-items';
 
 interface MoreRow extends NavItem {
@@ -28,7 +29,8 @@ export class MoreSheet {
   private readonly router = inject(Router);
   private readonly settings = inject(SettingsService);
   private readonly notify = inject(NotificationService);
-  protected readonly pendingCount = inject(GroupService).pendingCount;
+  private readonly group = inject(GroupService);
+  protected readonly pendingCount = this.group.pendingCount;
 
   protected readonly userMe = this.auth.userMe;
   protected readonly hidden = this.settings.amountsHidden;
@@ -36,12 +38,19 @@ export class MoreSheet {
   /** v16.7 (R72 AC5): the phone has no top bar now, so the logo + version live at the foot of this sheet. */
   protected readonly version = APP_VERSION;
 
-  /** "Owner · Sharma Home" under my name. */
+  /** "Sharma Home · Owner" under my name (same order as the hub and the side nav); my avatar in my member colour. */
   protected readonly who = computed(() => {
     const me = this.userMe();
     if (!me) return null;
     const role = me.user.role === 'owner' ? 'Owner' : 'Member';
-    return { name: me.user.name, line: me.group ? `${role} · ${me.group.name}` : role, initial: me.user.name.trim().charAt(0).toUpperCase() };
+    const key = memberColorKey(memberColorIndex(me.user.id, this.group.members().map((m) => m.id)));
+    return {
+      name: me.user.name,
+      line: me.group ? `${me.group.name} · ${role}` : role,
+      initial: me.user.name.trim().charAt(0).toUpperCase(),
+      bg: `var(--member-${key})`, // R74 AC16 (R41 AC1)
+      fg: `var(--on-member-${key})`,
+    };
   });
 
   protected readonly rows = computed<readonly MoreRow[]>(() =>
@@ -50,9 +59,9 @@ export class MoreSheet {
           { ...UPCOMING_ITEM, sub: 'Bills and payments due' },
           { ...BUDGETS_ITEM, sub: 'Limits per person and category' },
           { ...CATEGORIES_ITEM, sub: 'Names, icons and colours' },
-          { ...SETTINGS_ITEM, sub: 'Profile, group, app, security' },
+          { ...SETTINGS_ITEM, sub: 'Profile, alerts, appearance' },
         ]
-      : [{ ...SETTINGS_ITEM, sub: 'Password and app' }],
+      : [{ ...SETTINGS_ITEM, sub: 'Password and appearance' }],
   );
 
   protected close(): void {

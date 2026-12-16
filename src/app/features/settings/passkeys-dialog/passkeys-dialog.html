@@ -1,10 +1,11 @@
-<div class="dialog-head" mat-dialog-title>
-  <span class="dialog-head__icon" aria-hidden="true"><mat-icon>fingerprint</mat-icon></span>
-  <span>Fingerprint / Face ID</span>
-</div>
+<!-- v16.9 (R74 AC13): the same list in the phone sheet and the dialog. -->
+<div class="pop">
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>fingerprint</mat-icon></span>
+    <h2 class="pop__title" id="passkeys-title">{{ title }}</h2>
+  </div>
 
-<mat-dialog-content class="dialog-form">
-  <p class="dialog-form__hint">
+  <p class="pop__hint">
     Sign in and show salaries with your fingerprint, face or screen lock. Your PIN always works too.
   </p>
 
@@ -49,12 +50,11 @@
   } @else {
     <mat-spinner diameter="28" class="devices__spinner" aria-label="Loading devices" />
   }
-</mat-dialog-content>
-
-<mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close>Close</button>
-  <button mat-flat-button type="button" (click)="setUp()" [disabled]="(devices()?.length ?? 0) >= 10">
-    <mat-icon>add</mat-icon>
-    Set up on this device
-  </button>
-</mat-dialog-actions>
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="setUp()" [disabled]="(devices()?.length ?? 0) >= 10">
+      <mat-icon>add</mat-icon>
+      Set up on this device
+    </button>
+    <button mat-flat-button type="button" (click)="close()">Done</button>
+  </div>
+</div>

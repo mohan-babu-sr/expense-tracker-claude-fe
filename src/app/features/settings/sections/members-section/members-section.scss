@@ -1,0 +1,147 @@
+// Settings › Members & invites (R74 AC7–AC8, AC16; design §34.8, §34.10; board "NewMembers").
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+}
+
+// "Members  2" — the count at the right end of the section header.
+.count-head {
+  display: flex;
+  justify-content: space-between;
+  margin-right: v.$space-4;
+}
+
+// ---- Invite (v16.7 R72 AC4, DESIGN.md §6.3): the code once, large, Copy inside; tonal Share invite ----
+.card {
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+}
+
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  padding: v.$space-4;
+}
+
+.invite__hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.invite__code {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-height: 60px;
+  padding: 0 v.$space-2 0 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
+
+.invite__value {
+  flex: 1;
+  min-width: 0;
+  font: var(--mat-sys-headline-small);
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+}
+
+.invite__copy {
+  flex: none;
+  background: v.$surface-card;
+  color: var(--app-accent);
+}
+
+// ---- A join request: who, then Reject / Approve on their own line at the right ----
+.request {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  padding: v.$space-3 v.$space-4;
+}
+
+.request__who {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.request__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: v.$space-2;
+
+  button {
+    min-height: v.$touch-target;
+  }
+}
+
+// ---- Rows: words wrap, never "…" (R74 AC16); a value stays on one line ----
+.row-label {
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.row-hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.row-value {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+  white-space: nowrap;
+}
+
+// DESIGN.md §6.4 chips. Owner: amber word (not colour alone — NFR5).
+.pill {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill--owner {
+  background: color-mix(in srgb, v.$budget-warning 14%, transparent);
+  color: v.$budget-warning;
+}
+
+// DESIGN.md §6.3 info note: icon + text, card-muted fill, radius 16.
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}

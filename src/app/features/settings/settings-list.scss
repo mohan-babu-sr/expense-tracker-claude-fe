@@ -1,0 +1,123 @@
+// v16.9 (R74, design §34.1): the grouped-list look shared by the Settings shell, hub and the six sections.
+// Each component lists this file in its styleUrls (component styles are encapsulated, so there is no ::ng-deep).
+// Moved from settings-page.scss (v6 R25 AC1, v16.5 R70 AC2) and restyled in T285–T292.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v16.5 (R70 AC2, DESIGN.md §6.3): section headers 13 / 700, muted, sentence case.
+.group__label {
+  margin: 0 0 v.$space-2 v.$space-4;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.group-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden; // row hover backgrounds follow the rounded corners
+  list-style: none;
+  background: v.$surface-card;
+  border-radius: v.$radius-lg;
+  box-shadow: v.$shadow-card;
+
+  // Divider inset past the icon, like native settings lists.
+  > li {
+    position: relative;
+  }
+
+  > li + li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 68px;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+// One row. Interactive rows are <button>/<a>; static rows are the <li> itself.
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  margin: 0;
+  padding: v.$space-2 v.$space-4;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+
+  @include m.motion(background-color);
+}
+
+button.list-row,
+a.list-row {
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.list-row__icon {
+  @include m.icon-avatar(40px, 22px);
+  background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+  color: var(--mat-sys-primary);
+}
+
+.list-row__icon--muted {
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.list-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.list-row__label {
+  overflow-wrap: break-word; // R74 AC16: labels wrap, never "…"
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
+}
+
+.list-row__sub {
+  overflow-wrap: break-word;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.list-row__sub--wrap {
+  white-space: normal;
+  overflow-wrap: anywhere; // R61: a long email address
+
+  // v12 (R43 AC1): "change in Categories" link inside the subtitle
+  a {
+    color: var(--mat-sys-primary);
+    font-weight: 600;
+  }
+}
+
+.list-row__chevron {
+  flex: none;
+  color: var(--mat-sys-on-surface-variant);
+}

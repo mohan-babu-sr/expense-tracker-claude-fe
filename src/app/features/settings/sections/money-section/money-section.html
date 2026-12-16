@@ -1,0 +1,26 @@
+<ul class="group-list">
+  <!-- R43 AC2: personal -->
+  <li>
+    <button type="button" class="list-row" data-testid="sts-row" (click)="openSafeToSpend()">
+      <span class="list-row__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
+      <span class="list-row__text">
+        <span class="list-row__label">Safe to spend</span>
+        <span class="list-row__sub">{{ safeToSpendLabel() }}</span>
+      </span>
+      <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+    </button>
+  </li>
+  <!-- R28 AC1: phone notifications — members only (the admin gets none) -->
+  @if (userMe()) {
+    <li>
+      <button type="button" class="list-row" (click)="openNotifications()">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>notifications</mat-icon></span>
+        <span class="list-row__text">
+          <span class="list-row__label">Notifications</span>
+          <span class="list-row__sub">{{ pushLabel() }}</span>
+        </span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </button>
+    </li>
+  }
+</ul>

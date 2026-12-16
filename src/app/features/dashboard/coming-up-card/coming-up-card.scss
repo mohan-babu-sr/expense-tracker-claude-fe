@@ -42,3 +42,21 @@
   padding: 0;
   list-style: none;
 }
+
+// v17.0 (R75 AC9): "n more" under the 2 items a phone shows — the same quiet text button as "n more categories".
+.coming-up__more {
+  @include m.touch-target;
+  display: inline-flex;
+  align-items: center;
+  margin-top: v.$space-1;
+  padding: 0 v.$space-2;
+  border-radius: v.$radius-pill;
+  color: var(--app-accent);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+  }
+}

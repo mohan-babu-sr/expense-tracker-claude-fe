@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
 import { NotificationService } from './notification.service';
@@ -18,12 +18,15 @@ export class AppUpdateService {
   private readonly notification = inject(NotificationService);
   private readonly document = inject(DOCUMENT);
   private started = false;
+  /** v16.9 (R74 AC12): a newer version is downloaded and waits for a reload — Help & about says so. */
+  readonly updateReady = signal(false);
 
   start(): void {
     if (this.started || !this.swUpdate.isEnabled) return;
     this.started = true;
 
     this.swUpdate.versionUpdates.pipe(filter((e) => e.type === 'VERSION_READY')).subscribe(() => {
+      this.updateReady.set(true);
       this.notification.prompt('A new version is available', 'Reload').subscribe(() => this.reload());
     });
 

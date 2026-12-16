@@ -16,18 +16,22 @@ export interface DashboardCard {
   half: CardHalf;
 }
 
+// v17.0 (R75 AC7, design §35.1): Get started before Insights; "This month vs last", "Last 6 months" and "Daily
+// calendar" became one Trends card (tabs); the category card is "By category" (sorted bars, no donut).
 export const DASHBOARD_CARDS: readonly DashboardCard[] = [
   { id: 'balance', label: 'My balance', icon: 'account_balance_wallet', half: null },
-  { id: 'insights', label: 'Insights', icon: 'lightbulb', half: null }, // v14.1 T188 (R49)
   { id: 'setup', label: 'Get started', icon: 'checklist', half: null }, // v14.1 T190 (R52)
+  { id: 'insights', label: 'Insights', icon: 'lightbulb', half: null }, // v14.1 T188 (R49)
   { id: 'recap', label: 'Month recap', icon: 'calendar_month', half: null },
   { id: 'comingUp', label: 'Coming up', icon: 'event_upcoming', half: null },
-  { id: 'running', label: 'This month vs last', icon: 'show_chart', half: null }, // v14.1 T189 (R50)
-  { id: 'category', label: 'Spending by category', icon: 'donut_large', half: 'laptop' },
-  { id: 'trend', label: 'Last 6 months', icon: 'bar_chart', half: 'laptop' },
-  { id: 'calendar', label: 'Daily calendar', icon: 'calendar_view_month', half: 'tablet' },
+  { id: 'category', label: 'By category', icon: 'bar_chart', half: 'laptop' },
+  { id: 'trends', label: 'Trends', icon: 'show_chart', half: null },
   { id: 'recent', label: 'Recent expenses', icon: 'receipt_long', half: 'tablet' },
 ];
+
+/** v17.0 (R75 AC7): ids saved by older versions → the card that replaced them. */
+const LEGACY: Readonly<Record<string, string>> = { running: 'trends', trend: 'trends', calendar: 'trends' };
+const LEGACY_IDS = Object.keys(LEGACY);
 
 export const DEFAULT_ORDER: readonly string[] = DASHBOARD_CARDS.map((c) => c.id);
 const CARD_BY_ID = new Map(DASHBOARD_CARDS.map((c) => [c.id, c]));
@@ -39,13 +43,24 @@ export const cardById = (id: string): DashboardCard | undefined => CARD_BY_ID.ge
  */
 export function resolveOrder(stored: readonly string[] | null | undefined): string[] {
   if (!stored?.length) return [...DEFAULT_ORDER];
-  const order = [...new Set(stored.filter((id) => CARD_BY_ID.has(id)))];
+  // Old ids first become their new card, so Trends takes the place of the first of the three old charts.
+  const order = [...new Set(stored.map((id) => LEGACY[id] ?? id).filter((id) => CARD_BY_ID.has(id)))];
   DEFAULT_ORDER.forEach((id, i) => {
     if (order.includes(id)) return;
     const before = DEFAULT_ORDER.slice(0, i).reverse().find((b) => order.includes(b));
     order.splice(before ? order.indexOf(before) + 1 : 0, 0, id);
   });
   return order;
+}
+
+/**
+ * A stored hidden list → today's ids (R75 AC7): an old chart id hides Trends only when all three were hidden, so a
+ * person who hid one of them does not lose the other two.
+ */
+export function resolveHidden(stored: readonly string[]): string[] {
+  const hidden = stored.filter((id) => !LEGACY[id]);
+  if (LEGACY_IDS.every((id) => stored.includes(id)) && !hidden.includes('trends')) hidden.push('trends');
+  return hidden;
 }
 
 export interface CardCell {

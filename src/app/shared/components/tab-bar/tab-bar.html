@@ -11,7 +11,9 @@
       (click)="selectedChange.emit(t.value)"
       (keydown)="onKeydown($event, i)"
     >
-      <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+      @if (t.icon) {
+        <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+      }
       <span>{{ t.label }}</span>
     </button>
   }

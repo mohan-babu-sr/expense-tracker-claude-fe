@@ -1,6 +1,24 @@
-// Shared look of the Settings dialogs (Edit name, Change PIN) — v6, design §14.4.
+// Shared look of the Settings popups (Safe to spend, Notifications, Change PIN, Face ID devices…) — v6 design §14.4;
+// v16.9 (R74 AC13, design §34.6): the same markup is a bottom sheet on the phone and a dialog elsewhere.
 @use 'variables' as v;
 @use 'mixins' as m;
+
+.pop {
+  @include m.popup;
+}
+
+.pop__title {
+  @include m.popup-title;
+}
+
+.pop__hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pop__actions {
+  @include m.popup-actions;
+}
 
 .dialog-head {
   display: flex;
@@ -21,9 +39,4 @@
   mat-form-field {
     width: 100%;
   }
-}
-
-.dialog-form__hint {
-  margin: 0 0 v.$space-4;
-  color: var(--mat-sys-on-surface-variant);
 }

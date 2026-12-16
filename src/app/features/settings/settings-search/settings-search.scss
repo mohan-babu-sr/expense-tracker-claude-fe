@@ -1,0 +1,54 @@
+// Settings search (R74 AC5, design §34.4; DESIGN §6.2 pill field): 48 px, card surface, ≥ 16 px text (no iOS zoom).
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-height: 48px;
+  padding: 0 v.$space-1 0 v.$space-4;
+  border-radius: v.$radius-pill;
+  background: v.$surface-card;
+  color: var(--mat-sys-on-surface-variant);
+  box-shadow: v.$shadow-card;
+
+  &:focus-within {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+}
+
+.search__icon {
+  flex: none;
+}
+
+.search__input {
+  font: var(--mat-sys-body-large);
+  @include m.no-focus-zoom;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0; // the pill shows the focus ring
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+
+  &::placeholder {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  // Our own ✕ instead of the browser's.
+  &::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+.search__clear {
+  flex: none;
+}

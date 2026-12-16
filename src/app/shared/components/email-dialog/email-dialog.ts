@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable, map, tap } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
@@ -34,6 +35,7 @@ const offerKey = (userId: string) => `email.offer.dismissed.${userId}`;
  * as the one-time offer after sign-in (so it lives in SharedModule, like PasskeySetupDialog).
  * Step 1: current PIN (unless the offer passes it) + email → a code goes to the NEW address.
  * Step 2: the shared CodeStep → saved. Closes with true when an email was saved.
+ * v16.9 (R74 AC13, design §34.6): from Settings on the phone it opens as a bottom sheet (same markup).
  */
 @Component({
   selector: 'app-email-dialog',
@@ -42,8 +44,12 @@ const offerKey = (userId: string) => `email.offer.dismissed.${userId}`;
   styleUrl: './email-dialog.scss',
 })
 export class EmailDialog {
-  protected readonly data = inject<EmailDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<EmailDialog, boolean>>(MatDialogRef);
+  protected readonly data: EmailDialogData =
+    inject<EmailDialogData | null>(MAT_DIALOG_DATA, { optional: true }) ??
+    inject<EmailDialogData | null>(MAT_BOTTOM_SHEET_DATA, { optional: true }) ??
+    {};
+  private readonly dialogRef = inject<MatDialogRef<EmailDialog, boolean>>(MatDialogRef, { optional: true });
+  private readonly sheetRef = inject<MatBottomSheetRef<EmailDialog, boolean>>(MatBottomSheetRef, { optional: true });
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
 
@@ -61,23 +67,27 @@ export class EmailDialog {
     email: ['', [Validators.required, emailAddress]],
   });
 
-  /** Emits true when an email was saved. */
-  static open(dialog: MatDialog, data: EmailDialogData = {}): Observable<boolean> {
-    return dialog
-      .open<EmailDialog, EmailDialogData, boolean>(EmailDialog, {
-        data,
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        autoFocus: 'input',
-      })
-      .afterClosed()
-      .pipe(
-        map(Boolean),
-        // Offer closed without saving (Not now, Esc, backdrop) → don't ask again on this device (R61 AC8).
-        tap((saved) => {
-          if (data.offer && !saved && data.userId) EmailDialog.dismissOffer(data.userId);
-        }),
-      );
+  /** Emits true when an email was saved. Give `sheet` (Settings on the phone) to open it as a bottom sheet. */
+  static open(dialog: MatDialog, data: EmailDialogData = {}, sheet: MatBottomSheet | null = null): Observable<boolean> {
+    const title = data.offer ? 'Add an email' : data.current ? 'Change email' : 'Add email';
+    const closed = sheet
+      ? sheet.open<EmailDialog, EmailDialogData, boolean>(EmailDialog, { data, ariaLabel: title }).afterDismissed()
+      : dialog
+          .open<EmailDialog, EmailDialogData, boolean>(EmailDialog, {
+            data,
+            width: '440px',
+            maxWidth: 'calc(100vw - 32px)',
+            ariaLabelledBy: 'email-dialog-title',
+            autoFocus: 'input',
+          })
+          .afterClosed();
+    return closed.pipe(
+      map(Boolean),
+      // Offer closed without saving (Not now, Esc, backdrop) → don't ask again on this device (R61 AC8).
+      tap((saved) => {
+        if (data.offer && !saved && data.userId) EmailDialog.dismissOffer(data.userId);
+      }),
+    );
   }
 
   /**
@@ -147,7 +157,7 @@ export class EmailDialog {
     this.auth.emailVerify(code).subscribe({
       next: () => {
         this.notification.success('Email saved. You can now reset your PIN yourself.');
-        this.dialogRef.close(true);
+        this.close(true);
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);
@@ -162,5 +172,10 @@ export class EmailDialog {
         }
       },
     });
+  }
+
+  protected close(saved = false): void {
+    this.dialogRef?.close(saved);
+    this.sheetRef?.dismiss(saved);
   }
 }

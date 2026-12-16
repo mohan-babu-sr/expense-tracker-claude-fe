@@ -1,74 +1,60 @@
-<div class="dialog-head" mat-dialog-title>
-  <span class="dialog-head__icon" aria-hidden="true"><mat-icon>notifications</mat-icon></span>
-  <span>Notifications</span>
-</div>
+<!-- v16.9 (R74 AC9, board "NewNotifSheet"): this device at the top, then what I get (always shown — saved with my
+     account), the app-icon count moved in from Settings, Send a test + Done. -->
+<div class="pop">
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>notifications</mat-icon></span>
+    <h2 class="pop__title" id="notifications-title">Notifications</h2>
+  </div>
 
-<mat-dialog-content class="dialog-form">
-  <p class="dialog-form__hint">
-    Reminders for upcoming payments, budget warnings and a monthly recap — even when the app is closed.
-  </p>
-
-  <!-- This device (R28 AC1): icon + text for every state (NFR5) -->
-  <div class="status" [class.status--on]="state() === 'on'" role="status">
-    @switch (state()) {
-      @case ('on') {
-        <mat-icon aria-hidden="true">notifications_active</mat-icon>
-        <span class="status__text"><strong>On</strong> for this device</span>
-        <button mat-button type="button" [disabled]="busy() !== null" (click)="turnOff()">
-          {{ busy() === 'disable' ? 'Turning off…' : 'Turn off' }}
-        </button>
-      }
-      @case ('off') {
-        <mat-icon aria-hidden="true">notifications_off</mat-icon>
-        <span class="status__text"><strong>Off</strong> for this device</span>
-        <button mat-flat-button type="button" [disabled]="busy() !== null || !push.ready()" (click)="turnOn()">
-          {{ busy() === 'enable' ? 'Turning on…' : 'Turn on' }}
-        </button>
-      }
-      @case ('blocked') {
-        <mat-icon aria-hidden="true">block</mat-icon>
-        <span class="status__text">
-          <strong>Blocked.</strong> Allow notifications for this app in your browser or phone settings, then come
-          back here.
-        </span>
-      }
-      @case ('needs-install') {
-        <mat-icon aria-hidden="true">install_mobile</mat-icon>
-        <span class="status__text">
-          <strong>Install the app first.</strong> On iPhone, notifications only work in the Home Screen app: tap
-          Share → “Add to Home Screen”, open it from there, then turn them on here.
-        </span>
-      }
-      @case ('unavailable') {
-        <mat-icon aria-hidden="true">cloud_off</mat-icon>
-        <span class="status__text">Notifications aren’t available on this server.</span>
-      }
-      @default {
-        <mat-icon aria-hidden="true">info</mat-icon>
-        <span class="status__text">This browser can’t show notifications.</span>
-      }
+  <!-- This device (R28 AC1): icon + text for every state (NFR5); a switch where it can be turned on or off -->
+  <div class="device" [class.device--on]="state() === 'on'">
+    <span class="device__icon" aria-hidden="true">
+      <mat-icon>{{ deviceIcon() }}</mat-icon>
+    </span>
+    <span class="device__text" role="status">
+      <span class="device__label" id="device-label">{{ deviceName }}</span>
+      <span class="device__sub">
+        @switch (state()) {
+          @case ('on') {
+            Notifications are on
+          }
+          @case ('off') {
+            Notifications are off
+          }
+          @case ('blocked') {
+            Blocked. Allow notifications for this app in your browser or phone settings, then come back here.
+          }
+          @case ('needs-install') {
+            Install the app first. On iPhone, notifications only work in the Home Screen app: tap Share → “Add to Home
+            Screen”, open it from there, then turn them on here.
+          }
+          @case ('unavailable') {
+            Notifications aren’t available on this server.
+          }
+          @default {
+            This browser can’t show notifications.
+          }
+        }
+      </span>
+    </span>
+    @if (state() === 'on' || state() === 'off') {
+      <mat-slide-toggle
+        data-testid="device-push-toggle"
+        [attr.aria-label]="'Notifications on ' + deviceName.toLowerCase()"
+        [checked]="state() === 'on'"
+        [disabled]="busy() !== null || (state() === 'off' && !push.ready())"
+        (change)="setDevice($event)"
+      />
     }
   </div>
 
-  <!-- What I get (R28 AC2) — account-wide, only shown when this device is on -->
-  @if (state() === 'on') {
-    <ul class="prefs" aria-label="What to notify you about">
-      <li class="pref">
-        <span class="pref__icon" aria-hidden="true"><mat-icon>event_upcoming</mat-icon></span>
-        <span class="pref__text">
-          <span class="pref__label" id="pref-upcoming">Upcoming payments</span>
-          <span class="pref__sub">Once a day at 9 AM, before and on the due date</span>
-        </span>
-        <mat-slide-toggle
-          aria-labelledby="pref-upcoming"
-          [checked]="prefs().upcoming"
-          [disabled]="savingPrefs()"
-          (change)="setUpcoming($event.checked)"
-        />
-      </li>
-      @if (prefs().upcoming) {
-        <li class="pref pref--sub">
-          <span class="pref__sub pref__days-label" id="pref-days">Remind me before the due date</span>
+  <!-- What I get (R28 AC2, R32) — account-wide -->
+  <ul class="prefs" aria-label="What to notify you about">
+    <li class="pref">
+      <span class="pref__text">
+        <span class="pref__label" id="pref-upcoming">Upcoming payments</span>
+        <span class="pref__sub" id="pref-days">Remind me before the due date</span>
+        @if (prefs().upcoming) {
           <mat-button-toggle-group
             class="pref__days"
             aria-labelledby="pref-days"
@@ -83,49 +69,64 @@
               </mat-button-toggle>
             }
           </mat-button-toggle-group>
-        </li>
-      }
+        }
+      </span>
+      <mat-slide-toggle
+        aria-labelledby="pref-upcoming"
+        [checked]="prefs().upcoming"
+        [disabled]="savingPrefs()"
+        (change)="setUpcoming($event.checked)"
+      />
+    </li>
+    <li class="pref">
+      <span class="pref__text">
+        <span class="pref__label" id="pref-budget">Budget warnings</span>
+        <span class="pref__sub">At 80% and when a budget or your limit is passed</span>
+      </span>
+      <mat-slide-toggle
+        aria-labelledby="pref-budget"
+        [checked]="prefs().budget"
+        [disabled]="savingPrefs()"
+        (change)="setBudget($event.checked)"
+      />
+    </li>
+    <li class="pref">
+      <span class="pref__text">
+        <span class="pref__label" id="pref-recap">Month recap</span>
+        <span class="pref__sub">On the 1st: spent, saved and top category</span>
+      </span>
+      <mat-slide-toggle
+        aria-labelledby="pref-recap"
+        [checked]="prefs().recap"
+        [disabled]="savingPrefs()"
+        (change)="setRecap($event.checked)"
+      />
+    </li>
+    <!-- v14.2 (R56 AC3), moved here in v16.9 (R74 AC9): only where the device can show a count. Kept on this device. -->
+    @if (badgeSupported) {
       <li class="pref">
-        <span class="pref__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
         <span class="pref__text">
-          <span class="pref__label" id="pref-budget">Budget warnings</span>
-          <span class="pref__sub">When a budget or your limit reaches 80% or goes over</span>
+          <span class="pref__label" id="app-badge-label">Count on the app icon</span>
+          <span class="pref__sub" id="app-badge-sub">Upcoming payments overdue or due in 7 days</span>
         </span>
         <mat-slide-toggle
-          aria-labelledby="pref-budget"
-          [checked]="prefs().budget"
-          [disabled]="savingPrefs()"
-          (change)="setBudget($event.checked)"
+          data-testid="app-badge-toggle"
+          aria-labelledby="app-badge-label"
+          aria-describedby="app-badge-sub"
+          [checked]="appBadge()"
+          (change)="setAppBadge($event.checked)"
         />
       </li>
-      <!-- R32 (v10): one notification a month, nothing more -->
-      <li class="pref">
-        <span class="pref__icon" aria-hidden="true"><mat-icon>calendar_month</mat-icon></span>
-        <span class="pref__text">
-          <span class="pref__label" id="pref-recap">Month recap</span>
-          <span class="pref__sub">Once a month, on the 1st: spent, saved and top category</span>
-        </span>
-        <mat-slide-toggle
-          aria-labelledby="pref-recap"
-          [checked]="prefs().recap"
-          [disabled]="savingPrefs()"
-          (change)="setRecap($event.checked)"
-        />
-      </li>
-    </ul>
-    <p class="note">
-      <mat-icon aria-hidden="true">info</mat-icon>
-      These choices apply to all your devices. On / Off is just for this one. Salaries are never shown.
-    </p>
-  }
-</mat-dialog-content>
+    }
+  </ul>
+  <p class="pop__hint note">
+    These choices apply to all your devices; on / off is just for this one. Salaries are never shown.
+  </p>
 
-<mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close>Close</button>
-  @if (state() === 'on') {
-    <button mat-flat-button type="button" [disabled]="busy() !== null" (click)="sendTest()">
-      <mat-icon>notifications_active</mat-icon>
-      {{ busy() === 'test' ? 'Sending…' : 'Send test' }}
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" [disabled]="state() !== 'on' || busy() !== null" (click)="sendTest()">
+      {{ busy() === 'test' ? 'Sending…' : 'Send a test' }}
     </button>
-  }
-</mat-dialog-actions>
+    <button mat-flat-button type="button" (click)="close()">Done</button>
+  </div>
+</div>

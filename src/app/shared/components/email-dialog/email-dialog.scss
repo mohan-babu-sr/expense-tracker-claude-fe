@@ -1,6 +1,19 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
+// v16.9 (R74 AC13): the house popup layout (dialog or phone sheet).
+.email-dialog {
+  @include m.popup;
+}
+
+.email-dialog__title {
+  @include m.popup-title;
+}
+
+.email-dialog__actions {
+  @include m.popup-actions;
+}
+
 .dialog-head {
   display: flex;
   align-items: center;

@@ -1,0 +1,41 @@
+<!-- v16.9 (R74 AC8): one row, said positively; R42 / R43 AC1 rules unchanged. -->
+<div class="nc">
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>money_off</mat-icon></span>
+    <h2 class="nc__title" id="not-counted-title">Not-counted category</h2>
+  </div>
+
+  <div class="nc__category">
+    @if (name(); as n) {
+      <span class="nc__name">{{ n }}</span>
+      <a routerLink="/categories" (click)="close()">Change in Categories</a>
+    } @else if (name() === null) {
+      <span class="nc__name">None chosen</span>
+      <a routerLink="/categories" (click)="close()">Pick one in Categories</a>
+    }
+  </div>
+
+  <div class="nc__switch">
+    <span class="nc__text">
+      <span class="nc__label" id="nc-label">Leave it out of totals</span>
+      <span class="nc__hint" id="nc-hint">Its expenses stay in the list but don't count.</span>
+    </span>
+    <mat-slide-toggle
+      aria-labelledby="nc-label"
+      aria-describedby="nc-hint"
+      [checked]="excludeOn()"
+      [disabled]="!isOwner() || saving()"
+      (change)="setExclude($event.checked)"
+    />
+  </div>
+  @if (!isOwner()) {
+    <p class="nc__note">
+      <mat-icon aria-hidden="true">lock</mat-icon>
+      Only the group owner can change this
+    </p>
+  }
+
+  <div class="nc__actions">
+    <button mat-flat-button type="button" (click)="close()">Done</button>
+  </div>
+</div>

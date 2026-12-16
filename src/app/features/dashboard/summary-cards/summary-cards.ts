@@ -33,7 +33,6 @@ export interface Pace {
   status: PaceStatus;
   label: string;
   icon: string;
-  dayText: string | null;
   aria: string;
 }
 
@@ -104,12 +103,12 @@ export class SummaryCards {
     };
   });
 
-  /** Current month: "Day 4 of 31"; other months: null. */
+  /** Current month: "day 4 of 31" (in the hero line, R75 AC5); other months: null. */
   protected readonly dayText = computed(() => {
     const month = this.data().month;
     if (month !== currentMonth()) return null;
     const [y, mo] = month.split('-').map(Number);
-    return `Day ${Number(todayIso().slice(8))} of ${new Date(y, mo, 0).getDate()}`;
+    return `day ${Number(todayIso().slice(8))} of ${new Date(y, mo, 0).getDate()}`;
   });
 
   /**
@@ -142,7 +141,6 @@ export class SummaryCards {
       status,
       label,
       icon,
-      dayText: this.dayText(),
       aria: isCurrent ? `${words}; ${Math.round(share)}% of the month gone. ${label}.` : `${words}. ${label}.`,
     };
   });

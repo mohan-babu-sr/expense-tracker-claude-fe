@@ -1,0 +1,198 @@
+// Settings › Appearance (R74 AC10, board "NewAppearance"): preview card, four stacked pickers, device rows, footnote.
+@use 'sass:list';
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+
+// A small Home hero in the chosen look (it uses the same theme variables, so it follows every choice at once).
+.preview {
+  @include m.hero-surface;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  padding: v.$space-4;
+}
+
+.preview__eyebrow {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+}
+
+.preview__label {
+  font: var(--mat-sys-body-medium);
+  font-weight: 600;
+}
+
+.preview__amount {
+  @include m.amount-xl;
+}
+
+.preview__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+.preview__fill {
+  display: block;
+  width: 58%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--app-accent);
+}
+
+.preview__line {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.preview__spent {
+  @include m.amount;
+  color: var(--mat-sys-on-surface);
+  font-weight: 700;
+}
+
+// One card, each picker = its label over a full-width segmented control.
+.pickers {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+
+  // Laptop (board "NewSettingsLaptop"): two pickers per row in the wide pane.
+  @include m.laptop {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: v.$space-5;
+  }
+
+  padding: v.$space-4;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+}
+
+.picker__label {
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+// ---- Segmented control (native radios), full width under its label ----
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+.segmented__option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-1;
+  min-height: 40px;
+  border-radius: v.$radius-pill;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  @include m.motion(background-color, color, box-shadow);
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+
+  // Selected: raised pill + accent + bold + check icon (not colour alone — NFR5).
+  &:has(input:checked) {
+    background: v.$surface-card;
+    color: var(--mat-sys-primary);
+    font-weight: 700;
+    box-shadow: v.$shadow-card;
+  }
+}
+
+// v14.0 (R47): density — two choices; v16.9: text size — four "Aa" in one row (short enough everywhere).
+.segmented--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.segmented--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+// Growing "Aa" (R74 AC10): px on purpose — each shows its own step, whatever text size is chosen now.
+.aa {
+  line-height: 1;
+}
+
+.aa--small {
+  font-size: 13px;
+}
+
+.aa--default {
+  font-size: 16px;
+}
+
+.aa--large {
+  font-size: 19px;
+}
+
+.aa--larger {
+  font-size: 22px;
+}
+
+.segmented__option span:not(.swatch) {
+  @include m.truncate;
+}
+
+// v16.0 (R65 AC3): Colour choices — a dot in each theme's own accent (light → dark shade), the chosen one with a ✓.
+.swatch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+
+  .segmented__option & mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+@each $name, $a in v.$palettes {
+  .swatch--#{$name} {
+    background: linear-gradient(135deg, list.nth($a, 1), list.nth($a, 4));
+    color: list.nth($a, 2); // white ✓ on the deep half
+  }
+}
+
+.footnote {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  text-align: center;
+}

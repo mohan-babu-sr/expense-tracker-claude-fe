@@ -16,6 +16,7 @@ const PAGES = 3;
  * v16.2 "How a month works" (R67 AC1, design §31.9, board 1.12): shown once after creating a group. Three pages —
  * the month sum, everyone adds, start with your salary. A bottom sheet on the phone, a dialog elsewhere (like
  * Customise). The page title takes focus on a page change, so a screen reader reads the new page.
+ * v16.9 (R74 AC12): also opened from Settings › Help & about, so it lives in SharedModule.
  */
 @Component({
   selector: 'app-first-run-sheet',

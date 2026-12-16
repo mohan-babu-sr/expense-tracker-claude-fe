@@ -26,7 +26,7 @@ export function celebrateOnce(key: string): boolean {
   return !prefersReducedMotion();
 }
 
-/** v16.8 (R73 AC5): Settings › App & display › Vibrate on taps — SettingsService keeps it in step. */
+/** v16.8 (R73 AC5): Settings › Appearance › Vibrate on taps — SettingsService keeps it in step. */
 export const hapticsOn = signal(true);
 
 /**

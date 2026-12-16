@@ -7,8 +7,11 @@
     <a mat-button routerLink="/upcoming">View all</a>
   </div>
   <ul class="coming-up__list">
-    @for (item of items(); track item.id) {
+    @for (item of shown(); track item.id) {
       <li><app-upcoming-item [item]="item" [showActions]="false" (edit)="open()" /></li>
     }
   </ul>
+  @if (moreCount() > 0) {
+    <a class="coming-up__more" routerLink="/upcoming" data-testid="coming-up-more">{{ moreCount() }} more</a>
+  }
 </section>

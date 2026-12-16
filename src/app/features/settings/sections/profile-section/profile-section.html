@@ -1,0 +1,133 @@
+<!-- v16.9 (R74 AC6, AC15; design §34.7; board "NewProfileSignIn") -->
+@if (userMe(); as m) {
+  <!-- Name as a field: Save shows while it differs; Enter saves (§34.7). -->
+  <form class="hero" [formGroup]="form" (ngSubmit)="saveName()" novalidate>
+    <app-member-avatar class="hero__avatar" [userId]="m.user.id" [name]="m.user.name" size="lg" />
+    <mat-form-field class="hero__field" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Your name</mat-label>
+      <input matInput formControlName="name" maxlength="40" autocomplete="name" enterkeyhint="done" />
+      @if (form.controls.name.hasError('server')) {
+        <mat-error>{{ form.controls.name.getError('server') }}</mat-error>
+      } @else {
+        <mat-error>Name is required</mat-error>
+      }
+    </mat-form-field>
+    @if (changed()) {
+      <button matButton="tonal" type="submit" class="hero__save" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : 'Save' }}
+      </button>
+    }
+  </form>
+
+  <ul class="group-list">
+    <li class="list-row">
+      <span class="list-row__icon list-row__icon--muted" aria-hidden="true"><mat-icon>smartphone</mat-icon></span>
+      <span class="list-row__text">
+        <span class="row-label">Mobile number</span>
+        <span class="row-hint">+91 {{ m.user.mobile }}</span>
+      </span>
+      <span class="pill"><mat-icon aria-hidden="true">lock</mat-icon>Locked</span>
+    </li>
+    @if (m.group) {
+      <li class="list-row">
+        <span class="list-row__icon list-row__icon--muted" aria-hidden="true"><mat-icon>group</mat-icon></span>
+        <span class="list-row__text">
+          <span class="row-label">Group</span>
+          <span class="row-hint">{{ roleLine() }}</span>
+        </span>
+        <span class="pill"><mat-icon aria-hidden="true">lock</mat-icon>Locked</span>
+      </li>
+    }
+  </ul>
+  <p class="note">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <span>Only the site admin can change these.</span>
+  </p>
+
+  <div class="block">
+    <h2 class="group__label">Sign-in</h2>
+    <ul class="group-list">
+      <!-- R26 AC3: only on browsers that can do passkeys -->
+      @if (passkeys.supported()) {
+        <li class="list-row">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>fingerprint</mat-icon></span>
+          <span class="list-row__text">
+            <span class="row-label" id="faceid-label">{{ faceIdLabel }}</span>
+            @if (m.passkeyCount; as n) {
+              <span class="row-hint">
+                On · {{ n }} {{ n === 1 ? 'device' : 'devices' }} ·
+                <button type="button" class="row-link" (click)="openPasskeys()">Manage</button>
+              </span>
+            } @else {
+              <span class="row-hint">Sign in without typing your PIN</span>
+            }
+          </span>
+          <mat-slide-toggle aria-labelledby="faceid-label" [checked]="faceIdOn()" (change)="toggleFaceId($event)" />
+        </li>
+      }
+      <li>
+        <button type="button" class="list-row" (click)="changePin()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>pin</mat-icon></span>
+          <span class="list-row__text">
+            <span class="row-label">Change PIN</span>
+            <span class="row-hint">Signs out your other devices</span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+      <!-- R61 AC7: verified email for "Forgot PIN" -->
+      <li>
+        <button type="button" class="list-row" (click)="openEmail()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>mail</mat-icon></span>
+          <span class="list-row__text">
+            <!-- T292: Verified sits by the label, so a long address keeps the full width on a 360 px phone -->
+            <span class="row-head">
+              <span class="row-label">Email for PIN reset</span>
+              @if (m.user.email) {
+                <span class="pill pill--ok"><mat-icon aria-hidden="true">check</mat-icon>Verified</span>
+              }
+            </span>
+            <span class="row-hint row-hint--wrap" data-testid="email-row-sub">
+              {{ m.user.email || 'No email — add one so you can reset your PIN yourself' }}
+            </span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+    </ul>
+  </div>
+} @else if (me()?.kind === 'admin') {
+  <!-- R74 AC15: the admin — no name field, no mobile / group, no PIN -->
+  <div class="hero">
+    <span class="hero__admin" aria-hidden="true"><mat-icon>admin_panel_settings</mat-icon></span>
+    <span class="list-row__text">
+      <span class="hero__name">{{ adminName() }}</span>
+      <span class="row-hint">Administrator</span>
+    </span>
+  </div>
+  <div class="block">
+    <h2 class="group__label">Sign-in</h2>
+    <ul class="group-list">
+      <li>
+        <a class="list-row" routerLink="/admin/password">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>password</mat-icon></span>
+          <span class="list-row__text"><span class="row-label">Change password</span></span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+    </ul>
+  </div>
+}
+
+<!-- R13 AC1a: ends every session of this account, e.g. a lost phone -->
+<ul class="group-list">
+  <li>
+    <button type="button" class="list-row danger" [disabled]="signingOutAll()" (click)="signOutAll()">
+      <span class="list-row__icon" aria-hidden="true"><mat-icon>devices</mat-icon></span>
+      <span class="list-row__text">
+        <span class="row-label">{{ signingOutAll() ? 'Signing out…' : 'Sign out of all devices' }}</span>
+        <span class="row-hint">Use this if you lost a phone</span>
+      </span>
+    </button>
+  </li>
+</ul>

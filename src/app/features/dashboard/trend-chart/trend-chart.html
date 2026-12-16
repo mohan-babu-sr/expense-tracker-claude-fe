@@ -1,9 +1,11 @@
-<section class="chart-card" aria-labelledby="trend-chart-title">
-  <div class="chart-card__head">
-    <h2 class="chart-card__title" id="trend-chart-title">
-      {{ months().length === 6 ? 'Last 6 months' : 'Last ' + months().length + ' months' }}
-    </h2>
-  </div>
+<section class="chart-card" [class.chart-card--embedded]="embedded()" [attr.aria-labelledby]="embedded() ? null : 'trend-chart-title'">
+  @if (!embedded()) {
+    <div class="chart-card__head">
+      <h2 class="chart-card__title" id="trend-chart-title">
+        {{ months().length === 6 ? 'Last 6 months' : 'Last ' + months().length + ' months' }}
+      </h2>
+    </div>
+  }
   <div class="chart-card__canvas chart-card__canvas--trend">
     <canvas
       baseChart

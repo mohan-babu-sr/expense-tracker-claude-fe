@@ -1,0 +1,14 @@
+// Settings search results (R74 AC5): rows use settings-list.scss; the empty state is a quiet centred line.
+@use 'variables' as v;
+
+:host {
+  display: block;
+}
+
+.results__status {
+  margin: 0;
+  padding: v.$space-6 v.$space-4;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-large);
+  text-align: center;
+}

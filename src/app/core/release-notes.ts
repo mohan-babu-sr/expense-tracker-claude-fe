@@ -1,0 +1,19 @@
+/**
+ * v16.9 (R74 AC12, design §34.9): "What's new in <version>" on Settings › Help & about — 2–4 short lines per version,
+ * sentence case. No entry for the running version → no card. Each release task adds its version's lines.
+ */
+export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
+  '16.8': ['Side menu on laptop', 'Add / Edit form as on the board', 'Vibrate on taps; Skip in Get started'],
+  '16.9': [
+    'New Settings: six sections, with values on each row',
+    'Search settings',
+    'Settings popups slide up from the bottom on the phone',
+    'Members see only part of other mobile numbers',
+  ],
+  '17.0': [
+    'Home is about half as long',
+    'Get started folds into one row with Continue',
+    'By category shows sorted bars',
+    'One Trends card: This month, 6 months, By day',
+  ],
+};

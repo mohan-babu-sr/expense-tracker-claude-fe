@@ -9,6 +9,10 @@
   height: 100%;
 }
 
+.cal--embedded {
+  @include m.embedded-surface;
+}
+
 .cal__head {
   display: flex;
   flex-wrap: wrap;

@@ -1,5 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { DEFAULT_ORDER, resolveOrder } from './dashboard-cards';
+import { DEFAULT_ORDER, resolveHidden, resolveOrder } from './dashboard-cards';
 
 /** localStorage key — this device's dashboard arrangement (R51 AC3). */
 const STORAGE_KEY = 'expense-tracker.dashboard';
@@ -13,7 +13,8 @@ function read(): StoredLayout | null {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<StoredLayout> | null;
     if (!raw || !Array.isArray(raw.order) || !Array.isArray(raw.hidden)) return null;
-    return { order: raw.order.filter((x) => typeof x === 'string'), hidden: raw.hidden.filter((x) => typeof x === 'string') };
+    const hidden = resolveHidden(raw.hidden.filter((x) => typeof x === 'string')); // v17.0: old chart ids → Trends
+    return { order: raw.order.filter((x) => typeof x === 'string'), hidden };
   } catch {
     return null; // storage blocked or a broken value → the default layout
   }

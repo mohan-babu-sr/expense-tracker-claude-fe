@@ -68,20 +68,24 @@
   width: 60%;
 }
 
-.sk-circle {
-  @extend %shape;
-  width: 140px;
-  height: 140px;
-  margin: v.$space-4 auto;
-  border-radius: 50%;
+.sk-line--title {
+  width: 35%;
+  height: 16px;
 }
 
+// The hero's big number (44 px on the real card).
+.sk-line--number {
+  width: 55%;
+  height: 40px;
+}
+
+// v17.0 (§35.8): a rounded square, as the category tiles of the real rows.
 .sk-avatar {
   @extend %shape;
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: v.$radius-md;
 }
 
 // ---- list
@@ -122,75 +126,39 @@
   gap: v.$space-3;
 }
 
-// ---- dashboard: same grid as the real summary cards (hero spans 2 rows on laptop)
-.sk-dash {
+// ---- v17.0 (R75 AC10, §35.8): Home and the hero + list pages, one column like the real pages.
+.sk-stack {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: v.$space-3;
-
-  @include m.laptop {
-    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
-  }
+  gap: v.$space-4;
 }
 
-.sk-dash__hero {
-  grid-column: 1 / -1;
+.sk-hero {
+  @include m.hero-surface;
   display: grid;
   gap: v.$space-3;
-  min-height: 180px;
-  background: var(--mat-sys-primary);
-
-  @include m.laptop {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-  }
 }
 
-.sk-line--on-primary {
-  background-color: color-mix(in srgb, var(--mat-sys-on-primary) 22%, transparent);
-}
-
-.sk-dash__bars {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  align-items: end;
+.sk-fold {
+  display: flex;
+  align-items: center;
   gap: v.$space-3;
-  height: 64px;
-  margin-top: auto;
 }
 
-.sk-dash__bar {
+.sk-ring {
   @extend %shape;
-  height: 60%;
-  border-radius: 6px 6px 2px 2px;
-
-  &:nth-child(2n) {
-    height: 85%;
-  }
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
 }
 
-.sk-dash__tile {
+.sk-pill {
+  flex: none;
+  width: 96px;
+  height: 36px;
+}
+
+.sk-bar {
   display: grid;
-  gap: v.$space-3;
-}
-
-.sk-dash__tile--wide {
-  grid-column: 1 / -1;
-
-  @include m.laptop {
-    grid-column: 2 / span 2;
-  }
-}
-
-.sk-dash__chart {
-  grid-column: 1 / -1;
-  min-height: 200px;
-
-  @include m.laptop {
-    grid-column: span 1;
-
-    &:last-child {
-      grid-column: 2 / span 2;
-    }
-  }
+  gap: v.$space-2;
 }

@@ -1,0 +1,11 @@
+// Settings section (R74, design §34). Rows use settings-list.scss.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+}
+

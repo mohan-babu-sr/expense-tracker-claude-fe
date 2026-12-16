@@ -1,0 +1,76 @@
+// Not-counted category sheet / dialog (R74 AC8, design §34.6): the same layout in the phone sheet (styles.scss gives
+// the grabber + padding) and the dialog.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.nc {
+  @include m.popup;
+}
+
+.nc__title {
+  @include m.popup-title;
+}
+
+.nc__category {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: v.$space-1 v.$space-3;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+
+  a {
+    color: var(--app-accent);
+    font: var(--mat-sys-label-large);
+    font-weight: 700;
+  }
+}
+
+.nc__name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.nc__switch {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.nc__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nc__label {
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
+}
+
+.nc__hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.nc__note {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.nc__actions {
+  @include m.popup-actions;
+}

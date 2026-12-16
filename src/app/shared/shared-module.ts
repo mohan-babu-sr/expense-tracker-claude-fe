@@ -62,6 +62,7 @@ import { LongPressDirective } from './directives/long-press.directive';
 import { BulkActionsBar } from './components/bulk-actions-bar/bulk-actions-bar';
 import { PlanSummary } from './components/plan-summary/plan-summary';
 import { SalaryDialog } from './components/salary-dialog/salary-dialog';
+import { FirstRunSheet } from './components/first-run-sheet/first-run-sheet';
 import { PinPromptDialog } from './components/pin-prompt-dialog/pin-prompt-dialog';
 import { PasskeySetupDialog } from './components/passkey-setup-dialog/passkey-setup-dialog';
 import { Skeleton } from './components/skeleton/skeleton';
@@ -157,6 +158,7 @@ const DECLARATIONS = [
   DateSheet, // v16.7 (R72 AC1): the phone's calendar sheet
   AmountPad, // v14.2 (R53): Quick Add's number pad
   QuickAdd, // v14.2 (R53): phone Add — amount first
+  FirstRunSheet, // v16.2 (R67 AC1): Home once after creating a group; v16.9 (R74 AC12): Settings › Help & about
 ];
 
 /**

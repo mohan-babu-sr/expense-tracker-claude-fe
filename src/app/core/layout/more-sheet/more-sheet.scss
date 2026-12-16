@@ -66,6 +66,8 @@
 
 .more__avatar {
   border-radius: 50%;
+  background: var(--me-bg); // my member colour (R74 AC16), set from the template
+  color: var(--me-fg);
   font-weight: 800;
 }
 

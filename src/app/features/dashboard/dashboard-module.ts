@@ -1,10 +1,8 @@
 import { NgModule } from '@angular/core';
 import {
-  ArcElement,
   BarController,
   BarElement,
   CategoryScale,
-  DoughnutController,
   Filler,
   Legend,
   LineController,
@@ -30,13 +28,13 @@ import { CustomiseDialog } from './customise-dialog/customise-dialog';
 import { InsightsCard } from './insights-card/insights-card';
 import { RunningTotalCard } from './running-total-card/running-total-card';
 import { SetupCard } from './setup-card/setup-card';
-import { FirstRunSheet } from './first-run-sheet/first-run-sheet';
+import { TrendsCard } from './trends-card/trends-card';
 
 /**
  * Lazy-loaded dashboard feature (design §4/§5, R7, R8 AC4).
  * The one exception to "features import only SharedModule": charts are imported and provided HERE,
- * so Chart.js (~125 kB) downloads only when the dashboard is opened. Only the parts the doughnut
- * and bar charts need are registered — Chart.js tree-shakes the rest.
+ * so Chart.js (~125 kB) downloads only when the dashboard is opened. Only the parts the bar and
+ * line charts need are registered (v17.0: the doughnut went — By category is CSS bars) — Chart.js tree-shakes the rest.
  */
 @NgModule({
   declarations: [
@@ -53,14 +51,12 @@ import { FirstRunSheet } from './first-run-sheet/first-run-sheet';
     InsightsCard,
     RunningTotalCard,
     SetupCard,
-    FirstRunSheet, // v16.2 (R67 AC1)
+    TrendsCard,
   ],
   imports: [SharedModule, DashboardRoutingModule, BaseChartDirective],
   providers: [
     provideCharts({
       registerables: [
-        DoughnutController,
-        ArcElement,
         BarController,
         BarElement,
         CategoryScale,

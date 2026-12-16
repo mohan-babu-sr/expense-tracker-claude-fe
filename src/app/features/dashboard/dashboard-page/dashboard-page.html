@@ -77,9 +77,6 @@
             <!-- R14 AC6: independent of the month picker; hidden when nothing is due -->
             <app-coming-up-card [items]="d.comingUp.items" [total]="d.comingUp.total" />
           }
-          @case ('running') {
-            <app-running-total-card [data]="running()!" [month]="month()" />
-          }
           @case ('category') {
             <app-category-chart
               [data]="d.byCategory"
@@ -88,11 +85,9 @@
               (openCategory)="openCategory($event)"
             />
           }
-          @case ('trend') {
-            <app-trend-chart [data]="d.last6Months" />
-          }
-          @case ('calendar') {
-            <app-spend-calendar [month]="month()" [byDay]="d.byDay" (openDay)="openDay($event)" />
+          @case ('trends') {
+            <!-- v17.0 (R75 AC4): one Trends card with This month · 6 months · By day -->
+            <app-trends-card [running]="running()" [last6Months]="d.last6Months" [byDay]="d.byDay" [month]="month()" (openDay)="openDay($event)" />
           }
           @case ('recent') {
             <section class="recent" aria-labelledby="recent-title">
@@ -102,7 +97,8 @@
               </div>
               @if (d.recent.length) {
                 <div class="recent__list">
-                  @for (e of d.recent; track e.id) {
+                  <!-- v17.0 (R75 AC9): a phone lists the 3 newest; "View all" has the rest -->
+                  @for (e of isPhone() ? d.recent.slice(0, 3) : d.recent; track e.id) {
                     <app-expense-list-item [expense]="e" [showActions]="false" [class.row--new]="e.id === newId()" (edit)="onEdit($event)" />
                   }
                 </div>

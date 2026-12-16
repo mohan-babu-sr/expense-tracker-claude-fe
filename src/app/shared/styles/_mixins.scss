@@ -67,6 +67,15 @@
   }
 }
 
+/// v17.0 (§35.5): a card's own surface turned off — it sits inside another card (the Trends card's tabs).
+/// Use after `card-surface` on the same element (a modifier class), so these win.
+@mixin embedded-surface {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
 /// Single-line text with "…" — the flex/grid parent needs `min-width: 0` on this item.
 @mixin truncate {
   overflow: hidden;
@@ -191,5 +200,44 @@
 
   @include laptop {
     padding: 0 v.$space-5;
+  }
+}
+
+/// v16.9 (R74 AC13, design §34.6): one layout for a popup that is a bottom sheet on the phone and a dialog elsewhere
+/// (the "house opener"). Plain markup, no mat-dialog-* parts (they need a dialog around them). The sheet container
+/// already pads 8 / 16 and draws the grabber (styles.scss); the dialog gets the padding here.
+@mixin popup {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  padding: v.$space-5;
+
+  @include phone {
+    padding: v.$space-2 0 v.$space-3;
+  }
+}
+
+/// The popup's title: an <h2> (its id names the dialog for screen readers).
+@mixin popup-title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+}
+
+/// Buttons at the bottom: right-aligned in a dialog; full width side by side on the phone (DESIGN §6.5).
+@mixin popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: v.$space-2;
+
+  button {
+    min-height: 48px;
+  }
+
+  @include phone {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 }

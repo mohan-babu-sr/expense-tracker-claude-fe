@@ -1,0 +1,85 @@
+<!-- v16.9 (R74 AC12, board "NewHelpAbout"): logo + version + Check, What's new, Help. -->
+<div class="about">
+  <app-logo class="about__logo" [size]="52" />
+  <span class="about__text">
+    <span class="about__name">ExpenseTracker</span>
+    <span class="about__version" data-testid="app-version">
+      <span class="nowrap">Version {{ appVersion }} ·</span>&ngsp;<span class="nowrap">{{ updateReady() ? 'Update ready' : 'Up to date' }}</span>
+    </span>
+  </span>
+  <!-- Check for update (R24): the same ↻ spins in place while checking -->
+  <button
+    matButton="tonal"
+    type="button"
+    class="about__check"
+    aria-label="Check for update"
+    [disabled]="checkingUpdate()"
+    (click)="checkForUpdate()"
+  >
+    <mat-icon [class.spin]="checkingUpdate()" aria-hidden="true">refresh</mat-icon>
+    {{ checkingUpdate() ? 'Checking…' : 'Check' }}
+  </button>
+</div>
+
+@if (notes.length) {
+  <section class="news" aria-labelledby="news-title">
+    <h2 class="news__title" id="news-title">
+      <span class="news__pill">New</span>
+      What’s new in {{ appVersion }}
+    </h2>
+    <ul class="news__list">
+      @for (line of notes; track line) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+  </section>
+}
+
+<div>
+  <h2 class="group__label">Help</h2>
+  <ul class="group-list">
+    <!-- R67: the first-run guide again (group members only — it is about a group's month) -->
+    @if (groupName(); as name) {
+      <li>
+        <button type="button" class="list-row" (click)="openGuide(name)">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>lightbulb</mat-icon></span>
+          <span class="list-row__text">
+            <span class="list-row__label">How a month works</span>
+            <span class="list-row__sub">Three short pages</span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+    }
+
+    <!-- Install (R16 AC6): only while the app is not installed -->
+    @if (!installed()) {
+    @if (install.canInstall()) {
+      <li>
+        <button type="button" class="list-row" (click)="installApp()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>install_mobile</mat-icon></span>
+          <span class="list-row__text">
+            <span class="list-row__label">Install app</span>
+            <span class="list-row__sub">Home screen, full-screen and faster</span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">download</mat-icon>
+        </button>
+      </li>
+    } @else {
+      <li class="list-row list-row--static">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>install_mobile</mat-icon></span>
+        <span class="list-row__text">
+          <span class="list-row__label">Install app</span>
+          <span class="list-row__sub list-row__sub--wrap">
+            @if (install.isIos) {
+              In Safari tap Share, then “Add to Home Screen”.
+            } @else {
+              Open your browser’s menu and choose “Install app” or “Add to Home screen”.
+            }
+          </span>
+        </span>
+      </li>
+    }
+    }
+  </ul>
+</div>

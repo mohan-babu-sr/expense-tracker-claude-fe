@@ -14,48 +14,19 @@ $head-height: $toggle-height + 6px;
   container-type: inline-size; // v11 (§20.8): the category card lays out by its own width, not the window's
 }
 
-// ---- v11 (§20.8): doughnut + legend. Stacked on narrow cards (phones); side by side on a wide card, centred in
-// whatever height the row gives, so the card no longer stacks 240px of doughnut over a long legend.
-.cat-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
+.chart-card--embedded {
+  @include m.embedded-surface;
 }
 
 // §20.9: in the laptop two-column row the card has a fixed height (contain: size, dashboard-page.scss) — the body
 // takes what is left and scrolls if a long list ever needs more. On phones it is simply as tall as its content.
-.cat-body,
 .member-body {
+  flex: 1;
   min-height: 0;
   overflow-y: auto;
 }
 
-.member-body {
-  flex: 1;
-}
-
 @container (min-width: 380px) {
-  .cat-body {
-    display: grid;
-    grid-template-columns: 160px minmax(0, 1fr);
-    align-items: center;
-    gap: v.$space-5;
-  }
-
-  .chart-card__canvas--doughnut {
-    height: 160px;
-  }
-
-  .cat-body .cat-legend {
-    margin-top: 0;
-  }
-
-  .chart-card__center-value {
-    font: var(--mat-sys-title-medium); // the hole of a 160px doughnut is ~95px wide
-    font-weight: 700;
-  }
-
   // §20.9: compact By member rows — name · bar · amount on one line, the per-member split under the bar — so
   // switching from All doesn't need more height than the doughnut view. The top member key is dropped: every
   // row already names its members next to their colour dots.
@@ -94,16 +65,6 @@ $head-height: $toggle-height + 6px;
   }
 }
 
-@container (min-width: 440px) {
-  .cat-body {
-    grid-template-columns: 180px minmax(0, 1fr);
-  }
-
-  .chart-card__canvas--doughnut {
-    height: 180px;
-  }
-}
-
 .chart-card__head {
   display: flex;
   flex-wrap: wrap;
@@ -128,6 +89,11 @@ $head-height: $toggle-height + 6px;
 .chart-card__canvas {
   position: relative;
   height: 220px;
+
+  // v17.0 (R75 AC9): shorter on a phone — Home's length.
+  @include m.phone {
+    height: 150px;
+  }
 
   @include m.laptop {
     height: 240px;
@@ -193,28 +159,6 @@ $head-height: $toggle-height + 6px;
   color: v.$budget-warning;
 }
 
-// Total in the middle of the doughnut (the legend is HTML below, so the canvas is the doughnut only).
-.chart-card__center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.chart-card__center-label {
-  font: var(--mat-sys-label-medium);
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.chart-card__center-value {
-  @include m.amount;
-  font: var(--mat-sys-title-large);
-  font-weight: 700;
-}
-
 .chart-card__empty {
   display: grid;
   flex: 1;
@@ -256,51 +200,82 @@ $head-height: $toggle-height + 6px;
   }
 }
 
-// ---- All: legend as buttons — dot · name · amount · %
-.cat-legend {
+// ---- All (v17.0, R75 AC3): sorted bars — name · amount · % on top, a bar in the category's colour under it.
+.cat-bars {
   @extend %list-reset;
   display: grid;
   gap: 2px;
-  margin-top: v.$space-3;
 }
 
-.cat-legend__item {
+.cat-bar {
   @extend %tap-row;
-  @include m.touch-target;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto 3.5ch;
-  align-items: center;
-  gap: v.$space-3;
-  padding: 0 v.$space-2;
-
-  // A mouse doesn't need 44px rows (R10's minimum is for fingers) — tighter list on laptops (§20.8).
-  @media (hover: hover) and (pointer: fine) {
-    min-height: 36px;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  padding: v.$space-2;
 }
 
-.cat-legend__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--mat-sys-outline);
+.cat-bar__top {
+  display: flex;
+  align-items: baseline;
+  gap: v.$space-2;
 }
 
-.cat-legend__name {
-  @include m.truncate;
-  font: var(--mat-sys-body-medium);
+.cat-bar__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word; // wraps, never "…" (R74 AC16)
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
 }
 
-.cat-legend__amount {
+.cat-bar__amount {
   @include m.amount;
   font: var(--mat-sys-label-large);
+  font-weight: 800;
 }
 
-.cat-legend__pct {
+.cat-bar__pct {
   @include m.amount;
+  min-width: 3.5ch;
   font: var(--mat-sys-label-medium);
   color: var(--mat-sys-on-surface-variant);
   text-align: right;
+}
+
+.cat-bar__track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+.cat-bar__fill {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: v.$radius-pill;
+  background: var(--mat-sys-outline); // replaced by the category's colour from the template
+}
+
+// "2 more categories" / "Show fewer" — a text button in the accent.
+.cat-more {
+  @include m.touch-target;
+  align-self: flex-start;
+  margin-top: v.$space-1;
+  padding: 0 v.$space-2;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: none;
+  color: var(--app-accent);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+  }
 }
 
 // ---- By member: the shared member colours (styles.scss --member-N, same as the avatars) — never a category colour.

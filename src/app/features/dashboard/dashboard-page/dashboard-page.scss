@@ -32,6 +32,7 @@
 // v14.1 (R51, design §25.6): one grid for every card below the hero, in this device's order. Full width by default;
 // two neighbouring "half" cards share a row from the width the registry gives them (pairCards): the charts from
 // laptop (v11 §20.8 — the rail leaves ≥ 400px a half at 960px since v14.0), calendar + recent from tablet (R45 AC2).
+// v17.0 (T295): the three charts in the Trends slot until T299 makes them one tabbed card.
 .board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

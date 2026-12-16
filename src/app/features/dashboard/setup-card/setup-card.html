@@ -1,25 +1,49 @@
 <section class="setup" aria-labelledby="setup-title">
-  <div class="setup__head">
-    <div class="setup__ring">
-      <mat-progress-spinner mode="determinate" [value]="percent()" diameter="48" strokeWidth="5" aria-hidden="true" />
-      <mat-icon class="setup__ring-icon" aria-hidden="true">checklist</mat-icon>
+  <!-- v17.0 (R75 AC1, design §35.2): folded to one row — ring, "Get started · 3 of 6", the next step, Continue. -->
+  <div class="setup__fold">
+    <!-- The ring shows "2/6" on the phone, where the title keeps only "Get started" visible (the count is still spoken). -->
+    <div class="setup__ring" aria-hidden="true">
+      <mat-progress-spinner mode="determinate" [value]="percent()" diameter="40" strokeWidth="5" />
+      <span class="setup__ring-count">{{ done() }}/{{ steps().length }}</span>
     </div>
     <div class="setup__heading">
-      <h2 class="setup__title" id="setup-title">Get started</h2>
+      <h2 class="setup__title" id="setup-title">Get started<span class="setup__of"> · {{ done() }} of {{ steps().length }}</span></h2>
+      @if (next(); as n) {
+        <p class="setup__next" data-testid="setup-next">Next: {{ n.label }}</p>
+      }
+    </div>
+    @if (next(); as n) {
+      <button matButton="tonal" type="button" class="setup__continue" [attr.aria-label]="'Continue — ' + n.label" (click)="go.emit(n.id)">
+        Continue
+      </button>
+    }
+    <button
+      mat-icon-button
+      type="button"
+      aria-label="Show all steps"
+      aria-controls="setup-steps"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      <mat-icon>{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
+    </button>
+  </div>
+
+  <div class="setup__body" id="setup-steps" [hidden]="!expanded()">
+    <div class="setup__head">
       <p class="setup__count" data-testid="setup-count">
         {{ done() }} of {{ steps().length }} done{{ skippedCount() ? ' · ' + skippedCount() + ' skipped' : '' }}
       </p>
-    </div>
-    <button mat-icon-button type="button" aria-label="Get started options" [matMenuTriggerFor]="menu">
-      <mat-icon>more_vert</mat-icon>
-    </button>
-    <mat-menu #menu="matMenu">
-      <button mat-menu-item type="button" (click)="hide.emit()">
-        <mat-icon aria-hidden="true">visibility_off</mat-icon>
-        Hide checklist
+      <button mat-icon-button type="button" aria-label="Get started options" [matMenuTriggerFor]="menu">
+        <mat-icon>more_vert</mat-icon>
       </button>
-    </mat-menu>
-  </div>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item type="button" (click)="hide.emit()">
+          <mat-icon aria-hidden="true">visibility_off</mat-icon>
+          Hide checklist
+        </button>
+      </mat-menu>
+    </div>
 
   <ol class="setup__steps">
     @for (step of steps(); track step.id; let i = $index) {
@@ -55,4 +79,5 @@
       </li>
     }
   </ol>
+  </div>
 </section>

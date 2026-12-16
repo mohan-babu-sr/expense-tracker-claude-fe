@@ -17,7 +17,7 @@ export type ColourTheme = 'mint' | 'ocean' | 'violet';
  */
 export interface AppSettings {
   theme: ThemePreference;
-  /** v16.0 (R65 AC3): Settings › App & display › Colour. */
+  /** v16.0 (R65 AC3): Settings › Appearance › Colour. */
   palette: ColourTheme;
   textSize: TextSize;
   density: Density;

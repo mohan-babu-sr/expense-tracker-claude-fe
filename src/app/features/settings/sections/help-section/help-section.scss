@@ -1,0 +1,84 @@
+// Settings › Help & about (R74 AC12, board "NewHelpAbout"). Rows use settings-list.scss.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+}
+
+// Logo, name, version and Check on one hero card.
+.about {
+  @include m.hero-surface;
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  padding: v.$space-4;
+}
+
+.about__logo {
+  flex: none;
+}
+
+.about__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.about__name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.about__version {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.nowrap {
+  white-space: nowrap; // "Version 16.9 ·" / "Up to date" wrap only between the two
+}
+
+.about__check {
+  flex: none;
+}
+
+// What's new: a card with a "New" chip and 2–4 short lines.
+.news {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  padding: v.$space-4;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+}
+
+.news__title {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0;
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.news__pill {
+  padding: 2px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font: var(--mat-sys-label-small);
+  font-weight: 700;
+}
+
+.news__list {
+  margin: 0;
+  padding-left: v.$space-5;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}

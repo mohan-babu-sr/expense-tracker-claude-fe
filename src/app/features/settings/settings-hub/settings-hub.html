@@ -1,0 +1,125 @@
+<!-- v16.9 (R74 AC2, design §34.3): profile card · groups with values · Sign out. -->
+<a class="profile-card" routerLink="/settings" [queryParams]="{ tab: 'profile' }">
+  @if (userMe(); as m) {
+    <!-- R74 AC16: my member colour, as on Home and in the More sheet -->
+    <app-member-avatar class="profile-card__avatar" [userId]="m.user.id" [name]="m.user.name" size="lg" />
+    <span class="profile-card__text">
+      <span class="profile-card__name">{{ m.user.name }}</span>
+      <span class="profile-card__line">+91 {{ m.user.mobile }}</span>
+      @if (roleLine()) {
+        <span class="profile-card__line">{{ roleLine() }}</span>
+      }
+      <span class="profile-card__hint">Name, PIN, Face ID, email</span>
+    </span>
+  } @else {
+    <span class="profile-card__avatar profile-card__avatar--admin" aria-hidden="true">
+      <mat-icon>admin_panel_settings</mat-icon>
+    </span>
+    <span class="profile-card__text">
+      <span class="profile-card__name">{{ adminName() }}</span>
+      <span class="profile-card__line">Administrator</span>
+      <span class="profile-card__hint">Password, sign out</span>
+    </span>
+  }
+  <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+</a>
+
+@if (member()) {
+  <div class="hub-group">
+    <h2 class="group__label">Group</h2>
+    <ul class="hub-list">
+      <li>
+        <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'members' }">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>{{ icon('members') }}</mat-icon></span>
+          <span class="list-row__text">
+            <span class="hub-label">{{ title('members') }}</span>
+            <span class="hub-hint">{{ people() }}</span>
+          </span>
+          @if (pending(); as n) {
+            <span class="hub-badge" aria-hidden="true">{{ n }}</span>
+            <span class="cdk-visually-hidden">{{ n }} waiting to join</span>
+          }
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+      <li>
+        <!-- R74 AC8: straight to its sheet (one tap) -->
+        <button type="button" class="list-row" (click)="openNotCounted()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>money_off</mat-icon></span>
+          <span class="list-row__text"><span class="hub-label">Not-counted category</span></span>
+          <span class="hub-value">{{ notCounted() }}</span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <div class="hub-group">
+    <h2 class="group__label">{{ title('money') }}</h2>
+    <ul class="hub-list">
+      <li>
+        <button type="button" class="list-row" (click)="openSafeToSpend()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
+          <span class="list-row__text"><span class="hub-label">Safe to spend</span></span>
+          <span class="hub-value">{{ safeToSpend() }}</span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+      <li>
+        <button type="button" class="list-row" (click)="openNotifications()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>notifications</mat-icon></span>
+          <span class="list-row__text"><span class="hub-label">Notifications</span></span>
+          <span class="hub-value">{{ notifications() }}</span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+    </ul>
+  </div>
+}
+
+<div class="hub-group">
+  <h2 class="group__label">App</h2>
+  <ul class="hub-list">
+    <li>
+      <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'appearance' }">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>{{ icon('appearance') }}</mat-icon></span>
+        <span class="list-row__text"><span class="hub-label">{{ title('appearance') }}</span></span>
+        <span class="hub-value">{{ look() }}</span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </li>
+    <li>
+      <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'privacy' }">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>{{ icon('privacy') }}</mat-icon></span>
+        <span class="list-row__text">
+          <span class="hub-label">{{ title('privacy') }}</span>
+          <span class="hub-hint">Start with amounts hidden</span>
+        </span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </li>
+  </ul>
+</div>
+
+<div class="hub-group">
+  <h2 class="group__label">Help</h2>
+  <ul class="hub-list">
+    <li>
+      <a class="list-row" routerLink="/settings" [queryParams]="{ tab: 'help' }">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>{{ icon('help') }}</mat-icon></span>
+        <span class="list-row__text"><span class="hub-label">{{ title('help') }}</span></span>
+        <span class="hub-value">{{ version }}</span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </li>
+  </ul>
+</div>
+
+<ul class="hub-list">
+  <li>
+    <button type="button" class="list-row hub-signout" (click)="signOut.emit()">
+      <span class="list-row__icon" aria-hidden="true"><mat-icon>logout</mat-icon></span>
+      <span class="list-row__text"><span class="hub-label">Sign out</span></span>
+    </button>
+  </li>
+</ul>

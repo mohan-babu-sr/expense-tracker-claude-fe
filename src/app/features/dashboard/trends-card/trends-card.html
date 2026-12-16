@@ -1,0 +1,22 @@
+<section class="trends" aria-labelledby="trends-title">
+  <h2 class="trends__title" id="trends-title">Trends</h2>
+  <app-tab-bar idPrefix="trends" label="Trends view" [tabs]="tabs" [selected]="tab()" (selectedChange)="select($event)" />
+
+  <div class="trends__panel" id="trends-panel" role="tabpanel" [attr.aria-labelledby]="'trends-tab-' + tab()">
+    @switch (tab()) {
+      @case ('month') {
+        @if (running()?.current?.length) {
+          <app-running-total-card [embedded]="true" [data]="running()!" [month]="month()" />
+        } @else {
+          <p class="trends__empty">Your running total starts with this month's first expense.</p>
+        }
+      }
+      @case ('months') {
+        <app-trend-chart [embedded]="true" [data]="last6Months()" />
+      }
+      @case ('days') {
+        <app-spend-calendar [embedded]="true" [month]="month()" [byDay]="byDay()" (openDay)="openDay.emit($event)" />
+      }
+    }
+  </div>
+</section>

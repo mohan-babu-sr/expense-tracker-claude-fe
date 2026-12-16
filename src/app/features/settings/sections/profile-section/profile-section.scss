@@ -1,0 +1,145 @@
+// Settings › Profile & sign-in (R74 AC6, AC15–AC16; design §34.7, §34.10; board "NewProfileSignIn").
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+
+// ---- Hero: my avatar (member colour) + the name field; Save beside it while changed ----
+.hero {
+  @include m.hero-surface;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-3 v.$space-4;
+}
+
+.hero__avatar {
+  flex: none;
+}
+
+.hero__field {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.hero__save {
+  flex: none;
+  margin-left: auto;
+}
+
+.hero__admin {
+  @include m.icon-avatar(40px, 22px);
+  background: color-mix(in srgb, var(--app-accent) 16%, transparent);
+  color: var(--app-accent);
+}
+
+.hero__name {
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+}
+
+// Row words wrap, never "…" (R74 AC16); one line of hint at most in the words we write.
+.row-label {
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
+}
+
+.row-hint {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// A label with its pill beside it (Email for PIN reset · Verified); the pill drops under the label if it must.
+.row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-1 v.$space-2;
+}
+
+.row-hint--wrap {
+  overflow-wrap: break-word; // R61: a long address breaks only when it can't fit a line
+}
+
+// "Manage" inside the Face ID hint — a text button in the accent.
+.row-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+// DESIGN.md §6.4 chips: Locked (neutral), Verified (accent-soft).
+.pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: v.$space-1;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-medium);
+  font-weight: 700;
+  white-space: nowrap;
+
+  mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}
+
+.pill--ok {
+  background: color-mix(in srgb, var(--app-accent) 14%, transparent);
+  color: var(--app-accent);
+}
+
+// DESIGN.md §6.3 info note: icon + text, card-muted fill, radius 16.
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+// Danger row (as the hub's Sign out): over text, over-soft icon tile.
+.danger {
+  color: var(--app-over);
+
+  .list-row__icon {
+    background: var(--app-over-soft);
+    color: var(--app-over);
+  }
+}

@@ -1,0 +1,23 @@
+<!-- v16.9 (R74 AC11, board "NewPrivacyData"); later phases add "Your data", "Legal" and Delete my account. -->
+<div>
+  <h2 class="group__label">{{ deviceLabel }}</h2>
+  <ul class="group-list">
+    <!-- v14.0 (R48 AC3): privacy mode at start -->
+    <li class="list-row list-row--static">
+      <span class="list-row__icon" aria-hidden="true"><mat-icon>visibility_off</mat-icon></span>
+      <span class="list-row__text">
+        <span class="list-row__label" id="start-hidden-label">Start with amounts hidden</span>
+        <span class="list-row__sub list-row__sub--wrap" id="start-hidden-sub">
+          Amounts show as ₹ •••• until you tap the eye
+        </span>
+      </span>
+      <mat-slide-toggle
+        data-testid="start-hidden-toggle"
+        aria-labelledby="start-hidden-label"
+        aria-describedby="start-hidden-sub"
+        [checked]="startHidden()"
+        (change)="setStartHidden($event.checked)"
+      />
+    </li>
+  </ul>
+</div>

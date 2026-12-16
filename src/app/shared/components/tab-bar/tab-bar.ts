@@ -3,11 +3,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRender
 export interface TabBarItem<T extends string = string> {
   value: T;
   label: string;
-  icon: string;
+  /** Optional — the segmented Trends tabs have none. */
+  icon?: string;
 }
 
 /**
- * An underlined tab strip (R60, design §26): `<app-tab-bar idPrefix="settings" [tabs]="tabs" [selected]="tab()"
+ * v17.0 (DESIGN.md §6.4): a segmented tab track — card-muted pill, the chosen tab a raised card "thumb".
+ * Was an underlined tab strip (R60, design §26): `<app-tab-bar idPrefix="settings" [tabs]="tabs" [selected]="tab()"
  * (selectedChange)="select($event)" />` — the page renders the panel itself, with `id="<prefix>-panel"`,
  * `role="tabpanel"` and `aria-labelledby="<prefix>-tab-<value>"`.
  * Plain buttons rather than mat-tab-group: no extra Material module, and the panel stays in the page's template.

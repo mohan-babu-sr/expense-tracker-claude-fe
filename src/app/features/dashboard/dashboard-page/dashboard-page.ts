@@ -24,7 +24,7 @@ import { celebrateOnce } from '../../../shared/utils/motion';
 import { SetupReturnService } from '../../../core/services/setup-return.service';
 import { takeFirstRun } from '../../../shared/utils/first-run';
 import { MonthRecapDialog } from '../month-recap-dialog/month-recap-dialog';
-import { FirstRunSheet } from '../first-run-sheet/first-run-sheet';
+import { FirstRunSheet } from '../../../shared/components/first-run-sheet/first-run-sheet';
 
 /** Holds the `YYYY-MM` of the recap last dismissed on this device (R32 AC2). */
 const RECAP_DISMISSED_KEY = 'recapDismissed';
@@ -136,9 +136,17 @@ export class DashboardPage {
   private insightsRequest?: Subscription;
   private readonly groupId = computed(() => this.auth.userMe()?.group?.id ?? '');
   private readonly dismissedInsights = signal<string[]>([]);
+  /**
+   * v17.0 (R75 AC2, design §35.3): a bill that is due is said once — in Coming up. While that card is on and lists
+   * bills, Insights leaves out its "bill" lines (read from the layout, not `present()`, which depends on this).
+   */
+  private readonly comingUpShowsBills = computed(
+    () => this.cardLayout.shown().includes('comingUp') && (this.data()?.comingUp.items.length ?? 0) > 0,
+  );
   protected readonly visibleInsights = computed(() => {
     const closed = new Set(this.dismissedInsights());
-    return this.insights().filter((i) => !closed.has(i.key));
+    const noBills = this.comingUpShowsBills();
+    return this.insights().filter((i) => !closed.has(i.key) && !(noBills && i.kind === 'bill'));
   });
 
   /** R50: running totals for "This month vs last" (fetched only while that card is shown). */
@@ -215,7 +223,6 @@ export class DashboardPage {
       recap: !!this.visibleRecap(),
       comingUp: d.comingUp.items.length > 0,
       insights: this.visibleInsights().length > 0,
-      running: (this.running()?.current.length ?? 0) > 0, // nothing for a month that hasn't started
       setup: this.setupSteps().length > 0 && !this.setupAllDone() && this.setupState() !== 'hidden',
     };
     return this.cardLayout.shown().filter((id) => has[id] ?? true);
@@ -260,7 +267,7 @@ export class DashboardPage {
     // R50: running totals for the selected month while the card is on.
     effect(() => {
       const month = this.month();
-      const want = this.cardLayout.shown().includes('running');
+      const want = this.cardLayout.shown().includes('trends'); // v17.0: running totals live in Trends
       this.reloads();
       untracked(() => {
         this.runningRequest?.unsubscribe();
@@ -367,7 +374,7 @@ export class DashboardPage {
       case 'reminders':
         // R73 AC6: straight to the Notifications dialog (it handles turn on / blocked / install on iPhone first)
         this.setupReturn.leaveHome();
-        this.router.navigate(['/settings'], { queryParams: { tab: 'app', open: 'notifications' } });
+        this.router.navigate(['/settings'], { queryParams: { tab: 'money', open: 'notifications' } });
         return;
     }
   }

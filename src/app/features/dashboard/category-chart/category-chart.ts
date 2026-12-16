@@ -1,9 +1,11 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { ChartConfiguration } from 'chart.js';
 import { CategoryAmount, CategoryMemberAmount, MemberBudget } from '../../../shared/models';
 import { GroupService } from '../../../core/services/group.service';
 import { memberColorIndex } from '../../../shared/utils/member-color';
-import { formatInr, resolveThemeColor } from '../chart-utils';
+import { formatInr } from '../chart-utils';
+
+/** v17.0 (R75 AC3): bars shown before "n more categories". */
+const BARS_SHOWN = 5;
 
 export interface MemberSlice {
   userId: string;
@@ -24,10 +26,9 @@ export interface MemberRow {
 }
 
 /**
- * "Spending by category" for the selected month.
- * - All (R7 AC2): doughnut, slice colours = each category's own colour. The legend is our own list of BUTTONS
- *   (not Chart.js's canvas legend): readable text for screen readers (NFR5), keyboard-reachable, and a click
- *   opens Expenses instead of Chart.js's default "hide this slice" (R36 AC2).
+ * "By category" for the selected month.
+ * - All (v17.0, R75 AC3): sorted bars in each category's own colour — easier to compare than the old doughnut;
+ *   the top 5, then "n more categories". Each row is a button that opens Expenses (R36 AC2).
  * - By member (R36 AC3): one CSS stacked bar per category, split by who spent it; names + amounts as text.
  */
 @Component({
@@ -93,41 +94,17 @@ export class CategoryChart {
     });
   });
 
-  protected readonly chartData = computed<ChartConfiguration<'doughnut'>['data']>(() => ({
-    labels: this.data().map((d) => d.category?.name ?? 'Uncategorised'),
-    datasets: [
-      {
-        data: this.data().map((d) => d.amount),
-        backgroundColor: this.data().map((d) => d.category?.color ?? resolveThemeColor('--mat-sys-outline')),
-        borderColor: resolveThemeColor('--mat-sys-surface-container-low', '#fff'),
-        borderWidth: 2,
-        hoverOffset: 6,
-      },
-    ],
-  }));
+  /** Largest first (R75 AC3). */
+  private readonly sorted = computed(() => [...this.data()].sort((a, b) => b.amount - a.amount));
+  private readonly max = computed(() => this.sorted()[0]?.amount ?? 0);
+  protected readonly showAll = signal(false);
+  protected readonly shownBars = computed(() => (this.showAll() ? this.sorted() : this.sorted().slice(0, BARS_SHOWN)));
+  protected readonly moreCount = computed(() => Math.max(0, this.sorted().length - BARS_SHOWN));
 
-  protected readonly options: ChartConfiguration<'doughnut'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '62%',
-    // R36 AC2: a slice opens that category's expenses; pointer cursor shows it's tappable.
-    onClick: (_event, elements) => {
-      const i = elements[0]?.index;
-      if (i !== undefined) this.open(this.data()[i]?.category?.id);
-    },
-    onHover: (event, elements) => {
-      const canvas = event.native?.target as HTMLElement | undefined;
-      if (canvas) canvas.style.cursor = elements.length ? 'pointer' : 'default';
-    },
-    plugins: {
-      legend: { display: false }, // our own button legend below the chart
-      tooltip: {
-        callbacks: {
-          label: (ctx) => ` ${ctx.label}: ${formatInr(ctx.parsed)} (${this.percent(ctx.parsed)}%)`,
-        },
-      },
-    },
-  };
+  /** Bar length = share of the largest category (0–100). */
+  protected scale(amount: number): number {
+    return this.max() ? (amount / this.max()) * 100 : 0;
+  }
 
   protected percent(amount: number): number {
     return this.total() ? Math.round((amount / this.total()) * 100) : 0;

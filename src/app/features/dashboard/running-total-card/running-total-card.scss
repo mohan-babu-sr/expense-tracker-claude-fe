@@ -6,6 +6,10 @@
   @include m.card-surface;
 }
 
+.running--embedded {
+  @include m.embedded-surface;
+}
+
 .running__title {
   margin: 0;
   font: var(--mat-sys-title-medium);
@@ -26,6 +30,11 @@
 .running__canvas {
   position: relative;
   height: 200px;
+
+  // v17.0 (R75 AC9): shorter on a phone — Home's length.
+  @include m.phone {
+    height: 150px;
+  }
 
   @include m.laptop {
     height: 220px;

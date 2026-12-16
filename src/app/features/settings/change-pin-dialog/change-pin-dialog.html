@@ -1,14 +1,22 @@
-<form [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <div class="dialog-head" mat-dialog-title>
+<!-- v16.9 (R74 AC13): the same form in the phone sheet and the dialog. -->
+<form class="pop" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="dialog-head">
     <span class="dialog-head__icon" aria-hidden="true"><mat-icon>pin</mat-icon></span>
-    <span>Change PIN</span>
+    <h2 class="pop__title" id="change-pin-title">Change PIN</h2>
   </div>
 
-  <mat-dialog-content class="dialog-form">
-    <p class="dialog-form__hint">Your other devices will be signed out.</p>
+  <p class="pop__hint">Your other devices will be signed out.</p>
+  <div class="dialog-form">
     <mat-form-field appearance="outline">
       <mat-label>Current PIN</mat-label>
-      <input matInput type="password" inputmode="numeric" autocomplete="current-password" formControlName="currentPin" maxlength="6" />
+      <input
+        matInput
+        type="password"
+        inputmode="numeric"
+        autocomplete="current-password"
+        formControlName="currentPin"
+        maxlength="6"
+      />
       @if (form.controls.currentPin.hasError('server')) {
         <mat-error>{{ form.controls.currentPin.getError('server') }}</mat-error>
       } @else {
@@ -17,7 +25,14 @@
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>New PIN (4–6 digits)</mat-label>
-      <input matInput type="password" inputmode="numeric" autocomplete="new-password" formControlName="newPin" maxlength="6" />
+      <input
+        matInput
+        type="password"
+        inputmode="numeric"
+        autocomplete="new-password"
+        formControlName="newPin"
+        maxlength="6"
+      />
       @if (form.controls.newPin.hasError('server')) {
         <mat-error>{{ form.controls.newPin.getError('server') }}</mat-error>
       } @else if (form.controls.newPin.hasError('easyPin')) {
@@ -28,19 +43,26 @@
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>Confirm new PIN</mat-label>
-      <input matInput type="password" inputmode="numeric" autocomplete="new-password" formControlName="confirmPin" maxlength="6" />
+      <input
+        matInput
+        type="password"
+        inputmode="numeric"
+        autocomplete="new-password"
+        formControlName="confirmPin"
+        maxlength="6"
+      />
       @if (form.controls.confirmPin.hasError('mismatch')) {
         <mat-error>PINs don't match</mat-error>
       } @else {
         <mat-error>Enter the new PIN again</mat-error>
       }
     </mat-form-field>
-  </mat-dialog-content>
+  </div>
 
-  <mat-dialog-actions align="end">
-    <button mat-button type="button" mat-dialog-close>Cancel</button>
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="close()">Cancel</button>
     <button mat-flat-button type="submit" [disabled]="saving()">
       {{ saving() ? 'Saving…' : 'Change PIN' }}
     </button>
-  </mat-dialog-actions>
+  </div>
 </form>

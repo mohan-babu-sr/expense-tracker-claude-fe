@@ -32,6 +32,8 @@ interface Summary {
 export class RunningTotalCard {
   readonly data = input.required<RunningTotals>();
   readonly month = input.required<string>();
+  /** v17.0 (§35.5): inside the Trends card — no card surface or title of its own (the tab names it). */
+  readonly embedded = input(false);
 
   private readonly primary = resolveThemeColor('--mat-sys-primary');
   private readonly previousColor = resolveThemeColor('--mat-sys-on-surface-variant', '#44474e');

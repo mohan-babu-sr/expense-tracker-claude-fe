@@ -1,0 +1,28 @@
+// v17.0 (R75 AC4, design §35.5): one card, a segmented tab strip, one chart under it.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.trends {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  height: 100%;
+}
+
+.trends__title {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.trends__panel {
+  min-width: 0;
+}
+
+.trends__empty {
+  margin: 0;
+  padding: v.$space-4 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}

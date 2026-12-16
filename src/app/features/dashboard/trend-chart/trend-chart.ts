@@ -68,6 +68,8 @@ const trendExtras: Plugin<'bar'> = {
 })
 export class TrendChart {
   readonly data = input.required<MonthAmount[]>();
+  /** v17.0 (§35.5): inside the Trends card — no card surface or title of its own (the tab names it). */
+  readonly embedded = input(false);
 
   protected readonly plugins = [trendExtras];
 
