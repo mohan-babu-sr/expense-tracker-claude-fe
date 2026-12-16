@@ -25,6 +25,11 @@
   <!-- v16.7 (R72 AC5): the phone's ⋮ sits on the title row ([headerIcon]); a block with ONE root is projected by
        its selector, so the menu itself stays outside the @if (it draws nothing until opened). -->
   <mat-menu #moreMenu="matMenu" xPosition="before">
+    <!-- v17.1 (R76 AC2): rows have no ⋮ → Select lives here (keyboard / screen reader; touch can press and hold) -->
+    <button mat-menu-item type="button" (click)="startSelect()" [disabled]="!firstMine() || checked().size > 0">
+      <mat-icon>checklist</mat-icon>
+      <span>Select</span>
+    </button>
     <a mat-menu-item routerLink="add-several">
       <mat-icon>playlist_add</mat-icon>
       <span>Add several</span>
@@ -40,6 +45,17 @@
     </button>
   } @else {
     @if (isMobile()) {
+      <!-- v17.1 (R76 AC2): tablet — Select next to Export (the phone has it in ⋮) -->
+      <button
+        mat-icon-button
+        type="button"
+        (click)="startSelect()"
+        [disabled]="!firstMine() || checked().size > 0"
+        aria-label="Select expenses"
+        matTooltip="Select expenses"
+      >
+        <mat-icon>checklist</mat-icon>
+      </button>
       <button
         mat-icon-button
         type="button"

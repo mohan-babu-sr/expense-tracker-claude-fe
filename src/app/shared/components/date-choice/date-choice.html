@@ -7,7 +7,7 @@
     [disabled]="disabled() || today > max()"
     (click)="choose(today)"
   >
-    Today
+    <span>Today</span>
   </button>
   <button
     type="button"
@@ -17,7 +17,7 @@
     [disabled]="disabled()"
     (click)="choose(yesterday)"
   >
-    {{ compact() ? 'Yest.' : 'Yesterday' }}
+    <span>{{ compact() ? 'Yest.' : 'Yesterday' }}</span>
   </button>
   <span class="date-choice__pick-wrap">
     <button
@@ -28,7 +28,10 @@
       [disabled]="disabled()"
       (click)="openPicker(picker)"
     >
-      <mat-icon aria-hidden="true">event</mat-icon>
+      <!-- v17.1 (R76 AC4): the compact track has no room for the icon — "Pick" says it -->
+      @if (!compact()) {
+        <mat-icon aria-hidden="true">event</mat-icon>
+      }
       <span>{{ otherLabel() }}</span>
     </button>
     <!-- The calendar needs an input to attach to and opens next to it (R62 AC2): it lines the bottom edge of the Pick

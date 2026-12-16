@@ -105,11 +105,10 @@
     }
 
     <mat-form-field appearance="outline" class="quick-add__merchant" subscriptSizing="dynamic">
-      <!-- T204: required -->
+      <!-- T204: required. v17.1 (R76 AC6): no "*" — Save asks for it if it's missing. -->
       <mat-label>Shop / Merchant</mat-label>
       <input
         matInput
-        required
         [formControl]="merchant"
         maxlength="50"
         autocomplete="off"
@@ -141,12 +140,6 @@
         }
       </mat-menu>
     </div>
-
-
-    <!-- R55 AC1: the way to the batch page from the phone's quick path. -->
-    <p class="quick-add__several">
-      Adding many? <button mat-button type="button" (click)="addSeveral()">Add several</button>
-    </p>
   </div>
 
   <div class="quick-add__bottom">
@@ -160,5 +153,9 @@
         Save
       }
     </button>
+    <!-- R55 AC1: the way to the batch page from the phone's quick path. v17.1 (R76 AC7): under Save. -->
+    <p class="quick-add__several">
+      Adding many? <button mat-button type="button" (click)="addSeveral()">Add several</button>
+    </p>
   </div>
 </div>

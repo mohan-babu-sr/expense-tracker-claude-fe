@@ -148,12 +148,12 @@ export class QuickAdd {
   );
 
   // ---- Merchant (R1 AC1a) + smart category (R33 AC1) -----------------------------------------------------------
-  // T204: the shop is required (blank spaces don't count).
+  // T204: the shop is required (blank spaces don't count). v17.1 (R76 AC6): not marked with "*" — Save asks for it.
   protected readonly merchant = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)],
+    // Not Validators.required: Material would mark the field with "*" (and aria-required) from that validator alone.
+    validators: [(c) => (String(c.value ?? '').trim() ? null : { required: true }), Validators.maxLength(50)],
   });
-  private readonly merchantStatus = toSignal(this.merchant.statusChanges, { initialValue: this.merchant.status });
   protected readonly merchantOptions$: Observable<string[]> = this.merchant.valueChanges.pipe(
     startWith(''),
     debounceTime(300),
@@ -221,7 +221,6 @@ export class QuickAdd {
     () =>
       this.amount() !== null &&
       !!this.categoryId() &&
-      this.merchantStatus() === 'VALID' &&
       !this.saving() &&
       (!this.showSalary() || this.salaryStatus() === 'VALID'),
   );
@@ -250,6 +249,11 @@ export class QuickAdd {
   protected save(): void {
     if (!this.canSave()) {
       this.salary.markAsTouched();
+      return;
+    }
+    // v17.1 (R76 AC6): the shop is asked for when Save is tapped without one ("Shop is required").
+    if (this.merchant.invalid) {
+      this.merchant.markAsTouched();
       return;
     }
     this.saving.set(true);

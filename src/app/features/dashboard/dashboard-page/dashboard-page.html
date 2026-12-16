@@ -99,7 +99,7 @@
                 <div class="recent__list">
                   <!-- v17.0 (R75 AC9): a phone lists the 3 newest; "View all" has the rest -->
                   @for (e of isPhone() ? d.recent.slice(0, 3) : d.recent; track e.id) {
-                    <app-expense-list-item [expense]="e" [showActions]="false" [class.row--new]="e.id === newId()" (edit)="onEdit($event)" />
+                    <app-expense-list-item [expense]="e" [showActions]="false" [compact]="true" [class.row--new]="e.id === newId()" (edit)="onEdit($event)" />
                   }
                 </div>
               } @else {

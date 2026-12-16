@@ -327,11 +327,27 @@ export class ExpensesPage {
     }).subscribe();
   }
 
-  /** R3: same form as add, pre-filled. */
+  /** R3: same form as add, pre-filled. v17.1 (R76 AC2): its footer also has Add again and Delete. */
   protected onEdit(expense: Expense): void {
-    ExpenseFormDialog.open(this.dialog, this.layout.fullScreenForms(), { expense })
+    ExpenseFormDialog.openExisting(this.dialog, this.layout.fullScreenForms(), expense)
       .pipe(filter(Boolean))
-      .subscribe(() => this.reload());
+      .subscribe((r) => {
+        if ('addAgain' in r) this.onAddAgain(r.addAgain);
+        else if ('delete' in r) this.onDelete(r.delete);
+        else this.reload();
+      });
+  }
+
+  /** My expenses on screen (Select needs one to start with). */
+  protected readonly firstMine = computed(() => this.items().find((e) => this.auth.canChange(e)) ?? null);
+
+  /**
+   * v17.1 (R76 AC2): the header's Select — the keyboard / screen-reader way into selection now that the rows have no
+   * ⋮. Starts with my newest expense on screen ticked; taps add or remove rows, the bar's ✕ ends it.
+   */
+  protected startSelect(): void {
+    const e = this.firstMine();
+    if (e) this.toggleCheck(e);
   }
 
   // ---- R58 (v14.3): select many ------------------------------------------------------------------------------------

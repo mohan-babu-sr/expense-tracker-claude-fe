@@ -67,4 +67,13 @@
   max-width: 100%;
   font: var(--mat-sys-label-small);
   font-weight: 600;
+  // v17.1 (R76 AC5, design §36.2): two lines instead of "Bills & Ut…"; "…" only on a third line.
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto; // a word longer than the tile breaks as "Entertain-ment" (html lang="en-IN"), not "Entertain ment"
+  text-align: center;
 }

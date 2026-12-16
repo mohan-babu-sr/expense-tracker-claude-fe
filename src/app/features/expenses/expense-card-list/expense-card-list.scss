@@ -5,15 +5,18 @@
   margin-top: v.$space-4;
 }
 
-// v5: quiet uppercase date header with the day total on the right; rows in one rounded card per day.
+// v5: quiet date header with the day total on the right; rows in one rounded card per day. v17.1 (R76 AC1): sentence
+// case — "Today", "Sun 13 Dec" — 13 / 700 muted (no more uppercase eyebrow).
 .day__header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   margin: 0 0 v.$space-2;
   padding: 0 v.$space-2;
-  @include m.eyebrow;
+  font: var(--mat-sys-label-large);
+  font-size: 0.8125rem;
   font-weight: 700;
+  color: var(--mat-sys-on-surface-variant);
 
   // v11 (R41 AC3): the day stays visible while its rows scroll — sticks just under the phone toolbar, on the page
   // colour so rows slide underneath cleanly. (The phone list only; the laptop table has its own day rows.)
@@ -26,8 +29,6 @@
 
 .day__total {
   @include m.amount;
-  letter-spacing: 0;
-  text-transform: none;
   font: var(--mat-sys-label-large);
   font-weight: 700;
   color: var(--mat-sys-on-surface);
@@ -40,6 +41,15 @@
   @include m.laptop {
     padding: v.$space-1;
   }
+}
+
+// v17.1 (R76 AC2, design §36.1): muted footer under the list (phone + tablet; the laptop shows the table).
+.list-hint {
+  margin: v.$space-3 0 0;
+  text-align: center;
+  font: var(--mat-sys-body-small);
+  font-size: 0.8125rem;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .load-more {

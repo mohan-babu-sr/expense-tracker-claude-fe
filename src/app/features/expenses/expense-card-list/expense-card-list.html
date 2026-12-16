@@ -1,7 +1,7 @@
 @for (group of groups(); track group.date) {
   <section class="day" [attr.aria-label]="group.label ?? (group.date | date: 'EEEE d MMMM')">
     <h2 class="day__header">
-      <span>{{ group.label ?? (group.date | date: 'EEE, d MMM') }}</span>
+      <span>{{ group.label ?? (group.date | date: 'EEE d MMM') }}</span>
       <span class="day__total">{{ group.total | inrCurrency }}</span>
     </h2>
     <div class="day__card">
@@ -9,6 +9,7 @@
         <app-expense-list-item
           [expense]="e"
           [showDate]="false"
+          [compact]="true"
           [class.row--new]="e.id === newId()"
           [selecting]="selectedIds().size > 0"
           [selected]="selectedIds().has(e.id)"
@@ -20,6 +21,11 @@
       }
     </div>
   </section>
+}
+
+<!-- v17.1 (R76 AC2): how the rows work, now that they have no ⋮ -->
+@if (groups().length) {
+  <p class="list-hint">Tap to open · press and hold to select</p>
 }
 
 @if (hasMore()) {

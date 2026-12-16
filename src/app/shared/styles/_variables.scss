@@ -12,6 +12,7 @@ $space-6: 32px;
 
 // Corner radii — v16.0 "Soft 2030" (R65, DESIGN.md §4): fields + chips 12 · menus, tiles 16 · cards 24 · dialogs,
 // sheets, hero 28 (v5 was 10 / 14 / 20 / 28).
+$radius-xs: 8px; // v17.1: the 20 px payer badge on expense rows (design §36.1)
 $radius-sm: 12px;
 $radius-md: 16px;
 $radius-lg: 24px;

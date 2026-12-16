@@ -273,6 +273,13 @@
   </mat-dialog-content>
 
   <mat-dialog-actions class="expense-form__actions">
+    <!-- v17.1 (R76 AC2): the opened expense keeps Add again + Delete (the phone / tablet rows have no ⋮) -->
+    @if (isEdit && data().openedActions && data().expense; as e) {
+      @if (!readOnly) {
+        <button mat-button type="button" class="expense-form__delete" (click)="deleteRequested.emit(e)">Delete</button>
+      }
+      <button matButton="tonal" type="button" class="expense-form__again" (click)="addAgain.emit(e)">Add again</button>
+    }
     @if (readOnly) {
       <button mat-flat-button type="button" (click)="cancelled.emit()" class="expense-form__primary">Close</button>
     } @else {

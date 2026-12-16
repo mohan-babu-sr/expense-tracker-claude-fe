@@ -35,7 +35,7 @@
 // ---- Middle -----------------------------------------------------------------------------------------------------
 .quick-add__content {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto; // v17.1 (R76 AC7): no empty band — the pad follows the form (still scrolls on short screens)
   flex-direction: column;
   gap: v.$space-3;
   min-height: 0;
@@ -179,7 +179,7 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  min-height: 72px;
+  min-height: 84px; // v17.1 (R76 AC5): room for a two-line name
   padding: v.$space-2 v.$space-1;
   border: 1px solid transparent;
   border-radius: v.$radius-lg;
@@ -274,7 +274,10 @@
 // The date picker needs an input to attach to; this one is never seen (the chip is the control).
 // T205: Today · Yesterday · 📅 across the sheet.
 .quick-add__date {
-  flex: none;
+  // v17.1 (R76 AC4): the track takes the row's free width (its pills share it equally) but never less than room for
+  // "Today · Yest. · Pick" — narrower than that, the row wraps instead of cutting the words.
+  flex: 1 1 10.5rem;
+  min-width: 10.5rem;
 }
 
 .quick-add__merchant {

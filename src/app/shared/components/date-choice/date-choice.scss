@@ -84,6 +84,18 @@
   font: var(--mat-sys-label-medium);
 }
 
+// v17.1 (R76 AC4, design §36.2): the compact track never spills — equal shares of its width, each word truncates
+// inside its own pill.
+:host(.date-choice--compact) .date-choice__group {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+:host(.date-choice--compact) .date-choice__opt,
+:host(.date-choice--compact) .date-choice__pick-wrap {
+  flex: 1 1 0;
+}
+
 .date-choice__input {
   // v14.4: the calendar puts focus back here after a pick — at the inherited 13px iPhone zoomed the whole form in.
   font-size: 16px;

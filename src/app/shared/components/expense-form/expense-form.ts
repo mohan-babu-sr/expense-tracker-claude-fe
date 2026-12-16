@@ -31,6 +31,11 @@ export interface ExpenseFormData {
   /** Present = edit mode (R3); absent = add (R1). */
   expense?: Expense;
   /**
+   * v17.1 (R76 AC2, design §36.1): the opened expense offers "Add again" (and "Delete" when it can be changed) —
+   * the phone / tablet rows have no ⋮ any more. Set by `ExpenseFormDialog.openExisting`.
+   */
+  openedActions?: boolean;
+  /**
    * Add only (R17 AC3 v10, design §18.3): the signed-in member has no salary for this `YYYY-MM` yet → the form
    * shows a salary section and saves the salary before the expense.
    */
@@ -81,6 +86,9 @@ export class ExpenseFormComponent implements OnInit {
   readonly data = input<ExpenseFormData>({});
   readonly saved = output<Expense>();
   readonly cancelled = output<void>();
+  /** v17.1 (R76 AC2): only with `data.openedActions`. */
+  readonly addAgain = output<Expense>();
+  readonly deleteRequested = output<Expense>();
 
   private readonly expenseService = inject(ExpenseService);
   private readonly notification = inject(NotificationService);

@@ -27,6 +27,14 @@
   font-size: 0.625rem;
 }
 
+// v17.1 (R76 AC3, design §36.1): the payer badge on a compact expense row — a small rounded square.
+.avatar--xs {
+  width: 20px;
+  height: 20px;
+  border-radius: v.$radius-xs;
+  font-size: 0.625rem;
+}
+
 .avatar--lg {
   width: 40px;
   height: 40px;

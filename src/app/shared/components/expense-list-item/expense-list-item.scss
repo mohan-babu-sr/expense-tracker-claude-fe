@@ -168,6 +168,18 @@
   box-shadow: 0 0 0 2px v.$surface-card;
 }
 
+// v17.1 (R76 AC3, design §36.1): the mini badge — a rounded square that follows the avatar's own corners.
+.expense-item__payer--mini {
+  right: -4px;
+  bottom: -4px;
+  border-radius: v.$radius-xs;
+}
+
+// v17.1 (R76 AC3): compact rows keep one steady height, ≈ 7 to a 390 × 844 screen.
+.expense-item--compact .expense-item__main {
+  min-height: 58px;
+}
+
 // ---- R58 (v14.3): selection mode -----------------------------------------------------------------------------
 // The badge becomes a round mark: empty ring = can select, filled with ✓ = selected, 🔒 = someone else's (R23).
 .expense-item__check {

@@ -30,6 +30,11 @@ export class ExpenseListItem {
   /** Hide the date when the list is already grouped by date. */
   readonly showDate = input(true);
   readonly showActions = input(true);
+  /**
+   * v17.1 (R76 AC3, design §36.1): the calm phone row — line 2 is only "You · Food" (owner 2026-12-16: payment,
+   * date and note show in the opened expense), the payer is a 20 px initial badge, rows ≥ 58 px.
+   */
+  readonly compact = input(false);
   /** R58 (v14.3): the list is in selection mode — a tap selects instead of opening. */
   readonly selecting = input(false);
   readonly selected = input(false);
@@ -75,8 +80,10 @@ export class ExpenseListItem {
    */
   protected readonly meta = computed(() => {
     const e = this.expense();
+    const who = this.mine() ? 'You' : e.user?.name; // R1 AC6 v13.4: same as the laptop table
+    if (this.compact()) return [who, e.category?.name].filter(Boolean).join(' · ');
     return [
-      this.mine() ? 'You' : e.user?.name, // R1 AC6 v13.4: same as the laptop table
+      who,
       e.category?.name,
       e.paymentMethod ? this.paymentLabel.transform(e.paymentMethod) : null,
       this.showDate() ? this.datePipe.transform(e.date, 'd MMM') : null,

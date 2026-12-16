@@ -289,6 +289,18 @@
   }
 }
 
+// v17.1 (R76 AC2): Delete (left, error colour) · Add again (tonal) · Save in the opened expense.
+.expense-form__delete {
+  margin-inline-end: auto;
+  color: var(--mat-sys-error);
+}
+
+.expense-form__again {
+  @include m.mobile {
+    min-height: 48px;
+  }
+}
+
 // R23 AC2: read-only view of someone else's expense.
 .expense-form__locked {
   display: flex;

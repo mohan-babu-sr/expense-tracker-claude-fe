@@ -16,4 +16,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'By category shows sorted bars',
     'One Trends card: This month, 6 months, By day',
   ],
+  '17.1': [
+    'Expenses fit more on the phone; days read "Today", "Sun 13 Dec"',
+    'Tap an expense to open it; press and hold to select',
+    'Add again and Delete are inside the opened expense',
+    'Add expense: names wrap, the date fits, Add several under Save',
+  ],
 };

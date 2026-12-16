@@ -18,8 +18,8 @@ import { memberColorIndex, memberColorKey } from '../../utils/member-color';
 export class MemberAvatar {
   readonly userId = input<string | null>(null);
   readonly name = input.required<string>();
-  /** sm 24px (table rows), md 32px (default), lg 40px (cards). */
-  readonly size = input<'sm' | 'md' | 'lg'>('md');
+  /** xs 20px (v17.1 row badge), sm 24px (table rows), md 32px (default), lg 40px (cards). */
+  readonly size = input<'xs' | 'sm' | 'md' | 'lg'>('md');
 
   private readonly group = inject(GroupService);
   private readonly key = computed(() =>

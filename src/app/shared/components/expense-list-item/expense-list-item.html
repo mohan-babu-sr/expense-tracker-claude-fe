@@ -8,6 +8,7 @@
 }
 <div
   class="expense-item"
+  [class.expense-item--compact]="compact()"
   [class.expense-item--not-counted]="notCounted()"
   [class.expense-item--selected]="selected()"
   [class.expense-item--locked]="selecting() && !canSelect()"
@@ -38,7 +39,15 @@
         <app-category-chip [category]="expense().category" mode="avatar" />
       }
       @if (showPayer() && !selecting()) {
-        <app-member-avatar class="expense-item__payer" [userId]="expense().user?.id ?? null" [name]="ownerName()" size="sm" />
+        <!-- v17.1 (R76 AC3): compact rows → a 20 px initial badge in the payer's colour -->
+        <app-member-avatar
+          class="expense-item__payer"
+          [class.expense-item__payer--mini]="compact()"
+          data-testid="payer-badge"
+          [userId]="expense().user?.id ?? null"
+          [name]="ownerName()"
+          [size]="compact() ? 'xs' : 'sm'"
+        />
       }
     </span>
 
@@ -61,8 +70,9 @@
     }}</span>
   </button>
 
-  @if (selecting()) {
-    <!-- no ⋮ while selecting: the actions bar acts on the selection -->
+  @if (selecting() || compact()) {
+    <!-- no ⋮ while selecting: the actions bar acts on the selection. v17.1 (R76 AC2): none on compact rows either —
+         tap opens (Add again / Delete inside), press and hold selects, swipe stays; the page header has Select. -->
   } @else if (showActions() && !editable()) {
     <!-- R23 AC2: not mine → no Edit/Delete; v10.1: View + Add again (R33). v11 (R41 AC3): the same ⋮ as my rows —
          the avatar shows whose it is, and the label still says why it can't be changed. -->

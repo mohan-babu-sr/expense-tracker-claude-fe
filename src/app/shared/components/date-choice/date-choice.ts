@@ -46,7 +46,7 @@ export class DateChoice implements ControlValueAccessor {
           fromIsoDate(this.value()),
         )
       : this.compact()
-        ? 'Other'
+        ? 'Pick' // v17.1 (R76 AC4, design §36.2): Today · Yest. · Pick
         : 'Pick date',
   );
 

@@ -1,12 +1,15 @@
 import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { Expense } from '../../models';
 import { ExpenseFormData } from '../expense-form/expense-form';
 
 // Existing imports keep working (the form's types moved with it in v14.2, T192).
 export { duplicateMessage, QUICK_AMOUNTS } from '../expense-form/expense-form';
 export type { ExpenseFormData, ExpensePrefill } from '../expense-form/expense-form';
+
+/** v17.1 (R76 AC2): what an opened expense's window ends with — saved, or one of its two other buttons. */
+export type ExpenseOpenResult = { saved: Expense } | { addAgain: Expense } | { delete: Expense };
 
 /**
  * Add / edit expense in a window (R1, R3) — a thin shell around ExpenseFormComponent (v14.2, T192, design §25.10).
@@ -17,12 +20,18 @@ export type { ExpenseFormData, ExpensePrefill } from '../expense-form/expense-fo
 @Component({
   selector: 'app-expense-form-dialog',
   standalone: false,
-  template: `<app-expense-form [data]="data" (saved)="dialogRef.close($event)" (cancelled)="dialogRef.close()" />`,
+  template: `<app-expense-form
+    [data]="data"
+    (saved)="dialogRef.close($event)"
+    (cancelled)="dialogRef.close()"
+    (addAgain)="dialogRef.close({ addAgain: $event })"
+    (deleteRequested)="dialogRef.close({ delete: $event })"
+  />`,
   styleUrl: './expense-form-dialog.scss',
 })
 export class ExpenseFormDialog {
   protected readonly data = inject<ExpenseFormData>(MAT_DIALOG_DATA);
-  protected readonly dialogRef = inject<MatDialogRef<ExpenseFormDialog, Expense>>(MatDialogRef);
+  protected readonly dialogRef = inject<MatDialogRef<ExpenseFormDialog, Expense | Exclude<ExpenseOpenResult, { saved: Expense }>>>(MatDialogRef);
 
   /**
    * Laptop: 720px dialog — wide enough for the 2-column grid (R1 AC5 v8.3; was 520px, one column).
@@ -30,6 +39,22 @@ export class ExpenseFormDialog {
    * tablets get the centred dialog. Emits the saved expense.
    */
   static open(dialog: MatDialog, fullScreen: boolean, data: ExpenseFormData = {}): Observable<Expense | undefined> {
+    // Without `openedActions` the window only ever closes with a saved expense (or nothing).
+    return ExpenseFormDialog.show(dialog, fullScreen, { ...data, openedActions: false }) as Observable<Expense | undefined>;
+  }
+
+  /** v17.1 (R76 AC2): open an existing expense with Add again / Delete in its footer. */
+  static openExisting(dialog: MatDialog, fullScreen: boolean, expense: Expense): Observable<ExpenseOpenResult | undefined> {
+    return ExpenseFormDialog.show(dialog, fullScreen, { expense, openedActions: true }).pipe(
+      map((r) => (!r ? undefined : 'addAgain' in r || 'delete' in r ? r : { saved: r })),
+    );
+  }
+
+  private static show(
+    dialog: MatDialog,
+    fullScreen: boolean,
+    data: ExpenseFormData,
+  ): Observable<Expense | Exclude<ExpenseOpenResult, { saved: Expense }> | undefined> {
     const config: MatDialogConfig<ExpenseFormData> = fullScreen
       ? {
           data,
@@ -41,7 +66,10 @@ export class ExpenseFormDialog {
         }
       : { data, width: '720px', maxWidth: 'calc(100vw - 32px)' };
     return dialog
-      .open<ExpenseFormDialog, ExpenseFormData, Expense>(ExpenseFormDialog, { ...config, autoFocus: 'first-tabbable' })
+      .open<ExpenseFormDialog, ExpenseFormData, Expense | Exclude<ExpenseOpenResult, { saved: Expense }>>(ExpenseFormDialog, {
+        ...config,
+        autoFocus: 'first-tabbable',
+      })
       .afterClosed();
   }
 }
