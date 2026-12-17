@@ -1,0 +1,40 @@
+// v17.3 (R78 AC2, design §38.3): small muted links, centred, wrapping; each link a 44px touch row.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+  width: 100%; // in the auth footer's wrapping row: a line of its own
+}
+
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 v.$space-1;
+  color: var(--app-muted);
+  font-size: 0.875rem;
+}
+
+.legal-links__link {
+  @include m.touch-target;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 v.$space-2;
+  border-radius: v.$radius-sm;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--mat-sys-on-surface);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+  }
+}

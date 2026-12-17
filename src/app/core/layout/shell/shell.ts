@@ -2,7 +2,7 @@ import { Component, ElementRef, afterNextRender, afterRenderEffect, computed, in
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { filter, map, startWith } from 'rxjs';
 import { BAR_HIDE_AFTER_PX, BAR_SHOW_AFTER_PX } from '../../../shared/utils/layout-constants';
 import { haptic } from '../../../shared/utils/motion';
 import { AppBadgeService } from '../../services/app-badge.service';
@@ -17,8 +17,9 @@ const PULL_THRESHOLD = 72;
 const PULL_MAX = 110;
 
 /** True when the current route (or any parent) has `data: { [key]: true }` — `bare`: the auth pages (design §8.5);
- *  `focus` (v16.7, R72 AC3): a task page (Add several) — no bottom bar on the phone, its own footer is docked. */
-function routeFlag(snapshot: ActivatedRouteSnapshot | null, key: 'bare' | 'focus'): boolean {
+ *  `focus` (v16.7, R72 AC3): a task page (Add several) — no bottom bar on the phone, its own footer is docked;
+ *  `reading` (v17.3, design §38.2): a bare page with a wider column for long text (Terms, Privacy). */
+function routeFlag(snapshot: ActivatedRouteSnapshot | null, key: 'bare' | 'focus' | 'reading'): boolean {
   for (let r = snapshot; r; r = r.firstChild) {
     if (r.data[key]) return true;
   }
@@ -164,6 +165,20 @@ export class Shell {
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
       map(() => routeFlag(this.router.routerState.snapshot.root, 'focus')),
+    ),
+    { initialValue: false },
+  );
+
+  /**
+   * v17.3 (design §38.2): Terms / Privacy — the bare column widens to 720px on tablet and laptop. `startWith`: the
+   * shell is created only after the start-up "who am I?" check, so a page opened directly has already finished its
+   * navigation by then — read the current route once too.
+   */
+  protected readonly reading = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      startWith(null),
+      map(() => routeFlag(this.router.routerState.snapshot.root, 'reading')),
     ),
     { initialValue: false },
   );

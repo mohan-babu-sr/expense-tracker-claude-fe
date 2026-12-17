@@ -99,6 +99,8 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { label: 'Vibrate on taps', keywords: ['haptics', 'vibration', 'vibrate'], section: 'appearance', show: (c) => c.touch },
   { label: 'Ask before saving table edits', keywords: ['table', 'confirm', 'edit'], section: 'appearance', show: (c) => c.hasTable },
   { label: 'Start with amounts hidden', keywords: ['privacy', 'hide', 'hidden', 'amounts', 'eye'], section: 'privacy' },
+  { label: 'Terms of use', keywords: ['terms', 'legal', 'rules', 'agreement'], section: 'privacy' },
+  { label: 'Privacy policy', keywords: ['privacy policy', 'policy', 'legal', 'data', 'dpdp'], section: 'privacy' },
   { label: 'Check for update', keywords: ['version', 'update', 'refresh'], section: 'help' },
   { label: 'What’s new', keywords: ['whats new', "what's new", 'release', 'changes'], section: 'help' },
   { label: 'How a month works', keywords: ['guide', 'help', 'tutorial', 'salary'], section: 'help', show: (c) => c.isMember },

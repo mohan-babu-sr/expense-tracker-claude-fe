@@ -15,6 +15,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
+import { LEGAL } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { RegisterGroup, RegisterInput } from '../../../shared/models';
 import { RESEND_GAP_SECONDS } from '../../../shared/components/code-step/code-step';
@@ -39,7 +40,7 @@ type Step = DetailStep | 'code';
 
 /** v16.1 (R66 AC2): the form's fields per step, in step order (server error names use these paths too). */
 const STEP_FIELDS: Record<DetailStep, readonly string[]> = {
-  you: ['name', 'mobile', 'email'],
+  you: ['name', 'mobile', 'email', 'consent'],
   pin: ['pin', 'confirmPin'],
   group: ['group.name', 'group.code'],
 };
@@ -47,7 +48,7 @@ const DETAIL_STEPS: readonly DetailStep[] = ['you', 'pin', 'group'];
 
 /**
  * Create account (R13 AC2 + R61 AC4, design §27.5; v16.1 R66 AC2, design §31.8). One form, shown in steps:
- * 1. you — name, mobile, email;  2. pin — PIN twice, with live rule ticks;  3. group — create one (→ owner) or join
+ * 1. you — name, mobile, email, the 16+ tick (R78 AC4);  2. pin — PIN twice, with live rule ticks;  3. group — create one (→ owner) or join
  *    by code (→ wait for approval). Each Continue checks only that step's fields; Back keeps everything.
  *    Step 3's Continue sends it all: the server checks everything, then emails a 6-digit code. No account exists yet.
  * 4. code — the shared CodeStep; the right code creates the account and signs in. "Change email" goes back to
@@ -70,6 +71,8 @@ export class RegisterPage {
     name: ['', [Validators.required, Validators.maxLength(40)]],
     mobile: ['', [Validators.required, indianMobile]],
     email: ['', [Validators.required, emailAddress]],
+    /** v17.3 (R78 AC4): "I am 16 or older and agree…" — sent as `consentVersion: LEGAL.version`. */
+    consent: [false, Validators.requiredTrue],
     pin: [
       '',
       [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin],
@@ -103,6 +106,14 @@ export class RegisterPage {
   private readonly pinValue = toSignal(this.form.controls.pin.valueChanges, { initialValue: '' });
   protected readonly pinLengthOk = computed(() => PIN_PATTERN.test(this.pinValue()));
   protected readonly pinNotEasy = computed(() => this.pinLengthOk() && !isEasyPin(this.pinValue()));
+
+  /** "Tick the box to continue" — after Continue (or leaving the box) without the tick, like the fields' errors. */
+  private readonly consentState = toSignal(this.form.controls.consent.events, { initialValue: null });
+  protected readonly consentError = computed(() => {
+    this.consentState();
+    const c = this.form.controls.consent;
+    return c.touched && c.invalid;
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -139,6 +150,7 @@ export class RegisterPage {
       email: v.email.trim(),
       pin: v.pin,
       group: groupInput,
+      consentVersion: LEGAL.version,
     };
   }
 

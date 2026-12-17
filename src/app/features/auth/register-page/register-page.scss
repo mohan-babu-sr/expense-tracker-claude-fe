@@ -44,3 +44,53 @@
 mat-hint {
   white-space: normal;
 }
+
+// v17.3 (R78 AC4, design §38.5): the 16+ tick in a tinted rounded box (board page 4); red outline with the error.
+.register__consent {
+  margin-top: v.$space-2;
+  padding: v.$space-2 v.$space-3 v.$space-2 v.$space-1;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--app-accent-soft);
+
+  &.is-error {
+    border-color: var(--app-over);
+  }
+
+  // The label wraps beside the box and stays ≥ 16px (iPhone, CLAUDE.md) — Material's own label tokens.
+  --mat-checkbox-label-text-size: 1rem;
+  --mat-checkbox-label-text-line-height: 1.4;
+
+}
+
+// Inline links in the sentence (WCAG 2.5.8 inline exception — no 44px box, which would break the line).
+.register__consent-link {
+  color: var(--app-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.register__consent-error {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: v.$space-1 0 0 v.$space-3;
+  color: var(--app-over);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}

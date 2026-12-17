@@ -1,0 +1,161 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v17.3 (R78 AC1, design §38.2). The shell's bare `reading` column gives 720px on tablet / laptop, full width on a phone.
+:host {
+  display: block;
+  font-size: 1.0625rem; // DESIGN.md §3: body 17
+}
+
+.legal {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+
+.legal__back {
+  align-self: flex-start;
+  margin-left: -(v.$space-2); // the icon lines up with the text below
+}
+
+.legal__title {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.legal__meta {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--app-muted);
+}
+
+// Info band (surface-2): how to read the page.
+.legal__info {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: v.$space-2 0;
+  padding: v.$space-3 v.$space-4;
+  border-radius: v.$radius-md;
+  background: var(--app-card-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--app-accent);
+  }
+}
+
+.legal__parts {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+}
+
+.legal__part {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+}
+
+.legal__head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+// Tonal icon chip (DESIGN.md: accent-soft for avatar backgrounds; sm radius for chip-sized tiles).
+.legal__chip {
+  @include m.icon-avatar(36px, 20px);
+  border-radius: v.$radius-sm;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.legal__part-title {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.legal__summary {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere; // the email address on a 360px phone
+}
+
+// "Read more": a text button; the chevron turns when the part is open (no movement with reduced motion).
+.legal__more {
+  @include m.touch-target;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: v.$space-1;
+  margin: 0 0 0 (-(v.$space-2));
+  padding: 0 v.$space-2;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: none;
+  color: var(--app-accent);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-accent-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+}
+
+.legal__chevron {
+  @include m.motion(transform);
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+
+  .is-open & {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.legal__full {
+  padding-top: v.$space-2;
+  border-top: 1px solid var(--app-line);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0 0 v.$space-3;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.legal__link {
+  color: var(--app-accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

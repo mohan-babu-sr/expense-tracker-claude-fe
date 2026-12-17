@@ -27,4 +27,9 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Plan: "Show with Face ID / PIN" next to the hidden numbers, no colour while hidden',
     'Owners get a notification when someone asks to join',
   ],
+  '17.3': [
+    'Terms of use and Privacy policy, in plain words (Settings › Privacy & data)',
+    'Create account asks you to agree to them',
+    'Backups are now encrypted',
+  ],
 };

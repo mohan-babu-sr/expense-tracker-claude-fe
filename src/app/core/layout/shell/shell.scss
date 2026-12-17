@@ -124,6 +124,11 @@
   }
 }
 
+// v17.3 (design §38.2): Terms of use / Privacy policy — long text reads better in a wider column.
+.shell__content--bare.shell__content--reading {
+  max-width: v.$reading-content-width;
+}
+
 // v16.2 (R67 AC2, design §31.9): "Back to Get started" — a pill link at the top of the page content.
 .shell__back-setup {
   display: inline-flex;

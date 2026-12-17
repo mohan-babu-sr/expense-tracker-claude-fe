@@ -38,6 +38,7 @@ import { PaymentMethodLabelPipe } from './pipes/payment-method-label.pipe';
 import { BalancePipe } from './pipes/balance.pipe';
 import { DaysLeftPipe } from './pipes/days-left.pipe';
 import { PageHeader } from './components/page-header/page-header';
+import { LegalLinks } from './components/legal-links/legal-links';
 import { EmptyState } from './components/empty-state/empty-state';
 import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
 import { CategoryChip } from './components/category-chip/category-chip';
@@ -159,6 +160,7 @@ const DECLARATIONS = [
   AmountPad, // v14.2 (R53): Quick Add's number pad
   QuickAdd, // v14.2 (R53): phone Add — amount first
   FirstRunSheet, // v16.2 (R67 AC1): Home once after creating a group; v16.9 (R74 AC12): Settings › Help & about
+  LegalLinks, // v17.3 (R78 AC2–AC3): Terms · Privacy · Contact — guest pages + Settings
 ];
 
 /**

@@ -1,4 +1,4 @@
-<!-- v16.9 (R74 AC11, board "NewPrivacyData"); later phases add "Your data", "Legal" and Delete my account. -->
+<!-- v16.9 (R74 AC11, board "NewPrivacyData"); v17.3 adds "Legal"; later phases add "Your data" and Delete my account. -->
 <div>
   <h2 class="group__label">{{ deviceLabel }}</h2>
   <ul class="group-list">
@@ -18,6 +18,27 @@
         [checked]="startHidden()"
         (change)="setStartHidden($event.checked)"
       />
+    </li>
+  </ul>
+</div>
+
+<!-- v17.3 (R78 AC3, design §38.4): the two legal pages -->
+<div>
+  <h2 class="group__label">Legal</h2>
+  <ul class="group-list">
+    <li>
+      <a class="list-row" routerLink="/terms">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>description</mat-icon></span>
+        <span class="list-row__text"><span class="list-row__label">Terms of use</span></span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </li>
+    <li>
+      <a class="list-row" routerLink="/privacy">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>policy</mat-icon></span>
+        <span class="list-row__text"><span class="list-row__label">Privacy policy</span></span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </a>
     </li>
   </ul>
 </div>

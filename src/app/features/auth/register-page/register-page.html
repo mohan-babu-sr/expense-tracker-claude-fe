@@ -84,6 +84,22 @@
               <mat-error>Email is required</mat-error>
             }
           </mat-form-field>
+
+          <!-- v17.3 (R78 AC4, design §38.5): the 16+ tick; the links open in a new tab so nothing typed is lost -->
+          <div class="register__consent" [class.is-error]="consentError()">
+            <mat-checkbox formControlName="consent" [aria-describedby]="consentError() ? 'consent-error' : ''">
+              I am 16 or older and agree to the
+              <a class="register__consent-link" routerLink="/terms" target="_blank" rel="noopener">Terms of use</a>
+              and the
+              <a class="register__consent-link" routerLink="/privacy" target="_blank" rel="noopener">Privacy policy</a>.
+            </mat-checkbox>
+            @if (consentError()) {
+              <p class="register__consent-error" id="consent-error" role="alert">
+                <mat-icon aria-hidden="true">error</mat-icon>
+                <span>Tick the box to continue</span>
+              </p>
+            }
+          </div>
         }
         @case ('pin') {
           <mat-form-field appearance="outline">
@@ -219,4 +235,6 @@
       <a class="auth-link" routerLink="/sign-in">Sign in</a>
     </div>
   }
+  <!-- v17.3 (R78 AC2): Terms · Privacy · Contact, under the footer line -->
+  <app-legal-links authFooter />
 </app-auth-card>

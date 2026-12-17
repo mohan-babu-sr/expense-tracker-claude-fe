@@ -1,0 +1,209 @@
+/**
+ * R78 AC1 (design §38.2): the Terms of use and the Privacy policy, as plain strings — no HTML, so nothing goes through
+ * innerHTML. `{operator}`, `{email}` and `{region}` are filled from `LEGAL` (core/legal.ts); `{email}` becomes a
+ * mailto link. Every statement must be true of the app on the release date (R78 AC1) — check this file whenever a
+ * feature it mentions changes (e.g. delete account / export data from Settings, Plan 1 items 5 and 6).
+ * The owner reads these texts before release; a legal check is advised before a public launch.
+ */
+export type LegalDoc = 'terms' | 'privacy';
+
+export interface LegalPart {
+  /** Material Symbols name (tonal chip). */
+  icon: string;
+  title: string;
+  /** 1–3 lines in plain words, always visible. */
+  summary: string;
+  /** The full text under "Read more", one string per paragraph. */
+  full: string[];
+}
+
+export interface LegalText {
+  title: string;
+  parts: LegalPart[];
+}
+
+const PRIVACY: LegalText = {
+  title: 'Privacy policy',
+  parts: [
+    {
+      icon: 'inventory_2',
+      title: 'What we collect',
+      summary:
+        'Your name, mobile number, email and the money details you and your group enter. Never your face or fingerprint.',
+      full: [
+        'Your account: your name, mobile number, email address (for sign-in codes and PIN resets), your group and your role in it, and your PIN — kept only as a one-way scrambled form (a hash), never as the PIN itself.',
+        'What you enter: expenses (amount, date, category, who paid, notes), salaries, the month plan and regular items, budgets, savings goals and withdrawals, upcoming payments, extra income and month notes.',
+        'Your devices: if you set up fingerprint / Face ID, the fingerprint or face stays on your device — we store only a public key for each device, with its name (like "Safari on iPhone"), when it was added and when it was last used. If you turn on notifications, we store the delivery address your browser gives for them.',
+        'Your choices in the app (theme, notification settings and similar), and when you agreed to these texts and to which version.',
+        'Short technical logs: the server notes each request (time, the address asked for and the result) to keep the service running.',
+        'No ads, no analytics and no tracking cookies. The only cookie keeps you signed in; your display settings are kept in your own browser.',
+      ],
+    },
+    {
+      icon: 'target',
+      title: 'Why',
+      summary: 'Only to run your group’s money plan. No ads, and we never sell your data.',
+      full: [
+        'We use your data only to run the app for you and your group: show your month, budgets and plan, send the sign-in codes and notifications you ask for, and keep backups so nothing is lost.',
+        'We don’t show ads, don’t build profiles about you and never sell or rent your data to anyone.',
+        'Emails are only about your account — sign-in codes, PIN resets and email changes. No marketing.',
+      ],
+    },
+    {
+      icon: 'group',
+      title: 'Who can see it',
+      summary:
+        'Your group sees the shared expenses and plan. Salaries stay hidden until unlocked, and other members’ mobile numbers are masked.',
+      full: [
+        'Members of your group see the group’s expenses, budgets, plan, upcoming payments and savings, and each other’s names.',
+        'Salaries are shared with the group but stay hidden on screen until a member unlocks them with their own PIN or Face ID.',
+        'Members see each other’s mobile numbers only as the last 5 digits, and never each other’s email.',
+        'The person who runs the app (see "Who runs the app") has an admin screen with accounts — name, mobile number, email, group and status — to help with sign-in problems, join approvals and PIN resets. It doesn’t show expenses or salaries. They can reach the database itself, and only look there to keep the service running or when you ask for help.',
+        'Service providers run parts of the service for us, and use the data only for that: MongoDB Atlas (the database), Render (the server), Vercel (the website), Brevo (sending emails), Google Drive (the monthly backups, in the operator’s own Google account), and the Apple and Google push services (delivering the notifications you turned on — they get only an encrypted message).',
+        'We share data with the authorities only when Indian law requires it.',
+      ],
+    },
+    {
+      icon: 'cloud',
+      title: 'Where it is kept',
+      summary: 'In a MongoDB Atlas database on {region}. Monthly backups are encrypted.',
+      full: [
+        'Your data is stored in a MongoDB Atlas database hosted on {region}.',
+        'It travels between your device, the server (Render) and the database over encrypted connections (HTTPS / TLS). The website itself (Vercel) holds only the app’s files, not your data.',
+        'Once a month a full backup is encrypted (AES-256) on the server before it leaves, and is kept in the operator’s Google Drive. A readable spreadsheet of the operator’s own family group is kept there too; no other group is in it.',
+      ],
+    },
+    {
+      icon: 'schedule',
+      title: 'How long',
+      summary: 'As long as you have an account. Deleted expenses go for good after 30 days; backups are kept 12 months.',
+      full: [
+        'Your account and everything you enter stay until the account is deleted.',
+        'Deleted expenses and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
+        'Sign-in and email codes expire within minutes. The record of sent emails is kept 3 days, the record of sent notifications 120 days.',
+        'Encrypted backups are kept 12 months, so deleted data can stay in a backup until it ages out.',
+      ],
+    },
+    {
+      icon: 'verified_user',
+      title: 'Your rights',
+      summary: 'See and correct your data in the app, download your expenses as CSV, and ask us for a full copy or deletion.',
+      full: [
+        'You can see and correct your details and everything you entered directly in the app.',
+        'You can download your expenses as a CSV file from Expenses.',
+        'For a full copy of your data, or to delete your account and its data, write to {email}. We reply within 2 working days.',
+        'You can withdraw your agreement at any time by asking us to delete your account.',
+        'Under India’s Digital Personal Data Protection Act, 2023 you may also name someone to act for you, and complain to the Data Protection Board of India if we don’t resolve your concern.',
+      ],
+    },
+    {
+      icon: 'person',
+      title: 'Who runs the app',
+      summary: 'ExpenseTracker is run by {operator}, an individual in India — not a company.',
+      full: [
+        'ExpenseTracker is a free app run by {operator}, an individual, from India. {operator} decides how your data is used (under Indian law, the "Data Fiduciary").',
+        'It is not a bank and doesn’t move money; it only records what you and your group enter.',
+        'The app is for people aged 16 or older.',
+      ],
+    },
+    {
+      icon: 'mail',
+      title: 'Contact and grievance officer',
+      summary: 'Write to {email}. {operator} is the grievance officer and replies within 2 working days.',
+      full: [
+        'Questions, requests about your data or complaints: write to {email}.',
+        'Grievance officer: {operator}, at the same address. We reply within 2 working days.',
+        'When this policy changes, the date at the top changes too.',
+      ],
+    },
+  ],
+};
+
+const TERMS: LegalText = {
+  title: 'Terms of use',
+  parts: [
+    {
+      icon: 'how_to_reg',
+      title: 'Who can use it',
+      summary: 'People aged 16 or older, one account each, with true details.',
+      full: [
+        'You must be 16 or older to use ExpenseTracker.',
+        'One account per person. Don’t share your account, and don’t create one for someone else.',
+        'Give your real name, your own mobile number and an email address you can read.',
+        'By creating an account you agree to these terms and to the Privacy policy.',
+      ],
+    },
+    {
+      icon: 'groups',
+      title: 'Your group',
+      summary: 'Members see the group’s shared expenses. Any member can approve join requests; the owner manages the group.',
+      full: [
+        'You use the app as part of a group, such as a family. What is entered in the group is shared with its members, as the Privacy policy describes.',
+        'Anyone who knows the group code can ask to join, and any member can approve or reject the request — approve only people you know.',
+        'The person who created the group is its owner and manages its settings and members.',
+      ],
+    },
+    {
+      icon: 'lock',
+      title: 'Your PIN and devices',
+      summary: 'Keep your PIN secret and set up Face ID only on your own devices.',
+      full: [
+        'Keep your PIN to yourself and choose one that is hard to guess. Several wrong PINs lock sign-in for a while, to protect you.',
+        'Fingerprint / Face ID works through your device: anyone whose face or fingerprint unlocks that device can sign in there. Set it up only on devices that are yours.',
+        'If you think someone knows your PIN, change it in Settings, or reset it with a code sent to your email.',
+      ],
+    },
+    {
+      icon: 'block',
+      title: 'What you may not do',
+      summary: 'No breaking in, overloading or copying the service, and nothing illegal.',
+      full: [
+        'Don’t try to get into other people’s accounts or groups, or to get around the app’s security.',
+        'Don’t overload, scrape or attack the service, or use automated tools against it.',
+        'Don’t use the app for anything illegal, or to store other people’s details without their permission.',
+        'We may suspend or disable an account that breaks these terms.',
+      ],
+    },
+    {
+      icon: 'handshake',
+      title: 'The app as it is',
+      summary: 'It’s free and given as it is: no guarantee, not financial advice, and it may change or stop.',
+      full: [
+        'The app is free. It is given "as it is", without any promise that it will always work, be free of mistakes or never lose data. Keep your own records of anything important.',
+        'Figures such as the plan and what is left to spend are help for your own planning — not financial, tax or legal advice.',
+        'We may change, pause or stop the app. If we plan to stop it, we will try to tell you early enough to download your expenses.',
+        'As far as the law allows, we are not responsible for any loss that comes from using the app.',
+      ],
+    },
+    {
+      icon: 'person_remove',
+      title: 'Ending your account',
+      summary: 'Stop using it any time. To delete your account and its data, write to us.',
+      full: [
+        'You can stop using the app at any time and sign out on every device.',
+        'To delete your account and its data, write to {email} from the email address on your account. We confirm, then delete it.',
+        'If we disable your account and you think it was a mistake, write to the same address.',
+      ],
+    },
+    {
+      icon: 'edit_note',
+      title: 'Changes to these terms',
+      summary: 'When the terms change, the date at the top changes too.',
+      full: [
+        'We may update these terms and the Privacy policy. The "Last updated" date shows when.',
+        'For important changes we will tell you in the app before they apply. If you keep using the app after a change, you accept the new terms.',
+      ],
+    },
+    {
+      icon: 'gavel',
+      title: 'Law and contact',
+      summary: 'Indian law applies. Questions: {email}.',
+      full: [
+        'These terms are governed by the laws of India.',
+        'ExpenseTracker is run by {operator}. Questions about these terms: write to {email}.',
+      ],
+    },
+  ],
+};
+
+export const LEGAL_TEXT: Record<LegalDoc, LegalText> = { privacy: PRIVACY, terms: TERMS };

@@ -89,6 +89,8 @@ export interface RegisterInput {
   email: string;
   pin: string;
   group: RegisterGroup;
+  /** v17.3 (R78 AC4): the version of the Terms + Privacy policy agreed to (`LEGAL.version`). */
+  consentVersion: number;
 }
 
 /** 202 answer of the requests that email a code (R61): the address it went to, as the server saved it. */

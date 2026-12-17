@@ -47,37 +47,41 @@
 @if (laptop()) {
   <!-- R74 AC4 (design §34.5): the sections on the left, the chosen one on the right. -->
   <div class="split">
-    <nav class="split__list" aria-label="Settings sections">
-      <ul class="nav-card">
-        @for (s of sections(); track s.key) {
-          <li>
-            <a
-              class="nav-row"
-              routerLink="/settings"
-              [queryParams]="{ tab: s.key }"
-              [replaceUrl]="true"
-              [attr.aria-current]="s.key === section()?.key ? 'page' : null"
-            >
-              <span class="nav-row__icon" aria-hidden="true">
-                <mat-icon>{{ s.icon }}</mat-icon>
-              </span>
-              <span class="nav-row__label">{{ s.title }}</span>
-              @if (s.key === 'members' && group()?.pending?.length; as n) {
-                <span class="nav-row__badge" aria-hidden="true">{{ n }}</span>
-                <span class="cdk-visually-hidden">{{ n }} waiting to join</span>
-              }
-            </a>
+    <div class="split__side">
+      <nav class="split__list" aria-label="Settings sections">
+        <ul class="nav-card">
+          @for (s of sections(); track s.key) {
+            <li>
+              <a
+                class="nav-row"
+                routerLink="/settings"
+                [queryParams]="{ tab: s.key }"
+                [replaceUrl]="true"
+                [attr.aria-current]="s.key === section()?.key ? 'page' : null"
+              >
+                <span class="nav-row__icon" aria-hidden="true">
+                  <mat-icon>{{ s.icon }}</mat-icon>
+                </span>
+                <span class="nav-row__label">{{ s.title }}</span>
+                @if (s.key === 'members' && group()?.pending?.length; as n) {
+                  <span class="nav-row__badge" aria-hidden="true">{{ n }}</span>
+                  <span class="cdk-visually-hidden">{{ n }} waiting to join</span>
+                }
+              </a>
+            </li>
+          }
+          <!-- Sign out last, after a hairline, as a danger row (R74 AC4; DESIGN §6.3) -->
+          <li class="nav-card__end">
+            <button type="button" class="nav-row nav-row--danger" (click)="signOut()">
+              <span class="nav-row__icon" aria-hidden="true"><mat-icon>logout</mat-icon></span>
+              <span class="nav-row__label">Sign out</span>
+            </button>
           </li>
-        }
-        <!-- Sign out last, after a hairline, as a danger row (R74 AC4; DESIGN §6.3) -->
-        <li class="nav-card__end">
-          <button type="button" class="nav-row nav-row--danger" (click)="signOut()">
-            <span class="nav-row__icon" aria-hidden="true"><mat-icon>logout</mat-icon></span>
-            <span class="nav-row__label">Sign out</span>
-          </button>
-        </li>
-      </ul>
-    </nav>
+        </ul>
+      </nav>
+      <!-- v17.3 (R78 AC3): the hub's Terms · Privacy line, under the list on the laptop (outside its nav landmark) -->
+      <app-legal-links class="split__legal" [contact]="false" />
+    </div>
 
     @if (searching()) {
       <section class="split__pane" aria-label="Search results">

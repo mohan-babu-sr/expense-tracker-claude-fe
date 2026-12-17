@@ -1,0 +1,9 @@
+<nav class="legal-links" aria-label="Legal">
+  <a class="legal-links__link" routerLink="/terms">Terms</a>
+  <span class="legal-links__dot" aria-hidden="true">·</span>
+  <a class="legal-links__link" routerLink="/privacy">Privacy</a>
+  @if (contact()) {
+    <span class="legal-links__dot" aria-hidden="true">·</span>
+    <a class="legal-links__link" [href]="mailto">Contact</a>
+  }
+</nav>

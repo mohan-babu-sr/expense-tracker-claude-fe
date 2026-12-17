@@ -36,6 +36,7 @@
       [class.shell__content--bar]="isBar() && !bare() && !focus()"
       [class.shell__content--focus]="isBar() && focus()"
       [class.shell__content--bare]="bare()"
+      [class.shell__content--reading]="bare() && reading()"
     >
       <!-- v16.2 (R67 AC2): after a Get started step left Home — in the page, never floating over the bar -->
       @if (setupReturn.show() && !bare()) {

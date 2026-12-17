@@ -1,0 +1,53 @@
+<!-- v17.3 (R78 AC1, design §38.2): a reading page — Back, title, date line, info band, one card per part -->
+<article class="legal">
+  <button mat-icon-button type="button" class="legal__back" aria-label="Back" (click)="back()">
+    <mat-icon>arrow_back</mat-icon>
+  </button>
+
+  <h1 class="legal__title">{{ title }}</h1>
+  <p class="legal__meta">Last updated {{ updated | date: 'd MMM y' }} · {{ minutes }} {{ minutes === 1 ? 'minute' : 'minutes' }} to read</p>
+
+  <p class="legal__info">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <span>Each part in plain words first. The full text sits under each part.</span>
+  </p>
+
+  <div class="legal__parts">
+    @for (part of parts; track part.title; let i = $index) {
+      <section class="legal__part" [attr.aria-labelledby]="doc + '-title-' + i">
+        <div class="legal__head">
+          <span class="legal__chip" aria-hidden="true"><mat-icon>{{ part.icon }}</mat-icon></span>
+          <h2 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h2>
+        </div>
+
+        <p class="legal__summary">
+          <ng-container *ngTemplateOutlet="text; context: { $implicit: part.summary }" />
+        </p>
+
+        <button
+          type="button"
+          class="legal__more"
+          [class.is-open]="open().has(i)"
+          [attr.aria-expanded]="open().has(i)"
+          [attr.aria-controls]="doc + '-full-' + i"
+          (click)="toggle(i)"
+        >
+          Read more<span class="cdk-visually-hidden">: {{ part.title }}</span>
+          <mat-icon class="legal__chevron">expand_more</mat-icon>
+        </button>
+
+        <div class="legal__full" [id]="doc + '-full-' + i" [hidden]="!open().has(i)">
+          @for (paragraph of part.full; track $index) {
+            <p><ng-container *ngTemplateOutlet="text; context: { $implicit: paragraph }" /></p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</article>
+
+<!-- Plain text with the contact email as a mailto link (strings only, no innerHTML). Kept on one line on purpose:
+     line breaks around {{ seg.text }} would add a space before the punctuation that follows the link. -->
+<ng-template #text let-segments>
+  @for (seg of segments; track $index) {@if (seg.email) {<a class="legal__link" [href]="'mailto:' + seg.text">{{ seg.text }}</a>} @else {<ng-container>{{ seg.text }}</ng-container>}}
+</ng-template>

@@ -59,6 +59,20 @@ const routes: Routes = [
     canMatch: [adminGuard],
     loadChildren: () => import('./features/admin/admin-module').then((m) => m.AdminModule),
   },
+  // v17.3 (R78 AC1, design §38.2): Terms of use + Privacy policy — open to everyone (no guard), signed in or out,
+  // with no navigation around them (`bare`). Own paths, so the chunk loads only when one of them is opened.
+  {
+    path: 'terms',
+    title: 'Terms of use · ExpenseTracker',
+    data: { bare: true, reading: true, doc: 'terms' },
+    loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
+  },
+  {
+    path: 'privacy',
+    title: 'Privacy policy · ExpenseTracker',
+    data: { bare: true, reading: true, doc: 'privacy' },
+    loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
+  },
   // Welcome, sign-in, register, admin sign-in, pending (AuthModule decides the paths).
   // Last before '**' so the feature paths above match first. `bare`: no navigation around these pages.
   {

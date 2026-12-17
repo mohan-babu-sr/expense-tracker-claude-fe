@@ -35,6 +35,11 @@
   min-width: 0;
 }
 
+// v17.3 (R78 AC3): Terms · Privacy under the section list.
+.split__legal {
+  margin-top: v.$space-2;
+}
+
 .split__title {
   margin: 0;
   font: var(--mat-sys-title-large);
