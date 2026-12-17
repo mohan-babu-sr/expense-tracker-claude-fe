@@ -1,4 +1,8 @@
-<app-page-header title="Budgets" subtitle="Monthly limits — they apply to every month until changed">
+<app-page-header title="Budgets">
+  <!-- v17.2 (R77 AC1): the two words this page uses, explained once -->
+  <p headerLine class="subtitle">
+    A <b>budget</b> is for a category, a <b>limit</b> is for a person. Both repeat every month until you change them.
+  </p>
   <app-month-picker [(month)]="month" />
   @if (isOwner()) {
     <button mat-flat-button type="button" (click)="openDialog()">
@@ -17,63 +21,30 @@
     </p>
   }
 
-  <!-- Overall = sum of member limits (R15 AC3). v16.4 (R69 AC4): the page hero. -->
-  <section class="section" aria-labelledby="overall-title">
-    <h2 class="section__title" id="overall-title">Overall</h2>
-    @if (overall(); as o) {
-      <div class="hero">
-        <app-budget-progress [spent]="o.spent" [budget]="o.budget" [percent]="o.percent" [status]="o.status">
-          <span class="overall-label">
-            <mat-icon aria-hidden="true">account_balance_wallet</mat-icon>
-            Group total
-            <span class="overall-label__note">sum of member limits</span>
-          </span>
-        </app-budget-progress>
-      </div>
-    } @else {
-      <div class="hint-card">
-        <span>No limits yet. The group total is the sum of everyone's monthly limit.</span>
-      </div>
-    }
-  </section>
-
-  <!-- Per-person limits & balances (R15 AC2, AC4) -->
-  <section class="section" aria-labelledby="people-title">
-    <h2 class="section__title" id="people-title">
-      People
-      @if (overMembers()) {
-        <span class="over-badge"><mat-icon aria-hidden="true">error</mat-icon> {{ overMembers() }} over limit</span>
-      }
-    </h2>
-    <ul class="budget-list">
-      @for (m of members(); track m.user.id) {
-        <li class="budget-card">
-          @if (m.limit !== null) {
-            <app-budget-progress [spent]="m.spent" [budget]="m.limit" [percent]="m.percent!" [status]="m.status!">
-              <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
-            </app-budget-progress>
-          } @else {
-            <div class="no-limit">
-              <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
-              <span class="no-limit__text">Spent {{ m.spent | inrCurrency }} · {{ m.balance | balance }}</span>
-            </div>
-          }
-          @if (isOwner()) {
-            <button
-              mat-icon-button
-              type="button"
-              class="budget-card__edit"
-              (click)="editLimit(m)"
-              [attr.aria-label]="(m.limit === null ? 'Set limit for ' : 'Edit limit for ') + m.user.name"
-              [matTooltip]="m.limit === null ? 'Set limit' : 'Edit'"
-            >
-              <mat-icon>{{ m.limit === null ? 'add' : 'edit' }}</mat-icon>
-            </button>
-          }
-        </li>
-      }
-    </ul>
-  </section>
+  <!-- v17.2 (R77 AC2, design §37.1): the page hero = the category budgets in one number, one bar, one line -->
+  @if (catSummary(); as s) {
+    <section class="hero" aria-labelledby="hero-title">
+      <h2 class="hero__eyebrow" id="hero-title">Category budgets</h2>
+      <p class="hero__amount">
+        @if (s.left >= 0) {
+          <span class="hero__number">{{ s.left | inrCurrency }}</span>{{ ' ' }}<span class="hero__of">left of {{ s.budgetTotal | inrCurrency }}</span>
+        } @else {
+          <span class="hero__number">{{ -s.left | inrCurrency }}</span>{{ ' ' }}<span class="hero__of">over {{ s.budgetTotal | inrCurrency }}</span>
+        }
+      </p>
+      <app-budget-progress [spent]="s.spentTotal" [budget]="s.budgetTotal" [percent]="heroPercent()" [status]="heroStatus()" [compact]="true" />
+      <p class="hero__line">
+        {{ s.spentTotal | inrCurrency }} spent · {{ items().length }} {{ items().length === 1 ? 'budget' : 'budgets' }} ·
+        @if (overCount()) {
+          <span class="hero__over">{{ overCount() }} over</span>
+        } @else if (nearCount()) {
+          <span class="hero__near">{{ nearCount() }} near limit</span>
+        } @else {
+          all on track
+        }
+      </p>
+    </section>
+  }
 
   <!-- Category budgets (R8 AC2, AC3) -->
   <section class="section" aria-labelledby="cat-title">
@@ -84,17 +55,10 @@
       }
     </h2>
     <!-- R8 AC6 (v8.4, design §13.11): explain category totals vs. the group total in words -->
+    <!-- v17.2: the totals are the hero now; the card keeps only the explanations, and only when there is one -->
     @if (catSummary(); as s) {
+      @if (s.over.amount > 0 || s.check || s.unbudgetedSpent) {
       <div class="summary-card" role="group" aria-label="Category budgets summary">
-        <!-- A: totals -->
-        <p class="summary-row">
-          <mat-icon aria-hidden="true">category</mat-icon>
-          <span>
-            <strong>{{ s.spentTotal | inrCurrency }}</strong> of
-            <strong>{{ s.budgetTotal | inrCurrency }}</strong> spent across category budgets ·
-            <strong>{{ s.left | balance }}</strong>
-          </span>
-        </p>
         <!-- A: who is over and whether the rest covers it -->
         @if (s.over.amount > 0) {
           <p class="summary-row" [class.summary-row--danger]="s.unused < s.over.amount">
@@ -143,14 +107,15 @@
           </p>
         }
       </div>
+      }
     }
 
     @if (items().length) {
       <ul class="budget-list">
         @for (b of items(); track b.id) {
           <li class="budget-card">
-            <app-budget-progress [spent]="b.spent" [budget]="b.budget" [percent]="b.percent" [status]="b.status">
-              <app-category-chip [category]="b.category" />
+            <app-budget-progress [spent]="b.spent" [budget]="b.budget" [percent]="b.percent" [status]="b.status" layout="stacked">
+              <app-category-chip [category]="b.category" [wrap]="true" />
             </app-budget-progress>
             @if (isOwner()) {
               <button
@@ -179,6 +144,65 @@
       <app-empty-state icon="savings" title="No category budgets yet" message="The group owner hasn't set any yet." />
     }
   </section>
+
+  <!-- Per-person limits & balances (R15 AC2, AC4) -->
+  <section class="section" aria-labelledby="people-title">
+    <h2 class="section__title" id="people-title">
+      People · limits
+      @if (overMembers()) {
+        <span class="over-badge"><mat-icon aria-hidden="true">error</mat-icon> {{ overMembers() }} over limit</span>
+      }
+    </h2>
+    <!-- v17.2 (R77 AC2): the group total (sum of member limits) lives here now, not in the hero -->
+    @if (overall(); as o) {
+      <p class="section__note">
+        <mat-icon aria-hidden="true">account_balance_wallet</mat-icon>
+        <span>
+          Group total <strong>{{ o.spent | inrCurrency }}</strong> of <strong>{{ o.budget | inrCurrency }}</strong>
+          · sum of member limits ·
+          @if (o.spent > o.budget) {
+            <strong>{{ o.spent - o.budget | inrCurrency }}</strong> over
+          } @else {
+            <strong>{{ o.budget - o.spent | inrCurrency }}</strong> left
+          }
+        </span>
+      </p>
+    } @else {
+      <p class="section__note">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>No limits yet. The group total is the sum of everyone's monthly limit.</span>
+      </p>
+    }
+    <ul class="budget-list">
+      @for (m of members(); track m.user.id) {
+        <li class="budget-card">
+          @if (m.limit !== null) {
+            <app-budget-progress [spent]="m.spent" [budget]="m.limit" [percent]="m.percent!" [status]="m.status!">
+              <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
+            </app-budget-progress>
+          } @else {
+            <div class="no-limit">
+              <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
+              <span class="no-limit__text">Spent {{ m.spent | inrCurrency }} · {{ m.balance | balance }}</span>
+            </div>
+          }
+          @if (isOwner()) {
+            <!-- v17.2 (R77 AC1): words, not an icon; the spoken name starts with them (NFR5) -->
+            <button
+              matButton="tonal"
+              type="button"
+              class="limit-button"
+              (click)="editLimit(m)"
+              [attr.aria-label]="(m.limit === null ? 'Set limit for ' : 'Edit limit for ') + m.user.name"
+            >
+              {{ m.limit === null ? 'Set limit' : 'Edit limit' }}
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
 } @else {
   <app-skeleton variant="hero-list" [count]="3" />
 }

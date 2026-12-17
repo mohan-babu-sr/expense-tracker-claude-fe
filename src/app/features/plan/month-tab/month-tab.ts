@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
+import { PasskeyService } from '../../../core/services/passkey.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
 import { PlanMonth, SalaryRow } from '../../../shared/models';
@@ -33,6 +34,11 @@ export class MonthTab {
   /** R22: every salary (mine too) + totals hidden until the PIN is entered (state shared with the Savings tab). */
   protected readonly privacy = inject(SalaryPrivacyService);
   protected readonly hidden = computed(() => !this.privacy.revealed());
+  /** v17.2 (R77 AC5): the Show button says "Face ID" only when this device can use my passkey (as the PIN dialog). */
+  private readonly passkeys = inject(PasskeyService);
+  protected readonly hasPasskey = computed(
+    () => this.passkeys.supported() && (this.auth.userMe()?.passkeyCount ?? 0) > 0,
+  );
 
   protected readonly month = signal(currentMonth());
   protected readonly maxMonth = addMonths(currentMonth(), 12);
@@ -43,7 +49,6 @@ export class MonthTab {
   private loadedMonth: string | null = null;
   private request?: Subscription;
 
-  protected readonly monthLabel = computed(() => monthName(this.month()));
   protected readonly isFuture = computed(() => this.month() > currentMonth());
   protected readonly startLabel = computed(() => {
     const start = this.plan()?.planStartMonth;
@@ -83,12 +88,6 @@ export class MonthTab {
       // A failed refresh keeps what is shown (the snackbar says why); nothing shown yet → error state.
       error: () => this.loadError.set(!this.plan()),
     });
-  }
-
-  /** "Mohan Babu" → "MB", "Abhinaya" → "A" — avatar text for the salary rows. */
-  protected initials(name: string): string {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
   }
 
   protected isMe(row: SalaryRow): boolean {

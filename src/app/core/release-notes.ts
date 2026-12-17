@@ -22,4 +22,9 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Add again and Delete are inside the opened expense',
     'Add expense: names wrap, the date fits, Add several under Save',
   ],
+  '17.2': [
+    'Budgets: one "Category budgets" total on top, clearer rows, Undo after removing',
+    'Plan: "Show with Face ID / PIN" next to the hidden numbers, no colour while hidden',
+    'Owners get a notification when someone asks to join',
+  ],
 };

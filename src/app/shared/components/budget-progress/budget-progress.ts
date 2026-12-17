@@ -29,10 +29,17 @@ export class BudgetProgress {
   readonly status = input.required<BudgetLevel>();
   /** v11 (R39 AC4): just the bar — for cards that write the amounts + status in their own layout. */
   readonly compact = input(false);
+  /**
+   * v17.2 (R77 AC3, design §37.1): 'stacked' = label + "₹X left" / "Over by ₹X" on top, the bar, then
+   * "₹spent of ₹budget · N%" and the status underneath — nothing crowds one line on a 360 px phone.
+   */
+  readonly layout = input<'default' | 'stacked'>('default');
 
   /** The bar can't go past 100%; the text still shows e.g. 110%. */
   protected readonly barValue = computed(() => Math.min(this.percent(), 100));
   protected readonly statusText = computed(() => STATUS_TEXT[this.status()]);
   protected readonly overBy = computed(() => Math.max(0, this.spent() - this.budget()));
   protected readonly left = computed(() => Math.max(0, this.budget() - this.spent()));
+  /** Stacked rows show a whole percent ("43%"); the default layout keeps the server's one decimal. */
+  protected readonly wholePercent = computed(() => Math.round(this.percent()));
 }

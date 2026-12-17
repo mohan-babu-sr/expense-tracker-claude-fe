@@ -12,6 +12,9 @@ export interface MemberLimitDialogData {
   isMe: boolean;
 }
 
+/** Saved → the member's new row; removed → the limit it had, so the page can offer Undo (v17.2, R77 AC4). */
+export type MemberLimitDialogResult = { saved: MemberBudget } | { removed: { previous: number } };
+
 /**
  * Set / change / remove one member's monthly limit (R15 AC1). Owner only — the page shows the button
  * only to the owner, and the API answers 403 to anyone else (R15 AC5).
@@ -25,7 +28,7 @@ export interface MemberLimitDialogData {
 })
 export class MemberLimitDialog {
   protected readonly data = inject<MemberLimitDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<MemberLimitDialog, MemberBudget>>(MatDialogRef);
+  private readonly dialogRef = inject<MatDialogRef<MemberLimitDialog, MemberLimitDialogResult>>(MatDialogRef);
   private readonly budgetService = inject(BudgetService);
   private readonly notification = inject(NotificationService);
 
@@ -50,17 +53,19 @@ export class MemberLimitDialog {
     this.send(Number(this.form.getRawValue().limit), this.hasLimit ? 'Limit updated' : 'Limit set');
   }
 
+  /** The page shows "Limit removed · Undo" (R77 AC4), so no snackbar here. */
   protected remove(): void {
-    if (this.busy()) return;
-    this.send(null, 'Limit removed');
+    const previous = this.data.member.limit;
+    if (previous === null || this.busy()) return;
+    this.send(null, null, previous);
   }
 
-  private send(limit: number | null, message: string): void {
+  private send(limit: number | null, message: string | null, removed?: number): void {
     this.busy.set(true);
     this.budgetService.setMemberLimit(this.data.member.user.id, limit).subscribe({
       next: (row) => {
-        this.notification.success(message);
-        this.dialogRef.close(row);
+        if (message) this.notification.success(message);
+        this.dialogRef.close(removed === undefined ? { saved: row } : { removed: { previous: removed } });
       },
       error: () => this.busy.set(false), // snackbar shown by the error interceptor
     });

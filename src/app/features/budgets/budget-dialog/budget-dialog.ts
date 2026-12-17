@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { BudgetService } from '../../../core/services/budget.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { BudgetStatus, Category } from '../../../shared/models';
+import { BudgetInput, BudgetStatus, Category } from '../../../shared/models';
 import { twoDecimals } from '../../../shared/utils/validators';
 
 export interface BudgetDialogData {
@@ -15,7 +15,8 @@ export interface BudgetDialogData {
   budgetedCategoryIds: string[];
 }
 
-export type BudgetDialogResult = 'saved' | 'removed';
+/** v17.2 (R77 AC4): a removal hands back what was there, so the page can offer Undo. */
+export type BudgetDialogResult = 'saved' | { removed: { previous: BudgetInput } };
 
 /**
  * Set / change / remove a monthly category budget (R8 AC1). Owner only (R15 AC5).
@@ -72,16 +73,19 @@ export class BudgetDialog {
     );
   }
 
+  /** The page shows "Budget removed · Undo" (R77 AC4), so no snackbar here. */
   protected remove(): void {
-    if (!this.data.existing || this.busy()) return;
-    this.run(this.budgetService.delete(this.data.existing.id), 'Budget removed', 'removed');
+    const existing = this.data.existing;
+    if (!existing?.category || this.busy()) return;
+    const previous: BudgetInput = { categoryId: existing.category.id, amount: existing.budget };
+    this.run(this.budgetService.delete(existing.id), null, { removed: { previous } });
   }
 
-  private run(request: Observable<unknown>, message: string, result: BudgetDialogResult): void {
+  private run(request: Observable<unknown>, message: string | null, result: BudgetDialogResult): void {
     this.busy.set(true);
     request.subscribe({
       next: () => {
-        this.notification.success(message);
+        if (message) this.notification.success(message);
         this.dialogRef.close(result);
       },
       error: () => this.busy.set(false), // snackbar shown by the error interceptor

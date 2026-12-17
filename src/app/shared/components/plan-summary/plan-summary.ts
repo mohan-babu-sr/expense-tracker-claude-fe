@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { PlanNumbers } from '../../models';
-import { maskedMoney } from '../../utils/privacy';
+import { MONEY_MASK, amountsHidden, maskedMoney } from '../../utils/privacy';
 
 type SegmentKey = 'regular' | 'limits' | 'savings';
 
@@ -55,12 +55,19 @@ export class PlanSummary {
       : 'No salary entered yet';
   });
 
-  /** Actual vs plan: unspent limit money raises it, overspending lowers it (R19 AC2). */
+  /**
+   * Actual vs plan: unspent limit money raises it, overspending lowers it (R19 AC2).
+   * v17.2 (R77 AC5): while salaries or all amounts are hidden the pill is neutral (no green / red) and masked —
+   * colour only once the numbers are shown.
+   */
   protected readonly vsPlan = computed(() => {
     const p = this.plan();
     const diff = Math.round((p.actual - p.planned) * 100) / 100;
     const fmt = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
     if (diff === 0) return { cls: 'even', icon: 'check', text: 'On plan' };
+    if (this.hideSalary() || amountsHidden()) {
+      return { cls: 'even', icon: diff > 0 ? 'arrow_upward' : 'arrow_downward', text: `${MONEY_MASK} ${diff > 0 ? 'above' : 'below'} plan` };
+    }
     return diff > 0
       ? { cls: 'up', icon: 'arrow_upward', text: `${maskedMoney(() => fmt.format(diff))} above plan` }
       : { cls: 'down', icon: 'arrow_downward', text: `${maskedMoney(() => fmt.format(-diff))} below plan` };

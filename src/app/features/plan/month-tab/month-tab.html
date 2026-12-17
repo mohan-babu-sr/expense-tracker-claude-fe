@@ -21,8 +21,17 @@
     <div class="layout">
       <!-- R19 AC1–AC2 -->
       <section class="card" aria-labelledby="summary-title">
-        <h2 class="card__title" id="summary-title">{{ monthLabel() }}</h2>
-        <app-plan-summary [plan]="p" [hideSalary]="hidden()" />
+        <!-- v17.2 (R77 AC6): the month picker already shows the month — the heading is for screen readers only -->
+        <h2 class="cdk-visually-hidden" id="summary-title">Month</h2>
+        <app-plan-summary [plan]="p" [hideSalary]="hidden()">
+          @if (hidden()) {
+            <!-- R77 AC5: the same unlock as the eye in Salaries (PIN, or Face ID / fingerprint when set up) -->
+            <button summaryAction matButton="tonal" type="button" class="show-button" (click)="privacy.toggle()">
+              <mat-icon aria-hidden="true">{{ hasPasskey() ? 'fingerprint' : 'visibility' }}</mat-icon>
+              {{ hasPasskey() ? 'Show with Face ID' : 'Show with PIN' }}
+            </button>
+          }
+        </app-plan-summary>
       </section>
 
       <!-- R17: everyone sees and can edit everyone's salary. R22: others' figures + the total hidden until the PIN. -->
@@ -53,7 +62,8 @@
         <ul class="rows">
           @for (s of salaries(); track s.user.id) {
             <li class="row">
-              <span class="avatar" [class.avatar--former]="s.former" aria-hidden="true">{{ initials(s.user.name) }}</span>
+              <!-- v17.2 (R77 AC6): the shared avatar, same colour as everywhere; a former member gets the neutral one -->
+              <app-member-avatar [userId]="s.user.id" [name]="s.user.name" size="lg" />
               <div class="row__text">
                 <span class="row__name">
                   {{ s.user.name }}

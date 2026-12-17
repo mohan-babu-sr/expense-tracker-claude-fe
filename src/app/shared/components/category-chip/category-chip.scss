@@ -77,3 +77,9 @@
   hyphens: auto; // a word longer than the tile breaks as "Entertain-ment" (html lang="en-IN"), not "Entertain ment"
   text-align: center;
 }
+
+// v17.2 (R77 AC3, design §37.1): Budgets' stacked rows — the name wraps instead of being cut off.
+:host(.category-chip--wrap) .category-chip__name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

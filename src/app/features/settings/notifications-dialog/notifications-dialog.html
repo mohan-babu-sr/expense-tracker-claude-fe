@@ -102,6 +102,21 @@
         (change)="setRecap($event.checked)"
       />
     </li>
+    <!-- v17.2 (R77 AC7): owners only — they are the ones who approve -->
+    @if (isOwner()) {
+      <li class="pref">
+        <span class="pref__text">
+          <span class="pref__label" id="pref-join">Join requests</span>
+          <span class="pref__sub">When someone asks to join your group</span>
+        </span>
+        <mat-slide-toggle
+          aria-labelledby="pref-join"
+          [checked]="prefs().join"
+          [disabled]="savingPrefs()"
+          (change)="setJoin($event.checked)"
+        />
+      </li>
+    }
     <!-- v14.2 (R56 AC3), moved here in v16.9 (R74 AC9): only where the device can show a count. Kept on this device. -->
     @if (badgeSupported) {
       <li class="pref">

@@ -1,7 +1,22 @@
-<div class="budget-progress" [class]="'budget-progress--' + status()">
-  @if (!compact()) {
+<!-- The label is projected once and placed by either layout (ng-content can't appear in two branches). -->
+<ng-template #label><ng-content /></ng-template>
+
+<div class="budget-progress" [class]="'budget-progress--' + status()" [class.budget-progress--stacked]="layout() === 'stacked'">
+  @if (layout() === 'stacked') {
+    <!-- v17.2 (R77 AC3): label + what's left / over -->
     <div class="budget-progress__top">
-      <div class="budget-progress__label"><ng-content /></div>
+      <div class="budget-progress__label"><ng-container *ngTemplateOutlet="label" /></div>
+      <span class="budget-progress__left" [class.budget-progress__left--over]="status() === 'danger'">
+        @if (status() === 'danger') {
+          Over by {{ overBy() | inrCurrency }}
+        } @else {
+          {{ left() | inrCurrency }} left
+        }
+      </span>
+    </div>
+  } @else if (!compact()) {
+    <div class="budget-progress__top">
+      <div class="budget-progress__label"><ng-container *ngTemplateOutlet="label" /></div>
       <span class="budget-progress__amounts">
         {{ spent() | inrCurrency }} / {{ budget() | inrCurrency }} · {{ percent() }}%
       </span>
@@ -14,8 +29,16 @@
     [attr.aria-label]="'Budget used ' + percent() + '%'"
   />
 
-  <!-- compact (v11, My balance): bar only — the card writes the amounts and status itself, once -->
-  @if (!compact()) {
+  @if (layout() === 'stacked') {
+    <div class="budget-progress__bottom">
+      <span class="budget-progress__of">{{ spent() | inrCurrency }} of {{ budget() | inrCurrency }} · {{ wholePercent() }}%</span>
+      <span class="budget-progress__status">
+        <mat-icon aria-hidden="true">{{ statusText().icon }}</mat-icon>
+        {{ statusText().label }}
+      </span>
+    </div>
+  } @else if (!compact()) {
+    <!-- compact (v11, My balance): bar only — the card writes the amounts and status itself, once -->
     <div class="budget-progress__status">
       <mat-icon aria-hidden="true">{{ statusText().icon }}</mat-icon>
       <span>

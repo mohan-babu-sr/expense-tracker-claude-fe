@@ -91,3 +91,50 @@
     font-size: 18px;
   }
 }
+
+// v17.2 (R77 AC3, design §37.1): stacked rows — the label may wrap, "left" stays on the right of the first line.
+.budget-progress--stacked .budget-progress__top {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.budget-progress--stacked .budget-progress__label {
+  flex: 1;
+}
+
+.budget-progress__left {
+  @include m.amount;
+  flex: none;
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.budget-progress__left--over {
+  color: var(--status-color);
+}
+
+.budget-progress__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-1 v.$space-3;
+}
+
+.budget-progress__of {
+  @include m.amount;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.budget-progress--stacked .budget-progress__status {
+  font: var(--mat-sys-label-medium);
+  font-weight: 600;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}

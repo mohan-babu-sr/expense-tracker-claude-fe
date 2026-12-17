@@ -19,6 +19,7 @@ import { Category } from '../../models';
   host: {
     '[class.category-chip--avatar]': "mode() === 'avatar'",
     '[class.category-chip--tile]': "mode() === 'tile'",
+    '[class.category-chip--wrap]': 'wrap()',
     '[style.--category-color]': 'color()',
   },
 })
@@ -26,6 +27,8 @@ export class CategoryChip {
   readonly category = input<Category | null | undefined>();
   /** 'tile' (v16.4, R69 AC1): squircle over a small name — the Add expense category grid. */
   readonly mode = input<'chip' | 'avatar' | 'tile'>('chip');
+  /** v17.2 (R77 AC3): a long name wraps onto more lines instead of "Bills & Ut…" (Budgets' stacked rows). */
+  readonly wrap = input(false);
 
   protected readonly name = computed(() => this.category()?.name ?? 'Uncategorised');
   protected readonly icon = computed(() => this.category()?.icon ?? 'help_outline');

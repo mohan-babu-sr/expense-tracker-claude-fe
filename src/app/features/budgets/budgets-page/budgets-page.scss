@@ -54,20 +54,99 @@
   margin: -(v.$space-2) (-(v.$space-2)) 0 0;
 }
 
-// The overall card is the page hero (DESIGN.md §6.3).
+// v17.2 (R77 AC2): the "Category budgets" hero (DESIGN.md §6.3) — one number, one bar, one line.
 .hero {
   @include m.hero-surface;
+  display: grid;
+  gap: v.$space-3;
+  margin-bottom: v.$space-5;
 }
 
-.overall-label {
-  display: inline-flex;
-  align-items: center;
+.hero__eyebrow {
+  @include m.eyebrow;
+  margin: 0;
+  text-transform: none; // sentence case (DESIGN.md words)
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hero__amount {
+  margin: 0; // plain text flow: the number and "left of ₹X" share a baseline and wrap as words
+}
+
+.hero__number {
+  @include m.amount-xl;
+}
+
+.hero__of {
+  @include m.amount;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hero__line {
+  @include m.amount;
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hero__over {
+  font-weight: 700;
+  color: v.$budget-danger;
+}
+
+.hero__near {
+  font-weight: 700;
+  color: v.$budget-warning;
+}
+
+// R77 AC1: the page's own subtitle (with bold words), styled like the page-header subtitle.
+.subtitle {
+  margin: v.$space-1 0 0;
+  font: var(--mat-sys-body-large);
+  color: var(--mat-sys-on-surface-variant);
+
+  b {
+    color: var(--mat-sys-on-surface);
+  }
+
+  @include m.phone {
+    margin: 2px 0 0;
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+// v17.2 (R77 AC2): the group total, under the "People · limits" title.
+.section__note {
+  display: flex;
+  align-items: flex-start;
   gap: v.$space-2;
-  font: var(--mat-sys-title-small);
+  margin: 0 0 v.$space-3;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
 
   mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
     color: var(--mat-sys-primary);
   }
+
+  strong {
+    @include m.amount;
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+// v17.2 (R77 AC1): Set limit / Edit limit — small tonal button with words.
+.limit-button.limit-button {
+  flex: none;
+  align-self: center;
+  height: 36px;
+  padding: 0 v.$space-3;
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
 }
 
 // R8 AC6 (v8.4): category summary — muted sentences, bold tabular amounts; colour only on icons, always with words.
@@ -110,21 +189,6 @@
 
 .summary-row--danger mat-icon {
   color: v.$budget-danger;
-}
-
-.hint-card {
-  @include m.card-surface;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: v.$space-2;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.overall-label__note {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
 }
 
 // R15 AC5 — members see the page read-only; icon + words (NFR5).

@@ -24,6 +24,8 @@
       salary
     </span>
   </div>
+  <!-- v17.2 (R77 AC5): the page's "Show with Face ID / PIN" button sits here, next to the hidden numbers -->
+  <ng-content select="[summaryAction]" />
 
   @if (hideSalary()) {
     <!-- the proportions alone give the salary away (regular and limits are shown below) -->

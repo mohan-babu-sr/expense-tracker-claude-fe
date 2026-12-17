@@ -74,18 +74,10 @@
 // v5.1 (R21 AC11, design §13.8)
 // ---------------------------------------------------------------------------
 
-// Salary rows: initials avatar instead of a generic person icon.
-.avatar {
-  @include m.icon-avatar(40px);
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
-  font: var(--mat-sys-label-large);
-  font-weight: 700;
-}
-
-.avatar--former {
-  background: v.$surface-muted;
-  color: var(--mat-sys-on-surface-variant);
+// v17.2 (R77 AC5): "Show with Face ID / PIN" under the hidden numbers — small tonal, left-aligned.
+.show-button.show-button {
+  align-self: flex-start;
+  height: 36px;
 }
 
 .row__amount {

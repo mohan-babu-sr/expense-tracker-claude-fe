@@ -14,6 +14,8 @@ export interface NotifyPrefs {
   budget: boolean;
   /** Month recap on the 1st (R32, v10). */
   recap: boolean;
+  /** v17.2 (R77 AC7): someone asks to join — owners only (the switch is hidden from members). */
+  join: boolean;
 }
 
 /** Safe to spend and upcoming payments (R43 AC2, v12): don't include / show a separate line / subtract them. */

@@ -10,7 +10,7 @@ import { PushService } from '../../../core/services/push.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NOTIFY_DAYS_BEFORE, NotifyDaysBefore, NotifyPrefs } from '../../../shared/models';
 
-const DEFAULT_PREFS: NotifyPrefs = { upcoming: true, daysBefore: 3, budget: true, recap: true };
+const DEFAULT_PREFS: NotifyPrefs = { upcoming: true, daysBefore: 3, budget: true, recap: true, join: true };
 
 /**
  * Settings › Money & alerts › Notifications (R28 AC1–AC2, AC6, design §16.5).
@@ -42,6 +42,8 @@ export class NotificationsDialog {
   /** Turn on / off / test in progress. */
   protected readonly busy = signal<'enable' | 'disable' | 'test' | null>(null);
   protected readonly savingPrefs = signal(false);
+  /** R77 AC7: only owners approve join requests, so only they see that switch. */
+  protected readonly isOwner = this.auth.isOwner;
 
   static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
     if (phone) sheet.open(NotificationsDialog, { ariaLabel: 'Notifications' });
@@ -144,6 +146,10 @@ export class NotificationsDialog {
 
   protected setRecap(recap: boolean): void {
     this.savePrefs({ ...this.prefs(), recap });
+  }
+
+  protected setJoin(join: boolean): void {
+    this.savePrefs({ ...this.prefs(), join });
   }
 
   /** Shows the change at once; a failed save puts the old value back (the interceptor shows the error). */

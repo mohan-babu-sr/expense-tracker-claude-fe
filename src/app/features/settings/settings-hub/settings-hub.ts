@@ -81,12 +81,14 @@ export class SettingsHub {
     () => SAFE_TO_SPEND_OPTIONS.find((o) => o.value === this.auth.safeToSpend())?.short ?? '',
   );
 
-  /** "Off" while this device gets none; else how many of the three kinds are on. */
+  /** "Off" while this device gets none; else how many kinds are on (3, or 4 for an owner — R77 AC7 join requests). */
   protected readonly notifications = computed(() => {
-    const notify = this.userMe()?.user.notify;
+    const me = this.userMe();
+    const notify = me?.user.notify;
     if (this.push.state() !== 'on' || !notify) return 'Off';
-    const on = [notify.upcoming, notify.budget, notify.recap].filter(Boolean).length;
-    return `${on} of 3 on`;
+    const kinds = [notify.upcoming, notify.budget, notify.recap];
+    if (me?.user.role === 'owner') kinds.push(notify.join !== false); // an older server without `join` = on
+    return `${kinds.filter(Boolean).length} of ${kinds.length} on`;
   });
 
   protected readonly look = computed(() => `${THEME_LABEL[this.settings().theme]} · ${COLOUR_LABEL[this.settings().palette]}`);
