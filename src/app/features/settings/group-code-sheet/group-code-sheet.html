@@ -1,0 +1,28 @@
+<!-- v17.6 (R81 AC2, design §41.6): what changes first, then the new code. -->
+<form class="pop" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>refresh</mat-icon></span>
+    <h2 class="pop__title" id="group-code-title">New invite code</h2>
+  </div>
+  <p class="pop__hint">The old code stops working at once. Requests already sent stay.</p>
+
+  <div class="dialog-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Group code</mat-label>
+      <input matInput formControlName="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" />
+      <mat-hint>6–20 letters, digits or "-"</mat-hint>
+      @if (form.controls.code.hasError('server')) {
+        <mat-error>{{ form.controls.code.getError('server') }}</mat-error>
+      } @else if (form.controls.code.hasError('pattern')) {
+        <mat-error>Use 6–20 letters, digits or "-"</mat-error>
+      } @else {
+        <mat-error>Enter a code</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Change code' }}</button>
+  </div>
+</form>

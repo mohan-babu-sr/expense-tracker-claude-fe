@@ -2,7 +2,8 @@
  * R78 AC1 (design §38.2): the Terms of use and the Privacy policy, as plain strings — no HTML, so nothing goes through
  * innerHTML. `{operator}`, `{email}` and `{region}` are filled from `LEGAL` (core/legal.ts); `{email}` becomes a
  * mailto link. Every statement must be true of the app on the release date (R78 AC1) — check this file whenever a
- * feature it mentions changes (v17.5 R80 AC6: delete account in Settings; still to come: export data, Plan 1 item 6).
+ * feature it mentions changes (v17.5 R80 AC6: delete account in Settings; v17.6 R81 AC11: owner tools, leave group,
+ * automatic owner; still to come: export data, Plan 1 item 6).
  * The owner reads these texts before release; a legal check is advised before a public launch.
  */
 export type LegalDoc = 'terms' | 'privacy';
@@ -58,6 +59,7 @@ const PRIVACY: LegalText = {
         'Members of your group see the group’s expenses, budgets, plan, upcoming payments and savings, and each other’s names.',
         'Salaries are shared with the group but stay hidden on screen until a member unlocks them with their own PIN or Face ID.',
         'Members see each other’s mobile numbers only as the last 5 digits, and never each other’s email.',
+        'If you leave a group or are removed from it, its members still see what you entered there, under your name.',
         'The person who runs the app (see "Who runs the app") has an admin screen with accounts — name, mobile number, email, group and status — to help with sign-in problems, join approvals and PIN resets. It doesn’t show expenses or salaries. They can reach the database itself, and only look there to keep the service running or when you ask for help.',
         'Service providers run parts of the service for us, and use the data only for that: MongoDB Atlas (the database), Render (the server), Vercel (the website), Brevo (sending emails), Google Drive (the monthly backups, in the operator’s own Google account), and the Apple and Google push services (delivering the notifications you turned on — they get only an encrypted message).',
         'We share data with the authorities only when Indian law requires it.',
@@ -80,6 +82,7 @@ const PRIVACY: LegalText = {
       full: [
         'Your account and everything you enter stay until you delete the account — you can do it at any time in Settings › Privacy & data, and it happens at once.',
         'When you delete your account, your account details, sign-in (PIN, Face ID devices, email), notifications and private notes go. The expenses you paid, your salaries and the plan history stay in the group under the name "Former member", so the group’s months still add up. If you are the group’s last member, the group and everything in it are deleted with your account.',
+        'When you leave a group or are removed from it, what you entered there stays in that group under your name, and your private notes there are deleted. If you are the last member, leaving deletes the group and everything in it.',
         'Deleted expenses and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
         'Sign-in and email codes expire within minutes. The record of sent emails is kept 3 days, the record of sent notifications 120 days.',
         'Encrypted backups are kept 12 months, so deleted data can stay in a backup until it ages out.',
@@ -139,11 +142,12 @@ const TERMS: LegalText = {
     {
       icon: 'groups',
       title: 'Your group',
-      summary: 'Members see the group’s shared expenses. Any member can approve join requests; the owner manages the group.',
+      summary: 'Members see the group’s shared expenses. Any member can approve join requests; the owner manages the group. Anyone can leave.',
       full: [
         'You use the app as part of a group, such as a family. What is entered in the group is shared with its members, as the Privacy policy describes.',
         'Anyone who knows the group code can ask to join, and any member can approve or reject the request — approve only people you know.',
-        'The person who created the group is its owner and manages its settings and members. If the owner deletes their account, the member who joined the group earliest becomes the owner.',
+        'The person who created the group is its owner. The owner can rename the group, change its code, hand the owner role to another member and remove members. If the owner leaves, deletes their account or is disabled, the member who joined the group earliest becomes the owner.',
+        'Anyone can leave the group in Settings › Members & invites. After you leave or are removed, what you entered stays in the group under your name, and your private notes there are deleted. Your account stays, and you can join or create another group. If you are the last member, leaving deletes the group and everything in it.',
       ],
     },
     {
@@ -184,7 +188,7 @@ const TERMS: LegalText = {
       summary: 'Stop using it any time, or delete your account yourself in Settings.',
       full: [
         'You can stop using the app at any time and sign out on every device.',
-        'You can delete your account in Settings › Privacy & data, confirmed with your PIN or Face ID. It happens at once and can’t be undone. While you wait to join a group, "Cancel request" deletes your request and account the same way.',
+        'You can delete your account in Settings › Privacy & data, confirmed with your PIN or Face ID. It happens at once and can’t be undone. While you wait to join a group, "Cancel request" deletes your request and account the same way — unless you were in a group before: then it only withdraws the request.',
         'The expenses you paid, your salaries and the plan history stay in your group as "Former member", so the group’s months still add up. If you are the group’s last member, the group and everything in it are deleted too.',
         'You can also write to {email} from the email address on your account, and we delete it for you.',
         'If we disable your account and you think it was a mistake, write to the same address.',

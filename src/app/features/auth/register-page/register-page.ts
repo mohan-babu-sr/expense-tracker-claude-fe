@@ -17,14 +17,14 @@ import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { LEGAL } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
-import { RegisterGroup, RegisterInput } from '../../../shared/models';
+import { RegisterInput } from '../../../shared/models';
+import { GroupMode, groupChoiceForm, groupChoiceValue } from '../group-choice/group-choice';
 import { RESEND_GAP_SECONDS } from '../../../shared/components/code-step/code-step';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 import { markFirstRun } from '../../../shared/utils/first-run';
 import { TouchedErrorStateMatcher } from '../touched-error-matcher';
 import {
-  GROUP_CODE_PATTERN,
   PIN_PATTERN,
   emailAddress,
   isEasyPin,
@@ -34,7 +34,6 @@ import {
   sameAs,
 } from '../../../shared/utils/validators';
 
-type GroupMode = 'create' | 'join';
 type DetailStep = 'you' | 'pin' | 'group';
 type Step = DetailStep | 'code';
 
@@ -78,11 +77,7 @@ export class RegisterPage {
       [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin],
     ],
     confirmPin: ['', [Validators.required, sameAs('pin')]],
-    group: inject(FormBuilder).nonNullable.group({
-      mode: ['create' as GroupMode],
-      name: ['', [Validators.required, Validators.maxLength(40)]],
-      code: ['', [Validators.required, Validators.pattern(GROUP_CODE_PATTERN)]],
-    }),
+    group: groupChoiceForm(), // v17.6: shared with the "no group yet" page (group-choice)
   });
   protected readonly step = signal<Step>('you');
   /** 1–3 for the frame's step bar; 0 on the code step (the frame shows the logo row there). */
@@ -124,32 +119,18 @@ export class RegisterPage {
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => confirmPin.updateValueAndValidity());
 
-    // "Join" needs only the code: disabling the group name takes it out of validation and the value.
-    group.controls.mode.valueChanges
-      .pipe(takeUntilDestroyed(destroyRef))
-      .subscribe((mode) => {
-        this.mode.set(mode);
-        if (mode === 'join') group.controls.name.disable();
-        else group.controls.name.enable();
-      });
+    // The submit words follow the choice ("Join" also disables the name — in GroupChoice).
+    group.controls.mode.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe((mode) => this.mode.set(mode));
   }
 
   private input(): RegisterInput {
     const v = this.form.getRawValue();
-    const groupInput: RegisterGroup =
-      v.group.mode === 'create'
-        ? {
-            mode: 'create',
-            name: v.group.name.trim(),
-            code: v.group.code.trim(),
-          }
-        : { mode: 'join', code: v.group.code.trim() };
     return {
       name: v.name.trim(),
       mobile: normalizeMobile(v.mobile),
       email: v.email.trim(),
       pin: v.pin,
-      group: groupInput,
+      group: groupChoiceValue(this.form.controls.group),
       consentVersion: LEGAL.version,
     };
   }

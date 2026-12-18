@@ -1,15 +1,15 @@
-// v17.5 (R80 AC1, design §40.3; DESIGN.md §6.1 Danger, §6.5 popups): the "Over" colour marks what can't be undone.
+// v17.6 (R81 AC5, design §41.6) — the Delete my account sheet's look (R80, DESIGN.md §6.1 Danger, §6.5 popups).
 @use '@angular/material' as mat;
 @use 'variables' as v;
 @use 'mixins' as m;
 
-.delete__icon {
+.leave__icon {
   background: var(--app-over-soft);
   color: var(--app-over);
 }
 
 // Last member: what the whole group loses, before the facts.
-.delete__warning {
+.leave__warning {
   display: flex;
   gap: v.$space-3;
   align-items: flex-start;
@@ -32,7 +32,7 @@
   }
 }
 
-.delete__facts {
+.leave__facts {
   display: flex;
   flex-direction: column;
   gap: v.$space-2;
@@ -41,7 +41,7 @@
   color: var(--mat-sys-on-surface);
 }
 
-.delete__error {
+.leave__error {
   display: flex;
   gap: v.$space-2;
   align-items: center;
@@ -50,7 +50,7 @@
 }
 
 // "or enter your PIN" between two hairlines (same as the PIN prompt).
-.delete__divider {
+.leave__divider {
   display: flex;
   gap: v.$space-3;
   align-items: center;
@@ -66,7 +66,7 @@
   }
 }
 
-.delete__confirm {
+.leave__confirm {
   @include mat.button-overrides(
     (
       filled-container-color: var(--app-over),
@@ -75,9 +75,9 @@
   );
 }
 
-// Phone: one button per row — "Delete my account and the group" needs the whole width (it wrapped to 3 lines at
+// Phone: one button per row — "Leave and delete the group" needs the whole width (it wrapped to 3 lines at
 // 360px side by side). The red one stays last, nearest the thumb.
-.delete__actions {
+.leave__actions {
   @include m.phone {
     grid-auto-flow: row;
   }

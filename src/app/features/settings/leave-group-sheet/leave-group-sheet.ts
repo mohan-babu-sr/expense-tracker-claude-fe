@@ -14,29 +14,29 @@ import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { PIN_PATTERN } from '../../../shared/utils/validators';
 
 /**
- * Settings › Privacy & data › Delete my account (v17.5, R80 AC1, design §40.3). Says what will happen BEFORE anything
- * happens — the words come from GET /me/delete-preview, the same rule the server deletes by — in three versions:
- * a member, an owner with others (who takes over), the last member (a red box: the group and everything in it go).
- * Confirm with the PIN, or Face ID / fingerprint where this device has a passkey. Done → signed out → Welcome.
- * A bottom sheet on the phone, a 440px dialog elsewhere (the house opener, like NotificationsDialog).
+ * Settings › Members & invites › Leave group (v17.6 R81 AC5, design §41.6), modelled on Delete my account (R80): says
+ * what happens BEFORE anything happens — the words come from GET /me/leave-preview, the plan the server leaves by — in
+ * three versions: a member, an owner with others (who takes over), the last member (a red box: the group and
+ * everything in it go; PIN or Face ID needed). The account stays and stays signed in. Done → "no group yet" page.
+ * A bottom sheet on the phone, a 440px dialog elsewhere (the house opener).
  */
 @Component({
-  selector: 'app-delete-account-sheet',
+  selector: 'app-leave-group-sheet',
   standalone: false,
-  templateUrl: './delete-account-sheet.html',
-  styleUrls: ['../settings-dialog.scss', './delete-account-sheet.scss'],
+  templateUrl: './leave-group-sheet.html',
+  styleUrls: ['../settings-dialog.scss', './leave-group-sheet.scss'],
 })
-export class DeleteAccountSheet {
+export class LeaveGroupSheet {
   private readonly auth = inject(AuthService);
   private readonly passkeys = inject(PasskeyService);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
-  private readonly dialogRef = inject<MatDialogRef<DeleteAccountSheet>>(MatDialogRef, { optional: true });
-  private readonly sheetRef = inject<MatBottomSheetRef<DeleteAccountSheet>>(MatBottomSheetRef, { optional: true });
+  private readonly dialogRef = inject<MatDialogRef<LeaveGroupSheet>>(MatDialogRef, { optional: true });
+  private readonly sheetRef = inject<MatBottomSheetRef<LeaveGroupSheet>>(MatBottomSheetRef, { optional: true });
 
   protected readonly preview = signal<DeletePreview | null>(null);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly deleting = signal(false);
+  protected readonly leaving = signal(false);
   protected readonly passkeyError = signal<string | null>(null);
 
   /** "Use Face ID" on an iPhone, the general words elsewhere (R26). */
@@ -49,9 +49,6 @@ export class DeleteAccountSheet {
     const n = this.preview()?.pendingCount ?? 0;
     return n === 1 ? '1 person waiting to join is turned away.' : `${n} people waiting to join are turned away.`;
   });
-  protected readonly buttonText = computed(() =>
-    this.preview()?.lastMember ? 'Delete my account and the group' : 'Delete my account',
-  );
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     pin: ['', [Validators.required, Validators.pattern(PIN_PATTERN)]],
@@ -63,37 +60,43 @@ export class DeleteAccountSheet {
 
   static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
     if (phone) {
-      sheet.open(DeleteAccountSheet, { ariaLabel: 'Delete my account' });
+      sheet.open(LeaveGroupSheet, { ariaLabel: 'Leave group' });
     } else {
-      dialog.open(DeleteAccountSheet, {
+      dialog.open(LeaveGroupSheet, {
         width: '440px',
         maxWidth: 'calc(100vw - 32px)',
-        ariaLabelledBy: 'delete-account-title',
-        autoFocus: 'dialog', // not the PIN field: read first, then decide
+        ariaLabelledBy: 'leave-group-title',
+        autoFocus: 'dialog', // read first, then decide
       });
     }
   }
 
   protected load(): void {
     this.loadError.set(null);
-    this.auth.deletePreview().subscribe({
+    this.auth.leavePreview().subscribe({
       next: (p) => this.preview.set(p),
       error: (err: HttpErrorResponse) => this.loadError.set(errorMessage(err)),
     });
   }
 
-  protected deleteWithPin(): void {
-    if (this.form.invalid || this.deleting()) {
+  /** The red button: the last member confirms with the PIN; everyone else just leaves. */
+  protected leave(): void {
+    if (this.leaving()) return;
+    if (!this.preview()?.lastMember) {
+      this.send({});
+      return;
+    }
+    if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     this.send({ pin: this.form.getRawValue().pin });
   }
 
-  /** Runs straight from the tap: fresh options, the device prompt, then the delete with its answer (R27). */
-  protected async deleteWithPasskey(): Promise<void> {
-    if (this.deleting()) return;
-    this.deleting.set(true);
+  /** Last member only: fresh options, the device prompt, then the leave with its answer (R27). */
+  protected async leaveWithPasskey(): Promise<void> {
+    if (this.leaving()) return;
+    this.leaving.set(true);
     this.passkeyError.set(null);
     try {
       const options = await new Promise<AuthenticationOptions>((resolve, reject) =>
@@ -102,7 +105,7 @@ export class DeleteAccountSheet {
       const passkey = await this.passkeys.answerOnDevice(options);
       this.send({ passkey });
     } catch (err) {
-      this.deleting.set(false);
+      this.leaving.set(false);
       this.passkeyError.set(
         PasskeyService.isCancel(err) || !(err instanceof HttpErrorResponse) || err.status === 400
           ? "Didn't work — try again or use your PIN"
@@ -111,15 +114,16 @@ export class DeleteAccountSheet {
     }
   }
 
-  private send(confirm: DeleteConfirm): void {
-    this.deleting.set(true);
-    this.auth.deleteAccount(confirm).subscribe({
+  private send(confirm: DeleteConfirm | Record<string, never>): void {
+    const groupName = this.preview()?.groupName ?? '';
+    this.leaving.set(true);
+    this.auth.leaveGroup(confirm).subscribe({
       next: () => {
         this.close();
-        void this.router.navigateByUrl('/welcome').then(() => this.notification.success('Your account is deleted'));
+        void this.router.navigateByUrl('/no-group').then(() => this.notification.success(`You left ${groupName}`));
       },
       error: (err: HttpErrorResponse) => {
-        this.deleting.set(false);
+        this.leaving.set(false);
         if ('passkey' in confirm) this.passkeyError.set("Didn't work — try again or use your PIN");
         else if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
       },

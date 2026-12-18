@@ -66,6 +66,13 @@
   color: var(--app-accent);
 }
 
+// v17.6 (R81 AC2): Share invite + New code side by side; they wrap on a narrow phone.
+.invite__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+}
+
 // ---- A join request: who, then Reject / Approve on their own line at the right ----
 .request {
   display: flex;
@@ -107,6 +114,25 @@
   color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium);
   white-space: nowrap;
+}
+
+// v17.6: a long group name may wrap rather than push the row wider (it is the owner's own text).
+.row-value--name {
+  flex: 0 1 auto;
+  max-width: 50%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+// v17.6 (R81 AC5): Leave group — the R80 "Your account" danger row (privacy-section.scss).
+.danger-row .row-label {
+  color: var(--app-over);
+}
+
+.danger-row .list-row__icon {
+  background: var(--app-over-soft);
+  color: var(--app-over);
 }
 
 // DESIGN.md §6.4 chips. Owner: amber word (not colour alone — NFR5).

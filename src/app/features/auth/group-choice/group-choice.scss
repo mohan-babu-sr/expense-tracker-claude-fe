@@ -1,0 +1,10 @@
+// R13 AC2 / R66 AC2; v17.6 shared by register step 3 and the "no group yet" page (design §41.7).
+@use 'variables' as v;
+@use '../auth-form';
+
+// New group | Join a group — two equal halves with Material's tick on the chosen one (not colour alone, NFR5).
+.choice__mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: v.$space-4;
+}

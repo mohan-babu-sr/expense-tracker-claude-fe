@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Observable, switchMap, tap } from 'rxjs';
 import { CurrentGroup, GroupSettings } from '../../shared/models';
-import { SKIP_ERROR_SNACKBAR, skipLoading } from '../interceptors/http-context.tokens';
+import { SKIP_ERROR_SNACKBAR, skipErrorSnackbar, skipLoading } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { AuthService } from './auth.service';
 
@@ -47,10 +47,13 @@ export class GroupService {
     return !!categoryId && categoryId === this.excludedCategoryId();
   }
 
-  /** Id of the signed-in ACTIVE member, else null. A string, so renaming yourself doesn't re-trigger a load. */
+  /**
+   * The signed-in ACTIVE member and their group, else null. A string, so renaming yourself doesn't re-trigger a load;
+   * v17.6: the group is part of it, so leaving, being removed or joining another group reloads (or clears) the copy.
+   */
   private readonly activeMemberId = computed(() => {
     const m = this.auth.userMe();
-    return m?.status === 'active' ? m.user.id : null;
+    return m?.status === 'active' && m.group ? `${m.user.id}|${m.group.id}` : null;
   });
 
   constructor() {
@@ -83,6 +86,36 @@ export class GroupService {
   /** Pending → active member; then reloads so the lists and badge update. */
   approve(userId: string): Observable<CurrentGroup> {
     return this.http.post<void>(`${this.url}/pending/${userId}/approve`, {}).pipe(switchMap(() => this.refresh()));
+  }
+
+  // ---- v17.6 owner tools (R81 AC1–AC4, design §41.3) — each answers with the whole group, so the copy is replaced ----
+
+  /** Rename the group (1–40 characters). The welcome line and Settings read the name from /auth/me too → refreshed. */
+  rename(name: string): Observable<CurrentGroup> {
+    return this.ownerCall(this.http.put<CurrentGroup>(this.url, { name }, { context: skipErrorSnackbar() }));
+  }
+
+  /** A new invite code. Taken → 409 `{ errors: { code } }` (the sheet shows it on its field); 10 tries an hour. */
+  changeCode(code: string): Observable<CurrentGroup> {
+    return this.ownerCall(this.http.put<CurrentGroup>(`${this.url}/code`, { code }, { context: skipErrorSnackbar() }));
+  }
+
+  /** Hand the owner role to another member; I become a member (my role comes from /auth/me → refreshed). */
+  makeOwner(userId: string): Observable<CurrentGroup> {
+    return this.ownerCall(this.http.post<CurrentGroup>(`${this.url}/members/${userId}/make-owner`, {}));
+  }
+
+  /** Take someone out of the group (they keep their account). */
+  removeMember(userId: string): Observable<CurrentGroup> {
+    return this.http.post<CurrentGroup>(`${this.url}/members/${userId}/remove`, {}).pipe(tap((g) => this.state.set(g)));
+  }
+
+  /** Stores the answer, then re-reads /auth/me (group name / code / my role live there too). */
+  private ownerCall(request: Observable<CurrentGroup>): Observable<CurrentGroup> {
+    return request.pipe(
+      tap((g) => this.state.set(g)),
+      tap(() => this.auth.refresh().subscribe({ error: () => undefined })),
+    );
   }
 
   /** Deletes the pending account (R13 AC2); then reloads. */

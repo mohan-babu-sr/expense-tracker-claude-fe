@@ -1,0 +1,29 @@
+// v17.6 (R81 AC3–AC4, design §41.6): who first, then the two actions; Remove in the "Over" colour (DESIGN.md §6.1).
+@use '@angular/material' as mat;
+@use 'variables' as v;
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.member__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.member__line {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.member__remove {
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--app-over),
+    )
+  );
+}

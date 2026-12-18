@@ -43,7 +43,8 @@ export class AdminUserDialog {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: [this.user?.name ?? '', [Validators.required, Validators.maxLength(40)]],
     mobile: [this.user?.mobile ?? '', [Validators.required, indianMobile]],
-    groupId: [this.user?.groupId ?? this.data.groupId ?? '', Validators.required],
+    // v17.6 (R81 AC10): someone with no group may stay without one (pick a group to move them in).
+    groupId: [this.user?.groupId ?? this.data.groupId ?? '', this.user && !this.user.groupId ? [] : [Validators.required]],
     // Add only (edit uses "Reset PIN"); disabled controls are skipped by validation.
     pin: [{ value: '', disabled: !!this.user }, [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin]],
   });
@@ -74,7 +75,7 @@ export class AdminUserDialog {
     this.saving.set(true);
 
     const request = this.user
-      ? this.admin.updateUser(this.user.id, fields, skipErrorSnackbar())
+      ? this.admin.updateUser(this.user.id, { ...fields, groupId: v.groupId || undefined }, skipErrorSnackbar())
       : this.admin.createUser({ ...fields, pin: v.pin }, skipErrorSnackbar());
 
     request.subscribe({

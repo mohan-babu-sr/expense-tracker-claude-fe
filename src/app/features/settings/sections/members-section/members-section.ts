@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
@@ -9,14 +9,20 @@ import { GroupService } from '../../../../core/services/group.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
-import { GroupMember } from '../../../../shared/models';
+import { DeletePreview, GroupMember } from '../../../../shared/models';
+import { GroupCodeSheet } from '../../group-code-sheet/group-code-sheet';
+import { GroupNameSheet } from '../../group-name-sheet/group-name-sheet';
+import { LeaveGroupSheet } from '../../leave-group-sheet/leave-group-sheet';
+import { MemberSheet } from '../../member-sheet/member-sheet';
 import { NotCountedSheet, notCountedValue } from '../../not-counted-sheet/not-counted-sheet';
 
 /**
  * Settings › Members & invites (R74 AC7–AC8; design §34.8; board "NewMembers") — active members only (the shell hides
  * it otherwise). The invite card once; Waiting to join (Approve / Reject, R13 AC2 — any active member); members in
  * their colours with "(you)" and an Owner / Member pill. Numbers: the server sends other people's masked to a member.
- * Group settings: the name (read-only for now) and the Not-counted category (sheet / dialog, owner changes it).
+ * Group settings: the name and the Not-counted category (sheet / dialog, owner changes them).
+ * v17.6 (R81 AC1–AC5, AC9, design §41.6): the owner's New code, member sheet (Make owner / Remove, each confirmed) and
+ * Group name; Leave group last for everyone, its subtitle from the leave preview.
  */
 @Component({
   selector: 'app-members-section',
@@ -91,6 +97,71 @@ export class MembersSection {
       });
   }
 
+  // ---- v17.6 owner tools (R81 AC1–AC4) ----
+  private readonly phone = computed(() => this.layout.navMode() === 'bar');
+
+  protected openNewCode(): void {
+    GroupCodeSheet.open(this.dialog, this.sheet, this.phone());
+  }
+
+  protected openGroupName(): void {
+    GroupNameSheet.open(this.dialog, this.sheet, this.phone());
+  }
+
+  protected openMember(member: GroupMember): void {
+    MemberSheet.open(this.dialog, this.sheet, this.phone(), member).subscribe((action) => {
+      if (action === 'make-owner') this.makeOwner(member);
+      else if (action === 'remove') this.remove(member);
+    });
+  }
+
+  private makeOwner(member: GroupMember): void {
+    ConfirmDialog.open(this.dialog, {
+      title: `Make ${member.name} the owner?`,
+      message: `You become a member. ${member.name} can then change the group's settings and members.`,
+      confirmText: 'Make owner',
+      destructive: false,
+      icon: 'admin_panel_settings',
+    })
+      .pipe(filter(Boolean), switchMap(() => this.groupService.makeOwner(member.id)))
+      .subscribe(() => this.notification.success(`${member.name} is now the owner`));
+  }
+
+  private remove(member: GroupMember): void {
+    const groupName = this.group()?.name ?? 'the group';
+    ConfirmDialog.open(this.dialog, {
+      title: `Remove ${member.name} from ${groupName}?`,
+      message:
+        `Their expenses and salaries stay in the group under their name; their private notes are deleted. ` +
+        `${member.name} can join another group or create one.`,
+      confirmText: 'Remove',
+      icon: 'person_remove',
+    })
+      .pipe(filter(Boolean), switchMap(() => this.groupService.removeMember(member.id)))
+      .subscribe(() => this.notification.success(`${member.name} is no longer in ${groupName}`));
+  }
+
+  // ---- Leave group (R81 AC5): the row's subtitle says what will happen, from the same plan as the sheet ----
+  private readonly leavePreview = signal<DeletePreview | null>(null);
+  protected readonly leaveLine = computed(() => {
+    const p = this.leavePreview();
+    if (!p) return null;
+    if (p.lastMember) return 'Deletes the group and everything in it';
+    if (p.nextOwner) return `${p.nextOwner.name} becomes the owner`;
+    return 'What you entered stays in the group';
+  });
+  /** Re-read when the members or my role change (someone left, a hand-over…). */
+  private readonly previewKey = computed(() => `${this.isOwner()}|${this.group()?.members.map((m) => m.id).join(',') ?? ''}`);
+  private readonly loadLeavePreview = effect(() => {
+    this.previewKey();
+    if (!untracked(this.group)) return; // no group (just left): nothing to preview
+    untracked(() => this.auth.leavePreview().subscribe({ next: (p) => this.leavePreview.set(p), error: () => undefined }));
+  });
+
+  protected openLeave(): void {
+    LeaveGroupSheet.open(this.dialog, this.sheet, this.phone());
+  }
+
   // ---- Not-counted category (R74 AC8; R42 / R43 AC1) ----
   private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
   protected readonly notCountedValue = computed(() =>
@@ -98,6 +169,6 @@ export class MembersSection {
   );
 
   protected openNotCounted(): void {
-    NotCountedSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    NotCountedSheet.open(this.dialog, this.sheet, this.phone());
   }
 }

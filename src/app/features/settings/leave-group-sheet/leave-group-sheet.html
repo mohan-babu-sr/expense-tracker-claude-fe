@@ -1,0 +1,86 @@
+<!-- v17.6 (R81 AC5, design §41.6): what stays, what goes, who takes over — before anything happens. -->
+<form class="pop" [formGroup]="form" (ngSubmit)="leave()" novalidate>
+  <div class="dialog-head">
+    <span class="dialog-head__icon leave__icon" aria-hidden="true"><mat-icon>logout</mat-icon></span>
+    <h2 class="pop__title" id="leave-group-title">
+      Leave {{ preview()?.groupName ? '“' + preview()!.groupName + '”' : 'the group' }}?
+    </h2>
+  </div>
+
+  @if (preview(); as p) {
+    @if (p.lastMember) {
+      <div class="leave__warning" role="note">
+        <mat-icon aria-hidden="true">warning</mat-icon>
+        <div>
+          <p>
+            You are the only member of <strong>“{{ p.groupName }}”</strong>. The group and
+            <strong>everything in it</strong> are deleted: expenses, plan, budgets, categories, notes.
+          </p>
+          @if (p.pendingCount > 0) {
+            <p>{{ pendingLine() }}</p>
+          }
+        </div>
+      </div>
+    }
+
+    <ul class="leave__facts">
+      @if (!p.lastMember) {
+        <li>
+          <strong>Stays in the group under your name:</strong>
+          the expenses you paid, your salaries and the plan history, so the group’s months still add up.
+        </li>
+        <li><strong>Goes:</strong> your private notes in this group.</li>
+      }
+      @if (p.nextOwner; as next) {
+        <li>
+          <strong>{{ next.name }} becomes the group's owner</strong>
+          — the member who joined first.
+        </li>
+      }
+      <li>Your account, PIN, Face ID and email stay. You can join or create another group.</li>
+    </ul>
+
+    @if (p.lastMember) {
+      <p class="pop__hint">It can’t be undone. Backups age out within 12 months.</p>
+      @if (passkeyAvailable()) {
+        @if (passkeyError(); as err) {
+          <p class="leave__error" role="alert"><mat-icon aria-hidden="true">error</mat-icon> {{ err }}</p>
+        }
+        <button matButton="tonal" type="button" [disabled]="leaving()" (click)="leaveWithPasskey()">
+          <mat-icon>fingerprint</mat-icon>
+          {{ passkeyLabel }}
+        </button>
+        <p class="leave__divider"><span>or enter your PIN</span></p>
+      }
+
+      <div class="dialog-form">
+        <mat-form-field appearance="outline">
+          <mat-label>Your PIN</mat-label>
+          <input matInput type="password" inputmode="numeric" autocomplete="current-password" formControlName="pin" maxlength="6" />
+          @if (form.controls.pin.hasError('server')) {
+            <mat-error>{{ form.controls.pin.getError('server') }}</mat-error>
+          } @else if (form.controls.pin.hasError('pattern')) {
+            <mat-error>PIN must be 4 to 6 digits</mat-error>
+          } @else {
+            <mat-error>Enter your PIN</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    }
+
+    <div class="pop__actions leave__actions">
+      <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+      <button mat-flat-button class="leave__confirm" type="submit" [disabled]="leaving()">
+        {{ leaving() ? 'Leaving…' : p.lastMember ? 'Leave and delete the group' : 'Leave group' }}
+      </button>
+    </div>
+  } @else if (loadError(); as message) {
+    <p class="leave__error" role="alert"><mat-icon aria-hidden="true">error</mat-icon> {{ message }}</p>
+    <div class="pop__actions">
+      <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+      <button mat-flat-button type="button" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    <p class="pop__hint" role="status">Checking what will happen…</p>
+  }
+</form>

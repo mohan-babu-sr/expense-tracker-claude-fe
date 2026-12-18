@@ -1,0 +1,35 @@
+<!-- v17.6 (R81 AC7, design §41.7): why, what stays, then join or create; Sign out / Delete my account -->
+<app-auth-card title="You're not in a group">
+  @if (exit(); as e) {
+    <p class="no-group__why">
+      @if (e.reason === 'removed') {
+        You were removed from <strong>{{ e.groupName }}</strong> on <span class="no-group__date">{{ e.at | date: 'd MMM' : '+0530' }}</span>.
+      } @else {
+        You left <strong>{{ e.groupName }}</strong> on <span class="no-group__date">{{ e.at | date: 'd MMM' : '+0530' }}</span>.
+      }
+    </p>
+    <p class="auth-note">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>What you entered there stays with that group.</span>
+    </p>
+  }
+  <p class="no-group__ask">Join a group with its code, or start a new one.</p>
+
+  <form class="auth-form" (ngSubmit)="submit()" novalidate>
+    <app-group-choice [form]="form" />
+    @if (formError(); as message) {
+      <p class="auth-form__error" role="alert">{{ message }}</p>
+    }
+    <button mat-flat-button class="auth-form__submit app-primary" type="submit" [disabled]="sending()">
+      {{ sending() ? 'Sending…' : 'Continue' }}
+    </button>
+  </form>
+
+  <div class="no-group__more">
+    <button matButton="tonal" class="app-big" type="button" (click)="signOut()">
+      <mat-icon>logout</mat-icon>
+      Sign out
+    </button>
+    <button matButton class="no-group__delete" type="button" (click)="deleteAccount()">Delete my account</button>
+  </div>
+</app-auth-card>

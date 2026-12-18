@@ -12,7 +12,10 @@ import { LayoutService } from '../../../core/services/layout.service';
 import { PasskeyService } from '../../../core/services/passkey.service';
 import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
 import { ChangePinDialog } from '../change-pin-dialog/change-pin-dialog';
-import { DeleteAccountSheet } from '../delete-account-sheet/delete-account-sheet';
+import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
+import { GroupCodeSheet } from '../group-code-sheet/group-code-sheet';
+import { GroupNameSheet } from '../group-name-sheet/group-name-sheet';
+import { LeaveGroupSheet } from '../leave-group-sheet/leave-group-sheet';
 import { NotCountedSheet } from '../not-counted-sheet/not-counted-sheet';
 import { NotificationsDialog } from '../notifications-dialog/notifications-dialog';
 import { PasskeysDialog } from '../passkeys-dialog/passkeys-dialog';
@@ -49,7 +52,10 @@ export class SettingsPage {
   protected readonly group = this.groupService.group;
 
   /** Group sections (Members, Money & alerts) only for an active member — not the admin or a pending account. */
-  private readonly ctx = computed<SectionContext>(() => ({ isMember: this.auth.userMe()?.status === 'active' }));
+  private readonly ctx = computed<SectionContext>(() => ({
+    isMember: this.auth.userMe()?.status === 'active',
+    isOwner: this.auth.isOwner(),
+  }));
   protected readonly sections = computed(() => sectionsFor(this.ctx()));
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
   /** The open section; on the laptop an unknown / missing one is Profile & sign-in, elsewhere null (= the hub). */
@@ -103,6 +109,16 @@ export class SettingsPage {
     // v17.5 (R80 AC1): active members only — the search offers it only to them, a typed link is ignored otherwise
     'delete-account': () => {
       if (this.ctx().isMember) DeleteAccountSheet.open(this.dialog, this.sheet, this.phone());
+    },
+    // v17.6 (R81 AC9): the owner's sheets only for the owner; Leave group for any active member
+    'group-name': () => {
+      if (this.ctx().isOwner) GroupNameSheet.open(this.dialog, this.sheet, this.phone());
+    },
+    'group-code': () => {
+      if (this.ctx().isOwner) GroupCodeSheet.open(this.dialog, this.sheet, this.phone());
+    },
+    'leave-group': () => {
+      if (this.ctx().isMember) LeaveGroupSheet.open(this.dialog, this.sheet, this.phone());
     },
   };
   private readonly requestedOpen = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('open'))), {

@@ -2,7 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { AuthService } from '../services/auth.service';
+import { AuthService, homeUrl } from '../services/auth.service';
 import { NotificationService } from '../services/notification.service';
 import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR } from './http-context.tokens';
 
@@ -24,6 +24,26 @@ export function errorMessage(error: HttpErrorResponse): string {
   return 'Something went wrong. Please try again.';
 }
 
+/** True while a NO_GROUP answer is being handled — the other requests of the same page then stay quiet. */
+let handlingNoGroup = false;
+
+function noLongerInGroup(auth: AuthService, router: Router, notification: NotificationService): void {
+  // Already handling it, or the app already knows (it just left — the Leave sheet says so itself).
+  if (handlingNoGroup || !auth.userMe()?.group) return;
+  handlingNoGroup = true;
+  const before = auth.userMe()?.group?.name ?? null;
+  auth.refresh().subscribe({
+    next: (me) => {
+      const name = (me?.kind === 'user' ? me.groupExit?.groupName : null) ?? before;
+      void router.navigateByUrl(homeUrl(me)).then(() => {
+        handlingNoGroup = false;
+        if (name) notification.success(`You're no longer in ${name}`);
+      });
+    },
+    error: () => (handlingNoGroup = false),
+  });
+}
+
 /**
  * Shows an error snackbar for every failed request (NFR2), then re-throws so the caller can
  * still react (e.g. map 400 `errors` onto form fields, re-enable a button).
@@ -32,6 +52,8 @@ export function errorMessage(error: HttpErrorResponse): string {
  * - 401 → the session ended (signed out, PIN reset, disabled…) → forget the account, go to Welcome.
  * - 403 PENDING / ADMIN → the account can't open group data → go to its own home page.
  * - 403 MUST_CHANGE_PASSWORD → the admin still has the default password → password page (R13 AC5).
+ * - v17.6 (R81 AC7, design §41.7) 403 NO_GROUP → removed while the app was open → re-read the account, go to
+ *   "no group yet" with ONE message "You're no longer in <group>" (a page fires several requests at once).
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const notification = inject(NotificationService);
@@ -51,6 +73,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         void router.navigateByUrl('/admin');
       } else if (error.status === 403 && error.error?.code === 'MUST_CHANGE_PASSWORD') {
         void router.navigateByUrl('/admin/password');
+      } else if (error.status === 403 && error.error?.code === 'NO_GROUP') {
+        noLongerInGroup(auth, router, notification);
+        return throwError(() => error); // no "You are not in a group" snackbar on top
       }
 
       if (!req.context.get(SKIP_ERROR_SNACKBAR)) {

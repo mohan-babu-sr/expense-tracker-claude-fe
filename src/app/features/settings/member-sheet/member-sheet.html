@@ -1,0 +1,26 @@
+<!-- v17.6 (R81 AC3–AC4, design §41.6; board page 2 "Members & invites") -->
+<div class="pop">
+  <div class="member">
+    <app-member-avatar [userId]="member.id" [name]="member.name" size="lg" />
+    <div class="member__text">
+      <h2 class="pop__title" id="member-sheet-title">{{ member.name }}</h2>
+      <span class="member__line">+91 {{ member.mobile }}</span>
+      @if (member.joinedAt) {
+        <span class="member__line">Joined {{ member.joinedAt | date: 'd MMM y' }}</span>
+      }
+    </div>
+  </div>
+
+  <button matButton="tonal" type="button" (click)="pick('make-owner')">
+    <mat-icon>admin_panel_settings</mat-icon>
+    Make owner
+  </button>
+  <button matButton type="button" class="member__remove" (click)="pick('remove')">
+    <mat-icon>person_remove</mat-icon>
+    Remove from group
+  </button>
+
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="pick()">Close</button>
+  </div>
+</div>

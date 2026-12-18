@@ -24,11 +24,14 @@ function guard(allow: (me: Me | null) => boolean): Guard {
   };
 }
 
-/** Group pages: an approved member. */
-export const memberGuard = guard((me) => me?.kind === 'user' && me.status === 'active');
+/** Group pages: an approved member — of a group (v17.6: someone with no group goes to /no-group). */
+export const memberGuard = guard((me) => me?.kind === 'user' && me.status === 'active' && !!me.group);
 
-/** Settings: any signed-in account except one still waiting for approval. */
-export const signedInGuard = guard((me) => !!me && !(me.kind === 'user' && me.status === 'pending'));
+/** Settings: any signed-in account except one still waiting for approval or with no group (v17.6). */
+export const signedInGuard = guard((me) => !!me && !(me.kind === 'user' && (me.status === 'pending' || !me.group)));
+
+/** v17.6 (R81 AC7): the "no group yet" page — only for an active account without a group. */
+export const noGroupGuard = guard((me) => me?.kind === 'user' && me.status === 'active' && !me.group);
 
 /** "Waiting for approval" page. */
 export const pendingGuard = guard((me) => me?.kind === 'user' && me.status === 'pending');

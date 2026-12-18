@@ -41,4 +41,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Waiting to join: Change group code or Cancel request',
     'Clearer words on who approves a join and who resets a PIN',
   ],
+  '17.6': [
+    'Owners can rename the group, get a new invite code, make someone else owner or remove a member',
+    'Anyone can leave a group (Settings › Members & invites) and keep their account',
+    'No owner left? The member who joined first becomes the owner',
+    'After leaving: join another group or create one',
+  ],
 };

@@ -3,7 +3,10 @@ import { SharedModule } from '../../shared/shared-module';
 
 import { SettingsRoutingModule } from './settings-routing-module';
 import { SettingsPage } from './settings-page/settings-page';
-import { DeleteAccountSheet } from './delete-account-sheet/delete-account-sheet';
+import { GroupCodeSheet } from './group-code-sheet/group-code-sheet';
+import { GroupNameSheet } from './group-name-sheet/group-name-sheet';
+import { LeaveGroupSheet } from './leave-group-sheet/leave-group-sheet';
+import { MemberSheet } from './member-sheet/member-sheet';
 import { ChangePinDialog } from './change-pin-dialog/change-pin-dialog';
 import { PasskeysDialog } from './passkeys-dialog/passkeys-dialog';
 import { NotificationsDialog } from './notifications-dialog/notifications-dialog';
@@ -35,7 +38,10 @@ import { SettingsResults } from './settings-results/settings-results';
     PrivacySection,
     HelpSection,
     NotCountedSheet,
-    DeleteAccountSheet,
+    GroupCodeSheet,
+    GroupNameSheet,
+    MemberSheet,
+    LeaveGroupSheet,
     SettingsSearch,
     SettingsResults,
   ],

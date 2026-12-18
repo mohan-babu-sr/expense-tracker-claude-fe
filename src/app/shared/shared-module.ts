@@ -41,6 +41,7 @@ import { PageHeader } from './components/page-header/page-header';
 import { LegalLinks } from './components/legal-links/legal-links';
 import { EmptyState } from './components/empty-state/empty-state';
 import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
+import { DeleteAccountSheet } from './components/delete-account-sheet/delete-account-sheet';
 import { CategoryChip } from './components/category-chip/category-chip';
 import { MonthPicker } from './components/month-picker/month-picker';
 import { BudgetProgress } from './components/budget-progress/budget-progress';
@@ -124,6 +125,7 @@ const DECLARATIONS = [
   PageHeader,
   EmptyState,
   ConfirmDialog,
+  DeleteAccountSheet,
   CategoryChip,
   MonthPicker,
   BudgetProgress,

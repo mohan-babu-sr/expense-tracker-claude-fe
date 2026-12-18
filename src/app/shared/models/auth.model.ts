@@ -30,7 +30,8 @@ export interface AppUser {
   id: string;
   name: string;
   mobile: string;
-  groupId: string;
+  /** v17.6 (R81 AC7): null = "no group yet" (left or removed). */
+  groupId: string | null;
   role: UserRole;
   status: UserStatus;
   /** Notification choices (R28); the server fills defaults. */
@@ -52,12 +53,22 @@ export interface GroupSummary {
   excludeNotCounted?: boolean;
 }
 
+/** v17.6 (R81 AC7): why someone has no group — the "no group yet" page says it. */
+export interface GroupExit {
+  groupName: string;
+  reason: 'left' | 'removed';
+  /** ISO date-time. */
+  at: string;
+}
+
 /** GET /auth/me for a user. */
 export interface UserMe {
   kind: 'user';
   user: AppUser;
   group: GroupSummary | null;
   status: UserStatus;
+  /** v17.6: set after leaving or being removed (kept while a new request waits); missing from an older server. */
+  groupExit?: GroupExit | null;
   /** Registered fingerprint / Face ID devices (R26 AC6, R27 AC1). */
   passkeyCount: number;
 }

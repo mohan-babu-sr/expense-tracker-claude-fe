@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
@@ -16,6 +16,7 @@ import { ChangeCodeSheet } from '../change-code-sheet/change-code-sheet';
  * approved → dashboard; rejected → account gone → Welcome.
  * v17.5 (R80 AC3–AC4, design §40.4): "Change group code" moves the request to another group (the words above follow
  * the new state); "Cancel request" asks first, then deletes the request and the account → Welcome.
+ * v17.6 (R81 AC7, design §41.7): for someone who was in a group before, it only withdraws the request → /no-group.
  */
 @Component({
   selector: 'app-pending-page',
@@ -56,10 +57,15 @@ export class PendingPage {
     ChangeCodeSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
   }
 
+  /** v17.6 (R81 AC7): someone who was in a group before keeps the account when the request ends. */
+  private readonly exMember = computed(() => !!this.me()?.groupExit);
+
   protected cancelRequest(): void {
     ConfirmDialog.open(this.dialog, {
       title: 'Cancel your request?',
-      message: 'Your request and account are deleted. You can create a new account any time.',
+      message: this.exMember()
+        ? 'Your request is withdrawn. You can join or create another group.'
+        : 'Your request and account are deleted. You can create a new account any time.',
       confirmText: 'Cancel request',
       cancelText: 'Keep my request',
       icon: 'person_remove',
@@ -68,9 +74,10 @@ export class PendingPage {
       .subscribe(() => {
         this.cancelling.set(true);
         this.auth.cancelJoinRequest().subscribe({
-          next: () =>
+          // A new account is gone → Welcome; an ex-member is back to "no group yet" (homeUrl).
+          next: (me) =>
             void this.router
-              .navigateByUrl('/welcome')
+              .navigateByUrl(homeUrl(me))
               .then(() => this.notification.success('Your request is cancelled')),
           error: (err: HttpErrorResponse) => {
             this.cancelling.set(false);

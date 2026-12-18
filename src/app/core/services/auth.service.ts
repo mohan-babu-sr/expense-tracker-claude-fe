@@ -7,6 +7,7 @@ import {
   DeletePreview,
   Me,
   NotifyPrefs,
+  RegisterGroup,
   RegisterInput,
   SafeToSpendMode,
   UserMe,
@@ -27,11 +28,15 @@ function isSignedOut(err: unknown): boolean {
   return err instanceof HttpErrorResponse && err.status === 401;
 }
 
-/** Where a person belongs (design §8.5): signed out → Welcome, admin → admin panel, waiting → pending page. */
+/**
+ * Where a person belongs (design §8.5): signed out → Welcome, admin → admin panel, waiting → pending page;
+ * v17.6 (R81 AC7): no group (left or removed) → "no group yet".
+ */
 export function homeUrl(me: Me | null): string {
   if (!me) return '/welcome';
   if (me.kind === 'admin') return '/admin';
-  return me.status === 'pending' ? '/pending' : '/dashboard';
+  if (me.status === 'pending') return '/pending';
+  return me.group ? '/dashboard' : '/no-group';
 }
 
 /** Render free plan: a sleeping server answers 502–504 (or nothing) for up to ~a minute while it wakes. */
@@ -281,12 +286,44 @@ export class AuthService {
   }
 
   /**
+   * v17.6 (R81 AC7, design §41.5): someone with no group joins one (→ waiting for approval) or creates one (→ its
+   * owner). Unknown code 404 `{ errors: { code } }`, code taken 409 `{ errors: { 'group.code' } }`. → the new state.
+   */
+  chooseGroup(choice: RegisterGroup): Observable<Me> {
+    return this.http
+      .post<Me>(`${API_URL}/me/group`, choice, { context: skipErrorSnackbar() })
+      .pipe(tap((me) => this.state.set(me)));
+  }
+
+  /** v17.6 (R81 AC5, design §41.4): what leaving my group will do — the same plan as the delete preview. */
+  leavePreview(): Observable<DeletePreview> {
+    return this.http.get<DeletePreview>(`${API_URL}/me/leave-preview`, { context: skipErrorSnackbar() });
+  }
+
+  /**
+   * v17.6 (R81 AC5): leaves my group and keeps the account (still signed in). `{}` for most people; the last member
+   * confirms with the PIN or a passkey (wrong PIN → 400 `{ errors: { pin } }`, counted like sign-in).
+   * Success → the new state: no group, `groupExit` set.
+   */
+  leaveGroup(confirm: DeleteConfirm | Record<string, never>): Observable<Me> {
+    return this.http
+      .post<Me>(`${API_URL}/me/leave`, confirm, { context: skipErrorSnackbar() })
+      .pipe(tap((me) => this.state.set(me)));
+  }
+
+  /**
    * v17.5 (R80 AC3, design §40.2): a pending joiner withdraws — the server deletes the request and the account and
    * ends the session; this device forgets it.
    */
-  cancelJoinRequest(): Observable<void> {
-    return this.http.post<void>(`${API_URL}/me/join-request/cancel`, null).pipe(
-      tap(() => {
+  cancelJoinRequest(): Observable<Me | null> {
+    // v17.6 (R81 AC7): someone who was in a group before keeps the account → 200 + the new state (no group yet);
+    // a brand-new account is deleted → 204 (no body) and this device forgets it.
+    return this.http.post<Me | null>(`${API_URL}/me/join-request/cancel`, null).pipe(
+      tap((me) => {
+        if (me) {
+          this.state.set(me);
+          return;
+        }
         this.clear();
         void this.push().forgetLocally();
       }),

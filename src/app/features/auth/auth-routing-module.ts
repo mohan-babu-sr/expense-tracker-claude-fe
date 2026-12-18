@@ -1,8 +1,9 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { guestGuard, pendingGuard } from '../../core/guards/auth.guards';
+import { guestGuard, noGroupGuard, pendingGuard } from '../../core/guards/auth.guards';
 import { AdminSignInPage } from './admin-sign-in-page/admin-sign-in-page';
 import { ForgotPinPage } from './forgot-pin-page/forgot-pin-page';
+import { NoGroupPage } from './no-group-page/no-group-page';
 import { PendingPage } from './pending-page/pending-page';
 import { RegisterPage } from './register-page/register-page';
 import { SignInPage } from './sign-in-page/sign-in-page';
@@ -21,6 +22,8 @@ const routes: Routes = [
     canActivate: [guestGuard],
   },
   { path: 'pending', title: 'Waiting for approval · ExpenseTracker', component: PendingPage, canActivate: [pendingGuard] },
+  // v17.6 (R81 AC7): left or removed — join or create a group
+  { path: 'no-group', title: 'No group · ExpenseTracker', component: NoGroupPage, canActivate: [noGroupGuard] },
 ];
 
 @NgModule({

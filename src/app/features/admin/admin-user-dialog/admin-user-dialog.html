@@ -34,6 +34,10 @@
           <mat-option [value]="g.id">{{ g.name }} ({{ g.code }})</mat-option>
         }
       </mat-select>
+      <!-- v17.6 (R81 AC10): left or removed — choosing a group moves them in -->
+      @if (user && !user.groupId) {
+        <mat-hint>No group now — choose one to put them in it</mat-hint>
+      }
       @if (form.controls.groupId.hasError('server')) {
         <mat-error>{{ form.controls.groupId.getError('server') }}</mat-error>
       } @else {

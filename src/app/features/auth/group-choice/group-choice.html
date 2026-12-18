@@ -1,0 +1,43 @@
+<!-- R13 AC2 / R66 AC2 (register step 3); v17.6 R81 AC7 (the "no group yet" page) -->
+<div [formGroup]="form()" class="auth-form">
+  <mat-button-toggle-group formControlName="mode" class="choice__mode" aria-label="Group">
+    <mat-button-toggle value="create">New group</mat-button-toggle>
+    <mat-button-toggle value="join">Join a group</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  @if (mode() === 'create') {
+    <mat-form-field appearance="outline">
+      <mat-label>Group name</mat-label>
+      <input matInput formControlName="name" maxlength="40" placeholder="e.g. Home" />
+      @if (form().controls.name.hasError('server')) {
+        <mat-error>{{ form().controls.name.getError('server') }}</mat-error>
+      } @else {
+        <mat-error>Group name is required</mat-error>
+      }
+    </mat-form-field>
+  }
+
+  <mat-form-field appearance="outline">
+    <mat-label>Group code</mat-label>
+    <input matInput formControlName="code" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="e.g. HOME-2026" />
+    <mat-hint>
+      @if (mode() === 'create') {
+        Choose a unique code and share it with your group so they can join.
+      } @else {
+        Ask a member of the group for its code.
+      }
+    </mat-hint>
+    @if (form().controls.code.hasError('server')) {
+      <mat-error>{{ form().controls.code.getError('server') }}</mat-error>
+    } @else {
+      <mat-error>6–20 letters, digits or "-"</mat-error>
+    }
+  </mat-form-field>
+
+  @if (mode() === 'join') {
+    <p class="auth-note">
+      <mat-icon aria-hidden="true">group</mat-icon>
+      <span>A member of the group approves you first. Until then you'll see a waiting screen.</span>
+    </p>
+  }
+</div>

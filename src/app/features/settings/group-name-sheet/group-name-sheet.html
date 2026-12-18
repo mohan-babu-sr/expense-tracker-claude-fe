@@ -1,0 +1,26 @@
+<!-- v17.6 (R81 AC1, design §41.6) -->
+<form class="pop" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>badge</mat-icon></span>
+    <h2 class="pop__title" id="group-name-title">Rename the group</h2>
+  </div>
+  <p class="pop__hint">Everyone in the group sees the new name.</p>
+
+  <div class="dialog-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Group name</mat-label>
+      <input matInput formControlName="name" autocomplete="off" maxlength="40" />
+      <mat-hint align="end">{{ form.controls.name.value.length }} / 40</mat-hint>
+      @if (form.controls.name.hasError('server')) {
+        <mat-error>{{ form.controls.name.getError('server') }}</mat-error>
+      } @else {
+        <mat-error>Enter a group name</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+  </div>
+</form>

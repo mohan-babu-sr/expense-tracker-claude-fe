@@ -1,0 +1,37 @@
+// v17.6 (R81 AC7, design §41.7) — the pending page's layout (AuthCard, a muted note, the ways out below).
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use '../auth-form';
+
+// "18 Dec" stays together.
+.no-group__date {
+  white-space: nowrap;
+}
+
+.no-group__why,
+.no-group__ask {
+  margin: 0 0 v.$space-3;
+  line-height: 1.5;
+}
+
+.no-group__ask {
+  margin-top: v.$space-4;
+}
+
+.no-group__more {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin-top: v.$space-5;
+}
+
+// Delete my account: red text, never the main action (as Cancel request on the pending page).
+// Material's text-button colour token wins over a plain `color`, so it is overridden at the token.
+.no-group__delete {
+  min-height: 48px;
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--app-over),
+    )
+  );
+}

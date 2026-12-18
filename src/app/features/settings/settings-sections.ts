@@ -30,6 +30,8 @@ const ALIASES: Readonly<Record<string, SectionKey>> = { security: 'profile', spe
 /** Who is looking: an active member has a group; the admin and a pending account don't. */
 export interface SectionContext {
   isMember: boolean;
+  /** v17.6 (R81 AC9): the group's owner — only they get Group name / New invite code as popups. */
+  isOwner?: boolean;
 }
 
 /** The sections this person may open, in display order. */
@@ -52,7 +54,10 @@ export type SettingsPopup =
   | 'pin'
   | 'email'
   | 'face-id'
-  | 'delete-account';
+  | 'delete-account'
+  | 'group-name'
+  | 'group-code'
+  | 'leave-group';
 
 /** What the search may show to this person on this device (design §34.4). */
 export interface SearchContext extends SectionContext {
@@ -94,8 +99,12 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { label: 'Invite code', keywords: ['invite', 'share', 'join', 'code'], section: 'members' },
   { label: 'Waiting to join', keywords: ['approve', 'reject', 'request', 'pending', 'join'], section: 'members' },
   { label: 'Members', keywords: ['people', 'family', 'group', 'numbers'], section: 'members' },
-  { label: 'Group name', keywords: ['group', 'family'], section: 'members' },
+  // v17.6 (R81 AC9, design §41.6): the owner's tools open their sheet; a member finds the name without one.
+  { label: 'Group name', keywords: ['group', 'family', 'rename', 'name'], section: 'members', open: 'group-name', show: (c) => !!c.isOwner },
+  { label: 'Group name', keywords: ['group', 'family'], section: 'members', show: (c) => !c.isOwner },
+  { label: 'New invite code', keywords: ['new code', 'change code', 'reset code'], section: 'members', open: 'group-code', show: (c) => !!c.isOwner },
   { label: 'Not-counted category', keywords: ['not counted', 'exclude', 'totals', 'leave out'], section: 'members', open: 'not-counted' },
+  { label: 'Leave group', keywords: ['leave', 'quit', 'exit'], section: 'members', open: 'leave-group' },
   { label: 'Safe to spend', keywords: ['upcoming', 'daily', 'balance', 'due'], section: 'money', open: 'safe-to-spend' },
   { label: 'Notifications', keywords: ['alerts', 'reminders', 'push', 'budget warnings', 'month recap'], section: 'money', open: 'notifications' },
   { label: 'Count on the app icon', keywords: ['badge', 'icon', 'count'], section: 'money', open: 'notifications', show: (c) => c.badge },

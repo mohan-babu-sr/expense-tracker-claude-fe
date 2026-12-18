@@ -5,7 +5,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { InstallService } from '../../../../core/services/install.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { SettingsService } from '../../../../core/services/settings.service';
-import { DeleteAccountSheet } from '../../delete-account-sheet/delete-account-sheet';
+import { DeleteAccountSheet } from '../../../../shared/components/delete-account-sheet/delete-account-sheet';
 
 /**
  * Settings › Privacy & data (R74 AC1, AC11). Start with amounts hidden (R48 AC3); v17.3 (R78 AC3) Legal: Terms of

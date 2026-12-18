@@ -1,0 +1,121 @@
+// v17.5 (R80 AC1, design §40.3; DESIGN.md §6.1 Danger, §6.5 popups): the "Over" colour marks what can't be undone.
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v17.6: in shared/ now, so it carries the Settings popups' look itself (features/settings/settings-dialog.scss).
+.pop {
+  @include m.popup;
+}
+
+.pop__title {
+  @include m.popup-title;
+}
+
+.pop__hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.pop__actions {
+  @include m.popup-actions;
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.dialog-head__icon {
+  @include m.icon-avatar(40px, 22px);
+}
+
+.dialog-form {
+  display: flex;
+  flex-direction: column;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.delete__icon {
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+// Last member: what the whole group loses, before the facts.
+.delete__warning {
+  display: flex;
+  gap: v.$space-3;
+  align-items: flex-start;
+  padding: v.$space-3 v.$space-4;
+  border-radius: 16px;
+  background: var(--app-over-soft);
+  color: var(--mat-sys-on-surface);
+
+  mat-icon {
+    flex: none;
+    color: var(--app-over);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  p + p {
+    margin-top: v.$space-2;
+  }
+}
+
+.delete__facts {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--mat-sys-on-surface);
+}
+
+.delete__error {
+  display: flex;
+  gap: v.$space-2;
+  align-items: center;
+  margin: 0;
+  color: var(--app-over);
+}
+
+// "or enter your PIN" between two hairlines (same as the PIN prompt).
+.delete__divider {
+  display: flex;
+  gap: v.$space-3;
+  align-items: center;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.delete__confirm {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--app-over),
+      filled-label-text-color: var(--app-card),
+    )
+  );
+}
+
+// Phone: one button per row — "Delete my account and the group" needs the whole width (it wrapped to 3 lines at
+// 360px side by side). The red one stays last, nearest the thumb.
+.delete__actions {
+  @include m.phone {
+    grid-auto-flow: row;
+  }
+}

@@ -6,6 +6,8 @@ export interface GroupMember {
   name: string;
   mobile: string;
   role: UserRole;
+  /** v17.6 (R81 AC9): when they joined (ISO) — "Joined <date>" in the owner's member sheet; null while waiting. */
+  joinedAt?: string | null;
 }
 
 /** The signed-in user's group: active members + join requests waiting for approval (R13 AC7). */

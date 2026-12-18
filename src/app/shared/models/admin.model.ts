@@ -12,7 +12,8 @@ export interface AdminUser {
   id: string;
   name: string;
   mobile: string;
-  groupId: string;
+  /** v17.6 (R81 AC10): null = "No group" (left or removed); Edit › Group puts them into one. */
+  groupId: string | null;
   role: UserRole;
   status: UserStatus;
   group: GroupSummary | null;
@@ -41,5 +42,6 @@ export interface AdminUserCreate {
 export interface AdminUserUpdate {
   name: string;
   mobile: string;
-  groupId: string;
+  /** Left out = unchanged (v17.6: someone with no group keeps none until the admin picks one). */
+  groupId?: string;
 }
