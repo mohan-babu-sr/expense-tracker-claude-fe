@@ -55,7 +55,8 @@
 
       <p class="forgot__no-email">
         <mat-icon aria-hidden="true">info</mat-icon>
-        <span>No email on your account? Ask your group owner or the admin to reset your PIN.</span>
+        <!-- v17.5 (R80 AC5): group owners can't reset PINs — only the admin, reached at the support email. -->
+        <span>No email on your account? Write to <a [href]="'mailto:' + supportEmail">{{ supportEmail }}</a> — the admin can reset your PIN.</span>
       </p>
     </div>
 

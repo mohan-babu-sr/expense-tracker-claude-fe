@@ -1,7 +1,17 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, firstValueFrom, map, of, retry, tap, throwError, timer } from 'rxjs';
-import { CodeSent, Me, NotifyPrefs, RegisterInput, SafeToSpendMode, UserMe, UserPrefs } from '../../shared/models';
+import {
+  CodeSent,
+  DeleteConfirm,
+  DeletePreview,
+  Me,
+  NotifyPrefs,
+  RegisterInput,
+  SafeToSpendMode,
+  UserMe,
+  UserPrefs,
+} from '../../shared/models';
 import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
@@ -250,6 +260,47 @@ export class AuthService {
    */
   verifyPin(pin: string, context?: HttpContext): Observable<void> {
     return this.http.post<void>(`${API_URL}/me/verify-pin`, { pin }, { context });
+  }
+
+  /** v17.5 (R80 AC1, design §40.1): what deleting my account will do — the sheet's words come from this. */
+  deletePreview(): Observable<DeletePreview> {
+    return this.http.get<DeletePreview>(`${API_URL}/me/delete-preview`, { context: skipErrorSnackbar() });
+  }
+
+  /**
+   * v17.5 (R80 AC1): deletes my account for good. Wrong PIN → 400 `{ errors: { pin } }` (counts toward the lock).
+   * Success: the server has already ended every session; this device forgets the account and its push copy.
+   */
+  deleteAccount(confirm: DeleteConfirm): Observable<void> {
+    return this.http.post<void>(`${API_URL}/me/delete`, confirm, { context: skipErrorSnackbar() }).pipe(
+      tap(() => {
+        this.clear();
+        void this.push().forgetLocally();
+      }),
+    );
+  }
+
+  /**
+   * v17.5 (R80 AC3, design §40.2): a pending joiner withdraws — the server deletes the request and the account and
+   * ends the session; this device forgets it.
+   */
+  cancelJoinRequest(): Observable<void> {
+    return this.http.post<void>(`${API_URL}/me/join-request/cancel`, null).pipe(
+      tap(() => {
+        this.clear();
+        void this.push().forgetLocally();
+      }),
+    );
+  }
+
+  /**
+   * v17.5 (R80 AC4): moves the pending request to another group. Unknown code → 404, the same group → 409, both as
+   * `{ errors: { code } }` (the sheet puts them on its field); 10 tries an hour → 429. Success → the new state.
+   */
+  changeJoinRequest(code: string): Observable<Me> {
+    return this.http
+      .put<Me>(`${API_URL}/me/join-request`, { code }, { context: skipErrorSnackbar() })
+      .pipe(tap((me) => this.state.set(me)));
   }
 
   /**

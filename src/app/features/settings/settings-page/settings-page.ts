@@ -12,6 +12,7 @@ import { LayoutService } from '../../../core/services/layout.service';
 import { PasskeyService } from '../../../core/services/passkey.service';
 import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
 import { ChangePinDialog } from '../change-pin-dialog/change-pin-dialog';
+import { DeleteAccountSheet } from '../delete-account-sheet/delete-account-sheet';
 import { NotCountedSheet } from '../not-counted-sheet/not-counted-sheet';
 import { NotificationsDialog } from '../notifications-dialog/notifications-dialog';
 import { PasskeysDialog } from '../passkeys-dialog/passkeys-dialog';
@@ -99,6 +100,10 @@ export class SettingsPage {
     email: () =>
       EmailDialog.open(this.dialog, { current: this.auth.userMe()?.user.email ?? null }, this.phone() ? this.sheet : null).subscribe(),
     'face-id': () => PasskeysDialog.open(this.dialog, this.sheet, this.phone()).subscribe(),
+    // v17.5 (R80 AC1): active members only — the search offers it only to them, a typed link is ignored otherwise
+    'delete-account': () => {
+      if (this.ctx().isMember) DeleteAccountSheet.open(this.dialog, this.sheet, this.phone());
+    },
   };
   private readonly requestedOpen = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('open'))), {
     initialValue: null,

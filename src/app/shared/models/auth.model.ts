@@ -97,3 +97,17 @@ export interface RegisterInput {
 export interface CodeSent {
   email: string;
 }
+
+/** GET /me/delete-preview (v17.5, R80 AC1, design §40.1) — what deleting my account will do. */
+export interface DeletePreview {
+  /** No other active member: the group and everything in it are deleted too. */
+  lastMember: boolean;
+  groupName: string;
+  /** I'm the owner and others remain: the member who joined earliest takes over. */
+  nextOwner: { id: string; name: string } | null;
+  /** Only when `lastMember`: people waiting to join, who are turned away. */
+  pendingCount: number;
+}
+
+/** POST /me/delete — the PIN, or the Face ID / fingerprint answer to the 'verify' challenge. */
+export type DeleteConfirm = { pin: string } | { passkey: unknown };

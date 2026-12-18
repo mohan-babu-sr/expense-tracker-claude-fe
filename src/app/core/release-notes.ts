@@ -32,4 +32,13 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Create account asks you to agree to them',
     'Backups are now encrypted',
   ],
+  '17.4': [
+    'Welcome is simpler: fewer links at the bottom',
+    'Terms · Privacy · Contact stay at the bottom of every sign-in page',
+  ],
+  '17.5': [
+    'Delete my account yourself (Settings › Privacy & data); your shared expenses stay as "Former member"',
+    'Waiting to join: Change group code or Cancel request',
+    'Clearer words on who approves a join and who resets a PIN',
+  ],
 };

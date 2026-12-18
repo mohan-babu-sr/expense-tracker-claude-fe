@@ -1,0 +1,36 @@
+// v17.5 (R80 AC4): the house popup layout (dialog or phone sheet), like the Settings popups.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.code-pop {
+  @include m.popup;
+
+  mat-form-field {
+    width: 100%;
+  }
+}
+
+.code-pop__head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+}
+
+.code-pop__icon {
+  @include m.icon-avatar(40px, 22px);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}
+
+.code-pop__title {
+  @include m.popup-title;
+}
+
+.code-pop__hint {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.code-pop__actions {
+  @include m.popup-actions;
+}

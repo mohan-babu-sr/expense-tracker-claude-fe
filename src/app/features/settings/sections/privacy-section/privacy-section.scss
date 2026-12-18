@@ -9,3 +9,13 @@
   gap: v.$space-5;
 }
 
+
+// v17.5 (R80 AC1; DESIGN.md "Danger rows"): "Over" text with an Over-soft icon tile, like Sign out on the hub.
+.danger-row .list-row__label {
+  color: var(--app-over);
+}
+
+.danger-row .list-row__icon {
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}

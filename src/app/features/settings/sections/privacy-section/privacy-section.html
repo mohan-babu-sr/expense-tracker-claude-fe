@@ -1,4 +1,4 @@
-<!-- v16.9 (R74 AC11, board "NewPrivacyData"); v17.3 adds "Legal"; later phases add "Your data" and Delete my account. -->
+<!-- v16.9 (R74 AC11, board "NewPrivacyData"); v17.3 adds "Legal"; v17.5 Delete my account; later "Your data". -->
 <div>
   <h2 class="group__label">{{ deviceLabel }}</h2>
   <ul class="group-list">
@@ -42,3 +42,21 @@
     </li>
   </ul>
 </div>
+
+<!-- v17.5 (R80 AC1, design §40.3): the last group — one danger row, active members only -->
+@if (isMember()) {
+  <div>
+    <h2 class="group__label">Your account</h2>
+    <ul class="group-list">
+      <li>
+        <button type="button" class="list-row danger-row" (click)="openDelete()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>person_remove</mat-icon></span>
+          <span class="list-row__text">
+            <span class="list-row__label">Delete my account</span>
+            <span class="list-row__sub list-row__sub--wrap">Your expenses stay in the group as “Former member”</span>
+          </span>
+        </button>
+      </li>
+    </ul>
+  </div>
+}

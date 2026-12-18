@@ -1,0 +1,32 @@
+<!-- v17.5 (R80 AC4, design §40.4): the same markup in a dialog and (phone) a bottom sheet. -->
+<form class="code-pop" [formGroup]="form" (ngSubmit)="send()" novalidate>
+  <div class="code-pop__head">
+    <span class="code-pop__icon" aria-hidden="true"><mat-icon>swap_horiz</mat-icon></span>
+    <h2 class="code-pop__title" id="change-code-title">Change group code</h2>
+  </div>
+  <p class="code-pop__hint">Your request moves to that group, and its members are told.</p>
+
+  <mat-form-field appearance="outline">
+    <mat-label>Group code</mat-label>
+    <input
+      matInput
+      formControlName="code"
+      maxlength="20"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      placeholder="e.g. HOME-2026"
+    />
+    <mat-hint>Ask a member of the group for its code.</mat-hint>
+    @if (form.controls.code.hasError('server')) {
+      <mat-error>{{ form.controls.code.getError('server') }}</mat-error>
+    } @else {
+      <mat-error>6–20 letters, digits or "-"</mat-error>
+    }
+  </mat-form-field>
+
+  <div class="code-pop__actions">
+    <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="sending()">{{ sending() ? 'Sending…' : 'Send' }}</button>
+  </div>
+</form>

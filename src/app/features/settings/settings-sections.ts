@@ -45,7 +45,14 @@ export function resolveSection(raw: string | null, ctx: SectionContext): Setting
 }
 
 /** A popup a search result (or a link) opens on its section: `?tab=…&open=…` (design §34.4). */
-export type SettingsPopup = 'notifications' | 'safe-to-spend' | 'not-counted' | 'pin' | 'email' | 'face-id';
+export type SettingsPopup =
+  | 'notifications'
+  | 'safe-to-spend'
+  | 'not-counted'
+  | 'pin'
+  | 'email'
+  | 'face-id'
+  | 'delete-account';
 
 /** What the search may show to this person on this device (design §34.4). */
 export interface SearchContext extends SectionContext {
@@ -101,6 +108,8 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { label: 'Start with amounts hidden', keywords: ['privacy', 'hide', 'hidden', 'amounts', 'eye'], section: 'privacy' },
   { label: 'Terms of use', keywords: ['terms', 'legal', 'rules', 'agreement'], section: 'privacy' },
   { label: 'Privacy policy', keywords: ['privacy policy', 'policy', 'legal', 'data', 'dpdp'], section: 'privacy' },
+  // v17.5 (R80 AC1): active members only (isMember)
+  { label: 'Delete my account', keywords: ['delete', 'remove', 'close account', 'erase'], section: 'privacy', open: 'delete-account', show: (c) => c.isMember },
   { label: 'Check for update', keywords: ['version', 'update', 'refresh'], section: 'help' },
   { label: 'What’s new', keywords: ['whats new', "what's new", 'release', 'changes'], section: 'help' },
   { label: 'How a month works', keywords: ['guide', 'help', 'tutorial', 'salary'], section: 'help', show: (c) => c.isMember },

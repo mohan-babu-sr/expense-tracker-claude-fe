@@ -39,7 +39,7 @@
       <div class="panel__fact">
         <dt>Paid by</dt>
         <dd class="panel__payer">
-          <app-member-avatar [userId]="e.user?.id ?? null" [name]="e.user?.name ?? '?'" size="sm" />
+          <app-member-avatar [userId]="e.user?.id ?? null" [name]="payerName(e.user)" size="sm" />
           {{ payer() }}
         </dd>
       </div>

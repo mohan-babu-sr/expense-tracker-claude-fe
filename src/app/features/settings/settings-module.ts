@@ -3,6 +3,7 @@ import { SharedModule } from '../../shared/shared-module';
 
 import { SettingsRoutingModule } from './settings-routing-module';
 import { SettingsPage } from './settings-page/settings-page';
+import { DeleteAccountSheet } from './delete-account-sheet/delete-account-sheet';
 import { ChangePinDialog } from './change-pin-dialog/change-pin-dialog';
 import { PasskeysDialog } from './passkeys-dialog/passkeys-dialog';
 import { NotificationsDialog } from './notifications-dialog/notifications-dialog';
@@ -34,6 +35,7 @@ import { SettingsResults } from './settings-results/settings-results';
     PrivacySection,
     HelpSection,
     NotCountedSheet,
+    DeleteAccountSheet,
     SettingsSearch,
     SettingsResults,
   ],

@@ -2,7 +2,7 @@
  * R78 AC1 (design §38.2): the Terms of use and the Privacy policy, as plain strings — no HTML, so nothing goes through
  * innerHTML. `{operator}`, `{email}` and `{region}` are filled from `LEGAL` (core/legal.ts); `{email}` becomes a
  * mailto link. Every statement must be true of the app on the release date (R78 AC1) — check this file whenever a
- * feature it mentions changes (e.g. delete account / export data from Settings, Plan 1 items 5 and 6).
+ * feature it mentions changes (v17.5 R80 AC6: delete account in Settings; still to come: export data, Plan 1 item 6).
  * The owner reads these texts before release; a legal check is advised before a public launch.
  */
 export type LegalDoc = 'terms' | 'privacy';
@@ -76,9 +76,10 @@ const PRIVACY: LegalText = {
     {
       icon: 'schedule',
       title: 'How long',
-      summary: 'As long as you have an account. Deleted expenses go for good after 30 days; backups are kept 12 months.',
+      summary: 'Until you delete your account. Deleted expenses go for good after 30 days; backups are kept 12 months.',
       full: [
-        'Your account and everything you enter stay until the account is deleted.',
+        'Your account and everything you enter stay until you delete the account — you can do it at any time in Settings › Privacy & data, and it happens at once.',
+        'When you delete your account, your account details, sign-in (PIN, Face ID devices, email), notifications and private notes go. The expenses you paid, your salaries and the plan history stay in the group under the name "Former member", so the group’s months still add up. If you are the group’s last member, the group and everything in it are deleted with your account.',
         'Deleted expenses and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
         'Sign-in and email codes expire within minutes. The record of sent emails is kept 3 days, the record of sent notifications 120 days.',
         'Encrypted backups are kept 12 months, so deleted data can stay in a backup until it ages out.',
@@ -87,12 +88,14 @@ const PRIVACY: LegalText = {
     {
       icon: 'verified_user',
       title: 'Your rights',
-      summary: 'See and correct your data in the app, download your expenses as CSV, and ask us for a full copy or deletion.',
+      summary:
+        'See and correct your data in the app, download your expenses as CSV, delete your account in Settings, and ask us for a full copy.',
       full: [
         'You can see and correct your details and everything you entered directly in the app.',
         'You can download your expenses as a CSV file from Expenses.',
-        'For a full copy of your data, or to delete your account and its data, write to {email}. We reply within 2 working days.',
-        'You can withdraw your agreement at any time by asking us to delete your account.',
+        'You can delete your account yourself in Settings › Privacy & data (what goes and what stays is under "How long"), or write to {email} and we delete it for you.',
+        'For a full copy of your data, write to {email}. We reply within 2 working days.',
+        'You can withdraw your agreement at any time by deleting your account.',
         'Under India’s Digital Personal Data Protection Act, 2023 you may also name someone to act for you, and complain to the Data Protection Board of India if we don’t resolve your concern.',
       ],
     },
@@ -140,7 +143,7 @@ const TERMS: LegalText = {
       full: [
         'You use the app as part of a group, such as a family. What is entered in the group is shared with its members, as the Privacy policy describes.',
         'Anyone who knows the group code can ask to join, and any member can approve or reject the request — approve only people you know.',
-        'The person who created the group is its owner and manages its settings and members.',
+        'The person who created the group is its owner and manages its settings and members. If the owner deletes their account, the member who joined the group earliest becomes the owner.',
       ],
     },
     {
@@ -178,10 +181,12 @@ const TERMS: LegalText = {
     {
       icon: 'person_remove',
       title: 'Ending your account',
-      summary: 'Stop using it any time. To delete your account and its data, write to us.',
+      summary: 'Stop using it any time, or delete your account yourself in Settings.',
       full: [
         'You can stop using the app at any time and sign out on every device.',
-        'To delete your account and its data, write to {email} from the email address on your account. We confirm, then delete it.',
+        'You can delete your account in Settings › Privacy & data, confirmed with your PIN or Face ID. It happens at once and can’t be undone. While you wait to join a group, "Cancel request" deletes your request and account the same way.',
+        'The expenses you paid, your salaries and the plan history stay in your group as "Former member", so the group’s months still add up. If you are the group’s last member, the group and everything in it are deleted too.',
+        'You can also write to {email} from the email address on your account, and we delete it for you.',
         'If we disable your account and you think it was a mistake, write to the same address.',
       ],
     },

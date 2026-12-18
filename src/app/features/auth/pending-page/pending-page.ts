@@ -1,12 +1,21 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { ChangeCodeSheet } from '../change-code-sheet/change-code-sheet';
 
 /**
  * "Waiting for approval" (R13 AC2; v16.1 R66 AC5 — the three steps and who approves): shown to someone who asked to
- * join a group until the group owner (or the admin)
- * approves them. "Check again" re-reads the account: approved → dashboard; rejected → account gone → Welcome.
+ * join a group until a member of the group (or the admin) approves them. "Check again" re-reads the account:
+ * approved → dashboard; rejected → account gone → Welcome.
+ * v17.5 (R80 AC3–AC4, design §40.4): "Change group code" moves the request to another group (the words above follow
+ * the new state); "Cancel request" asks first, then deletes the request and the account → Welcome.
  */
 @Component({
   selector: 'app-pending-page',
@@ -18,9 +27,13 @@ export class PendingPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
+  private readonly sheet = inject(MatBottomSheet);
+  private readonly layout = inject(LayoutService);
 
   protected readonly me = this.auth.userMe;
   protected readonly checking = signal(false);
+  protected readonly cancelling = signal(false);
 
   protected checkAgain(): void {
     this.checking.set(true);
@@ -37,6 +50,35 @@ export class PendingPage {
       },
       error: () => this.checking.set(false),
     });
+  }
+
+  protected changeCode(): void {
+    ChangeCodeSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+  }
+
+  protected cancelRequest(): void {
+    ConfirmDialog.open(this.dialog, {
+      title: 'Cancel your request?',
+      message: 'Your request and account are deleted. You can create a new account any time.',
+      confirmText: 'Cancel request',
+      cancelText: 'Keep my request',
+      icon: 'person_remove',
+    })
+      .pipe(filter(Boolean))
+      .subscribe(() => {
+        this.cancelling.set(true);
+        this.auth.cancelJoinRequest().subscribe({
+          next: () =>
+            void this.router
+              .navigateByUrl('/welcome')
+              .then(() => this.notification.success('Your request is cancelled')),
+          error: (err: HttpErrorResponse) => {
+            this.cancelling.set(false);
+            // The global snackbar has said what went wrong; 409 = approved meanwhile → re-read and go on.
+            if (err.status === 409) this.checkAgain();
+          },
+        });
+      });
   }
 
   protected signOut(): void {

@@ -1,12 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
+import { Meta } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 
-/** Admin sign in with username + password (R13 AC5). */
+/**
+ * Admin sign in with username + password (R13 AC5). v17.4 (R79): unlisted — no public page links here (the owner
+ * bookmarks it) — and only this page tells search engines not to list it (no robots.txt line: that would name it).
+ */
 @Component({
   selector: 'app-admin-sign-in-page',
   standalone: false,
@@ -25,6 +29,13 @@ export class AdminSignInPage {
   protected readonly submitting = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly slowFlag = slowRequestFlag();
+
+  constructor() {
+    // R79 AC3 (design §39.2): "noindex, nofollow" while this page is open; removed when leaving it in the app.
+    const meta = inject(Meta);
+    meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    inject(DestroyRef).onDestroy(() => meta.removeTag('name="robots"'));
+  }
 
   protected submit(): void {
     if (this.form.invalid || this.submitting()) {

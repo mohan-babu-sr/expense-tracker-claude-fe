@@ -16,4 +16,10 @@
     width: 20px;
     height: 20px;
   }
+
+  // v17.5 (R80 AC5): the support email can be longer than a phone line — let it break instead of overflowing.
+  a {
+    color: var(--mat-sys-on-surface); // underlined, so not colour alone (NFR5); same as the legal links
+    overflow-wrap: anywhere;
+  }
 }

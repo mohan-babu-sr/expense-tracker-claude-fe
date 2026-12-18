@@ -5,8 +5,8 @@
 export const LEGAL = {
   /** Stored with each sign-up's consent (`consentVersion`); bump when the texts change (asking again = later item, R78 AC5). */
   version: 1,
-  /** "Last updated" on both pages (YYYY-MM-DD). */
-  updated: '2026-12-17',
+  /** "Last updated" on both pages (YYYY-MM-DD). v17.5 (R80 AC6): own delete in Settings — the version stays 1. */
+  updated: '2026-12-18',
   operator: 'Mohan Babu S R',
   email: 'writeto.mohanbabu@gmail.com', // owner 2026-12-17: changes it before production
   region: 'AWS, Mumbai (ap-south-1)', // owner 2026-12-17

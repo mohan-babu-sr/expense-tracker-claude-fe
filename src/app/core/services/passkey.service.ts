@@ -111,6 +111,14 @@ export class PasskeyService {
     return this.http.post<AuthenticationOptions>(`${API_URL}/me/verify-passkey/options`, {}, { context });
   }
 
+  /**
+   * v17.5 (R80 AC1): the device's signed answer only — for a request that checks it itself (Delete my account).
+   * Call straight from the tap.
+   */
+  answerOnDevice(options: AuthenticationOptions): Promise<unknown> {
+    return startAuthentication({ optionsJSON: options });
+  }
+
   /** Call straight from the tap. Resolves when the server accepted one of MY passkeys (R27 AC2). */
   async verifyOnDevice(options: AuthenticationOptions): Promise<void> {
     const response = await startAuthentication({ optionsJSON: options });

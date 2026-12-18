@@ -74,3 +74,20 @@
   gap: v.$space-3;
   margin-top: v.$space-5;
 }
+
+// v17.5 (R80 AC3–AC4): the less common ways out, under the main two — Change group code (tonal) and Cancel request
+// (a red text button: it deletes the account, so it never looks like the main action).
+.pending__more {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin-top: v.$space-3;
+}
+
+.pending__cancel {
+  min-height: 48px;
+}
+
+.pending__cancel:not(:disabled) {
+  color: var(--app-over);
+}

@@ -1,4 +1,5 @@
-<!-- v16.1 (R66 AC5, board 1.09): what happens next, and who approves -->
+<!-- v16.1 (R66 AC5, board 1.09): what happens next, and who approves; v17.5 (R80 AC3–AC5): any member approves,
+     Change group code + Cancel request -->
 <app-auth-card title="Waiting for approval">
   @if (me(); as m) {
     <p class="pending__text">
@@ -15,8 +16,8 @@
     <li class="pending__step is-current" aria-current="step">
       <span class="pending__mark" aria-hidden="true">2</span>
       <span class="pending__words">
-        <strong>The group owner approves you</strong>
-        <span>In Settings › Members &amp; invites. Ask them to have a look.</span>
+        <strong>A member of the group approves you</strong>
+        <span>In Settings › Members &amp; invites. Ask one of them to have a look.</span>
       </span>
     </li>
     <li class="pending__step">
@@ -36,6 +37,17 @@
     <button matButton="tonal" class="app-big" type="button" (click)="signOut()">
       <mat-icon>logout</mat-icon>
       Sign out
+    </button>
+  </div>
+
+  <!-- Wrong group, or changed my mind: fix it here instead of writing to anyone. -->
+  <div class="pending__more">
+    <button matButton="tonal" class="app-big" type="button" (click)="changeCode()">
+      <mat-icon>swap_horiz</mat-icon>
+      Change group code
+    </button>
+    <button matButton class="pending__cancel" type="button" [disabled]="cancelling()" (click)="cancelRequest()">
+      {{ cancelling() ? 'Cancelling…' : 'Cancel request' }}
     </button>
   </div>
 </app-auth-card>

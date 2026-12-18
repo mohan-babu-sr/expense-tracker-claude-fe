@@ -41,3 +41,11 @@
   font: var(--mat-sys-title-small);
   font-weight: 700;
 }
+
+// v17.5 (R80 AC2): "Former member" — a person icon, sized from the avatar's own font size (every size above).
+.avatar__icon {
+  width: 1.5em;
+  height: 1.5em;
+  font-size: 1.5em;
+  line-height: 1;
+}

@@ -4,6 +4,7 @@ import { GroupService } from '../../../core/services/group.service';
 import { ExpenseFormComponent, ExpenseFormData } from '../../../shared/components/expense-form/expense-form';
 import { Expense } from '../../../shared/models';
 import { fromIsoDate } from '../../../shared/utils/date.utils';
+import { payerName } from '../../../shared/utils/former-member';
 
 const longDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -34,6 +35,7 @@ export class ExpenseDetailPanel {
   readonly cancelEdit = output<void>();
 
   protected readonly auth = inject(AuthService);
+  protected readonly payerName = payerName; // v17.5 (R80 AC2)
   protected readonly group = inject(GroupService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly form = viewChild(ExpenseFormComponent);
@@ -43,7 +45,7 @@ export class ExpenseDetailPanel {
   protected readonly dateText = computed(() => longDate.format(fromIsoDate(this.expense().date)));
   protected readonly payer = computed(() => {
     const e = this.expense();
-    return this.auth.isMine(e) ? 'You' : (e.user?.name ?? '—');
+    return this.auth.isMine(e) ? 'You' : payerName(e.user); // v17.5 (R80 AC2)
   });
 
   hasUnsavedChanges(): boolean {

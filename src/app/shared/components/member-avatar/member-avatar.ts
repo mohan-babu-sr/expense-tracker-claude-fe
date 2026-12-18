@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { GroupService } from '../../../core/services/group.service';
+import { FORMER_MEMBER } from '../../utils/former-member';
 import { memberColorIndex, memberColorKey } from '../../utils/member-color';
 
 /**
@@ -27,6 +28,9 @@ export class MemberAvatar {
   );
   protected readonly bg = computed(() => `var(--member-${this.key()})`);
   protected readonly fg = computed(() => `var(--on-member-${this.key()})`);
+
+  /** v17.5 (R80 AC2, design §40.3): a deleted account → a neutral person icon instead of "FM". */
+  protected readonly former = computed(() => this.name() === FORMER_MEMBER);
 
   /** "Abhinaya" → "A", "T39 Test" → "TT"; at most 2 letters. */
   protected readonly initials = computed(() => {

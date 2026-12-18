@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
+import { LEGAL } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
@@ -34,6 +35,9 @@ export class ForgotPinPage {
   private readonly router = inject(Router);
   private readonly notify = inject(NotificationService);
   private readonly fb = inject(FormBuilder).nonNullable;
+
+  /** R80 AC5: the no-email line's mailto (one place for it: core/legal.ts). */
+  protected readonly supportEmail = LEGAL.email;
 
   protected readonly accountForm = this.fb.group({
     // Prefilled with the mobile number typed on Sign in (router state, not the URL).

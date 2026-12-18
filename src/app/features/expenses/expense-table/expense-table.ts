@@ -4,6 +4,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
 import { Expense } from '../../../shared/models';
 import { addDaysIso, fromIsoDate, todayIso } from '../../../shared/utils/date.utils';
+import { payerName } from '../../../shared/utils/former-member';
 
 /** R34: a "Wed, 3 Dec · ₹1,250" row before each day's expenses. */
 interface DayRow {
@@ -72,6 +73,7 @@ export class ExpenseTable {
   protected readonly pageSizeOptions = [10, 25, 50];
   /** R23: Edit/Delete only on the signed-in member's own expenses; others get a lock that opens them read-only. */
   protected readonly auth = inject(AuthService);
+  protected readonly payerName = payerName; // v17.5 (R80 AC2)
   /** R42 AC5 (v12): which rows are "not counted". */
   protected readonly group = inject(GroupService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);

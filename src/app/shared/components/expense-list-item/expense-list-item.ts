@@ -5,6 +5,7 @@ import { GroupService } from '../../../core/services/group.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { Expense } from '../../models';
 import { PaymentMethodLabelPipe } from '../../pipes/payment-method-label.pipe';
+import { payerName } from '../../utils/former-member';
 
 /**
  * One expense as a card row (R2 AC1/AC2 mobile list, R7 AC4 dashboard "recent"):
@@ -51,7 +52,8 @@ export class ExpenseListItem {
   protected readonly mine = computed(() => this.auth.isMine(this.expense()));
   protected readonly editable = computed(() => this.auth.canChange(this.expense()));
   protected readonly lockText = computed(() => this.auth.lockText(this.expense()));
-  protected readonly ownerName = computed(() => this.expense().user?.name ?? 'its member');
+  /** v17.5 (R80 AC2): a deleted account → "Former member" (the avatar turns into a neutral person icon). */
+  protected readonly ownerName = computed(() => payerName(this.expense().user));
   /** v11: the payer avatar only means something when the group has 2+ members. */
   private readonly group = inject(GroupService);
   protected readonly showPayer = computed(() => this.group.members().length > 1);
@@ -80,7 +82,7 @@ export class ExpenseListItem {
    */
   protected readonly meta = computed(() => {
     const e = this.expense();
-    const who = this.mine() ? 'You' : e.user?.name; // R1 AC6 v13.4: same as the laptop table
+    const who = this.mine() ? 'You' : payerName(e.user); // R1 AC6 v13.4: same as the laptop table
     if (this.compact()) return [who, e.category?.name].filter(Boolean).join(' · ');
     return [
       who,
