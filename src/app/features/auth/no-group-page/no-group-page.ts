@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
+import { supportMailto } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
@@ -37,6 +38,8 @@ export class NoGroupPage {
   protected readonly form = groupChoiceForm('join');
   protected readonly sending = signal(false);
   protected readonly formError = signal<string | null>(null);
+  /** v17.7 (R82 AC6, design §42.8): stuck without a group (no code, nobody approves). */
+  protected readonly writeToUs = supportMailto('ExpenseTracker — group');
 
   protected submit(): void {
     if (this.form.invalid || this.sending()) {

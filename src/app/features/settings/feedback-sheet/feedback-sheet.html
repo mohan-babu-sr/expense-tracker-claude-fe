@@ -1,0 +1,49 @@
+<!-- v17.7 (R82 AC7, design §42.6; board page 2 "Help & about"): kind chips, message, what is added, Send. -->
+<form class="pop" [formGroup]="form" (ngSubmit)="send()" novalidate>
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>feedback</mat-icon></span>
+    <h2 class="pop__title" id="feedback-title">Send feedback</h2>
+  </div>
+
+  <mat-chip-listbox
+    class="feedback__kinds"
+    formControlName="kind"
+    aria-label="Kind of feedback"
+    [hideSingleSelectionIndicator]="true"
+    (change)="keepKind($event)"
+  >
+    @for (k of kinds; track k.value) {
+      <mat-chip-option [value]="k.value">{{ k.label }}</mat-chip-option>
+    }
+  </mat-chip-listbox>
+
+  <div class="dialog-form">
+    <mat-form-field appearance="outline">
+      <mat-label>Your message</mat-label>
+      <textarea
+        matInput
+        formControlName="text"
+        [maxlength]="max"
+        cdkTextareaAutosize
+        cdkAutosizeMinRows="4"
+        cdkAutosizeMaxRows="10"
+      ></textarea>
+      <mat-hint align="end">{{ form.controls.text.value.length }} / {{ max }}</mat-hint>
+      @if (form.controls.text.hasError('server')) {
+        <mat-error>{{ form.controls.text.getError('server') }}</mat-error>
+      } @else {
+        <mat-error>Write a message</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <p class="feedback__sent-with">Sent with: v{{ appVersion }} · {{ device }}</p>
+  <p class="pop__hint">
+    We read every message. For a reply, write to <a class="feedback__email" [href]="'mailto:' + email">{{ email }}</a>.
+  </p>
+
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="sending()">{{ sending() ? 'Sending…' : 'Send' }}</button>
+  </div>
+</form>

@@ -42,30 +42,7 @@
 
     @if (p.lastMember) {
       <p class="pop__hint">It can’t be undone. Backups age out within 12 months.</p>
-      @if (passkeyAvailable()) {
-        @if (passkeyError(); as err) {
-          <p class="leave__error" role="alert"><mat-icon aria-hidden="true">error</mat-icon> {{ err }}</p>
-        }
-        <button matButton="tonal" type="button" [disabled]="leaving()" (click)="leaveWithPasskey()">
-          <mat-icon>fingerprint</mat-icon>
-          {{ passkeyLabel }}
-        </button>
-        <p class="leave__divider"><span>or enter your PIN</span></p>
-      }
-
-      <div class="dialog-form">
-        <mat-form-field appearance="outline">
-          <mat-label>Your PIN</mat-label>
-          <input matInput type="password" inputmode="numeric" autocomplete="current-password" formControlName="pin" maxlength="6" />
-          @if (form.controls.pin.hasError('server')) {
-            <mat-error>{{ form.controls.pin.getError('server') }}</mat-error>
-          } @else if (form.controls.pin.hasError('pattern')) {
-            <mat-error>PIN must be 4 to 6 digits</mat-error>
-          } @else {
-            <mat-error>Enter your PIN</mat-error>
-          }
-        </mat-form-field>
-      </div>
+      <app-confirm-identity [pin]="form.controls.pin" [busy]="leaving()" [(error)]="passkeyError" (passkey)="leaveWithPasskey($event)" />
     }
 
     <div class="pop__actions leave__actions">

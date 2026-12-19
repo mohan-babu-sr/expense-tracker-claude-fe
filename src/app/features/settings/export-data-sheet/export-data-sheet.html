@@ -1,0 +1,28 @@
+<!-- v17.7 (R82 AC1–AC2, design §42.5; board page 2 "Privacy & data"): what is in the file, then PIN / Face ID. -->
+<form class="pop" [formGroup]="form" (ngSubmit)="downloadWithPin()" novalidate>
+  <div class="dialog-head">
+    <span class="dialog-head__icon" aria-hidden="true"><mat-icon>download</mat-icon></span>
+    <h2 class="pop__title" id="export-data-title">Export my data</h2>
+  </div>
+
+  <p class="pop__hint">One Excel file with everything your group entered:</p>
+  <ul class="export__facts">
+    <li>Expenses, the monthly summary and the plan with salaries</li>
+    <li>Savings, budgets, regular items and upcoming payments</li>
+    <li>Categories, shared notes and your own private notes</li>
+    <li>The members, and your own account details</li>
+  </ul>
+
+  <div class="export__warning" role="note">
+    <mat-icon aria-hidden="true">warning</mat-icon>
+    <p><strong>Everyone’s salaries are in this file.</strong> Keep it private.</p>
+  </div>
+  <p class="pop__hint">Never in it: PINs, other members’ private notes, emails or full mobile numbers.</p>
+
+  <app-confirm-identity [pin]="form.controls.pin" [busy]="busy()" [(error)]="passkeyError" (passkey)="downloadWithPasskey($event)" />
+
+  <div class="pop__actions">
+    <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="busy()">{{ busy() ? 'Preparing…' : 'Download' }}</button>
+  </div>
+</form>

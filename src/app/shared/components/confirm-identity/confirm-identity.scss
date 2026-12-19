@@ -1,0 +1,40 @@
+// v17.7 (design §42.5): the confirm block of Delete my account (R80, DESIGN.md §6.5 popups), shared.
+@use 'variables' as v;
+
+:host {
+  display: contents; // its parts are rows of the parent popup
+}
+
+.confirm__error {
+  display: flex;
+  gap: v.$space-2;
+  align-items: center;
+  margin: 0;
+  color: var(--app-over);
+}
+
+// "or enter your PIN" between two hairlines (same as the PIN prompt).
+.confirm__divider {
+  display: flex;
+  gap: v.$space-3;
+  align-items: center;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.875rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+}
+
+.confirm__pin {
+  display: flex;
+  flex-direction: column;
+
+  mat-form-field {
+    width: 100%;
+  }
+}

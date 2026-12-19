@@ -1,53 +1,74 @@
-<!-- v17.3 (R78 AC1, design §38.2): a reading page — Back, title, date line, info band, one card per part -->
+<!-- v17.3 (R78 AC1, design §38.2): a reading page — Back, title, date line, info band, one card per part.
+     v17.7 (R82 AC5, design §42.7): Questions and answers — no date line, its own info band, cards grouped under
+     headings (h2), each question an h3. -->
 <article class="legal">
   <button mat-icon-button type="button" class="legal__back" aria-label="Back" (click)="back()">
     <mat-icon>arrow_back</mat-icon>
   </button>
 
   <h1 class="legal__title">{{ title }}</h1>
-  <p class="legal__meta">Last updated {{ updated | date: 'd MMM y' }} · {{ minutes }} {{ minutes === 1 ? 'minute' : 'minutes' }} to read</p>
+  @if (isQuestions) {
+    <p class="legal__info">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>The short answer first; tap Read more for the rest. Still stuck? Write to <a class="legal__link" [href]="'mailto:' + email">{{ email }}</a>.</span>
+    </p>
+  } @else {
+    <p class="legal__meta">Last updated {{ updated | date: 'd MMM y' }} · {{ minutes }} {{ minutes === 1 ? 'minute' : 'minutes' }} to read</p>
 
-  <p class="legal__info">
-    <mat-icon aria-hidden="true">info</mat-icon>
-    <span>Each part in plain words first. The full text sits under each part.</span>
-  </p>
+    <p class="legal__info">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>Each part in plain words first. The full text sits under each part.</span>
+    </p>
+  }
 
   <div class="legal__parts">
-    @for (part of parts; track part.title; let i = $index) {
-      <section class="legal__part" [attr.aria-labelledby]="doc + '-title-' + i">
+    @for (part of parts; track part.id; let i = $index) {
+      @if (part.heading) {
+        <h2 class="legal__group" [class.is-first]="i === 0">{{ part.heading }}</h2>
+      }
+      <section class="legal__part" [id]="'part-' + part.id" [attr.aria-labelledby]="doc + '-title-' + i">
         <div class="legal__head">
-          <span class="legal__chip" aria-hidden="true"><mat-icon>{{ part.icon }}</mat-icon></span>
-          <h2 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h2>
+          @if (part.icon) {
+            <span class="legal__chip" aria-hidden="true"><mat-icon>{{ part.icon }}</mat-icon></span>
+          }
+          <!-- Under a group heading the part is one level down (h3); the legal texts have no groups (h2). -->
+          @if (isQuestions) {
+            <h3 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h3>
+          } @else {
+            <h2 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h2>
+          }
         </div>
 
         <p class="legal__summary">
           <ng-container *ngTemplateOutlet="text; context: { $implicit: part.summary }" />
         </p>
 
-        <button
-          type="button"
-          class="legal__more"
-          [class.is-open]="open().has(i)"
-          [attr.aria-expanded]="open().has(i)"
-          [attr.aria-controls]="doc + '-full-' + i"
-          (click)="toggle(i)"
-        >
-          Read more<span class="cdk-visually-hidden">: {{ part.title }}</span>
-          <mat-icon class="legal__chevron">expand_more</mat-icon>
-        </button>
+        @if (part.full.length) {
+          <button
+            type="button"
+            class="legal__more"
+            [class.is-open]="open().has(i)"
+            [attr.aria-expanded]="open().has(i)"
+            [attr.aria-controls]="doc + '-full-' + i"
+            (click)="toggle(i)"
+          >
+            Read more<span class="cdk-visually-hidden">: {{ part.title }}</span>
+            <mat-icon class="legal__chevron">expand_more</mat-icon>
+          </button>
 
-        <div class="legal__full" [id]="doc + '-full-' + i" [hidden]="!open().has(i)">
-          @for (paragraph of part.full; track $index) {
-            <p><ng-container *ngTemplateOutlet="text; context: { $implicit: paragraph }" /></p>
-          }
-        </div>
+          <div class="legal__full" [id]="doc + '-full-' + i" [hidden]="!open().has(i)">
+            @for (paragraph of part.full; track $index) {
+              <p><ng-container *ngTemplateOutlet="text; context: { $implicit: paragraph }" /></p>
+            }
+          </div>
+        }
       </section>
     }
   </div>
 </article>
 
-<!-- Plain text with the contact email as a mailto link (strings only, no innerHTML). Kept on one line on purpose:
-     line breaks around {{ seg.text }} would add a space before the punctuation that follows the link. -->
+<!-- Plain text with the contact email as a mailto link and (v17.7) app links (strings only, no innerHTML). Kept on one
+     line on purpose: line breaks around {{ seg.text }} would add a space before the punctuation that follows a link. -->
 <ng-template #text let-segments>
-  @for (seg of segments; track $index) {@if (seg.email) {<a class="legal__link" [href]="'mailto:' + seg.text">{{ seg.text }}</a>} @else {<ng-container>{{ seg.text }}</ng-container>}}
+  @for (seg of segments; track $index) {@if (seg.email) {<a class="legal__link" [href]="'mailto:' + seg.text">{{ seg.text }}</a>} @else if (seg.path) {<a class="legal__link" [routerLink]="seg.path" [queryParams]="seg.query">{{ seg.text }}</a>} @else {<ng-container>{{ seg.text }}</ng-container>}}
 </ng-template>

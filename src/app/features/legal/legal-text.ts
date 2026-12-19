@@ -3,18 +3,28 @@
  * innerHTML. `{operator}`, `{email}` and `{region}` are filled from `LEGAL` (core/legal.ts); `{email}` becomes a
  * mailto link. Every statement must be true of the app on the release date (R78 AC1) — check this file whenever a
  * feature it mentions changes (v17.5 R80 AC6: delete account in Settings; v17.6 R81 AC11: owner tools, leave group,
- * automatic owner; still to come: export data, Plan 1 item 6).
+ * automatic owner; v17.7 R82 AC10, T342: export data, feedback).
  * The owner reads these texts before release; a legal check is advised before a public launch.
  */
-export type LegalDoc = 'terms' | 'privacy';
+import { QUESTIONS } from './questions-text';
+
+/** v17.7 (R82 AC5, design §42.7): the same page also shows Questions and answers (questions-text.ts). */
+export type LegalDoc = 'terms' | 'privacy' | 'questions';
 
 export interface LegalPart {
-  /** Material Symbols name (tonal chip). */
-  icon: string;
+  /**
+   * v17.7 (R82 AC4, design §42.5): stable id for links — `/privacy?part=how-long` opens that part and scrolls to it.
+   * Never rename one: Settings (What we keep) and the Questions page link to them.
+   */
+  id: string;
+  /** Material Symbols name (tonal chip). Optional since v17.7: the questions have none. */
+  icon?: string;
+  /** v17.7 (design §42.7): this part starts a group under this heading (Questions and answers). */
+  heading?: string;
   title: string;
   /** 1–3 lines in plain words, always visible. */
   summary: string;
-  /** The full text under "Read more", one string per paragraph. */
+  /** The full text under "Read more", one string per paragraph. Empty → no Read more (v17.7, questions). */
   full: string[];
 }
 
@@ -28,6 +38,7 @@ const PRIVACY: LegalText = {
   parts: [
     {
       icon: 'inventory_2',
+      id: 'what-we-collect',
       title: 'What we collect',
       summary:
         'Your name, mobile number, email and the money details you and your group enter. Never your face or fingerprint.',
@@ -35,6 +46,7 @@ const PRIVACY: LegalText = {
         'Your account: your name, mobile number, email address (for sign-in codes and PIN resets), your group and your role in it, and your PIN — kept only as a one-way scrambled form (a hash), never as the PIN itself.',
         'What you enter: expenses (amount, date, category, who paid, notes), salaries, the month plan and regular items, budgets, savings goals and withdrawals, upcoming payments, extra income and month notes.',
         'Your devices: if you set up fingerprint / Face ID, the fingerprint or face stays on your device — we store only a public key for each device, with its name (like "Safari on iPhone"), when it was added and when it was last used. If you turn on notifications, we store the delivery address your browser gives for them.',
+        'Feedback you send from the app: your message, the app version and the kind of device (like "iPhone · installed app").',
         'Your choices in the app (theme, notification settings and similar), and when you agreed to these texts and to which version.',
         'Short technical logs: the server notes each request (time, the address asked for and the result) to keep the service running.',
         'No ads, no analytics and no tracking cookies. The only cookie keeps you signed in; your display settings are kept in your own browser.',
@@ -42,6 +54,7 @@ const PRIVACY: LegalText = {
     },
     {
       icon: 'target',
+      id: 'why',
       title: 'Why',
       summary: 'Only to run your group’s money plan. No ads, and we never sell your data.',
       full: [
@@ -52,6 +65,7 @@ const PRIVACY: LegalText = {
     },
     {
       icon: 'group',
+      id: 'who-can-see',
       title: 'Who can see it',
       summary:
         'Your group sees the shared expenses and plan. Salaries stay hidden until unlocked, and other members’ mobile numbers are masked.',
@@ -67,6 +81,7 @@ const PRIVACY: LegalText = {
     },
     {
       icon: 'cloud',
+      id: 'where-kept',
       title: 'Where it is kept',
       summary: 'In a MongoDB Atlas database on {region}. Monthly backups are encrypted.',
       full: [
@@ -77,6 +92,7 @@ const PRIVACY: LegalText = {
     },
     {
       icon: 'schedule',
+      id: 'how-long',
       title: 'How long',
       summary: 'Until you delete your account. Deleted expenses go for good after 30 days; backups are kept 12 months.',
       full: [
@@ -85,25 +101,28 @@ const PRIVACY: LegalText = {
         'When you leave a group or are removed from it, what you entered there stays in that group under your name, and your private notes there are deleted. If you are the last member, leaving deletes the group and everything in it.',
         'Deleted expenses and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
         'Sign-in and email codes expire within minutes. The record of sent emails is kept 3 days, the record of sent notifications 120 days.',
+        'Feedback is kept 12 months, and deleted with your account.',
         'Encrypted backups are kept 12 months, so deleted data can stay in a backup until it ages out.',
       ],
     },
     {
       icon: 'verified_user',
+      id: 'your-rights',
       title: 'Your rights',
       summary:
-        'See and correct your data in the app, download your expenses as CSV, delete your account in Settings, and ask us for a full copy.',
+        'See and correct your data in the app; download all of it as an Excel file and delete your account in Settings.',
       full: [
         'You can see and correct your details and everything you entered directly in the app.',
-        'You can download your expenses as a CSV file from Expenses.',
+        'Download everything your group entered, and your own details, as an Excel file in Settings › Privacy & data › Export my data.',
         'You can delete your account yourself in Settings › Privacy & data (what goes and what stays is under "How long"), or write to {email} and we delete it for you.',
-        'For a full copy of your data, write to {email}. We reply within 2 working days.',
+        'Or write to {email} for a copy. We reply within 2 working days.',
         'You can withdraw your agreement at any time by deleting your account.',
         'Under India’s Digital Personal Data Protection Act, 2023 you may also name someone to act for you, and complain to the Data Protection Board of India if we don’t resolve your concern.',
       ],
     },
     {
       icon: 'person',
+      id: 'who-runs',
       title: 'Who runs the app',
       summary: 'ExpenseTracker is run by {operator}, an individual in India — not a company.',
       full: [
@@ -114,6 +133,7 @@ const PRIVACY: LegalText = {
     },
     {
       icon: 'mail',
+      id: 'contact',
       title: 'Contact and grievance officer',
       summary: 'Write to {email}. {operator} is the grievance officer and replies within 2 working days.',
       full: [
@@ -130,6 +150,7 @@ const TERMS: LegalText = {
   parts: [
     {
       icon: 'how_to_reg',
+      id: 'who-can-use',
       title: 'Who can use it',
       summary: 'People aged 16 or older, one account each, with true details.',
       full: [
@@ -141,6 +162,7 @@ const TERMS: LegalText = {
     },
     {
       icon: 'groups',
+      id: 'your-group',
       title: 'Your group',
       summary: 'Members see the group’s shared expenses. Any member can approve join requests; the owner manages the group. Anyone can leave.',
       full: [
@@ -152,6 +174,7 @@ const TERMS: LegalText = {
     },
     {
       icon: 'lock',
+      id: 'pin-and-devices',
       title: 'Your PIN and devices',
       summary: 'Keep your PIN secret and set up Face ID only on your own devices.',
       full: [
@@ -162,6 +185,7 @@ const TERMS: LegalText = {
     },
     {
       icon: 'block',
+      id: 'may-not',
       title: 'What you may not do',
       summary: 'No breaking in, overloading or copying the service, and nothing illegal.',
       full: [
@@ -173,6 +197,7 @@ const TERMS: LegalText = {
     },
     {
       icon: 'handshake',
+      id: 'as-is',
       title: 'The app as it is',
       summary: 'It’s free and given as it is: no guarantee, not financial advice, and it may change or stop.',
       full: [
@@ -184,6 +209,7 @@ const TERMS: LegalText = {
     },
     {
       icon: 'person_remove',
+      id: 'ending',
       title: 'Ending your account',
       summary: 'Stop using it any time, or delete your account yourself in Settings.',
       full: [
@@ -196,6 +222,7 @@ const TERMS: LegalText = {
     },
     {
       icon: 'edit_note',
+      id: 'changes',
       title: 'Changes to these terms',
       summary: 'When the terms change, the date at the top changes too.',
       full: [
@@ -205,6 +232,7 @@ const TERMS: LegalText = {
     },
     {
       icon: 'gavel',
+      id: 'law',
       title: 'Law and contact',
       summary: 'Indian law applies. Questions: {email}.',
       full: [
@@ -215,4 +243,4 @@ const TERMS: LegalText = {
   ],
 };
 
-export const LEGAL_TEXT: Record<LegalDoc, LegalText> = { privacy: PRIVACY, terms: TERMS };
+export const LEGAL_TEXT: Record<LegalDoc, LegalText> = { privacy: PRIVACY, terms: TERMS, questions: QUESTIONS };

@@ -47,4 +47,9 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'No owner left? The member who joined first becomes the owner',
     'After leaving: join another group or create one',
   ],
+  '17.7': [
+    'Export my data: everything as an Excel file (Settings › Privacy & data)',
+    'Questions and answers, and Write to us, in Help & about',
+    'Send feedback: ideas and bugs straight from the app',
+  ],
 };

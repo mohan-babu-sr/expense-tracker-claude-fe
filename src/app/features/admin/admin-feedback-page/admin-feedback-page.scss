@@ -1,0 +1,121 @@
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// v17.7 (R82 AC8, design §42.9): one card per message (they are long — no table).
+.fb-list {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include m.laptop {
+    max-width: 720px;
+  }
+}
+
+.fb-card {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  min-width: 0;
+}
+
+// Unread: a 4 px accent edge on the start side, drawn inside so the card keeps its size (plus the "New" word).
+.fb-card--unread {
+  box-shadow:
+    inset 4px 0 0 var(--mat-sys-primary),
+    v.$shadow-card;
+}
+
+.fb-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+}
+
+.fb-card__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: 2px v.$space-2 2px v.$space-1;
+  border-radius: v.$radius-pill;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font: var(--mat-sys-label-large);
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.fb-card__new {
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
+.fb-card__date {
+  margin-inline-start: auto;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+  white-space: nowrap;
+}
+
+.fb-card__who,
+.fb-card__meta,
+.fb-card__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fb-card__who {
+  margin-top: v.$space-1;
+  font: var(--mat-sys-body-medium);
+}
+
+.fb-card__meta {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.fb-card__text {
+  margin-top: v.$space-2;
+  font: var(--mat-sys-body-large);
+  white-space: pre-wrap; // keep the sender's line breaks
+}
+
+.fb-card__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+// Destructive action in the theme's error colour, with icon + text (NFR5) — as Budgets' Remove.
+.fb-card__delete {
+  min-height: v.$touch-target;
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--mat-sys-error),
+    )
+  );
+}
+
+.fb-more {
+  display: flex;
+  justify-content: center;
+  margin-top: v.$space-4;
+
+  @include m.laptop {
+    max-width: 720px;
+  }
+
+  button {
+    min-height: v.$touch-target;
+  }
+}

@@ -57,7 +57,9 @@ export type SettingsPopup =
   | 'delete-account'
   | 'group-name'
   | 'group-code'
-  | 'leave-group';
+  | 'leave-group'
+  | 'export-data'
+  | 'feedback';
 
 /** What the search may show to this person on this device (design §34.4). */
 export interface SearchContext extends SectionContext {
@@ -81,11 +83,14 @@ export interface SettingsEntry {
   keywords: readonly string[];
   section: SectionKey;
   open?: SettingsPopup;
+  /** v17.7 (R82 AC9): a page outside Settings instead of the section (What we keep, Questions and answers). */
+  link?: { path: string; query?: Readonly<Record<string, string>> };
   /** Extra rule besides "may open its section". */
   show?: (ctx: SearchContext) => boolean;
 }
 
 const user = (ctx: SearchContext) => ctx.isUser;
+const member = (ctx: SearchContext) => ctx.isMember;
 
 /** v16.9 (R74 AC5, design §34.4): one entry per setting, in display order. */
 export const SETTINGS_INDEX: readonly SettingsEntry[] = [
@@ -119,9 +124,16 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { label: 'Privacy policy', keywords: ['privacy policy', 'policy', 'legal', 'data', 'dpdp'], section: 'privacy' },
   // v17.5 (R80 AC1): active members only (isMember)
   { label: 'Delete my account', keywords: ['delete', 'remove', 'close account', 'erase'], section: 'privacy', open: 'delete-account', show: (c) => c.isMember },
+  // v17.7 (R82 AC9, design §42.10): Your data (active members), then Help's new rows
+  { label: 'Export my data', keywords: ['export', 'download', 'excel', 'backup', 'xlsx'], section: 'privacy', open: 'export-data', show: member },
+  { label: 'What we keep, and for how long', keywords: ['keep', 'how long', 'retention', 'stored'], section: 'privacy', link: { path: '/privacy', query: { part: 'how-long' } }, show: member },
   { label: 'Check for update', keywords: ['version', 'update', 'refresh'], section: 'help' },
   { label: 'What’s new', keywords: ['whats new', "what's new", 'release', 'changes'], section: 'help' },
   { label: 'How a month works', keywords: ['guide', 'help', 'tutorial', 'salary'], section: 'help', show: (c) => c.isMember },
+  { label: 'Questions and answers', keywords: ['help', 'faq', 'questions', 'answers'], section: 'help', link: { path: '/questions' } },
+  { label: 'Write to us', keywords: ['contact', 'email', 'support', 'write'], section: 'help' },
+  // Active members (no group yet too) — a pending account writes to us; the admin isn't a user.
+  { label: 'Send feedback', keywords: ['feedback', 'idea', 'bug', 'suggest'], section: 'help', open: 'feedback', show: (c) => c.isUser && c.isMember },
   { label: 'Install app', keywords: ['install', 'home screen', 'add to home'], section: 'help', show: (c) => !c.installed },
 ];
 

@@ -8,8 +8,10 @@ import { AdminGroupsPage } from './admin-groups-page/admin-groups-page';
 import { AdminUserDialog } from './admin-user-dialog/admin-user-dialog';
 import { ResetPinDialog } from './reset-pin-dialog/reset-pin-dialog';
 import { AdminGroupDialog } from './admin-group-dialog/admin-group-dialog';
+import { AdminFeedbackPage } from './admin-feedback-page/admin-feedback-page';
 
-/** Admin panel (R13 AC5–AC6, design §8.5): forced password change, users, groups. */
+/** Admin panel (R13 AC5–AC6, design §8.5): forced password change, users, groups;
+ *  v17.7 (R82 AC8, §42.9): feedback. */
 @NgModule({
   declarations: [
     ChangePasswordPage,
@@ -18,6 +20,7 @@ import { AdminGroupDialog } from './admin-group-dialog/admin-group-dialog';
     AdminUserDialog,
     ResetPinDialog,
     AdminGroupDialog,
+    AdminFeedbackPage,
   ],
   imports: [SharedModule, AdminRoutingModule],
 })

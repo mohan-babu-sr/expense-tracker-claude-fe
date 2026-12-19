@@ -1,0 +1,19 @@
+// v17.7 (R82 AC7, design §42.6). The textarea's 16px on touch screens comes from styles.scss (Material fields).
+@use 'variables' as v;
+
+.feedback__kinds {
+  margin-top: v.$space-1;
+}
+
+// What is added automatically — small and muted, but readable (not hidden in a tooltip).
+.feedback__sent-with {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.feedback__email {
+  color: var(--app-accent);
+  font-weight: 600;
+  overflow-wrap: anywhere; // the address on a 360px phone
+}

@@ -1,0 +1,139 @@
+import type { LegalText } from './legal-text';
+
+/**
+ * v17.7 (R82 AC5, design §42.7): Questions and answers (`/questions`), shown by the legal page. Same plain-string
+ * rules as legal-text.ts: `{email}` → the support mailto (core/legal.ts); `[words](/path?part=x)` → a link inside the
+ * app. Each question is a part: the question as its title, the short answer always visible, more under Read more
+ * only when `full` has something. A part with `heading` starts a new group.
+ * Every answer must be true of the app on the release date and name real places in it — check this file whenever
+ * a feature or a Settings row it names changes.
+ */
+export const QUESTIONS: LegalText = {
+  title: 'Questions and answers',
+  parts: [
+    // ——— Signing in ———
+    {
+      heading: 'Signing in',
+      id: 'forgot-pin',
+      title: 'I forgot my PIN',
+      summary: 'On the sign-in page tap “Forgot PIN?” — we email you a code, then you choose a new PIN.',
+      full: [
+        'This works when your account has an email: add one in Settings › Profile & sign-in › Email for PIN reset.',
+        'You can also sign in with your email and a code instead of the PIN. No email on your account? Write to {email} from any address and we’ll help you.',
+      ],
+    },
+    {
+      id: 'face-id-new-phone',
+      title: 'How do I use Face ID on a new phone?',
+      summary: 'Face ID is set up on each phone. On the new one, sign in with your PIN and add it in Settings › Profile & sign-in › Face ID devices.',
+      full: [
+        'Your face or fingerprint never leaves the phone — the app only keeps a key for each device. In the same list you can remove your old phone.',
+      ],
+    },
+    {
+      id: 'lost-phone',
+      title: 'I lost my phone. How do I sign it out?',
+      summary: 'On another phone or computer, open Settings › Profile & sign-in › Sign out of all devices.',
+      full: ['Every phone and computer is signed out, this one too. Then remove the lost phone from Face ID devices, and change your PIN if someone may know it.'],
+    },
+    {
+      id: 'locked',
+      title: 'Why can’t I sign in with my PIN?',
+      summary: 'After 5 wrong PINs the account is locked for 15 minutes. Wait, or sign in with your email and a code.',
+      full: ['A wrong PIN in Settings (for example when you show salaries) counts toward the same lock.'],
+    },
+
+    // ——— Your group ———
+    {
+      heading: 'Your group',
+      id: 'join',
+      title: 'How do I join my family’s group?',
+      summary: 'Ask a member for the group code. Create an account, choose to join a group and enter the code.',
+      full: ['Members find the code — and Share invite — in Settings › Members & invites. After you send the request, you wait until someone approves it.'],
+    },
+    {
+      id: 'who-approves',
+      title: 'Who approves my request?',
+      summary: 'Any member of the group, in Settings › Members & invites › Waiting to join.',
+      full: [
+        'While you wait you can change the group code or cancel the request. If nobody answers, write to {email}.',
+      ],
+    },
+    {
+      id: 'change-group',
+      title: 'How do I move to another group?',
+      summary: 'Leave this one in Settings › Members & invites › Leave group, then join with the new code or start a group.',
+      full: [
+        'What you entered stays in the old group under your name, and your private notes there are deleted. Your account, PIN and Face ID stay. If you are the last member, leaving deletes that group and everything in it.',
+      ],
+    },
+    {
+      id: 'owner',
+      title: 'Who is the owner, and what if they leave?',
+      summary: 'The person who started the group, or who it was handed to. If they leave, the member who joined earliest becomes the owner.',
+      full: [
+        'The owner can rename the group, make a new invite code, hand the group to someone else, remove a member and choose the not-counted category. The same automatic rule applies when the owner deletes their account. There is always one owner.',
+      ],
+    },
+
+    // ——— Money ———
+    {
+      heading: 'Money',
+      id: 'month',
+      title: 'How does a month work?',
+      summary: 'Salary, minus regular payments, minus what each person may spend = what you save that month.',
+      full: ['Settings › Help & about › How a month works shows it again in three short pages.'],
+    },
+    {
+      id: 'safe-to-spend',
+      title: 'What is “Safe to spend”?',
+      summary: 'On Home: what you have left this month, divided by the days left (today included).',
+      full: ['Choose how upcoming payments change it in Settings › Money & alerts › Safe to spend. It is only for you — others choose their own.'],
+    },
+    {
+      id: 'hidden-amounts',
+      title: 'Why do amounts show as ₹ ••••?',
+      summary: 'The eye button hides every amount when someone can see your screen. Tap it again to show them.',
+      full: [
+        'To start with amounts hidden every time, turn on Settings › Privacy & data › Start with amounts hidden. Salaries are different: they stay hidden until you unlock them with your PIN or Face ID.',
+      ],
+    },
+    {
+      id: 'not-counted',
+      title: 'What is the not-counted category?',
+      summary: 'One category for money that wasn’t yours — like cash from parents. Its expenses stay in your list but not in the totals.',
+      full: ['The group owner chooses it in Settings › Members & invites › Not-counted category.'],
+    },
+
+    // ——— Privacy & your data ———
+    {
+      heading: 'Privacy & your data',
+      id: 'who-sees',
+      title: 'Who sees what I enter?',
+      summary: 'Your group sees the shared expenses and plan. Salaries stay hidden until unlocked; your private notes are only yours.',
+      full: [
+        'Members see each other’s mobile numbers only as the last 5 digits, and never each other’s email. More in the [Privacy policy](/privacy?part=who-can-see).',
+      ],
+    },
+    {
+      id: 'export',
+      title: 'How do I get a copy of our data?',
+      summary: 'Settings › Privacy & data › Export my data: one Excel file with everything your group entered.',
+      full: ['Confirm with your PIN or Face ID. Everyone’s salaries are in the file, so keep it private.'],
+    },
+    {
+      id: 'delete-account',
+      title: 'How do I delete my account?',
+      summary: 'Settings › Privacy & data › Delete my account. The sheet tells you what goes and what stays before anything happens.',
+      full: [
+        'Your account, sign-in and private notes go. The expenses you paid stay in the group as “Former member”, so its months still add up. If you are the only member, the whole group is deleted.',
+      ],
+    },
+    {
+      id: 'what-we-keep',
+      title: 'What do you keep, and for how long?',
+      summary: 'Until you delete your account. The details are in the Privacy policy: [How long](/privacy?part=how-long).',
+      full: [],
+    },
+  ],
+};

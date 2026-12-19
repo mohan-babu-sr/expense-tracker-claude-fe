@@ -1,7 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
+import { FeedbackBadgeService } from '../../services/feedback-badge.service';
 import { GroupService } from '../../services/group.service';
-import { CATEGORIES_ITEM, SETTINGS_ITEM, navItemsFor } from '../nav-items';
+import { CATEGORIES_ITEM, NavItem, SETTINGS_ITEM, navItemsFor } from '../nav-items';
 import { memberColorIndex, memberColorKey } from '../../../shared/utils/member-color';
 
 /** Laptop navigation list (R10). Active page highlighted via routerLinkActive. v16.8 (R73 AC1): "you" card at the foot. */
@@ -19,6 +20,12 @@ export class SideNav {
   protected readonly isUser = computed(() => this.auth.me()?.kind === 'user');
   private readonly group = inject(GroupService);
   protected readonly pendingCount = this.group.pendingCount;
+  private readonly feedbackUnread = inject(FeedbackBadgeService).unread;
+
+  /** v17.7 (R82 AC8): the admin's unread feedback on its tab; 0 = no badge. */
+  protected badgeCount(item: NavItem): number {
+    return item.badge === 'feedback' ? this.feedbackUnread() : 0;
+  }
 
   /** R73 AC1: the "you" card — "Asha" / "QA Family · Owner"; the admin: their username / "Admin". */
   protected readonly who = computed(() => {

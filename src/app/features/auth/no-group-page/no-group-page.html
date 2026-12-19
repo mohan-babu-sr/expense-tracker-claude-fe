@@ -32,4 +32,7 @@
     </button>
     <button matButton class="no-group__delete" type="button" (click)="deleteAccount()">Delete my account</button>
   </div>
+
+  <!-- v17.7 (R82 AC6, design §42.8): a quiet way out when a code or an approval doesn't come -->
+  <p class="auth-help">If nobody answers, <a class="auth-help__link" [href]="writeToUs">write to us</a>.</p>
 </app-auth-card>

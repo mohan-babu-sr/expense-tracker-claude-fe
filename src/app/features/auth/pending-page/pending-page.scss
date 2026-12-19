@@ -1,4 +1,5 @@
 @use 'variables' as v;
+@use '../auth-form'; // v17.7: .auth-help
 
 .pending__text {
   margin: 0 0 v.$space-4;

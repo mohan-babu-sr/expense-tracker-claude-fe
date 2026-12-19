@@ -4,14 +4,14 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
-import { InstallService } from '../../../core/services/install.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { AuthenticationOptions, PasskeyService } from '../../../core/services/passkey.service';
 import { DeleteConfirm, DeletePreview } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { PIN_PATTERN } from '../../../shared/utils/validators';
+import { PASSKEY_FAILED } from '../confirm-identity/confirm-identity';
 
 /**
  * Settings › Privacy & data › Delete my account (v17.5, R80 AC1, design §40.3) — v17.6 (design §41.7) in shared/ so
@@ -20,6 +20,8 @@ import { PIN_PATTERN } from '../../../shared/utils/validators';
  * a member, an owner with others (who takes over), the last member (a red box: the group and everything in it go).
  * Confirm with the PIN, or Face ID / fingerprint where this device has a passkey. Done → signed out → Welcome.
  * A bottom sheet on the phone, a 440px dialog elsewhere (the house opener, like NotificationsDialog).
+ * v17.7 (R82 AC3, design §42.5): the Face ID / PIN block is the shared `app-confirm-identity`; a member of a group gets
+ * **Export my data first** — the sheet closes with `'export'` and the opener (Settings) opens the export sheet.
  */
 @Component({
   selector: 'app-delete-account-sheet',
@@ -29,22 +31,18 @@ import { PIN_PATTERN } from '../../../shared/utils/validators';
 })
 export class DeleteAccountSheet {
   private readonly auth = inject(AuthService);
-  private readonly passkeys = inject(PasskeyService);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
-  private readonly dialogRef = inject<MatDialogRef<DeleteAccountSheet>>(MatDialogRef, { optional: true });
-  private readonly sheetRef = inject<MatBottomSheetRef<DeleteAccountSheet>>(MatBottomSheetRef, { optional: true });
+  private readonly dialogRef = inject<MatDialogRef<DeleteAccountSheet, DeleteSheetResult>>(MatDialogRef, { optional: true });
+  private readonly sheetRef = inject<MatBottomSheetRef<DeleteAccountSheet, DeleteSheetResult>>(MatBottomSheetRef, {
+    optional: true,
+  });
 
   protected readonly preview = signal<DeletePreview | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly deleting = signal(false);
   protected readonly passkeyError = signal<string | null>(null);
 
-  /** "Use Face ID" on an iPhone, the general words elsewhere (R26). */
-  protected readonly passkeyLabel = inject(InstallService).isIos ? 'Use Face ID' : 'Use fingerprint / Face ID';
-  protected readonly passkeyAvailable = computed(
-    () => this.passkeys.supported() && (this.auth.userMe()?.passkeyCount ?? 0) > 0,
-  );
   /** "1 person waiting to join is turned away" / "3 people waiting to join are turned away". */
   protected readonly pendingLine = computed(() => {
     const n = this.preview()?.pendingCount ?? 0;
@@ -62,16 +60,17 @@ export class DeleteAccountSheet {
     this.load();
   }
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
+  /** Emits `'export'` when the person chose Export my data first (the opener opens that sheet), else undefined. */
+  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): Observable<DeleteSheetResult | undefined> {
     if (phone) {
-      sheet.open(DeleteAccountSheet, { ariaLabel: 'Delete my account' });
+      return sheet.open<DeleteAccountSheet, unknown, DeleteSheetResult>(DeleteAccountSheet, { ariaLabel: 'Delete my account' }).afterDismissed();
     } else {
-      dialog.open(DeleteAccountSheet, {
+      return dialog.open<DeleteAccountSheet, unknown, DeleteSheetResult>(DeleteAccountSheet, {
         width: '440px',
         maxWidth: 'calc(100vw - 32px)',
         ariaLabelledBy: 'delete-account-title',
         autoFocus: 'dialog', // not the PIN field: read first, then decide
-      });
+      }).afterClosed();
     }
   }
 
@@ -91,25 +90,9 @@ export class DeleteAccountSheet {
     this.send({ pin: this.form.getRawValue().pin });
   }
 
-  /** Runs straight from the tap: fresh options, the device prompt, then the delete with its answer (R27). */
-  protected async deleteWithPasskey(): Promise<void> {
-    if (this.deleting()) return;
-    this.deleting.set(true);
-    this.passkeyError.set(null);
-    try {
-      const options = await new Promise<AuthenticationOptions>((resolve, reject) =>
-        this.passkeys.verifyOptions().subscribe({ next: resolve, error: reject }),
-      );
-      const passkey = await this.passkeys.answerOnDevice(options);
-      this.send({ passkey });
-    } catch (err) {
-      this.deleting.set(false);
-      this.passkeyError.set(
-        PasskeyService.isCancel(err) || !(err instanceof HttpErrorResponse) || err.status === 400
-          ? "Didn't work — try again or use your PIN"
-          : errorMessage(err),
-      );
-    }
+  /** The device's Face ID / fingerprint answer (from `app-confirm-identity`) → the delete (R27). */
+  protected deleteWithPasskey(passkey: unknown): void {
+    if (!this.deleting()) this.send({ passkey });
   }
 
   private send(confirm: DeleteConfirm): void {
@@ -121,14 +104,22 @@ export class DeleteAccountSheet {
       },
       error: (err: HttpErrorResponse) => {
         this.deleting.set(false);
-        if ('passkey' in confirm) this.passkeyError.set("Didn't work — try again or use your PIN");
+        if ('passkey' in confirm) this.passkeyError.set(PASSKEY_FAILED);
         else if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
       },
     });
   }
 
-  protected close(): void {
-    this.dialogRef?.close();
-    this.sheetRef?.dismiss();
+  /** R82 AC3: close and let the opener show Export my data. */
+  protected exportFirst(): void {
+    this.close('export');
+  }
+
+  protected close(result?: DeleteSheetResult): void {
+    this.dialogRef?.close(result);
+    this.sheetRef?.dismiss(result);
   }
 }
+
+/** How the delete sheet can end besides Cancel / deleted: the person chose Export my data first. */
+export type DeleteSheetResult = 'export';

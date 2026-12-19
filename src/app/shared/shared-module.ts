@@ -41,6 +41,7 @@ import { PageHeader } from './components/page-header/page-header';
 import { LegalLinks } from './components/legal-links/legal-links';
 import { EmptyState } from './components/empty-state/empty-state';
 import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
+import { ConfirmIdentity } from './components/confirm-identity/confirm-identity';
 import { DeleteAccountSheet } from './components/delete-account-sheet/delete-account-sheet';
 import { CategoryChip } from './components/category-chip/category-chip';
 import { MonthPicker } from './components/month-picker/month-picker';
@@ -125,6 +126,7 @@ const DECLARATIONS = [
   PageHeader,
   EmptyState,
   ConfirmDialog,
+  ConfirmIdentity, // v17.7 (design §42.5): Face ID / PIN block of Delete, Export, Leave
   DeleteAccountSheet,
   CategoryChip,
   MonthPicker,

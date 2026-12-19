@@ -1,4 +1,4 @@
-<!-- v16.9 (R74 AC11, board "NewPrivacyData"); v17.3 adds "Legal"; v17.5 Delete my account; later "Your data". -->
+<!-- v16.9 (R74 AC11, board "NewPrivacyData"); v17.3 adds "Legal"; v17.5 Delete my account; v17.7 "Your data". -->
 <div>
   <h2 class="group__label">{{ deviceLabel }}</h2>
   <ul class="group-list">
@@ -21,6 +21,32 @@
     </li>
   </ul>
 </div>
+
+<!-- v17.7 (R82 AC1, AC4, design §42.5; board page 2 "Privacy & data"): active members only -->
+@if (isMember()) {
+  <div>
+    <h2 class="group__label">Your data</h2>
+    <ul class="group-list">
+      <li>
+        <button type="button" class="list-row" (click)="openExport()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>download</mat-icon></span>
+          <span class="list-row__text">
+            <span class="list-row__label">Export my data</span>
+            <span class="list-row__sub list-row__sub--wrap">Expenses, plan, budgets, upcoming · Excel</span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+      <li>
+        <a class="list-row" routerLink="/privacy" [queryParams]="{ part: 'how-long' }">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>schedule</mat-icon></span>
+          <span class="list-row__text"><span class="list-row__label">What we keep, and for how long</span></span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+    </ul>
+  </div>
+}
 
 <!-- v17.3 (R78 AC3, design §38.4): the two legal pages -->
 <div>

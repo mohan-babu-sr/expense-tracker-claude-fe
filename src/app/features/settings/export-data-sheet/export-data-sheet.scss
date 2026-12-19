@@ -1,0 +1,31 @@
+// v17.7 (R82 AC1, design §42.5; DESIGN.md §2.3 Warning, §6.5 popups): the salary warning is amber, not red — the
+// download is not dangerous, the file just has to stay private.
+@use 'variables' as v;
+
+.export__facts {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--mat-sys-on-surface);
+}
+
+.export__warning {
+  display: flex;
+  gap: v.$space-3;
+  align-items: flex-start;
+  padding: v.$space-3 v.$space-4;
+  border-radius: 16px;
+  background: var(--app-warn-soft);
+  color: var(--mat-sys-on-surface);
+
+  mat-icon {
+    flex: none;
+    color: var(--app-warn);
+  }
+
+  p {
+    margin: 0;
+  }
+}

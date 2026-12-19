@@ -4,6 +4,7 @@ import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { filter } from 'rxjs';
+import { supportMailto } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -35,6 +36,8 @@ export class PendingPage {
   protected readonly me = this.auth.userMe;
   protected readonly checking = signal(false);
   protected readonly cancelling = signal(false);
+  /** v17.7 (R82 AC6, design §42.8): when nobody in the group approves. */
+  protected readonly writeToUs = supportMailto('ExpenseTracker — join request');
 
   protected checkAgain(): void {
     this.checking.set(true);

@@ -1,7 +1,8 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import {
+  AdminFeedbackPage,
   AdminGroup,
   AdminUser,
   AdminUserCreate,
@@ -9,6 +10,7 @@ import {
   AdminUserUpdate,
 } from '../../shared/models';
 import { API_URL } from './api-url';
+import { FeedbackBadgeService } from './feedback-badge.service';
 
 /** Simple account actions: POST /admin/users/:id/<action> → 204. */
 export type AdminUserAction = 'approve' | 'reject' | 'disable' | 'enable';
@@ -21,6 +23,7 @@ export type AdminUserAction = 'approve' | 'reject' | 'disable' | 'enable';
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/admin`;
+  private readonly badge = inject(FeedbackBadgeService);
 
   /** 204; the server also sends a fresh session cookie (other admin sessions are signed out). */
   changePassword(currentPassword: string, newPassword: string, context?: HttpContext): Observable<void> {
@@ -74,5 +77,26 @@ export class AdminService {
 
   userAction(id: string, action: AdminUserAction): Observable<void> {
     return this.http.post<void>(`${this.url}/users/${id}/${action}`, {});
+  }
+
+  // ---- feedback (v17.7, R82 AC8, design §42.4 / §42.9) ----
+
+  /** 50 a page, newest first; `before` = the last id shown (Load more). Updates the tab's badge. */
+  listFeedback(before?: string): Observable<AdminFeedbackPage> {
+    const params = before ? new HttpParams().set('before', before) : undefined;
+    return this.http
+      .get<AdminFeedbackPage>(`${this.url}/feedback`, { params })
+      .pipe(tap((page) => this.badge.set(page.unread)));
+  }
+
+  /** ≤ 50 ids a call (server rule); answers the new unread count, which the badge takes. */
+  markFeedbackRead(ids: readonly string[]): Observable<{ unread: number }> {
+    return this.http
+      .post<{ unread: number }>(`${this.url}/feedback/read`, { ids })
+      .pipe(tap((r) => this.badge.set(r.unread)));
+  }
+
+  deleteFeedback(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/feedback/${id}`);
   }
 }

@@ -3,6 +3,7 @@ import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs';
 import { APP_VERSION } from '../../../../core/app-version';
+import { LEGAL, supportMailto } from '../../../../core/legal';
 import { RELEASE_NOTES } from '../../../../core/release-notes';
 import { AppUpdateService } from '../../../../core/services/app-update.service';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -12,11 +13,13 @@ import { NotificationService } from '../../../../core/services/notification.serv
 import { FirstRunSheet } from '../../../../shared/components/first-run-sheet/first-run-sheet';
 import { SalaryDialog } from '../../../../shared/components/salary-dialog/salary-dialog';
 import { currentMonth } from '../../../../shared/utils/date.utils';
+import { FeedbackSheet } from '../../feedback-sheet/feedback-sheet';
 
 /**
  * Settings › Help & about (R74 AC1, AC12; board "NewHelpAbout"): logo, version + Check (Check for update, R24), What's
- * new in this version (`RELEASE_NOTES`, design §34.9), How a month works (the first-run guide, R67) and Install app
- * only while the app is not installed (R16 AC6).
+ * new in this version (`RELEASE_NOTES`, design §34.9), How a month works (the first-run guide, R67), v17.7 (R82
+ * AC5–AC7, design §42.6) Questions and answers, Write to us, Send feedback, and Install app only while the app is not
+ * installed (R16 AC6).
  */
 @Component({
   selector: 'app-help-section',
@@ -42,6 +45,16 @@ export class HelpSection {
     const me = this.auth.userMe();
     return me?.kind === 'user' && me.user.status === 'active' ? (me.group?.name ?? null) : null;
   });
+
+  /** v17.7 (R82 AC6): the one support address (core/legal.ts); the subject says which version wrote. */
+  protected readonly email = LEGAL.email;
+  protected readonly writeToUs = supportMailto(`ExpenseTracker ${APP_VERSION}`);
+  /** v17.7 (R82 AC7): any active member, "no group yet" too — not a pending account, not the site admin. */
+  protected readonly canSendFeedback = computed(() => this.auth.userMe()?.status === 'active');
+
+  protected openFeedback(): void {
+    FeedbackSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+  }
 
   protected checkForUpdate(): void {
     this.checkingUpdate.set(true);

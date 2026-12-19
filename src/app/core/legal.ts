@@ -7,10 +7,16 @@ export const LEGAL = {
   version: 1,
   /**
    * "Last updated" on both pages (YYYY-MM-DD). v17.5 (R80 AC6): own delete in Settings; v17.6 (R81 AC11): owner tools,
-   * leave group — the version stays 1 (owner 2026-12-18). Set to the release date.
+   * leave group — the version stays 1 (owner 2026-12-18); v17.7 (R82 AC10): feedback, Export my data, feedback kept
+   * 12 months — version still 1 (assumed). Set to the release date.
    */
-  updated: '2026-12-18',
+  updated: '2026-12-19',
   operator: 'Mohan Babu S R',
   email: 'writeto.mohanbabu@gmail.com', // owner 2026-12-17: changes it before production
   region: 'AWS, Mumbai (ap-south-1)', // owner 2026-12-17
 } as const;
+
+/** v17.7 (R82 AC6, design §42.6, §42.8): a "Write to us" link to `LEGAL.email` with a subject that says where it came from. */
+export function supportMailto(subject: string): string {
+  return `mailto:${LEGAL.email}?subject=${encodeURIComponent(subject)}`;
+}

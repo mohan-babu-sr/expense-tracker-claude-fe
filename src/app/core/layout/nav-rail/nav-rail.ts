@@ -1,5 +1,6 @@
 import { Component, Injector, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
+import { FeedbackBadgeService } from '../../services/feedback-badge.service';
 import { GroupService } from '../../services/group.service';
 import { CATEGORIES_ITEM, NavItem, SETTINGS_ITEM, navItemsFor } from '../nav-items';
 
@@ -26,6 +27,12 @@ export class NavRail {
   );
   protected readonly settingsPath = SETTINGS_ITEM.path;
   protected readonly pendingCount = inject(GroupService).pendingCount;
+  private readonly feedbackUnread = inject(FeedbackBadgeService).unread;
+
+  /** v17.7 (R82 AC8): the admin's unread feedback on its tab; 0 = no badge. */
+  protected badgeCount(item: NavItem): number {
+    return item.badge === 'feedback' ? this.feedbackUnread() : 0;
+  }
   /** True while the form's code downloads (first tap only) — stops a double tap opening two forms. */
   protected readonly opening = signal(false);
 

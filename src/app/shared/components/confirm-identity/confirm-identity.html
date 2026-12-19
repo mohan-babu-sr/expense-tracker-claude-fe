@@ -1,0 +1,32 @@
+<!-- v17.7 (design §42.5): Face ID where possible, else / or the PIN — shared by Delete my account, Export my data, Leave group. -->
+@if (passkeyAvailable()) {
+  @if (error(); as err) {
+    <p class="confirm__error" role="alert"><mat-icon aria-hidden="true">error</mat-icon> {{ err }}</p>
+  }
+  <button matButton="tonal" type="button" [disabled]="busy() || asking()" (click)="usePasskey()">
+    <mat-icon>fingerprint</mat-icon>
+    {{ passkeyLabel }}
+  </button>
+  <p class="confirm__divider"><span>or enter your PIN</span></p>
+}
+
+<div class="confirm__pin">
+  <mat-form-field appearance="outline">
+    <mat-label>Your PIN</mat-label>
+    <input
+      matInput
+      type="password"
+      inputmode="numeric"
+      autocomplete="current-password"
+      [formControl]="pin()"
+      maxlength="6"
+    />
+    @if (pin().hasError('server')) {
+      <mat-error>{{ pin().getError('server') }}</mat-error>
+    } @else if (pin().hasError('pattern')) {
+      <mat-error>PIN must be 4 to 6 digits</mat-error>
+    } @else {
+      <mat-error>Enter your PIN</mat-error>
+    }
+  </mat-form-field>
+</div>

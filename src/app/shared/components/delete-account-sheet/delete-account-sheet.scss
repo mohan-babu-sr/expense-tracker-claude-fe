@@ -31,15 +31,6 @@
   @include m.icon-avatar(40px, 22px);
 }
 
-.dialog-form {
-  display: flex;
-  flex-direction: column;
-
-  mat-form-field {
-    width: 100%;
-  }
-}
-
 .delete__icon {
   background: var(--app-over-soft);
   color: var(--app-over);
@@ -86,21 +77,9 @@
   color: var(--app-over);
 }
 
-// "or enter your PIN" between two hairlines (same as the PIN prompt).
-.delete__divider {
-  display: flex;
-  gap: v.$space-3;
-  align-items: center;
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 0.875rem;
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--mat-sys-outline-variant);
-  }
+// R82 AC3: a quiet text button, left-aligned like the facts above it.
+.delete__export {
+  align-self: flex-start;
 }
 
 .delete__confirm {

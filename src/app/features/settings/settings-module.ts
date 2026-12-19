@@ -5,6 +5,8 @@ import { SettingsRoutingModule } from './settings-routing-module';
 import { SettingsPage } from './settings-page/settings-page';
 import { GroupCodeSheet } from './group-code-sheet/group-code-sheet';
 import { GroupNameSheet } from './group-name-sheet/group-name-sheet';
+import { ExportDataSheet } from './export-data-sheet/export-data-sheet';
+import { FeedbackSheet } from './feedback-sheet/feedback-sheet';
 import { LeaveGroupSheet } from './leave-group-sheet/leave-group-sheet';
 import { MemberSheet } from './member-sheet/member-sheet';
 import { ChangePinDialog } from './change-pin-dialog/change-pin-dialog';
@@ -42,6 +44,8 @@ import { SettingsResults } from './settings-results/settings-results';
     GroupNameSheet,
     MemberSheet,
     LeaveGroupSheet,
+    ExportDataSheet, // v17.7 (R82 AC1)
+    FeedbackSheet, // v17.7 (R82 AC7)
     SettingsSearch,
     SettingsResults,
   ],

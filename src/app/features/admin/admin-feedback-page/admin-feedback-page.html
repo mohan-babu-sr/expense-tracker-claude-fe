@@ -1,0 +1,58 @@
+<app-page-header title="Feedback" subtitle="What people sent with Send feedback">
+  @if (unreadShown()) {
+    <button mat-stroked-button type="button" (click)="markAllRead()">
+      <mat-icon>done_all</mat-icon>
+      Mark all read
+    </button>
+  }
+</app-page-header>
+
+@if (loaded()) {
+  @if (items().length) {
+    <ul class="fb-list" aria-label="Feedback">
+      @for (f of items(); track f.id) {
+        <li>
+          <!-- Unread: accent edge + the word "New" (NFR5 — not colour alone) -->
+          <article class="fb-card" [class.fb-card--unread]="!f.readAt" [attr.aria-labelledby]="'fb-' + f.id">
+            <header class="fb-card__head">
+              <span class="fb-card__kind">
+                <mat-icon aria-hidden="true">{{ kinds[f.kind].icon }}</mat-icon>
+                {{ kinds[f.kind].label }}
+              </span>
+              @if (!f.readAt) {
+                <span class="fb-card__new">New</span>
+              }
+              <!-- IST, as every date in the app (owner's household) -->
+              <time class="fb-card__date" [attr.datetime]="f.createdAt">{{ f.createdAt | date: 'd MMM y, h:mm a' : '+0530' }}</time>
+            </header>
+            <p class="fb-card__who" [id]="'fb-' + f.id">
+              <strong>{{ f.userName }}</strong> · {{ f.groupName ?? 'No group' }}
+            </p>
+            <p class="fb-card__meta">v{{ f.appVersion }} · {{ f.device }}</p>
+            <!-- Plain text with its own line breaks (pre-wrap); never innerHTML -->
+            <p class="fb-card__text">{{ f.text }}</p>
+            <div class="fb-card__actions">
+              <button mat-button type="button" class="fb-card__delete" (click)="remove(f)">
+                <mat-icon>delete</mat-icon>
+                Delete
+              </button>
+            </div>
+          </article>
+        </li>
+      }
+    </ul>
+    @if (more()) {
+      <div class="fb-more">
+        <button mat-stroked-button type="button" (click)="loadMore()" [disabled]="loadingMore()">
+          {{ loadingMore() ? 'Loading…' : 'Load more' }}
+        </button>
+      </div>
+    }
+  } @else {
+    <app-empty-state
+      icon="feedback"
+      title="No feedback yet"
+      message="Ideas and bugs that people send from Help & about appear here."
+    />
+  }
+}

@@ -3,6 +3,8 @@ export interface NavItem {
   label: string;
   /** Material icon (shown with the label — NFR5). */
   icon: string;
+  /** v17.7 (R82 AC8): the item shows the admin's unread feedback count (FeedbackBadgeService). */
+  badge?: 'feedback';
 }
 
 /** v16.3 (R68 AC1): the first page is "Home" everywhere; the URL stays /dashboard. */
@@ -37,10 +39,11 @@ export const BOTTOM_NAV_ITEMS: { readonly start: readonly NavItem[]; readonly en
  */
 export const CATEGORIES_ITEM: NavItem = { path: '/categories', label: 'Categories', icon: 'category' };
 
-/** The admin's pages (R13 AC6); Settings (sign out) is the secondary item as for users. */
+/** The admin's pages (R13 AC6; Feedback v17.7, R82 AC8); Settings (sign out) is the secondary item as for users. */
 export const ADMIN_NAV_ITEMS: readonly NavItem[] = [
   { path: '/admin/users', label: 'Users', icon: 'manage_accounts' },
   { path: '/admin/groups', label: 'Groups', icon: 'groups' },
+  { path: '/admin/feedback', label: 'Feedback', icon: 'feedback', badge: 'feedback' }, // v17.7 (R82 AC8)
 ];
 
 /** Not in the nav — only gives the mobile toolbar a title. */

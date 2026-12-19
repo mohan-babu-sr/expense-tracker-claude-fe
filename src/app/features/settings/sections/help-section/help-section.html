@@ -52,6 +52,41 @@
       </li>
     }
 
+    <!-- v17.7 (R82 AC5–AC7, design §42.6; board page 2 "Help & about"): answers, then the two ways to reach us -->
+    <li>
+      <a class="list-row" routerLink="/questions">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>quiz</mat-icon></span>
+        <span class="list-row__text">
+          <span class="list-row__label">Questions and answers</span>
+          <span class="list-row__sub">PIN, Face ID, groups, privacy</span>
+        </span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+      </a>
+    </li>
+    <li>
+      <a class="list-row" [href]="writeToUs">
+        <span class="list-row__icon" aria-hidden="true"><mat-icon>mail</mat-icon></span>
+        <span class="list-row__text">
+          <span class="list-row__label">Write to us</span>
+          <span class="list-row__sub list-row__sub--wrap">{{ email }} · reply in 2 working days</span>
+        </span>
+        <mat-icon class="list-row__chevron" aria-hidden="true">open_in_new</mat-icon>
+      </a>
+    </li>
+    <!-- Pending accounts write to us instead (the server answers them 403); the admin has no one to send to -->
+    @if (canSendFeedback()) {
+      <li>
+        <button type="button" class="list-row" (click)="openFeedback()">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>feedback</mat-icon></span>
+          <span class="list-row__text">
+            <span class="list-row__label">Send feedback</span>
+            <span class="list-row__sub">Ideas and bugs</span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      </li>
+    }
+
     <!-- Install (R16 AC6): only while the app is not installed -->
     @if (!installed()) {
     @if (install.canInstall()) {

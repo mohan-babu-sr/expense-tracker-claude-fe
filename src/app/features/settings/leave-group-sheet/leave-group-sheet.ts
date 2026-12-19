@@ -6,11 +6,10 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
-import { InstallService } from '../../../core/services/install.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { AuthenticationOptions, PasskeyService } from '../../../core/services/passkey.service';
 import { DeleteConfirm, DeletePreview } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
+import { PASSKEY_FAILED } from '../../../shared/components/confirm-identity/confirm-identity';
 import { PIN_PATTERN } from '../../../shared/utils/validators';
 
 /**
@@ -19,6 +18,7 @@ import { PIN_PATTERN } from '../../../shared/utils/validators';
  * three versions: a member, an owner with others (who takes over), the last member (a red box: the group and
  * everything in it go; PIN or Face ID needed). The account stays and stays signed in. Done → "no group yet" page.
  * A bottom sheet on the phone, a 440px dialog elsewhere (the house opener).
+ * v17.7 (design §42.5): the last member's Face ID / PIN block is the shared `app-confirm-identity`.
  */
 @Component({
   selector: 'app-leave-group-sheet',
@@ -28,7 +28,6 @@ import { PIN_PATTERN } from '../../../shared/utils/validators';
 })
 export class LeaveGroupSheet {
   private readonly auth = inject(AuthService);
-  private readonly passkeys = inject(PasskeyService);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly dialogRef = inject<MatDialogRef<LeaveGroupSheet>>(MatDialogRef, { optional: true });
@@ -39,11 +38,6 @@ export class LeaveGroupSheet {
   protected readonly leaving = signal(false);
   protected readonly passkeyError = signal<string | null>(null);
 
-  /** "Use Face ID" on an iPhone, the general words elsewhere (R26). */
-  protected readonly passkeyLabel = inject(InstallService).isIos ? 'Use Face ID' : 'Use fingerprint / Face ID';
-  protected readonly passkeyAvailable = computed(
-    () => this.passkeys.supported() && (this.auth.userMe()?.passkeyCount ?? 0) > 0,
-  );
   /** "1 person waiting to join is turned away" / "3 people waiting to join are turned away". */
   protected readonly pendingLine = computed(() => {
     const n = this.preview()?.pendingCount ?? 0;
@@ -93,25 +87,9 @@ export class LeaveGroupSheet {
     this.send({ pin: this.form.getRawValue().pin });
   }
 
-  /** Last member only: fresh options, the device prompt, then the leave with its answer (R27). */
-  protected async leaveWithPasskey(): Promise<void> {
-    if (this.leaving()) return;
-    this.leaving.set(true);
-    this.passkeyError.set(null);
-    try {
-      const options = await new Promise<AuthenticationOptions>((resolve, reject) =>
-        this.passkeys.verifyOptions().subscribe({ next: resolve, error: reject }),
-      );
-      const passkey = await this.passkeys.answerOnDevice(options);
-      this.send({ passkey });
-    } catch (err) {
-      this.leaving.set(false);
-      this.passkeyError.set(
-        PasskeyService.isCancel(err) || !(err instanceof HttpErrorResponse) || err.status === 400
-          ? "Didn't work — try again or use your PIN"
-          : errorMessage(err),
-      );
-    }
+  /** Last member only: the device's Face ID / fingerprint answer (from `app-confirm-identity`) → the leave (R27). */
+  protected leaveWithPasskey(passkey: unknown): void {
+    if (!this.leaving()) this.send({ passkey });
   }
 
   private send(confirm: DeleteConfirm | Record<string, never>): void {
@@ -124,7 +102,7 @@ export class LeaveGroupSheet {
       },
       error: (err: HttpErrorResponse) => {
         this.leaving.set(false);
-        if ('passkey' in confirm) this.passkeyError.set("Didn't work — try again or use your PIN");
+        if ('passkey' in confirm) this.passkeyError.set(PASSKEY_FAILED);
         else if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
       },
     });

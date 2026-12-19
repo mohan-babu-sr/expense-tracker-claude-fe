@@ -45,3 +45,25 @@ export interface AdminUserUpdate {
   /** Left out = unchanged (v17.6: someone with no group keeps none until the admin picks one). */
   groupId?: string;
 }
+
+/** v17.7 (R82 AC8, design §42.4): one message from Send feedback, as Admin › Feedback lists it. */
+export interface AdminFeedback {
+  id: string;
+  kind: 'idea' | 'bug' | 'other';
+  text: string;
+  appVersion: string;
+  device: string;
+  createdAt: string;
+  /** null = unread (the card's accent edge). */
+  readAt: string | null;
+  /** "Former member" when the account is gone. */
+  userName: string;
+  /** null = "No group". */
+  groupName: string | null;
+}
+
+/** GET /admin/feedback: 50 a page, newest first; `unread` = the tab's badge. */
+export interface AdminFeedbackPage {
+  items: AdminFeedback[];
+  unread: number;
+}

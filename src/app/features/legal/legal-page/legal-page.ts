@@ -1,18 +1,25 @@
 import { Location } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterNextRender, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LEGAL } from '../../../core/legal';
 import { AuthService } from '../../../core/services/auth.service';
 import { LEGAL_TEXT, type LegalDoc } from '../legal-text';
 
-/** A piece of text; `email` pieces render as the mailto link. */
+/**
+ * A piece of text: plain, the mailto link (`email`), or a link inside the app (`path` + `query`, v17.7 — the
+ * questions link to Privacy policy parts).
+ */
 interface Segment {
   text: string;
   email: boolean;
+  path?: string;
+  query?: Record<string, string>;
 }
 
 interface ShownPart {
-  icon: string;
+  id: string;
+  icon?: string;
+  heading?: string;
   title: string;
   summary: Segment[];
   full: Segment[][];
@@ -20,15 +27,21 @@ interface ShownPart {
 
 const WORDS_PER_MINUTE = 200;
 
-/** `{operator}` / `{region}` filled in; split around `{email}` so the template can make it a link. */
+/** `{email}`, or `[words](/path?a=b)` — an app link (only paths starting with "/", so never another site). */
+const TOKEN = /(\{email\}|\[[^\]]+\]\(\/[^)\s]*\))/;
+
+/** `{operator}` / `{region}` filled in; split around `{email}` and `[words](/path)` so the template makes them links. */
 function segments(text: string): Segment[] {
   const filled = text.replaceAll('{operator}', LEGAL.operator).replaceAll('{region}', LEGAL.region);
-  const out: Segment[] = [];
-  filled.split('{email}').forEach((piece, i) => {
-    if (i > 0) out.push({ text: LEGAL.email, email: true });
-    if (piece) out.push({ text: piece, email: false });
-  });
-  return out;
+  return filled
+    .split(TOKEN)
+    .filter(Boolean)
+    .map((piece) => {
+      if (piece === '{email}') return { text: LEGAL.email, email: true };
+      const link = /^\[([^\]]+)\]\((\/[^?)]*)(?:\?([^)]*))?\)$/.exec(piece);
+      if (!link) return { text: piece, email: false };
+      return { text: link[1], email: false, path: link[2], query: Object.fromEntries(new URLSearchParams(link[3] ?? '')) };
+    });
 }
 
 const wordCount = (segs: Segment[]): number =>
@@ -37,6 +50,10 @@ const wordCount = (segs: Segment[]): number =>
 /**
  * v17.3 (R78 AC1, design §38.2): the Terms of use or the Privacy policy (route data `doc`). Each part: plain-words
  * summary, then **Read more** opens the full text under it. Plain strings only — no innerHTML.
+ * v17.7 (R82 AC4, design §42.5): `?part=<id>` (e.g. `how-long` from Settings › What we keep) opens that part's full
+ * text and scrolls it to the top (no smooth scroll when the device asks for reduced motion).
+ * v17.7 (R82 AC5, design §42.7): a third doc, Questions and answers (`/questions`) — parts grouped under headings
+ * (h2, each question an h3), Read more only where an answer has more, answers may link to Privacy policy parts.
  */
 @Component({
   selector: 'app-legal-page',
@@ -49,12 +66,19 @@ export class LegalPage {
   private readonly location = inject(Location);
   private readonly auth = inject(AuthService);
 
-  protected readonly doc: LegalDoc = inject(ActivatedRoute).snapshot.data['doc'] === 'terms' ? 'terms' : 'privacy';
+  private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected readonly doc: LegalDoc = (['terms', 'questions'] as const).find((d) => d === this.route.snapshot.data['doc']) ?? 'privacy';
+  /** v17.7 (design §42.7): Questions and answers — grouped under headings, no date / reading-time line. */
+  protected readonly isQuestions = this.doc === 'questions';
   protected readonly title = LEGAL_TEXT[this.doc].title;
   protected readonly updated = LEGAL.updated;
   protected readonly email = LEGAL.email;
   protected readonly parts: ShownPart[] = LEGAL_TEXT[this.doc].parts.map((p) => ({
+    id: p.id,
     icon: p.icon,
+    heading: p.heading,
     title: p.title,
     summary: segments(p.summary),
     full: p.full.map(segments),
@@ -67,6 +91,19 @@ export class LegalPage {
   /** Indexes of the parts whose full text is open. */
   protected readonly open = signal<ReadonlySet<number>>(new Set());
 
+  constructor() {
+    const asked = this.route.snapshot.queryParamMap.get('part');
+    const index = this.parts.findIndex((p) => p.id === asked);
+    if (index < 0) return; // none / unknown → the page as usual
+    this.open.set(new Set([index]));
+    afterNextRender(() => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      this.host.nativeElement
+        .querySelector(`#part-${this.parts[index].id}`)
+        ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    });
+  }
+
   protected toggle(i: number): void {
     this.open.update((s) => {
       const next = new Set(s);
@@ -77,13 +114,14 @@ export class LegalPage {
 
   /**
    * Back where you came from inside the app; opened directly (a new tab from the sign-up tick, a shared link) there
-   * is nothing to go back to, so: Privacy & data when signed in, Welcome when signed out (design §38.2).
+   * is nothing to go back to, so: Privacy & data (Help & about for the questions) when signed in, Welcome when signed out (design §38.2).
    */
   protected back(): void {
     if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
       this.location.back();
     } else if (this.auth.userMe()) {
-      void this.router.navigateByUrl('/settings?tab=privacy');
+      // The questions are linked from Help & about; the legal texts from Privacy & data.
+      void this.router.navigateByUrl(this.isQuestions ? '/settings?tab=help' : '/settings?tab=privacy');
     } else if (this.auth.me()) {
       void this.router.navigateByUrl('/admin'); // the site admin has no Settings › Privacy & data
     } else {

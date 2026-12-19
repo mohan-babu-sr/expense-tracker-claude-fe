@@ -1,5 +1,6 @@
 <!-- v5 (R21 AC3, design §13.3): floating bar — 2 tabs · centre Add · 2 tabs. The admin has no Add (2 tabs only).
-     v16.3 (R68 AC1): Home · Expenses · + · Plan · More; the admin: Users · Groups · More. -->
+     v16.3 (R68 AC1): Home · Expenses · + · Plan · More; the admin: Users · Groups · More;
+     v17.7 (R82 AC8): + Feedback. -->
 <ng-template #tab let-item>
   <a
     class="bottom-nav__item"
@@ -8,9 +9,19 @@
     ariaCurrentWhenActive="page"
   >
     <span class="bottom-nav__pill">
-      <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+      <!-- v17.7 (R82 AC8): the admin's Feedback carries its unread count; the words are for screen readers -->
+      <mat-icon
+        aria-hidden="true"
+        [matBadge]="badgeCount(item)"
+        [matBadgeHidden]="!badgeCount(item)"
+        matBadgeSize="medium"
+        >{{ item.icon }}</mat-icon
+      >
     </span>
     <span class="bottom-nav__label">{{ item.label }}</span>
+    @if (badgeCount(item); as n) {
+      <span class="cdk-visually-hidden">({{ n }} unread)</span>
+    }
   </a>
 </ng-template>
 

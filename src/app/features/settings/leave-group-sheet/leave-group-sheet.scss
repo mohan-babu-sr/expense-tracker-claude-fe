@@ -49,23 +49,6 @@
   color: var(--app-over);
 }
 
-// "or enter your PIN" between two hairlines (same as the PIN prompt).
-.leave__divider {
-  display: flex;
-  gap: v.$space-3;
-  align-items: center;
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 0.875rem;
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--mat-sys-outline-variant);
-  }
-}
-
 .leave__confirm {
   @include mat.button-overrides(
     (

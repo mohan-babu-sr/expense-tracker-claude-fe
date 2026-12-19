@@ -15,6 +15,8 @@ import { ChangePinDialog } from '../change-pin-dialog/change-pin-dialog';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
 import { GroupCodeSheet } from '../group-code-sheet/group-code-sheet';
 import { GroupNameSheet } from '../group-name-sheet/group-name-sheet';
+import { ExportDataSheet } from '../export-data-sheet/export-data-sheet';
+import { FeedbackSheet } from '../feedback-sheet/feedback-sheet';
 import { LeaveGroupSheet } from '../leave-group-sheet/leave-group-sheet';
 import { NotCountedSheet } from '../not-counted-sheet/not-counted-sheet';
 import { NotificationsDialog } from '../notifications-dialog/notifications-dialog';
@@ -107,8 +109,21 @@ export class SettingsPage {
       EmailDialog.open(this.dialog, { current: this.auth.userMe()?.user.email ?? null }, this.phone() ? this.sheet : null).subscribe(),
     'face-id': () => PasskeysDialog.open(this.dialog, this.sheet, this.phone()).subscribe(),
     // v17.5 (R80 AC1): active members only — the search offers it only to them, a typed link is ignored otherwise
+    // v17.7 (R82 AC3): "Export my data first" in the delete sheet opens the export sheet
     'delete-account': () => {
-      if (this.ctx().isMember) DeleteAccountSheet.open(this.dialog, this.sheet, this.phone());
+      if (this.ctx().isMember) {
+        DeleteAccountSheet.open(this.dialog, this.sheet, this.phone()).subscribe((r) => {
+          if (r === 'export') this.openers['export-data']();
+        });
+      }
+    },
+    // v17.7 (R82 AC1): Export my data — any active member
+    'export-data': () => {
+      if (this.ctx().isMember) ExportDataSheet.open(this.dialog, this.sheet, this.phone());
+    },
+    // v17.7 (R82 AC7): Send feedback — any active member (the server refuses a pending account)
+    feedback: () => {
+      if (this.ctx().isMember) FeedbackSheet.open(this.dialog, this.sheet, this.phone());
     },
     // v17.6 (R81 AC9): the owner's sheets only for the owner; Leave group for any active member
     'group-name': () => {

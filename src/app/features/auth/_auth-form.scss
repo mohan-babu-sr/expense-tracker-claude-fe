@@ -92,3 +92,21 @@
     text-decoration: underline;
   }
 }
+
+// v17.7 (R82 AC6, design §42.8): "If nobody answers, write to us" — a quiet line under the ways out (Waiting for
+// approval, "no group yet"). Muted text; the link (inline in the sentence, so no 44px box — WCAG 2.5.8 inline
+// exception) carries the accent; the generous line height keeps it easy to tap.
+.auth-help {
+  margin: v.$space-4 0 0;
+  text-align: center;
+  font-size: 0.9375rem;
+  line-height: 2;
+  color: var(--app-muted);
+}
+
+.auth-help__link {
+  color: var(--app-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

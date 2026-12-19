@@ -11,10 +11,11 @@
   <ul class="group-list" aria-label="Search results">
     @for (r of results(); track r.entry.label) {
       <li>
+        <!-- v17.7 (R82 AC9): an entry with its own page (What we keep, Questions) links there; the rest open the section -->
         <a
           class="list-row"
-          routerLink="/settings"
-          [queryParams]="{ tab: r.section.key, open: r.entry.open ?? null }"
+          [routerLink]="r.entry.link?.path ?? '/settings'"
+          [queryParams]="r.entry.link ? (r.entry.link.query ?? null) : { tab: r.section.key, open: r.entry.open ?? null }"
           (click)="picked.emit()"
         >
           <span class="list-row__icon" aria-hidden="true"><mat-icon>{{ r.section.icon }}</mat-icon></span>

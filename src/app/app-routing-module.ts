@@ -73,6 +73,13 @@ const routes: Routes = [
     data: { bare: true, reading: true, doc: 'privacy' },
     loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
   },
+  // v17.7 (R82 AC5, design §42.7): Questions and answers — the same reading page and chunk, open signed in or out.
+  {
+    path: 'questions',
+    title: 'Questions and answers · ExpenseTracker',
+    data: { bare: true, reading: true, doc: 'questions' },
+    loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
+  },
   // Welcome, sign-in, register, admin sign-in, pending (AuthModule decides the paths).
   // Last before '**' so the feature paths above match first. `bare`: no navigation around these pages.
   {

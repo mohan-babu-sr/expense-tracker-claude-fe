@@ -59,11 +59,25 @@
   gap: v.$space-3;
 }
 
+// v17.7 (R82 AC5, design §42.7): the questions' four group headings — section-label size, extra air above
+// (the list's own gap is below), none above the first.
+.legal__group {
+  margin: v.$space-4 0 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.3;
+
+  &.is-first {
+    margin-top: 0;
+  }
+}
+
 .legal__part {
   @include m.card-surface;
   display: flex;
   flex-direction: column;
   gap: v.$space-2;
+  scroll-margin-top: v.$space-4; // v17.7 (?part=): a little air above the part it scrolls to
 }
 
 .legal__head {

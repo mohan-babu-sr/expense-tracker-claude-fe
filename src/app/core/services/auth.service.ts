@@ -1,6 +1,6 @@
-import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, firstValueFrom, map, of, retry, tap, throwError, timer } from 'rxjs';
+import { Observable, catchError, firstValueFrom, from, map, mergeMap, of, retry, tap, throwError, timer } from 'rxjs';
 import {
   CodeSent,
   DeleteConfirm,
@@ -14,6 +14,7 @@ import {
   UserPrefs,
 } from '../../shared/models';
 import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
+import { APP_VERSION } from '../app-version';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
 import { clearNoteDrafts } from '../../shared/utils/note-drafts';
@@ -283,6 +284,46 @@ export class AuthService {
         void this.push().forgetLocally();
       }),
     );
+  }
+
+  /**
+   * v17.7 (R82 AC1, design §42.3): the whole group as one Excel file, confirmed with the PIN or a passkey answer. The
+   * full response, so the caller can take the file name from Content-Disposition. The file is asked for as a Blob, so
+   * an error body is a Blob too: it is read back into JSON here, and a wrong PIN still reaches `applyServerErrors` as
+   * `{ errors: { pin } }` (counts toward the sign-in lock). 429 = 5 an hour.
+   */
+  exportData(confirm: DeleteConfirm): Observable<HttpResponse<Blob>> {
+    return this.http
+      .post(`${API_URL}/me/export`, { ...confirm, appVersion: APP_VERSION }, {
+        responseType: 'blob',
+        observe: 'response',
+        context: skipErrorSnackbar(),
+      })
+      .pipe(
+        catchError((err: unknown) => {
+          if (!(err instanceof HttpErrorResponse) || !(err.error instanceof Blob)) return throwError(() => err);
+          return from(err.error.text()).pipe(
+            mergeMap((text) => {
+              let body: unknown = null;
+              try {
+                body = JSON.parse(text);
+              } catch {
+                body = null;
+              }
+              return throwError(
+                () =>
+                  new HttpErrorResponse({
+                    error: body,
+                    headers: err.headers,
+                    status: err.status,
+                    statusText: err.statusText,
+                    url: err.url ?? undefined,
+                  }),
+              );
+            }),
+          );
+        }),
+      );
   }
 
   /**

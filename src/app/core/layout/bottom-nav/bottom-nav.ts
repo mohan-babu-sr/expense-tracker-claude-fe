@@ -1,7 +1,8 @@
 import { Component, Injector, computed, inject, input, output, signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
+import { FeedbackBadgeService } from '../../services/feedback-badge.service';
 import { GroupService } from '../../services/group.service';
-import { ADMIN_NAV_ITEMS, BOTTOM_NAV_ITEMS } from '../nav-items';
+import { ADMIN_NAV_ITEMS, BOTTOM_NAV_ITEMS, NavItem } from '../nav-items';
 
 /**
  * Phone navigation (R10, v5 R21 AC3, design §13.3): a floating rounded bar. v16.3 (R68 AC1): Home · Expenses · (+) ·
@@ -30,6 +31,12 @@ export class BottomNav {
   protected readonly opening = signal(false);
   /** Join requests waiting (R13 AC7) — shown on More and on its Settings row. */
   protected readonly pendingCount = inject(GroupService).pendingCount;
+  private readonly feedbackUnread = inject(FeedbackBadgeService).unread;
+
+  /** v17.7 (R82 AC8): the admin's unread feedback on its tab; 0 = no badge. */
+  protected badgeCount(item: NavItem): number {
+    return item.badge === 'feedback' ? this.feedbackUnread() : 0;
+  }
   private moreOpen = false;
 
   /**

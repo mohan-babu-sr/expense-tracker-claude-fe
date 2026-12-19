@@ -50,4 +50,7 @@
       {{ cancelling() ? 'Cancelling…' : 'Cancel request' }}
     </button>
   </div>
+
+  <!-- v17.7 (R82 AC6, design §42.8): a quiet way out when no member approves -->
+  <p class="auth-help">If nobody answers, <a class="auth-help__link" [href]="writeToUs">write to us</a>.</p>
 </app-auth-card>
