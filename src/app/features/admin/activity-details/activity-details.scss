@@ -1,0 +1,76 @@
+// Admin › Activity details (v17.8 R83 AC7, design §43.9): the same layout in the phone sheet (styles.scss gives the
+// grabber + padding) and the dialog.
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../activity-status';
+
+.ad {
+  @include m.popup;
+  gap: v.$space-3;
+}
+
+.ad__head {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-1;
+}
+
+.ad__title {
+  @include m.popup-title;
+  font-size: 20px;
+}
+
+.ad__kv {
+  margin: v.$space-1 0 0;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
+
+.ad__kv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: v.$space-3;
+  padding: 11px 14px;
+  font-size: 15px;
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+
+  dt {
+    flex: none;
+    color: var(--app-muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.ad__todo {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: v.$space-3 14px;
+  border-radius: v.$radius-md;
+  background: var(--app-warn-soft);
+  color: var(--app-warn);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+.ad__actions {
+  @include m.popup-actions;
+}

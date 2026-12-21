@@ -67,3 +67,70 @@ export interface AdminFeedbackPage {
   items: AdminFeedback[];
   unread: number;
 }
+
+// ---- Admin › Activity (v17.8 R83 AC7–AC9, design §43.8 / §43.9) ----
+
+export type ActivityJob = 'backup' | 'daily' | 'export' | 'error';
+
+/** Stored statuses + the ones the server works out on read (notConfirmed, missed, off). */
+export type ActivityStatus =
+  | 'sent'
+  | 'saved'
+  | 'unreachable'
+  | 'failed'
+  | 'running'
+  | 'done'
+  | 'problems'
+  | 'refused'
+  | 'emailed'
+  | 'notEmailed'
+  | 'notConfirmed'
+  | 'missed'
+  | 'off';
+
+export interface ActivityDetails {
+  bytes?: number;
+  records?: number;
+  ms?: number;
+  sheet?: 'updated' | 'failed';
+  sent?: number;
+  failed?: number;
+  recap?: number;
+  reason?: string;
+  where?: string;
+  errorName?: string;
+  message?: string;
+}
+
+export interface ActivityItem {
+  id: string;
+  job: ActivityJob;
+  status: ActivityStatus;
+  at: string;
+  endedAt: string | null;
+  count: number;
+  details: ActivityDetails;
+  /** Export rows: the group ("A deleted group" when gone); never a person. */
+  groupName: string | null;
+}
+
+export interface ActivityTiles {
+  backup: { status: ActivityStatus | null; at: string | null; nextAt: string | null; sheet: 'updated' | 'failed' | null };
+  daily: { status: ActivityStatus | null; at: string | null; nextAt: string | null; sent: number | null; failed: number | null };
+  export: { status: ActivityStatus | null; at: string | null; last7: number; failed7: number };
+  error: { status: ActivityStatus | null; at: string | null; today: number; emailedToday: number; repeatsToday: number; yesterday: number };
+}
+
+/** GET /admin/activity — `tiles` only on the first page (no `before`). */
+export interface ActivityPage {
+  tiles: ActivityTiles | null;
+  items: ActivityItem[];
+  more: boolean;
+  unseen: number;
+}
+
+export interface ActivityQuery {
+  job?: ActivityJob;
+  problems?: boolean;
+  before?: string;
+}

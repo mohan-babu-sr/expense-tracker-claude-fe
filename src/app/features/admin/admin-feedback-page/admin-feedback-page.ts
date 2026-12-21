@@ -2,7 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs';
 import { AdminService } from '../../../core/services/admin.service';
-import { FeedbackBadgeService } from '../../../core/services/feedback-badge.service';
+import { AdminBadgeService } from '../../../core/services/admin-badge.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { AdminFeedback } from '../../../shared/models';
@@ -24,7 +24,7 @@ const KIND: Record<AdminFeedback['kind'], { label: string; icon: string }> = {
  *
  * Cards, not a table: the messages are long. Unread cards keep their accent edge while the admin is on the page, so
  * they can see what is new; the shown unread ids are marked read when the page is left (or with Mark all read). The
- * tab's badge follows every answer (AdminService → FeedbackBadgeService).
+ * tab's badge follows every answer (AdminService → AdminBadgeService).
  */
 @Component({
   selector: 'app-admin-feedback-page',
@@ -34,7 +34,7 @@ const KIND: Record<AdminFeedback['kind'], { label: string; icon: string }> = {
 })
 export class AdminFeedbackPage {
   private readonly admin = inject(AdminService);
-  private readonly badge = inject(FeedbackBadgeService);
+  private readonly badge = inject(AdminBadgeService);
   private readonly dialog = inject(MatDialog);
   private readonly notify = inject(NotificationService);
 
@@ -78,7 +78,7 @@ export class AdminFeedbackPage {
       .subscribe(() =>
         this.admin.deleteFeedback(item.id).subscribe(() => {
           this.items.update((list) => list.filter((f) => f.id !== item.id));
-          if (!item.readAt && !this.sentRead.has(item.id)) this.badge.set(Math.max(0, this.badge.unread() - 1));
+          if (!item.readAt && !this.sentRead.has(item.id)) this.badge.setFeedback(Math.max(0, this.badge.feedbackUnread() - 1));
           this.sentRead.delete(item.id);
           this.countUnread();
           this.notify.success('Feedback deleted');

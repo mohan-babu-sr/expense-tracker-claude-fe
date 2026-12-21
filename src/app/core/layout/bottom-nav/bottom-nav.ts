@@ -1,6 +1,6 @@
 import { Component, Injector, computed, inject, input, output, signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
-import { FeedbackBadgeService } from '../../services/feedback-badge.service';
+import { AdminBadgeService } from '../../services/admin-badge.service';
 import { GroupService } from '../../services/group.service';
 import { ADMIN_NAV_ITEMS, BOTTOM_NAV_ITEMS, NavItem } from '../nav-items';
 
@@ -31,11 +31,11 @@ export class BottomNav {
   protected readonly opening = signal(false);
   /** Join requests waiting (R13 AC7) — shown on More and on its Settings row. */
   protected readonly pendingCount = inject(GroupService).pendingCount;
-  private readonly feedbackUnread = inject(FeedbackBadgeService).unread;
+  private readonly badges = inject(AdminBadgeService);
 
-  /** v17.7 (R82 AC8): the admin's unread feedback on its tab; 0 = no badge. */
+  /** The admin's unread feedback (v17.7 R82 AC8) / unseen Activity problems (v17.8 R83 AC9) on its tab; 0 = no badge. */
   protected badgeCount(item: NavItem): number {
-    return item.badge === 'feedback' ? this.feedbackUnread() : 0;
+    return item.badge === 'feedback' ? this.badges.feedbackUnread() : item.badge === 'activity' ? this.badges.activityUnseen() : 0;
   }
   private moreOpen = false;
 

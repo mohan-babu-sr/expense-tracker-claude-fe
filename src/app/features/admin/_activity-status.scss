@@ -1,0 +1,80 @@
+// Admin › Activity status look (v17.8 R83 AC8, design §43.9): the 40 px squircle and the word + icon chip, shared by
+// the page and the details popup. Green = the accent, amber / red = the fixed status colours (DESIGN.md §2.3).
+@use 'variables' as v;
+
+.act-sq {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+
+  mat-icon {
+    width: 22px;
+    height: 22px;
+    font-size: 22px;
+  }
+}
+
+.act-sq--warn {
+  background: var(--app-warn-soft);
+  color: var(--app-warn);
+}
+
+.act-sq--over {
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+.act-sq--off {
+  background: v.$surface-muted;
+  color: var(--app-muted);
+}
+
+.act-sq--small {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+
+.act-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: v.$space-1;
+  padding: 3px 10px 3px 7px;
+  border-radius: v.$radius-pill;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.act-chip--ok {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.act-chip--warn {
+  background: var(--app-warn-soft);
+  color: var(--app-warn);
+}
+
+.act-chip--over {
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+.act-chip--off {
+  background: v.$surface-muted;
+  color: var(--app-muted);
+}

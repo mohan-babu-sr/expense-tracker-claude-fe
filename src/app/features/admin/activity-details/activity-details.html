@@ -1,0 +1,30 @@
+<!-- v17.8 (R83 AC7, design §43.9) -->
+<div class="ad">
+  <span [class]="'act-sq act-sq--' + tone" aria-hidden="true"><mat-icon>{{ icon }}</mat-icon></span>
+  <div class="ad__head">
+    <h2 class="ad__title" id="activity-details-title">{{ title }}</h2>
+    <span [class]="'act-chip act-chip--' + look.tone">
+      <mat-icon aria-hidden="true">{{ look.icon }}</mat-icon>{{ look.label }}
+    </span>
+  </div>
+
+  <dl class="ad__kv">
+    @for (r of rows; track r[0]) {
+      <div class="ad__kv-row">
+        <dt>{{ r[0] }}</dt>
+        <dd>{{ r[1] }}</dd>
+      </div>
+    }
+  </dl>
+
+  @if (todo) {
+    <p class="ad__todo">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>{{ todo }}</span>
+    </p>
+  }
+
+  <div class="ad__actions">
+    <button matButton="tonal" type="button" (click)="close()">Close</button>
+  </div>
+</div>

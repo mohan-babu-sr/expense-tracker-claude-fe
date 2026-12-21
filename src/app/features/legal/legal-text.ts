@@ -75,7 +75,7 @@ const PRIVACY: LegalText = {
         'Members see each other’s mobile numbers only as the last 5 digits, and never each other’s email.',
         'If you leave a group or are removed from it, its members still see what you entered there, under your name.',
         'The person who runs the app (see "Who runs the app") has an admin screen with accounts — name, mobile number, email, group and status — to help with sign-in problems, join approvals and PIN resets. It doesn’t show expenses or salaries. They can reach the database itself, and only look there to keep the service running or when you ask for help.',
-        'Service providers run parts of the service for us, and use the data only for that: MongoDB Atlas (the database), Render (the server), Vercel (the website), Brevo (sending emails), Google Drive (the monthly backups, in the operator’s own Google account), and the Apple and Google push services (delivering the notifications you turned on — they get only an encrypted message).',
+        'Service providers run parts of the service for us, and use the data only for that: MongoDB Atlas (the database), Render (the server), Vercel (the website), Brevo (sending emails), Google Drive (the weekly backups, in the operator’s own Google account), and the Apple and Google push services (delivering the notifications you turned on — they get only an encrypted message).',
         'We share data with the authorities only when Indian law requires it.',
       ],
     },
@@ -83,11 +83,11 @@ const PRIVACY: LegalText = {
       icon: 'cloud',
       id: 'where-kept',
       title: 'Where it is kept',
-      summary: 'In a MongoDB Atlas database on {region}. Monthly backups are encrypted.',
+      summary: 'In a MongoDB Atlas database on {region}. Weekly backups are encrypted.',
       full: [
         'Your data is stored in a MongoDB Atlas database hosted on {region}.',
         'It travels between your device, the server (Render) and the database over encrypted connections (HTTPS / TLS). The website itself (Vercel) holds only the app’s files, not your data.',
-        'Once a month a full backup is encrypted (AES-256) on the server before it leaves, and is kept in the operator’s Google Drive. A readable spreadsheet of the operator’s own family group is kept there too; no other group is in it.',
+        'Once a week a full backup is encrypted (AES-256) on the server before it leaves, and is kept in the operator’s Google Drive. A readable spreadsheet of the operator’s own family group is kept there too; no other group is in it.',
       ],
     },
     {

@@ -1,0 +1,139 @@
+<!-- v17.8 (R83 AC7–AC9, design §43.9; approved design "V18 Design/I2 - Admin activity.html") -->
+<app-page-header
+  title="Activity"
+  [subtitle]="layout.isMobile() ? 'Backups, reminders, exports and errors' : 'Backups, reminders, exports and errors · kept 90 days'"
+/>
+
+<!-- A word + an icon on every status, never colour alone (NFR5) -->
+<ng-template #chip let-look>
+  <span class="act-chip" [class]="'act-chip act-chip--' + look.tone">
+    <mat-icon aria-hidden="true">{{ look.icon }}</mat-icon>{{ look.label }}
+  </span>
+</ng-template>
+
+@if (tiles(); as list) {
+  <section class="act-tiles" aria-label="Latest of each job">
+    @for (t of list; track t.job) {
+      <article class="act-tile" [attr.aria-labelledby]="'tile-' + t.job">
+        <div class="act-tile__top">
+          <span class="act-sq" [class]="'act-sq act-sq--' + t.chip.tone" aria-hidden="true"
+            ><mat-icon>{{ t.icon }}</mat-icon></span
+          >
+          <h2 class="act-tile__name" [id]="'tile-' + t.job">{{ t.name }}</h2>
+        </div>
+        <ng-container *ngTemplateOutlet="chip; context: { $implicit: t.chip }" />
+        <p class="act-tile__line">
+          <strong>{{ t.strong }}</strong>{{ t.rest }}<br />{{ t.line2 }}
+        </p>
+      </article>
+    }
+  </section>
+}
+
+<mat-chip-listbox
+  class="act-filters"
+  aria-label="Show"
+  [value]="filter()"
+  [hideSingleSelectionIndicator]="true"
+  (change)="setFilter($event)"
+>
+  @for (f of filters; track f.value) {
+    <mat-chip-option [value]="f.value">
+      {{ f.label }}
+      @if (f.value === 'problems' && newProblems()) {
+        <span class="act-filters__count">{{ newProblems() }}<span class="cdk-visually-hidden"> new</span></span>
+      }
+    </mat-chip-option>
+  }
+</mat-chip-listbox>
+
+@if (loaded()) {
+  @if (days().length) {
+    @if (layout.isMobile()) {
+      @for (day of days(); track day.key) {
+        <h3 class="act-day">
+          <span>{{ day.label }}</span><span aria-hidden="true">{{ day.rows.length }}</span>
+        </h3>
+        <ul class="act-list" [attr.aria-label]="day.label">
+          @for (r of day.rows; track r.item.id) {
+            <li>
+              <button type="button" class="act-row" (click)="open(r.item)">
+                <span class="act-sq" [class]="'act-sq act-sq--' + r.tone" aria-hidden="true"
+                  ><mat-icon>{{ r.icon }}</mat-icon></span
+                >
+                <span class="act-row__mid">
+                  <span class="act-row__title">{{ r.title }}</span>
+                  <span class="act-row__details">{{ r.short }}</span>
+                </span>
+                <span class="act-row__end">
+                  <span class="act-row__time">{{ r.time }}</span>
+                  <ng-container *ngTemplateOutlet="chip; context: { $implicit: r.look }" />
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <table class="act-table">
+        <caption class="cdk-visually-hidden">
+          Activity history, newest first
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="act-table__time">Time</th>
+            <th scope="col" class="act-table__job">Job</th>
+            <th scope="col">Details</th>
+            <th scope="col" class="act-table__status">Status</th>
+            <th scope="col" class="act-table__go"><span class="cdk-visually-hidden">Open</span></th>
+          </tr>
+        </thead>
+        @for (day of days(); track day.key) {
+          <tbody>
+            <tr class="act-table__day">
+              <th scope="colgroup" colspan="5">{{ day.label }}</th>
+            </tr>
+            @for (r of day.rows; track r.item.id) {
+              <tr class="act-table__row" (click)="open(r.item)">
+                <td class="act-table__time">{{ r.time }}</td>
+                <td>
+                  <span class="act-table__jobcell">
+                    <span class="act-sq act-sq--small" [class]="'act-sq act-sq--small act-sq--' + r.tone" aria-hidden="true"
+                      ><mat-icon>{{ r.icon }}</mat-icon></span
+                    >{{ r.title }}
+                  </span>
+                </td>
+                <td class="act-table__details">{{ r.long }}</td>
+                <td><ng-container *ngTemplateOutlet="chip; context: { $implicit: r.look }" /></td>
+                <td class="act-table__go">
+                  <!-- The keyboard way in; a click anywhere on the row does the same -->
+                  <button
+                    mat-icon-button
+                    type="button"
+                    [attr.aria-label]="'Details: ' + r.title + ', ' + day.label + ' ' + r.time"
+                    (click)="$event.stopPropagation(); open(r.item)"
+                  >
+                    <mat-icon>chevron_right</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        }
+      </table>
+    }
+
+    @if (more()) {
+      <div class="act-more">
+        <button mat-stroked-button type="button" (click)="loadMore()" [disabled]="loadingMore()">
+          {{ loadingMore() ? 'Loading…' : 'Load more' }}
+        </button>
+      </div>
+    }
+    <p class="act-hint">{{ layout.isMobile() ? 'Tap a row for details' : 'Click a row for details' }} · kept 90 days</p>
+  } @else if (filter() === 'all') {
+    <app-empty-state icon="history" title="Nothing yet" message="Backups, reminders, exports and errors will show here." />
+  } @else {
+    <app-empty-state icon="history" title="Nothing here" message="Nothing of this kind in the last 90 days." />
+  }
+}

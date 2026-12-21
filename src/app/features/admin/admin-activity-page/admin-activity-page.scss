@@ -1,0 +1,283 @@
+// Admin › Activity (v17.8 R83 AC7–AC9, design §43.9; approved design "V18 Design/I2 - Admin activity.html").
+// Status colours are the fixed amber / red of DESIGN.md §2.3 (--app-warn / --app-over), green = the accent.
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'mixins' as m;
+@use 'breakpoints' as bp;
+@use '../activity-status';
+
+:host {
+  display: block;
+}
+
+// ---------- tiles: 2 × 2, 4 in a row with the side menu ----------
+
+.act-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: v.$space-3;
+
+  @media (min-width: bp.$side-nav-min) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: v.$space-4;
+  }
+}
+
+.act-tile {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  min-width: 0;
+  padding: 14px;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+}
+
+.act-tile__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.act-tile__name {
+  margin: 0;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.act-tile__line {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--app-ink);
+    font-weight: 700;
+  }
+}
+
+// ---------- filter chips: wrap onto two lines (DESIGN.md §6.4 rule 2) ----------
+
+.act-filters {
+  display: block;
+  margin-top: 18px;
+  // DESIGN.md §6.4 choice chips (as in the approved design): pill, 40 high, card fill + shadow, no outline;
+  // chosen = accent-soft fill with accent text.
+  @include mat.chips-overrides(
+    (
+      container-height: 40px,
+      outline-width: 0,
+      label-text-color: var(--app-ink),
+      label-text-size: 15px,
+      label-text-weight: 600,
+      selected-label-text-color: var(--app-accent),
+      flat-selected-outline-width: 0,
+      elevated-container-color: var(--app-card),
+      elevated-selected-container-color: var(--app-accent-soft),
+    )
+  );
+
+  ::ng-deep .mat-mdc-chip-option:not(.mat-mdc-chip-selected) {
+    box-shadow: v.$shadow-card;
+  }
+
+  // Material's listbox is a flex row already; let it wrap.
+  ::ng-deep .mdc-evolution-chip-set__chips {
+    flex-wrap: wrap;
+  }
+}
+
+.act-filters__count {
+  margin-left: v.$space-1;
+  padding: 1px 7px;
+  border-radius: v.$radius-pill;
+  background: var(--app-over);
+  color: v.$surface-card;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+// ---------- history: cards below 960 px ----------
+
+.act-day {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px v.$space-1 v.$space-2;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.act-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+
+  > li + li {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.act-row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -2px;
+  }
+}
+
+.act-row__mid {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.act-row__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.act-row__details {
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.act-row__end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: v.$space-1;
+}
+
+.act-row__time,
+.act-table__time {
+  color: var(--app-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// ---------- history: a table from 960 px (DESIGN.md §1.5) ----------
+
+.act-table {
+  width: 100%;
+  margin-top: v.$space-4;
+  overflow: hidden;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+  font-size: 15px;
+
+  th,
+  td {
+    padding: v.$space-3 v.$space-4;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  thead th {
+    color: var(--app-muted);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  td {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.act-table__time {
+  width: 110px;
+}
+
+.act-table__job {
+  width: 230px;
+}
+
+.act-table__status {
+  width: 190px;
+}
+
+td.act-table__time {
+  font-size: 15px;
+}
+
+.act-table__go {
+  width: 56px;
+  padding-block: 0 !important;
+  color: var(--app-muted);
+}
+
+.act-table__day th {
+  padding: v.$space-2 v.$space-4;
+  border-top: 1px solid var(--app-line);
+  background: v.$surface-muted;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.act-table__row {
+  cursor: pointer;
+
+  &:hover td {
+    background: color-mix(in srgb, var(--app-accent) 4%, transparent);
+  }
+}
+
+.act-table__jobcell {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  font-weight: 600;
+}
+
+.act-table__details {
+  color: var(--app-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+// ---------- end ----------
+
+.act-more {
+  display: flex;
+  justify-content: center;
+  margin-top: v.$space-4;
+}
+
+.act-hint {
+  margin: 14px 0 0;
+  color: var(--app-muted);
+  font-size: 13px;
+  text-align: center;
+}

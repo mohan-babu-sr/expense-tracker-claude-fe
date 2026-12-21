@@ -2,6 +2,8 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import {
+  ActivityPage,
+  ActivityQuery,
   AdminFeedbackPage,
   AdminGroup,
   AdminUser,
@@ -10,7 +12,7 @@ import {
   AdminUserUpdate,
 } from '../../shared/models';
 import { API_URL } from './api-url';
-import { FeedbackBadgeService } from './feedback-badge.service';
+import { AdminBadgeService } from './admin-badge.service';
 
 /** Simple account actions: POST /admin/users/:id/<action> → 204. */
 export type AdminUserAction = 'approve' | 'reject' | 'disable' | 'enable';
@@ -23,7 +25,7 @@ export type AdminUserAction = 'approve' | 'reject' | 'disable' | 'enable';
 export class AdminService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/admin`;
-  private readonly badge = inject(FeedbackBadgeService);
+  private readonly badge = inject(AdminBadgeService);
 
   /** 204; the server also sends a fresh session cookie (other admin sessions are signed out). */
   changePassword(currentPassword: string, newPassword: string, context?: HttpContext): Observable<void> {
@@ -86,17 +88,35 @@ export class AdminService {
     const params = before ? new HttpParams().set('before', before) : undefined;
     return this.http
       .get<AdminFeedbackPage>(`${this.url}/feedback`, { params })
-      .pipe(tap((page) => this.badge.set(page.unread)));
+      .pipe(tap((page) => this.badge.setFeedback(page.unread)));
   }
 
   /** ≤ 50 ids a call (server rule); answers the new unread count, which the badge takes. */
   markFeedbackRead(ids: readonly string[]): Observable<{ unread: number }> {
     return this.http
       .post<{ unread: number }>(`${this.url}/feedback/read`, { ids })
-      .pipe(tap((r) => this.badge.set(r.unread)));
+      .pipe(tap((r) => this.badge.setFeedback(r.unread)));
   }
 
   deleteFeedback(id: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/feedback/${id}`);
+  }
+
+  // ---- activity (v17.8, R83 AC7–AC9, design §43.8 / §43.9) ----
+
+  /** 50 a page, newest first; `before` = the last row's time (Load more). Tiles come with the first page only. */
+  activity(query: ActivityQuery = {}): Observable<ActivityPage> {
+    let params = new HttpParams();
+    if (query.job) params = params.set('job', query.job);
+    if (query.problems) params = params.set('problems', '1');
+    if (query.before) params = params.set('before', query.before);
+    return this.http.get<ActivityPage>(`${this.url}/activity`, { params });
+  }
+
+  /** The admin opened the page: everything up to now is seen; the menu badge goes to 0. */
+  markActivitySeen(): Observable<{ unseen: number }> {
+    return this.http
+      .post<{ unseen: number }>(`${this.url}/activity/seen`, {})
+      .pipe(tap((r) => this.badge.setActivity(r.unseen)));
   }
 }

@@ -22,7 +22,7 @@
           >{{ item.icon }}</mat-icon
         >
       } @else {
-        <!-- v17.7 (R82 AC8): the admin's Feedback carries its unread count -->
+        <!-- v17.7 (R82 AC8): the admin's Feedback carries its unread count, Activity (v17.8) its new problems -->
         <mat-icon
           aria-hidden="true"
           [matBadge]="badgeCount(item)"
@@ -37,7 +37,7 @@
       <span class="cdk-visually-hidden">({{ pendingCount() }} waiting for approval)</span>
     }
     @if (badgeCount(item); as n) {
-      <span class="cdk-visually-hidden">({{ n }} unread)</span>
+      <span class="cdk-visually-hidden">({{ n }} {{ item.badge === 'activity' ? 'new problems' : 'unread' }})</span>
     }
   </a>
 </ng-template>

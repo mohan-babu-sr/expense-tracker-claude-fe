@@ -52,4 +52,9 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Questions and answers, and Write to us, in Help & about',
     'Send feedback: ideas and bugs straight from the app',
   ],
+  '17.8': [
+    'Backups are now made every week and kept 12 months',
+    'Daily reminders go out faster to everyone',
+    'Admin: a new Activity page shows backups, reminders, exports and errors',
+  ],
 };

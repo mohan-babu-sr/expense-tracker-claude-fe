@@ -14,7 +14,7 @@
       routerLinkActive="side-nav__item--active"
       ariaCurrentWhenActive="page"
     >
-      <!-- v17.7 (R82 AC8): the admin's Feedback carries its unread count; the words are for screen readers -->
+      <!-- v17.7 (R82 AC8): the admin's Feedback carries its unread count, Activity (v17.8) its new problems; the words are for screen readers -->
       <mat-icon
         aria-hidden="true"
         [matBadge]="badgeCount(item)"
@@ -24,7 +24,7 @@
       >
       <span>{{ item.label }}</span>
       @if (badgeCount(item); as n) {
-        <span class="cdk-visually-hidden">({{ n }} unread)</span>
+        <span class="cdk-visually-hidden">({{ n }} {{ item.badge === 'activity' ? 'new problems' : 'unread' }})</span>
       }
     </a>
   }
