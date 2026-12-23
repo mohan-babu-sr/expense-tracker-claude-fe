@@ -1,0 +1,62 @@
+@use '@angular/material' as mat;
+@use 'variables' as v;
+
+.delete-user {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+
+  p {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+.delete-user__warning {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: var(--app-over-soft);
+  color: var(--app-over);
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.delete-user__confirm {
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
+
+.delete-user .delete-user__address {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.delete-user__mobile {
+  white-space: nowrap;
+}
+
+// The box lines up with the text above it (Material keeps 11px around the box for touch).
+.delete-user__confirm mat-checkbox {
+  display: block;
+  margin-left: -11px;
+}
+
+.delete-user__error {
+  color: var(--app-over);
+}
+
+// Destructive, like the confirm dialog's Delete: the words say it too (NFR5).
+.delete-user__danger {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--app-over),
+      filled-label-text-color: var(--app-card),
+    )
+  );
+}

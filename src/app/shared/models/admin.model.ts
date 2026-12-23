@@ -4,6 +4,8 @@ import { GroupSummary, UserRole, UserStatus } from './auth.model';
 export interface AdminGroup extends GroupSummary {
   memberCount: number;
   pendingCount: number;
+  /** v18.4 (R91 AC3); missing from an older server. */
+  disabledCount?: number;
   createdAt: string;
 }
 

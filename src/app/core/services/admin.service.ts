@@ -10,7 +10,9 @@ import {
   AdminUserCreate,
   AdminUserQuery,
   AdminUserUpdate,
+  DeletePreview,
 } from '../../shared/models';
+import { skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { AdminBadgeService } from './admin-badge.service';
 
@@ -43,6 +45,11 @@ export class AdminService {
     return this.http.post<AdminGroup>(`${this.url}/groups`, { name, code }, { context });
   }
 
+  /** v18.4 (R91 AC3): only a group without active members (else 409); its data, disabled accounts and requests go too. */
+  deleteGroup(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.url}/groups/${id}`);
+  }
+
   // ---- users ----
 
   listUsers(query: AdminUserQuery = {}): Observable<AdminUser[]> {
@@ -67,14 +74,25 @@ export class AdminService {
     return this.http.post<void>(`${this.url}/users/${id}/reset-pin`, { pin }, { context });
   }
 
-  /** R26 AC9: removes all of a user's fingerprint / Face ID devices (lost phone). PIN and sessions unchanged. */
   /** R61 AC9: for a user who lost their mailbox — they can add a new email in Settings. */
   removeEmail(id: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/users/${id}/email`);
   }
 
+  /** R26 AC9: removes all of a user's fingerprint / Face ID devices (lost phone). PIN and sessions unchanged. */
   removePasskeys(id: string): Observable<{ removed: number }> {
     return this.http.delete<{ removed: number }>(`${this.url}/users/${id}/passkeys`);
+  }
+
+  /** v18.4 (R91 AC4): what deleting this account does — the same plan as the person's own Delete my account. */
+  deletePreview(id: string): Observable<DeletePreview> {
+    return this.http.get<DeletePreview>(`${this.url}/users/${id}/delete-preview`, { context: skipErrorSnackbar() });
+  }
+
+  /** `withGroup`: the admin was told that the whole group goes; without it the server refuses that case (409). */
+  deleteUser(id: string, withGroup: boolean): Observable<void> {
+    const params = new HttpParams().set('withGroup', withGroup);
+    return this.http.delete<void>(`${this.url}/users/${id}`, { params, context: skipErrorSnackbar() });
   }
 
   userAction(id: string, action: AdminUserAction): Observable<void> {

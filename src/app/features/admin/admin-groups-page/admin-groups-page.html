@@ -15,7 +15,7 @@
             <span class="group-row__name">{{ g.name }}</span>
             <span class="group-row__meta">
               <span class="group-row__code">{{ g.code }}</span>
-              · {{ g.memberCount }} {{ g.memberCount === 1 ? 'member' : 'members' }}
+              · <span class="group-row__count">{{ g.memberCount }} {{ g.memberCount === 1 ? 'member' : 'members' }}</span>
               @if (g.pendingCount) {
                 <!-- icon + text (NFR5) -->
                 · <span class="group-row__pending">
@@ -33,6 +33,19 @@
           >
             Users
           </a>
+          @if (!g.memberCount) {
+            <button
+              mat-icon-button
+              type="button"
+              class="group-row__delete"
+              [disabled]="busyId() === g.id"
+              [attr.aria-label]="'Delete group ' + g.name"
+              matTooltip="Delete group"
+              (click)="deleteGroup(g)"
+            >
+              <mat-icon>delete</mat-icon>
+            </button>
+          }
         </li>
       }
     </ul>

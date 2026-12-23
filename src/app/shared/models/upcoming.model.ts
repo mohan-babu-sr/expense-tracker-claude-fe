@@ -27,12 +27,16 @@ export interface Upcoming {
   paidAmount?: number;
   /** R87 AC6: 0 = Off; missing from an older server = 3. */
   remindDays?: RemindDays;
+  /** Open ones: the same bill in Plan › Regular that month (R89 AC11); `canTick` false = that month hasn't started. */
+  regular?: { name: string; canTick: boolean } | null;
+  /** Done ones that I marked done a moment ago: Undo works until then (R90 AC1). */
+  undoUntil?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-/** What happened when it was marked done (R87 AC2, AC7). */
-export type UpcomingOutcome = 'added' | 'not_counted' | 'not_added' | 'skipped';
+/** What happened when it was marked done (R87 AC2, AC7). `regular` = it is in Plan › Regular already (R89 AC11). */
+export type UpcomingOutcome = 'added' | 'not_counted' | 'not_added' | 'skipped' | 'regular';
 
 /** Body of POST /upcoming/:id/done; `expense` for `added` and `not_counted`. */
 export interface UpcomingDoneInput {

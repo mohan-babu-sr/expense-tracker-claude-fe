@@ -22,6 +22,12 @@
 <div class="upcoming-item">
   @if (isDone()) {
     <div class="upcoming-item__main"><ng-container [ngTemplateOutlet]="body" /></div>
+    @if (undoable()) {
+      <!-- round like the tick: a wide button would cut the name on a phone -->
+      <button type="button" class="upcoming-item__tick upcoming-item__tick--undo" (click)="undo.emit(item())" [matTooltip]="'Undo'" [attr.aria-label]="'Undo ' + item().title">
+        <mat-icon aria-hidden="true">undo</mat-icon>
+      </button>
+    }
   } @else {
     <button type="button" class="upcoming-item__main upcoming-item__main--button" (click)="edit.emit(item())">
       <span class="cdk-visually-hidden">Edit&nbsp;</span>

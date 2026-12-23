@@ -1,0 +1,54 @@
+<h2 mat-dialog-title>Delete {{ user.name }}'s account?</h2>
+
+<mat-dialog-content class="delete-user">
+  @if (plan(); as p) {
+    @if (p.lastMember) {
+      <p class="delete-user__warning" role="note">
+        <mat-icon aria-hidden="true">warning</mat-icon>
+        <span>
+          {{ user.name }} is the only member of <strong>{{ p.groupName }}</strong>. The group and everything in it are deleted:
+          expenses, plan, budgets, categories, notes.
+          @if (p.pendingCount) {
+            {{ p.pendingCount === 1 ? '1 person waiting to join is' : p.pendingCount + ' people waiting to join are' }} turned away.
+          }
+        </span>
+      </p>
+    }
+    <p>
+      <strong>Deleted for good:</strong> their sign-in, email, notifications and private notes.
+      @if (!p.lastMember && p.groupName) {
+        <strong>Stays in {{ p.groupName }}:</strong> what they entered, under "Former member".
+      }
+    </p>
+    @if (p.nextOwner; as next) {
+      <p>{{ next.name }} becomes the owner of {{ p.groupName }}.</p>
+    }
+
+    <div class="delete-user__confirm">
+      @if (user.email) {
+        <p>Only if they wrote to you from this address:</p>
+        <p class="delete-user__address">{{ user.email }}</p>
+      } @else {
+        <p>This account has no email. Call <span class="delete-user__mobile">+91 {{ user.mobile }}</span> and ask whether they want this.</p>
+      }
+      <mat-checkbox [formControl]="tick" (change)="tickMissing.set(false)" [aria-describedby]="tickMissing() ? 'delete-user-error' : ''">
+        They asked for this themselves
+      </mat-checkbox>
+      @if (tickMissing()) {
+        <p class="delete-user__error" id="delete-user-error" role="alert">Tick this first</p>
+      }
+    </div>
+  } @else if (!error()) {
+    <p role="status">Loading…</p>
+  }
+  @if (error(); as message) {
+    <p class="delete-user__error" role="alert">{{ message }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close [disabled]="deleting()">Cancel</button>
+  <button mat-flat-button type="button" class="delete-user__danger" [disabled]="!plan() || deleting()" (click)="remove()">
+    {{ deleting() ? 'Deleting…' : 'Delete account' }}
+  </button>
+</mat-dialog-actions>

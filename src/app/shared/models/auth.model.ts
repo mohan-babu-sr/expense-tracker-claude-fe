@@ -3,19 +3,11 @@
 export type UserRole = 'owner' | 'member';
 export type UserStatus = 'pending' | 'active' | 'disabled';
 
-/** "Remind me N days before" choices (R28 AC2). */
-export const NOTIFY_DAYS_BEFORE = [1, 3, 7] as const;
-export type NotifyDaysBefore = (typeof NOTIFY_DAYS_BEFORE)[number];
-
 /** What I want notifications about — account-wide, all my devices (R28 AC2, design §16.2). */
 export interface NotifyPrefs {
-  upcoming: boolean;
-  daysBefore: NotifyDaysBefore;
   budget: boolean;
   /** Month recap on the 1st (R32, v10). */
   recap: boolean;
-  /** v17.2 (R77 AC7): someone asks to join — owners only (the switch is hidden from members). */
-  join: boolean;
 }
 
 /** Safe to spend and upcoming payments (R43 AC2, v12): don't include / show a separate line / subtract them. */
@@ -40,6 +32,10 @@ export interface AppUser {
   prefs?: UserPrefs;
   /** Verified email for "Forgot PIN" (R61); null = none yet. Missing from an older server → treat as null. */
   email?: string | null;
+  /** The Terms / Privacy version they agreed to; null = an account from before v17.3. */
+  consentVersion?: number | null;
+  /** v18.4 (R91 AC5): added by the admin and hasn't agreed yet. */
+  mustAgree?: boolean;
 }
 
 export interface GroupSummary {

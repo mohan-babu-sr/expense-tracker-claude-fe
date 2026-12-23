@@ -22,7 +22,6 @@ export interface MonthAmount {
   amount: number;
 }
 
-/** GET /dashboard?month= (design §2, R7, R8 AC4). */
 /** GET /api/dashboard/recap — one month in short, opened from its notification (R32 AC1, R84 AC7, design §18.7, §44.5). No salaries. */
 export interface MonthRecap {
   /** `YYYY-MM` — the month that ended. */

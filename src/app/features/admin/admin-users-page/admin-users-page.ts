@@ -10,6 +10,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { AdminGroup, AdminUser, UserStatus } from '../../../shared/models';
 import { AdminUserDialog, AdminUserDialogData } from '../admin-user-dialog/admin-user-dialog';
+import { DeleteUserDialog } from '../delete-user-dialog/delete-user-dialog';
 import { ResetPinDialog } from '../reset-pin-dialog/reset-pin-dialog';
 
 interface StatusInfo {
@@ -28,7 +29,7 @@ export const STATUS_INFO: Record<UserStatus, StatusInfo> = {
 const CONFIRM: Partial<Record<AdminUserAction, (u: AdminUser) => { title: string; message: string; confirmText: string }>> = {
   reject: (u) => ({
     title: `Reject ${u.name}?`,
-    message: `Their pending account (+91 ${u.mobile}) will be removed. They can register again later.`,
+    message: `+91 ${u.mobile} · Their request is removed. They can ask again.`,
     confirmText: 'Reject',
   }),
   disable: (u) => ({
@@ -225,6 +226,20 @@ export class AdminUsersPage {
         },
         error: () => this.busyId.set(null),
       });
+  }
+
+  /** v18.4 (R91 AC4). */
+  protected deleteAccount(user: AdminUser): void {
+    this.dialog
+      .open<DeleteUserDialog, AdminUser, boolean>(DeleteUserDialog, {
+        data: user,
+        width: '480px',
+        maxWidth: 'calc(100vw - 32px)',
+        autoFocus: 'dialog', // not the tick or the red button
+      })
+      .afterClosed()
+      .pipe(filter(Boolean))
+      .subscribe(() => this.refresh());
   }
 
   /** Users + groups (member / pending counts change with every action). */

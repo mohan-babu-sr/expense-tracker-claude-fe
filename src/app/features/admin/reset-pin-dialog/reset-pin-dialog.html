@@ -19,10 +19,32 @@
         <mat-error>PIN must be 4 to 6 digits</mat-error>
       }
     </mat-form-field>
+
+    <!-- v18.2 (R89 AC13): a stranger who knows the mobile number must not get a new PIN -->
+    @if (confirmers(); as people) {
+      <div class="dialog-form__confirm">
+        <p class="dialog-form__who">
+          @if (!people.length) {
+            Nobody else in a group can confirm this: check yourself who is asking.
+          } @else if (user.role === 'owner') {
+            {{ user.name }} is the owner of {{ user.group?.name }}. Ask another member first:
+          } @else {
+            Ask the owner of {{ user.group?.name }} first:
+          }
+        </p>
+        @for (p of people; track p.id) {
+          <p class="dialog-form__person">{{ p.name }} · +91 {{ p.mobile }}</p>
+        }
+        <mat-checkbox formControlName="confirmed" [aria-describedby]="tickMissing() ? 'confirm-error' : ''">{{ tickLabel() }}</mat-checkbox>
+        @if (tickMissing()) {
+          <p class="dialog-form__error" id="confirm-error" role="alert">Tick this first</p>
+        }
+      </div>
+    }
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
     <button mat-button type="button" mat-dialog-close>Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Reset PIN' }}</button>
+    <button mat-flat-button type="submit" [disabled]="saving() || !confirmers()">{{ saving() ? 'Saving…' : 'Reset PIN' }}</button>
   </mat-dialog-actions>
 </form>

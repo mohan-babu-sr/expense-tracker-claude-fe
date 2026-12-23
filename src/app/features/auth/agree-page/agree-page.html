@@ -1,0 +1,56 @@
+<!-- v18.4 (R91 AC5–AC6, design §51.2) -->
+<app-auth-card [title]="firstTime ? 'Before you start' : 'Our terms have changed'">
+  @if (firstTime) {
+    <p class="agree__text">Hi {{ name }}, your account is ready. Please read these two short pages first.</p>
+    <div class="agree__consent" [class.is-error]="tickMissing()">
+      <mat-checkbox [formControl]="tick" (change)="tickMissing.set(false)" [aria-describedby]="tickMissing() ? 'agree-error' : ''">
+        I am 16 or older and agree to the
+        <a class="agree__link" routerLink="/terms" target="_blank" rel="noopener">Terms of use</a>
+        and the
+        <a class="agree__link" routerLink="/privacy" target="_blank" rel="noopener">Privacy policy</a>.
+      </mat-checkbox>
+      @if (tickMissing()) {
+        <p class="agree__error" id="agree-error" role="alert">
+          <mat-icon aria-hidden="true">error</mat-icon>
+          <span>Tick the box to continue</span>
+        </p>
+      }
+    </div>
+  } @else {
+    @if (changes.length) {
+      <p class="agree__text">What is new:</p>
+      <ul class="agree__changes">
+        @for (line of changes; track line) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+    }
+    <p class="agree__text">
+      Please read the
+      <a class="agree__link" routerLink="/terms" target="_blank" rel="noopener">Terms of use</a>
+      and the
+      <a class="agree__link" routerLink="/privacy" target="_blank" rel="noopener">Privacy policy</a>.
+      @if (applies) {
+        They apply from {{ applies | date: 'd MMM y' }}.
+      }
+      With Continue you agree to them.
+    </p>
+  }
+
+  @if (error(); as message) {
+    <p class="auth-form__error" role="alert">{{ message }}</p>
+  }
+
+  <div class="agree__actions">
+    <button mat-flat-button class="app-primary" type="button" [disabled]="saving()" (click)="agree()">
+      {{ saving() ? 'Saving…' : firstTime ? 'Agree and continue' : 'Continue' }}
+    </button>
+    <button matButton="tonal" class="app-big" type="button" (click)="signOut()">
+      <mat-icon>logout</mat-icon>
+      Sign out
+    </button>
+    @if (canDelete) {
+      <button matButton class="agree__delete" type="button" (click)="deleteAccount()">Delete my account</button>
+    }
+  </div>
+</app-auth-card>

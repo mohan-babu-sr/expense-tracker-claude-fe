@@ -69,7 +69,7 @@
     </h2>
     <ul class="group__list">
       @for (item of g.items; track item.id) {
-        <li><app-upcoming-item [item]="item" (edit)="edit($event)" (done)="markDone($event)" /></li>
+        <li><app-upcoming-item [item]="item" [undoable]="undoable(item)" (edit)="edit($event)" (done)="markDone($event)" (undo)="undo($event)" /></li>
       }
     </ul>
   </section>

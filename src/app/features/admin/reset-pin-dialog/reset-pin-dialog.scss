@@ -11,3 +11,25 @@
   font: var(--mat-sys-body-medium);
   color: var(--mat-sys-on-surface-variant);
 }
+
+.dialog-form__confirm {
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
+
+.dialog-form__who,
+.dialog-form__person,
+.dialog-form__error {
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.dialog-form__person {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dialog-form__error {
+  color: var(--app-over);
+}

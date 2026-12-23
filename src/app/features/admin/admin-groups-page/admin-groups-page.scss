@@ -64,6 +64,15 @@
   }
 }
 
+.group-row__count {
+  white-space: nowrap;
+}
+
+.group-row__delete {
+  flex-shrink: 0;
+  color: var(--app-over);
+}
+
 .group-row__link {
   flex-shrink: 0;
   min-height: v.$touch-target;

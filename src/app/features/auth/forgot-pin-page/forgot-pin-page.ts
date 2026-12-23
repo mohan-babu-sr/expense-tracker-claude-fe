@@ -5,7 +5,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { LEGAL } from '../../../core/legal';
-import { AuthService, homeUrl } from '../../../core/services/auth.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
@@ -115,7 +115,7 @@ export class ForgotPinPage {
     this.auth.resetPin(this.account(), this.code, this.pinForm.controls.newPin.value).subscribe({
       next: (me) => {
         this.notify.success('PIN changed. Your other devices were signed out.');
-        void this.router.navigateByUrl(homeUrl(me));
+        void this.router.navigateByUrl(this.auth.landingUrl(me));
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);

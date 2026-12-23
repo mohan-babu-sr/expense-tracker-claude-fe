@@ -73,4 +73,20 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Shared notes use your colour theme; private notes are plain',
     'While a page loads, the grey shapes match the page, so nothing jumps',
   ],
+  '18.2': [
+    'Mark done: "Already in Regular" ticks the bill in Plan, so it isn\'t counted twice',
+    'Owners can delete a used category: its expenses move to another one first',
+    'A new PIN also stops notifications on your other devices',
+    'A payment due on the 31st goes back to the 31st after a short month',
+  ],
+  '18.3': [
+    'Upcoming › Done: a round Undo button on the row for 10 minutes',
+    'Owners always see join requests in the bell, even without phone notifications',
+    'Tapped a notification while signed out? After sign-in you land on its page',
+  ],
+  '18.4': [
+    'An email tells you when your request to join a group is approved or not',
+    'When the connection drops, you see a message instead of endless loading',
+    'If the Terms or the Privacy policy change, the app shows you what is new',
+  ],
 };

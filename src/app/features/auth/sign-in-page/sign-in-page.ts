@@ -4,7 +4,7 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
-import { AuthService, homeUrl } from '../../../core/services/auth.service';
+import { AuthService, mustAgree } from '../../../core/services/auth.service';
 import {
   AuthenticationOptions,
   OPTIONS_MAX_AGE_MS,
@@ -108,7 +108,7 @@ export class SignInPage {
       }
       this.options = null; // a challenge is single use
       const me = await this.passkeys.signInOnDevice(options);
-      void this.router.navigateByUrl(homeUrl(me)).then(() => this.offerEmail(me)); // no PIN known → it asks
+      void this.router.navigateByUrl(this.auth.landingUrl(me)).then(() => this.offerEmail(me)); // no PIN known → it asks
     } catch (err) {
       this.passkeyBusy.set(false);
       this.prefetch();
@@ -159,7 +159,7 @@ export class SignInPage {
     this.submitting.set(true);
     this.codeError.set(null);
     this.auth.signInEmailVerify(this.emailForm.controls.email.value.trim(), code).subscribe({
-      next: (me) => void this.router.navigateByUrl(homeUrl(me)).then(() => this.offerPasskey(me)),
+      next: (me) => void this.router.navigateByUrl(this.auth.landingUrl(me)).then(() => this.offerPasskey(me)),
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
         this.codeError.set(err.error?.errors?.code ?? errorMessage(err));
@@ -186,7 +186,7 @@ export class SignInPage {
     this.auth.login(normalizeMobile(mobile), pin).subscribe({
       next: (me) => {
         this.slowFlag.stop();
-        void this.router.navigateByUrl(homeUrl(me)).then(() => this.offerPasskey(me, pin));
+        void this.router.navigateByUrl(this.auth.landingUrl(me)).then(() => this.offerPasskey(me, pin));
       },
       error: (err: HttpErrorResponse) => {
         this.slowFlag.stop();
@@ -202,7 +202,7 @@ export class SignInPage {
    * dialog in memory so it doesn't ask again (dropped when the dialog closes); after an email code it asks for it.
    */
   private offerPasskey(me: Me, pin?: string): void {
-    if (me.kind !== 'user') return;
+    if (me.kind !== 'user' || mustAgree(me)) return; // R91 AC5: agree first; that page offers the email itself
     if (!this.passkeys.shouldOffer(me)) {
       this.offerEmail(me, pin); // R61 AC8: at most one offer per sign-in — fingerprint first
       return;
@@ -212,7 +212,7 @@ export class SignInPage {
 
   /** R61 AC8: one-time "Add an email" for accounts without one. The PIN (if just typed) stays in memory only. */
   private offerEmail(me: Me, pin?: string): void {
-    if (me.kind !== 'user' || !EmailDialog.shouldOffer(me)) return;
+    if (me.kind !== 'user' || mustAgree(me) || !EmailDialog.shouldOffer(me)) return;
     EmailDialog.open(this.dialog, { pin, offer: true, userId: me.user.id }).subscribe();
   }
 }

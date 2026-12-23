@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { SharedModule } from '../../shared/shared-module';
 
 import { AdminSignInPage } from './admin-sign-in-page/admin-sign-in-page';
+import { AgreePage } from './agree-page/agree-page';
 import { AuthCard } from './auth-card/auth-card';
 import { AuthRoutingModule } from './auth-routing-module';
 import { ChangeCodeSheet } from './change-code-sheet/change-code-sheet';
@@ -26,6 +27,7 @@ import { WelcomePage } from './welcome-page/welcome-page';
     ChangeCodeSheet,
     GroupChoice,
     NoGroupPage,
+    AgreePage,
   ],
   imports: [SharedModule, AuthRoutingModule],
 })

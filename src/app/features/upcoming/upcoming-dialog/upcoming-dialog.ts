@@ -19,8 +19,11 @@ export interface UpcomingDialogData {
   item?: Upcoming;
 }
 
-/** The saved item, or 'delete' = the person pressed Delete (the page asks, deletes and offers Undo). */
-export type UpcomingDialogResult = Upcoming | 'delete';
+/**
+ * The saved item, 'delete' = the person pressed Delete (the page asks, deletes and offers Undo), or 'reload' = someone else
+ * marked it done meanwhile (R89 AC4).
+ */
+export type UpcomingDialogResult = Upcoming | 'delete' | 'reload';
 
 /**
  * Add / edit an upcoming item (R14 AC1, AC4). Same responsive pattern as the expense form (R1 AC4):
@@ -139,6 +142,7 @@ export class UpcomingDialog {
           }
         }
         if (!mapped) this.notification.error(errorMessage(err));
+        if (err.error?.code === 'ALREADY_DONE') this.dialogRef.close('reload');
       },
     });
   }

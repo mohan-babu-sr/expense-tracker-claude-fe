@@ -60,7 +60,7 @@ const PRIVACY: LegalText = {
       full: [
         'We use your data only to run the app for you and your group: show your month, budgets and plan, send the sign-in codes and notifications you ask for, and keep backups so nothing is lost.',
         'We don’t show ads, don’t build profiles about you and never sell or rent your data to anyone.',
-        'Emails are only about your account — sign-in codes, PIN resets and email changes. No marketing.',
+        'Emails are only about your account — sign-in codes, PIN resets, email changes, the answer to a request to join a group, and a deleted account. No marketing.',
       ],
     },
     {
@@ -74,7 +74,7 @@ const PRIVACY: LegalText = {
         'Salaries are shared with the group but stay hidden on screen until a member unlocks them with their own PIN or Face ID.',
         'Members see each other’s mobile numbers only as the last 5 digits, and never each other’s email.',
         'If you leave a group or are removed from it, its members still see what you entered there, under your name.',
-        'The person who runs the app (see "Who runs the app") has an admin screen with accounts — name, mobile number, email, group and status — to help with sign-in problems, join approvals and PIN resets. It doesn’t show expenses or salaries. They can reach the database itself, and only look there to keep the service running or when you ask for help.',
+        'The person who runs the app (see "Who runs the app") has an admin screen with accounts — name, mobile number, email, group and status — to help with sign-in problems, join approvals and PIN resets, to delete an account when you ask for it, and to delete a group that has no members left. It doesn’t show expenses or salaries. They can reach the database itself, and only look there to keep the service running or when you ask for help.',
         'Service providers run parts of the service for us, and use the data only for that: MongoDB Atlas (the database), Render (the server), Vercel (the website), Brevo (sending emails), Google Drive (the weekly backups, in the operator’s own Google account), and the Apple and Google push services (delivering the notifications you turned on — they get only an encrypted message).',
         'We share data with the authorities only when Indian law requires it.',
       ],
@@ -140,7 +140,7 @@ const PRIVACY: LegalText = {
       full: [
         'Questions, requests about your data or complaints: write to {email}.',
         'Grievance officer: {operator}, at the same address. We reply within 2 working days.',
-        'When this policy changes, the date at the top changes too.',
+        'When this policy changes, the date at the top changes too. Important changes are shown to you in the app.',
       ],
     },
   ],
@@ -158,7 +158,7 @@ const TERMS: LegalText = {
         'You must be 16 or older to use ExpenseTracker.',
         'One account per person. Don’t share your account, and don’t create one for someone else.',
         'Give your real name, your own mobile number and an email address you can read.',
-        'By creating an account you agree to these terms and to the Privacy policy.',
+        'By creating an account you agree to these terms and to the Privacy policy. If we made the account for you, the app asks you to agree when you first sign in.',
       ],
     },
     {
@@ -225,10 +225,10 @@ const TERMS: LegalText = {
       icon: 'edit_note',
       id: 'changes',
       title: 'Changes to these terms',
-      summary: 'When the terms change, the date at the top changes too.',
+      summary: 'Important changes are shown to you in the app. The date at the top says when the texts last changed.',
       full: [
         'We may update these terms and the Privacy policy. The "Last updated" date shows when.',
-        'For important changes we will tell you in the app before they apply. If you keep using the app after a change, you accept the new terms.',
+        'For important changes the app shows you what is new, and from when it applies, the next time you open it. You choose Continue to agree, or you can delete your account there.',
       ],
     },
     {

@@ -293,7 +293,6 @@ export class QuickAdd {
       });
   }
 
-  /** R53 AC3: the full form with everything typed so far. */
   /** R55 AC1: close (nothing saved) and open the Add several page. */
   protected addSeveral(): void {
     this.dialogRef.close();

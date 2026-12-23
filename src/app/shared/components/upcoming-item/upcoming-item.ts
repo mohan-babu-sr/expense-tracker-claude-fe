@@ -10,6 +10,7 @@ export const OUTCOME_WORDS: Readonly<Record<UpcomingOutcome, string>> = {
   not_counted: 'Added, not counted',
   not_added: 'Not added to Expenses',
   skipped: 'Skipped',
+  regular: 'Paid as a regular payment',
 };
 
 /**
@@ -30,8 +31,12 @@ export const OUTCOME_WORDS: Readonly<Record<UpcomingOutcome, string>> = {
 export class UpcomingItem {
   readonly item = input.required<Upcoming>();
 
+  /** v18.3 (R90 AC1): a done one I can still take back. */
+  readonly undoable = input(false);
+
   readonly edit = output<Upcoming>();
   readonly done = output<Upcoming>();
+  readonly undo = output<Upcoming>();
 
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
 

@@ -1,0 +1,82 @@
+// v18.4 (R91 AC5–AC6) — the sign-up tick's box (register page) and the ways out of the no-group page.
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use '../auth-form';
+
+.agree__text {
+  margin: 0 0 v.$space-4;
+  line-height: 1.5;
+}
+
+.agree__changes {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-4;
+  padding: 14px v.$space-4 14px v.$space-6;
+  border-radius: 20px;
+  background: var(--app-accent-soft);
+  line-height: 1.5;
+}
+
+.agree__consent {
+  padding: v.$space-2 v.$space-3 v.$space-2 v.$space-1;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: var(--app-accent-soft);
+
+  &.is-error {
+    border-color: var(--app-over);
+  }
+
+  // Stays ≥ 16px (iPhone, CLAUDE.md) — Material's own label tokens.
+  --mat-checkbox-label-text-size: 1rem;
+  --mat-checkbox-label-text-line-height: 1.4;
+}
+
+.agree__link {
+  color: var(--app-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.agree__error {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: v.$space-1 0 0 v.$space-3;
+  color: var(--app-over);
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.agree__actions {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+  margin-top: v.$space-5;
+}
+
+.agree__delete {
+  min-height: 48px;
+  @include mat.button-overrides(
+    (
+      text-label-text-color: var(--app-over),
+    )
+  );
+}

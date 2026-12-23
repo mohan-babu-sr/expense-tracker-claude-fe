@@ -1,4 +1,4 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Category, CategoryInput } from '../../shared/models';
@@ -24,8 +24,12 @@ export class CategoryService {
     return this.http.put<Category>(`${this.url}/${id}`, input, { context });
   }
 
-  /** 409 when the category is used by expenses or is "Other". */
-  delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${id}`);
+  /**
+   * 409 when the category is used by expenses or is "Other". `moveTo` (owner only, v18.2 R89 AC12): its expenses and
+   * upcoming payments go to that category first.
+   */
+  delete(id: string, moveTo?: string, context?: HttpContext): Observable<void> {
+    const params = moveTo ? new HttpParams().set('moveTo', moveTo) : undefined;
+    return this.http.delete<void>(`${this.url}/${id}`, { params, context });
   }
 }

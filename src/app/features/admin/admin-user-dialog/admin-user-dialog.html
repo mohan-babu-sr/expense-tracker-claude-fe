@@ -68,7 +68,10 @@
         <span>
           {{ user?.name }} will be signed out and must sign in again.
           @if (movesGroup()) {
-            Their past expenses stay with the old group.
+            Their past expenses stay with the old group; their private notes in it and their notifications list are deleted.
+            @if (leavesEmpty()) {
+              {{ user?.group?.name }} is then without members; you can delete it on the Groups page.
+            }
           }
         </span>
       </p>

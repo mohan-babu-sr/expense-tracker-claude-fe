@@ -15,19 +15,30 @@ import {
 } from '../../shared/models';
 import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { APP_VERSION } from '../app-version';
+import { LEGAL } from '../legal';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
 import { clearNoteDrafts } from '../../shared/utils/note-drafts';
 import { clearShapes } from '../../shared/utils/page-shape';
 
-/** A 401 from /auth/me: there is no valid session on this device. */
 /** The expense's member left the group (or the account is gone) — R23 AC5. */
 function isFormerPayer(item: { user?: { active?: boolean } | null }): boolean {
   return item.user == null || item.user.active === false;
 }
 
+/** A 401 from /auth/me: there is no valid session on this device. */
 function isSignedOut(err: unknown): boolean {
   return err instanceof HttpErrorResponse && err.status === 401;
+}
+
+/**
+ * v18.4 (R91 AC5–AC6): must read and agree first — added by the admin, or the texts changed since they agreed. An account from
+ * before v17.3 (null) is asked only once the texts change (R78 AC5); an older server sends neither field.
+ */
+export function mustAgree(me: Me | null): boolean {
+  if (me?.kind !== 'user') return false;
+  const { mustAgree: added, consentVersion } = me.user;
+  return !!added || (consentVersion !== undefined && (consentVersion ?? 1) < LEGAL.version);
 }
 
 /**
@@ -37,6 +48,7 @@ function isSignedOut(err: unknown): boolean {
 export function homeUrl(me: Me | null): string {
   if (!me) return '/welcome';
   if (me.kind === 'admin') return '/admin';
+  if (mustAgree(me)) return '/agree';
   if (me.status === 'pending') return '/pending';
   return me.group ? '/dashboard' : '/no-group';
 }
@@ -244,7 +256,13 @@ export class AuthService {
     return this.http.put<Me>(`${API_URL}/me`, { name }, { context }).pipe(tap((me) => this.state.set(me)));
   }
 
-  /** PUT /me/pin — other devices are signed out; this one gets a fresh cookie. */
+  /** v18.4 (R91 AC5–AC6): agreed to the texts as they are now. */
+  agree(): Observable<Me> {
+    return this.http
+      .put<Me>(`${API_URL}/me/consent`, { version: LEGAL.version }, { context: skipErrorSnackbar() })
+      .pipe(tap((me) => this.state.set(me)));
+  }
+
   /** Settings → Email (R61 AC7) step 1: current PIN + the new address → a code goes to that address. */
   emailStart(pin: string, email: string): Observable<CodeSent> {
     return this.http.post<CodeSent>(`${API_URL}/me/email/start`, { pin, email }, { context: skipErrorSnackbar() });
@@ -257,8 +275,10 @@ export class AuthService {
       .pipe(tap((me) => this.state.set(me)));
   }
 
+  /** PUT /me/pin: other devices are signed out and stop getting notifications; `endpoint` = this one keeps them (R89 AC3). */
   changePin(currentPin: string, newPin: string, context?: HttpContext): Observable<void> {
-    return this.http.put<void>(`${API_URL}/me/pin`, { currentPin, newPin }, { context });
+    const endpoint = this.push().currentEndpoint();
+    return this.http.put<void>(`${API_URL}/me/pin`, { currentPin, newPin, ...(endpoint && { endpoint }) }, { context });
   }
 
   /**
@@ -409,7 +429,23 @@ export class AuthService {
   /** Forget the account locally (after logout, or when the server says the session ended). */
   clear(): void {
     this.state.set(null);
+    this.returnUrl = null;
     this.forgetOnDevice();
+  }
+
+  /** v18.3 (R90 AC3): the page someone wanted while signed out — a tapped notification, a shortcut, a link. Memory only. */
+  private returnUrl: string | null = null;
+
+  rememberUrl(url: string): void {
+    this.returnUrl = url;
+  }
+
+  /** Where to go after signing in: the page wanted before (once, only for a member with a group), else `homeUrl`. */
+  landingUrl(me: Me): string {
+    if (mustAgree(me)) return homeUrl(me); // the page wanted waits until they have agreed
+    const url = this.returnUrl;
+    this.returnUrl = null;
+    return (homeUrl(me) === '/dashboard' && url) || homeUrl(me);
   }
 
   /** What must not outlive the session on this device: unsaved, maybe private note text (R44); the pages' last shapes (R88). */

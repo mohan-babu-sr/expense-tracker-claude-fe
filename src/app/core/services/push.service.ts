@@ -71,6 +71,7 @@ export class PushService {
     effect(() => {
       const me = this.auth.userMe();
       const sub = this.subscription();
+      if (!me) this.syncedFor = null; // signed out: after a PIN reset the server has dropped this device (R89 AC3)
       if (!me || !sub || this.permission() !== 'granted' || this.syncedFor === me.user.id) return;
       this.syncedFor = me.user.id;
       this.save(sub).catch(() => (this.syncedFor = null));

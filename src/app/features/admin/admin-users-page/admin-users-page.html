@@ -90,6 +90,13 @@
         <span>Enable</span>
       </button>
     }
+    <!-- v18.4 (R91 AC4): asked for by email; a waiting request is rejected instead -->
+    @if (u.status !== 'pending') {
+      <button mat-menu-item type="button" (click)="deleteAccount(u)">
+        <mat-icon>delete</mat-icon>
+        <span>Delete account</span>
+      </button>
+    }
   </mat-menu>
 </ng-template>
 

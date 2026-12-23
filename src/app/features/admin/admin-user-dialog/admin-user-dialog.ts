@@ -65,6 +65,11 @@ export class AdminUserDialog {
     { initialValue: false },
   );
 
+  /** v18.4 (R91 AC3): nobody active stays behind in the old group. */
+  protected leavesEmpty(): boolean {
+    return this.user?.status === 'active' && this.groups.find((g) => g.id === this.user?.groupId)?.memberCount === 1;
+  }
+
   protected save(): void {
     if (this.form.invalid || this.saving()) {
       this.form.markAllAsTouched();

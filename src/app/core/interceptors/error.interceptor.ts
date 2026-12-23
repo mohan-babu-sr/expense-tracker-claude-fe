@@ -65,7 +65,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (!(error instanceof HttpErrorResponse)) return throwError(() => error);
 
       if (error.status === 401 && !req.context.get(SKIP_AUTH_REDIRECT)) {
-        auth.clear();
+        const member = auth.userMe();
+        // Only the first 401 of a page: a second clear() would forget the page remembered here.
+        if (auth.me()) auth.clear();
+        // R90 AC3: the session ended → back to this page after signing in.
+        if (member) auth.rememberUrl(router.serializeUrl(router.getCurrentNavigation()?.extractedUrl ?? router.parseUrl(router.url)));
         void router.navigateByUrl('/welcome');
       } else if (error.status === 403 && error.error?.code === 'PENDING') {
         void router.navigateByUrl('/pending');

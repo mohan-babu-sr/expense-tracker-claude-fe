@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
-import { Subscription, filter, switchMap, tap } from 'rxjs';
+import { EMPTY, Subscription, catchError, filter, interval, switchMap, tap } from 'rxjs';
 import { LayoutService } from '../../../core/services/layout.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -52,6 +52,8 @@ export class UpcomingPage {
   protected readonly status = signal<'open' | 'done'>('open');
   protected readonly items = signal<Upcoming[] | null>(null);
   private request?: Subscription;
+  /** Ticks every 30 s, so Undo leaves the Done list when its 10 minutes are over (R90 AC1). */
+  private readonly clock = signal(Date.now());
 
   /** R87 AC1 — the server already sorts by due date, so each group stays sorted. Empty groups are hidden. */
   protected readonly groups = computed<UpcomingGroup[]>(() => {
@@ -98,6 +100,9 @@ export class UpcomingPage {
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
+    interval(30_000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.clock.set(Date.now()));
     effect(() => {
       this.status();
       this.items.set(null); // the other list → placeholders; a reload keeps what is on screen
@@ -153,12 +158,36 @@ export class UpcomingPage {
       });
   }
 
+  protected undoable(item: Upcoming): boolean {
+    return !!item.undoUntil && Date.parse(item.undoUntil) > this.clock();
+  }
+
+  /** R90 AC1: Undo from the Done list — the same as the message's Undo. Too late, or the next one is done → said, reloaded. */
+  protected undo(item: Upcoming): void {
+    this.upcomingService.undoDone(item.id).subscribe({
+      next: () => {
+        if (item.paidAmount !== undefined) this.expenseEvents.notifyChanged();
+        this.notification.success('Undone: the payment is open again');
+        this.load();
+      },
+      error: () => this.load(),
+    });
+  }
+
   /** R14 AC4 (same flow as R4): confirm → delete → "Item deleted · UNDO" (5 s) → restore on Undo. */
   protected remove(item: Upcoming): void {
     ConfirmDialog.open(this.dialog, { title: 'Delete upcoming item?', message: `${item.title} · ${inrExact(item.amount)}` })
       .pipe(
         filter(Boolean),
-        switchMap(() => this.upcomingService.delete(item.id)),
+        switchMap(() =>
+          this.upcomingService.delete(item.id).pipe(
+            // Marked done by someone else meanwhile (R89 AC4): the message is shown already → the list as it is now.
+            catchError(() => {
+              this.load();
+              return EMPTY;
+            }),
+          ),
+        ),
         tap(() => this.load()),
         switchMap(() => this.notification.undo('Item deleted')),
         switchMap(() => this.upcomingService.restore(item.id)),

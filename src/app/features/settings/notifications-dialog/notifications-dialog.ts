@@ -10,7 +10,7 @@ import { PushService } from '../../../core/services/push.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NotifyPrefs } from '../../../shared/models';
 
-const DEFAULT_PREFS: NotifyPrefs = { upcoming: true, daysBefore: 3, budget: true, recap: true, join: true };
+const DEFAULT_PREFS: NotifyPrefs = { budget: true, recap: true };
 
 /**
  * Settings › Money & alerts › Notifications (R28 AC1–AC2, AC6, design §16.5).

@@ -1,0 +1,47 @@
+@use '@angular/material' as mat;
+@use 'variables' as v;
+
+.delete-category {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-3;
+
+  mat-form-field {
+    margin-top: v.$space-2; // the floating label needs room below the text
+  }
+}
+
+.delete-category__text,
+.delete-category__note,
+.delete-category__error {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.delete-category__note {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+.delete-category__error {
+  color: var(--app-over);
+}
+
+// Destructive, like the confirm dialog's Delete: the words say it too (NFR5).
+.delete-category__danger {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--app-over),
+      filled-label-text-color: var(--app-card),
+    )
+  );
+}

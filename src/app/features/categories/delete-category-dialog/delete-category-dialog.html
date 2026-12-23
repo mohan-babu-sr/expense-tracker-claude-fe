@@ -1,0 +1,38 @@
+<!-- v18.2 (R89 AC12): a used category. Owner: move everything, then delete. Member: why not, and who can. -->
+<h2 mat-dialog-title>{{ isOwner() ? 'Delete "' + category.name + '"?' : '"' + category.name + '" is in use' }}</h2>
+
+<mat-dialog-content class="delete-category">
+  @if (isOwner()) {
+    <p class="delete-category__text">
+      {{ uses }}. Choose where everyone's expenses go; upcoming payments move too. This can't be undone.
+    </p>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Move them to</mat-label>
+      <mat-select data-testid="move-to" [value]="target()?.id" (selectionChange)="choose($event.value)">
+        <mat-select-trigger><app-category-chip [category]="target() ?? undefined" /></mat-select-trigger>
+        @for (c of targets; track c.id) {
+          <mat-option [value]="c.id"><app-category-chip [category]="c" /></mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (missing()) {
+      <p class="delete-category__error" role="alert">Choose a category first</p>
+    }
+    @if (totalsNote()) {
+      <p class="delete-category__note" role="status"><mat-icon aria-hidden="true">info</mat-icon> {{ totalsNote() }}</p>
+    }
+  } @else {
+    <p class="delete-category__text">{{ uses }}. The group's owner can move them to another category and delete it.</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  @if (isOwner()) {
+    <button mat-button type="button" mat-dialog-close [disabled]="saving()">Cancel</button>
+    <button mat-flat-button type="button" class="delete-category__danger" [disabled]="saving()" (click)="save()">
+      {{ saving() ? 'Moving…' : 'Move and delete' }}
+    </button>
+  } @else {
+    <button mat-flat-button type="button" mat-dialog-close>OK</button>
+  }
+</mat-dialog-actions>

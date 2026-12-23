@@ -104,3 +104,9 @@
     outline-offset: 2px;
   }
 }
+
+// Soft fill, no ring: not to be taken for "mark done".
+.upcoming-item__tick--undo {
+  border-color: transparent;
+  background: var(--app-accent-soft);
+}

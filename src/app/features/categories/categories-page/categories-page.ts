@@ -3,14 +3,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { filter, switchMap } from 'rxjs';
 import { CategoryService } from '../../../core/services/category.service';
+import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Category } from '../../../shared/models';
 import { CategoryDialog, CategoryDialogData } from '../category-dialog/category-dialog';
+import { DeleteCategoryDialog } from '../delete-category-dialog/delete-category-dialog';
 
 /**
- * Categories page (R5): list with expense counts, add / edit via dialog, delete with confirm.
+ * Categories page (R5): list with expense counts, add / edit via dialog, delete with confirm; a used one asks where its
+ * expenses go (v18.2, R89 AC12).
  * Server rules are the source of truth: a 409 on delete ("used by N expenses" / system category)
  * is shown by the global error snackbar with the server's message (R5 AC3).
  */
@@ -24,6 +27,7 @@ export class CategoriesPage {
   private readonly categoryService = inject(CategoryService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
+  private readonly expenseEvents = inject(ExpenseEventsService);
   private readonly destroyRef = inject(DestroyRef);
 
   /** R43 AC1: the "Not counted" badge only while the setting leaves it out. */
@@ -74,13 +78,19 @@ export class CategoriesPage {
   }
 
   protected confirmDelete(category: Category): void {
-    const count = category.expenseCount ?? 0;
+    if (category.expenseCount) {
+      DeleteCategoryDialog.open(this.dialog, { category, categories: this.categories() })
+        .pipe(filter(Boolean))
+        .subscribe((target) => {
+          this.notification.success(`Category "${category.name}" deleted. Its expenses are in ${target}.`);
+          this.expenseEvents.notifyChanged();
+          this.load();
+        });
+      return;
+    }
     ConfirmDialog.open(this.dialog, {
       title: `Delete "${category.name}"?`,
-      message:
-        count > 0
-          ? `It is used by ${count} expense${count === 1 ? '' : 's'}, so it can't be deleted until they are moved to another category.`
-          : 'This cannot be undone.',
+      message: 'This cannot be undone.',
     })
       .pipe(
         filter(Boolean),

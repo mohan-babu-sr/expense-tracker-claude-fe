@@ -83,7 +83,7 @@ export class MembersSection {
   protected reject(member: GroupMember): void {
     ConfirmDialog.open(this.dialog, {
       title: 'Reject join request?',
-      message: `${member.name}'s account (+91 ${member.mobile}) will be removed. They can register again later.`,
+      message: `${member.name} (+91 ${member.mobile}): the request is removed. They can ask again.`,
       confirmText: 'Reject',
       destructive: true,
     })

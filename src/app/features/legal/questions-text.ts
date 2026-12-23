@@ -19,7 +19,8 @@ export const QUESTIONS: LegalText = {
       summary: 'On the sign-in page tap “Forgot PIN?” — we email you a code, then you choose a new PIN.',
       full: [
         'This works when your account has an email: add one in Settings › Profile & sign-in › Email for PIN reset.',
-        'You can also sign in with your email and a code instead of the PIN. No email on your account? Write to {email} from any address and we’ll help you.',
+        'You can also sign in with your email and a code instead of the PIN. No email on your account? Write to {email} from any address. We set a new PIN only after the owner of your group confirms that it is you (if you are the owner: another member).',
+        'A new PIN signs out every other device and stops its notifications.',
       ],
     },
     {
@@ -40,7 +41,10 @@ export const QUESTIONS: LegalText = {
       id: 'locked',
       title: 'Why can’t I sign in with my PIN?',
       summary: 'After 5 wrong PINs the account is locked for 15 minutes. Wait, or sign in with your email and a code.',
-      full: ['A wrong PIN in Settings (for example when you show salaries) counts toward the same lock.'],
+      full: [
+        'If it happens again within a day, the lock is 1 hour, then 24 hours. A correct PIN starts the count again.',
+        'A wrong PIN in Settings (for example when you show salaries) counts toward the same lock.',
+      ],
     },
 
     // ——— Your group ———
@@ -56,7 +60,7 @@ export const QUESTIONS: LegalText = {
       title: 'Who approves my request?',
       summary: 'Any member of the group, in Settings › Members & invites › Waiting to join.',
       full: [
-        'While you wait you can change the group code or cancel the request. If nobody answers, write to {email}.',
+        'You get an email with the answer. While you wait you can change the group code or cancel the request. If nobody answers, write to {email}.',
       ],
     },
     {
@@ -88,7 +92,10 @@ export const QUESTIONS: LegalText = {
       id: 'safe-to-spend',
       title: 'What is “Safe to spend”?',
       summary: 'On Home: what you have left this month, divided by the days left (today included).',
-      full: ['Choose how upcoming payments change it in Settings › Money & alerts › Safe to spend. It is only for you — others choose their own.'],
+      full: [
+        'You see it once the owner has set a monthly limit for you (Budgets).',
+        'Choose how upcoming payments change it in Settings › Money & alerts › Safe to spend. It is only for you — others choose their own. Payments in the not-counted category are left out.',
+      ],
     },
     {
       id: 'hidden-amounts',
@@ -107,7 +114,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'old-notifications',
       title: 'Where do I see old notifications?',
-      summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days.',
+      summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days; join requests are there even without phone notifications.',
       full: [
         'A notification stays unread until you tap it, or tap Mark all read. The list fills once phone notifications are on: Settings › Money & alerts › Notifications.',
       ],

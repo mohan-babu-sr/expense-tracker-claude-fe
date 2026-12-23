@@ -6,6 +6,7 @@ import { ChangePasswordPage } from './change-password-page/change-password-page'
 import { AdminUsersPage } from './admin-users-page/admin-users-page';
 import { AdminGroupsPage } from './admin-groups-page/admin-groups-page';
 import { AdminUserDialog } from './admin-user-dialog/admin-user-dialog';
+import { DeleteUserDialog } from './delete-user-dialog/delete-user-dialog';
 import { ResetPinDialog } from './reset-pin-dialog/reset-pin-dialog';
 import { AdminGroupDialog } from './admin-group-dialog/admin-group-dialog';
 import { AdminFeedbackPage } from './admin-feedback-page/admin-feedback-page';
@@ -21,6 +22,7 @@ import { ActivityDetails } from './activity-details/activity-details';
     AdminGroupsPage,
     AdminUserDialog,
     ResetPinDialog,
+    DeleteUserDialog,
     AdminGroupDialog,
     AdminFeedbackPage,
     AdminActivityPage,

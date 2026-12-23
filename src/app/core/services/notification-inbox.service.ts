@@ -3,7 +3,7 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SwPush } from '@angular/service-worker';
-import { Observable, Subscription, delay, tap } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, delay, finalize, first, switchMap, tap } from 'rxjs';
 import { NotificationFilter, NotificationPage } from '../../shared/models';
 import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, SKIP_LOADING } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
@@ -29,6 +29,8 @@ export class NotificationInboxService {
   private request?: Subscription;
 
   private readonly count = signal(0);
+  /** How many "read" calls are still on their way (R90 AC5). */
+  private readonly reading$ = new BehaviorSubject(0);
   readonly unread = this.count.asReadonly();
 
   /** The signed-in ACTIVE member and their group, else null (a string: renaming yourself doesn't re-read). */
@@ -66,20 +68,31 @@ export class NotificationInboxService {
       .subscribe({ next: (r) => this.count.set(r.unread), error: () => undefined });
   }
 
-  /** `before` = the last row's time (Load more). */
+  /**
+   * `before` = the last row's time (Load more). Waits for a "read" still on its way: asked earlier, the server could
+   * answer that the row just opened is unread (quick Back on a slow connection).
+   */
   list(filter: NotificationFilter, before?: string): Observable<NotificationPage> {
     let params = new HttpParams().set('filter', filter);
     if (before) params = params.set('before', before);
-    return this.http.get<NotificationPage>(this.url, { params }).pipe(tap((page) => this.setCount(page.unread)));
+    return this.reading$.pipe(
+      first((n) => n === 0),
+      switchMap(() => this.http.get<NotificationPage>(this.url, { params })),
+      tap((page) => this.setCount(page.unread)),
+    );
   }
 
   /** One row opened: the count drops at once, then takes the server's answer. Quiet — the row's page is opening. */
   read(id: string): void {
     this.setCount(Math.max(0, this.count() - 1));
-    this.http.post<{ unread: number }>(`${this.url}/${id}/read`, {}, { context: this.quiet() }).subscribe({
-      next: (r) => this.setCount(r.unread),
-      error: () => this.refresh(), // e.g. cleared on another device meanwhile
-    });
+    this.reading$.next(this.reading$.value + 1);
+    this.http
+      .post<{ unread: number }>(`${this.url}/${id}/read`, {}, { context: this.quiet() })
+      .pipe(finalize(() => this.reading$.next(this.reading$.value - 1)))
+      .subscribe({
+        next: (r) => this.setCount(r.unread),
+        error: () => this.refresh(), // e.g. cleared on another device meanwhile
+      });
   }
 
   readAll(): Observable<{ unread: number }> {

@@ -153,7 +153,8 @@ export class DashboardPage {
       // v16.2 (R67 AC2): each button says what it does.
       { id: 'salary', label: 'Enter your salary for this month', action: 'Enter salary', done: s.salary },
       { id: 'expense', label: 'Add your first expense', action: 'Add expense', done: s.firstExpense },
-      { id: 'limits', label: 'Set monthly limits', action: 'Set limits', done: s.limits },
+      // Only the owner can set them (R15); a member would open a page without the button (v18.2, R89 AC10).
+      ...(this.auth.isOwner() ? [{ id: 'limits' as const, label: 'Set monthly limits', action: 'Set limits', done: s.limits }] : []),
       { id: 'regular', label: 'Add regular payments', action: 'Add payments', done: s.regular },
       { id: 'goal', label: 'Set a savings goal', action: 'Set a goal', done: s.goal },
     ];

@@ -22,7 +22,8 @@ import { twoDecimals } from '../../../shared/utils/validators';
 export type MarkDoneResult = UpcomingDoneResult | 'reload';
 
 /**
- * "Mark done" (R87 AC2–AC3, design §47.4): Add to Expenses · Add, not counted · Don't add · Skip this time. It stays open
+ * "Mark done" (R87 AC2–AC3, design §47.4): Add to Expenses · Add, not counted · Don't add · Skip this time. v18.2 (R89
+ * AC11): the same bill in Plan › Regular → "Already in Regular" first and chosen, or it would count twice. It stays open
  * while saving, so the salary / possible-duplicate questions come on top and nothing typed is lost.
  * Bottom sheet on the phone, dialog elsewhere (the house opener).
  */
@@ -44,7 +45,7 @@ export class MarkDoneSheet {
   protected readonly me = inject(AuthService).userMe()?.user.id ?? '';
   protected readonly members = this.group.members;
   protected readonly saving = signal(false);
-  protected readonly outcome = signal<UpcomingOutcome>('added');
+  protected readonly outcome = signal<UpcomingOutcome>(this.item.regular ? 'regular' : 'added');
   protected readonly adds = computed(() => this.outcome() === 'added' || this.outcome() === 'not_counted');
 
   private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
@@ -55,6 +56,7 @@ export class MarkDoneSheet {
     const name = this.categories().find((c) => c.id === excluded)?.name ?? 'the not-counted category';
     const isExcluded = !!excluded && excluded === this.item.categoryId;
     return [
+      ...(this.item.regular ? [{ value: 'regular' as const, label: 'Already in Regular', sub: this.regularSub(this.item.regular) }] : []),
       { value: 'added', label: 'Add to Expenses', sub: isExcluded ? `Not counted in totals: it is in ${name}` : 'Counts in totals and limits' },
       ...(excluded && !isExcluded ? [{ value: 'not_counted' as const, label: 'Add, not counted', sub: `Saved under ${name}` }] : []),
       { value: 'not_added', label: "Don't add", sub: 'Only mark it done' },
@@ -84,6 +86,12 @@ export class MarkDoneSheet {
             autoFocus: 'first-tabbable',
           })
           .afterClosed();
+  }
+
+  private regularSub({ name, canTick }: NonNullable<Upcoming['regular']>): string {
+    return canTick
+      ? `Marks ${name} paid in Plan. Not added to Expenses, so it isn't counted twice`
+      : `Not added to Expenses. Mark ${name} paid in Plan when that month starts`;
   }
 
   protected amountError(): string {
