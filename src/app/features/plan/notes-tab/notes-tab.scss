@@ -62,7 +62,7 @@
   color: var(--mat-sys-error);
 }
 
-// ---- the sticky-note sheet (R44 AC4)
+// ---- the note sheet (R44 AC4; v18.1 R86: shared = the theme's tint, private = a plain card)
 .paper {
   --rte-paper: #{v.$surface-note};
   border-radius: v.$radius-lg;
@@ -73,7 +73,7 @@
 }
 
 .paper--private {
-  --rte-paper: #{v.$surface-note-private};
+  --rte-paper: #{v.$surface-card};
 }
 
 .paper--loading {

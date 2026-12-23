@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, Subject, tap } from 'rxjs';
-import { Upcoming, UpcomingDoneResult, UpcomingInput } from '../../shared/models';
+import { Upcoming, UpcomingDoneInput, UpcomingDoneResult, UpcomingInput } from '../../shared/models';
 import { API_URL } from './api-url';
 
 /** /api/upcoming (R14, design §9.2). */
@@ -34,9 +34,14 @@ export class UpcomingService {
     return this.announce(this.http.post<Upcoming>(`${this.url}/${id}/restore`, {}));
   }
 
-  /** Mark done; a repeating item also returns its next occurrence (R14 AC5). */
-  done(id: string): Observable<UpcomingDoneResult> {
-    return this.announce(this.http.post<UpcomingDoneResult>(`${this.url}/${id}/done`, {}));
+  /** Mark done, with what to do with the money (R87 AC2); a repeating item also returns its next occurrence. */
+  done(id: string, input: UpcomingDoneInput, context?: HttpContext): Observable<UpcomingDoneResult> {
+    return this.announce(this.http.post<UpcomingDoneResult>(`${this.url}/${id}/done`, input, { context }));
+  }
+
+  /** Undo of Mark done (R87 AC5): open again; the added expense and the next occurrence are taken back. */
+  undoDone(id: string): Observable<Upcoming> {
+    return this.announce(this.http.post<Upcoming>(`${this.url}/${id}/undo`, {}));
   }
 
   /** A change that went through → tell `changed$`. */

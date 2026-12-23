@@ -2,7 +2,14 @@
 <app-page-header
   title="Activity"
   [subtitle]="layout.isMobile() ? 'Backups, reminders, exports and errors' : 'Backups, reminders, exports and errors · kept 90 days'"
-/>
+>
+  @if (unread()) {
+    <button mat-stroked-button type="button" (click)="markAllRead()">
+      <mat-icon>done_all</mat-icon>
+      Mark all read
+    </button>
+  }
+</app-page-header>
 
 <!-- A word + an icon on every status, never colour alone (NFR5) -->
 <ng-template #chip let-look>
@@ -10,6 +17,9 @@
     <mat-icon aria-hidden="true">{{ look.icon }}</mat-icon>{{ look.label }}
   </span>
 </ng-template>
+
+<!-- v17.9 (R84 AC8): a problem not opened yet -->
+<ng-template #dot><span class="act-dot"><span class="cdk-visually-hidden">Unread</span></span></ng-template>
 
 @if (tiles(); as list) {
   <section class="act-tiles" aria-label="Latest of each job">
@@ -28,6 +38,8 @@
       </article>
     }
   </section>
+} @else {
+  <app-skeleton class="act-tiles-wait" page="admin-activity-tiles" variant="cards" [count]="4" />
 }
 
 <mat-chip-listbox
@@ -40,8 +52,8 @@
   @for (f of filters; track f.value) {
     <mat-chip-option [value]="f.value">
       {{ f.label }}
-      @if (f.value === 'problems' && newProblems()) {
-        <span class="act-filters__count">{{ newProblems() }}<span class="cdk-visually-hidden"> new</span></span>
+      @if (f.value === 'problems' && unread()) {
+        <span class="act-filters__count">{{ unread() }}<span class="cdk-visually-hidden"> unread</span></span>
       }
     </mat-chip-option>
   }
@@ -62,7 +74,12 @@
                   ><mat-icon>{{ r.icon }}</mat-icon></span
                 >
                 <span class="act-row__mid">
-                  <span class="act-row__title">{{ r.title }}</span>
+                  <span class="act-row__title">
+                    {{ r.title }}
+                    @if (r.item.unread) {
+                      <ng-container [ngTemplateOutlet]="dot" />
+                    }
+                  </span>
                   <span class="act-row__details">{{ r.short }}</span>
                 </span>
                 <span class="act-row__end">
@@ -101,6 +118,9 @@
                     <span class="act-sq act-sq--small" [class]="'act-sq act-sq--small act-sq--' + r.tone" aria-hidden="true"
                       ><mat-icon>{{ r.icon }}</mat-icon></span
                     >{{ r.title }}
+                    @if (r.item.unread) {
+                      <ng-container [ngTemplateOutlet]="dot" />
+                    }
                   </span>
                 </td>
                 <td class="act-table__details">{{ r.long }}</td>
@@ -136,4 +156,6 @@
   } @else {
     <app-empty-state icon="history" title="Nothing here" message="Nothing of this kind in the last 90 days." />
   }
+} @else {
+  <app-skeleton page="admin-activity" />
 }

@@ -1,0 +1,8 @@
+@if (available()) {
+  <a class="bell" routerLink="/notifications" routerLinkActive="bell--on" ariaCurrentWhenActive="page" [attr.aria-label]="label()">
+    <mat-icon aria-hidden="true">notifications</mat-icon>
+    @if (unread()) {
+      <span class="bell__count" aria-hidden="true">{{ count() }}</span>
+    }
+  </a>
+}

@@ -20,8 +20,6 @@ import { DashboardRoutingModule } from './dashboard-routing-module';
 import { SummaryCards } from './summary-cards/summary-cards';
 import { TrendChart } from './trend-chart/trend-chart';
 import { MyBalanceCard } from './my-balance-card/my-balance-card';
-import { ComingUpCard } from './coming-up-card/coming-up-card';
-import { MonthRecapCard } from './month-recap-card/month-recap-card';
 import { MonthRecapDialog } from './month-recap-dialog/month-recap-dialog';
 import { SpendCalendar } from './spend-calendar/spend-calendar';
 import { CustomiseDialog } from './customise-dialog/customise-dialog';
@@ -43,8 +41,6 @@ import { TrendsCard } from './trends-card/trends-card';
     CategoryChart,
     TrendChart,
     MyBalanceCard,
-    ComingUpCard,
-    MonthRecapCard,
     MonthRecapDialog, // v16.3 (R68 AC4)
     SpendCalendar,
     CustomiseDialog,

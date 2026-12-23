@@ -10,7 +10,7 @@ import { AuthService } from './auth.service';
  * The signed-in member's group (R13 AC7, AC9; design §8.5): code, members, pending join requests.
  *
  * One cached copy for the whole app, so the expense form, the filter, the Settings page and the
- * nav badge all agree without each fetching. It loads by itself when an ACTIVE member signs in
+ * members all agree without each fetching. It loads by itself when an ACTIVE member signs in
  * (pending users and the admin get 403 from this endpoint) and is cleared on sign-out.
  */
 @Injectable({ providedIn: 'root' })
@@ -24,8 +24,6 @@ export class GroupService {
   /** Active members A–Z — the "Spent by" choices (R13 AC9). */
   readonly members = computed(() => this.state()?.members ?? []);
   readonly pending = computed(() => this.state()?.pending ?? []);
-  /** Drives the badge on the Settings nav item (R13 AC7). */
-  readonly pendingCount = computed(() => this.pending().length);
 
   /**
    * R42 / R43 AC1 (v12, design §21.4). Until GET /groups/current has loaded, /auth/me's group carries the same two

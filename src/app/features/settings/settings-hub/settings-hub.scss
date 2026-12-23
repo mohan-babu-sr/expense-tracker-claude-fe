@@ -94,22 +94,6 @@
   white-space: nowrap;
 }
 
-// Waiting to join: a red count (the word is read out from the visually-hidden text next to it).
-.hub-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border-radius: v.$radius-pill;
-  background: var(--mat-sys-error);
-  color: var(--mat-sys-on-error);
-  font: var(--mat-sys-label-medium);
-  font-weight: 700;
-}
 
 // Danger row, like the More sheet's Sign out (DESIGN.md §6.3).
 .hub-signout {

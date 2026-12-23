@@ -1,9 +1,12 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
-import { Subscription, filter } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription, filter, map } from 'rxjs';
+import { errorMessage } from '../../../core/interceptors/error.interceptor';
+import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
@@ -12,7 +15,7 @@ import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialo
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
 import { Dashboard, Expense, Insight, MonthRecap, RunningTotals, SetupStatus } from '../../../shared/models';
 import { BalancePipe } from '../../../shared/pipes/balance.pipe';
-import { currentMonth, monthLabel } from '../../../shared/utils/date.utils';
+import { currentMonth, monthLabel, monthToDate } from '../../../shared/utils/date.utils';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { CustomiseDialog } from '../customise-dialog/customise-dialog';
 import { pairCards } from '../dashboard-cards';
@@ -26,8 +29,11 @@ import { takeFirstRun } from '../../../shared/utils/first-run';
 import { MonthRecapDialog } from '../month-recap-dialog/month-recap-dialog';
 import { FirstRunSheet } from '../../../shared/components/first-run-sheet/first-run-sheet';
 
-/** Holds the `YYYY-MM` of the recap last dismissed on this device (R32 AC2). */
-const RECAP_DISMISSED_KEY = 'recapDismissed';
+/** Until v17.8: the recap closed on this device (R32 AC2). The card is gone (R84 AC7) → the key is removed. */
+const OLD_RECAP_KEY = 'recapDismissed';
+/** `?recap=` of a recap notification. */
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 
 /** v14.1 (R49 AC4): insight keys I closed, per group and month, on this device. */
 const insightsKey = (groupId: string, month: string) => `expense-tracker.insights.${groupId}.${month}`;
@@ -69,14 +75,6 @@ function readSetupState(groupId: string): SetupState | null {
   }
 }
 
-function readRecapDismissed(): string | null {
-  try {
-    return localStorage.getItem(RECAP_DISMISSED_KEY);
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Dashboard (R7, R8 AC4, R15 AC6): month picker, over-budget banner, summary cards, my balance, doughnut by category,
  * 6-month bar chart and the 5 most recent expenses. Everything comes from ONE request
@@ -98,6 +96,7 @@ export class DashboardPage {
   private readonly balance = new BalancePipe();
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly notify = inject(NotificationService);
   private readonly bottomSheet = inject(MatBottomSheet);
   private readonly cardLayout = inject(DashboardLayoutService);
   private readonly addFlow = inject(AddExpenseFlow);
@@ -115,15 +114,8 @@ export class DashboardPage {
     this.newTimer = setTimeout(() => this.newId.set(null), 1500);
   }
 
-  /** R32: last month's recap (null outside days 1–7) and the month whose recap I closed on this device. */
-  private readonly recap = signal<MonthRecap | null>(null);
-  private readonly recapDismissed = signal<string | null>(readRecapDismissed());
-  private recapRequest?: Subscription;
-  /** The recap belongs to "now", so it's shown only while the dashboard is on the current month. */
-  protected readonly visibleRecap = computed(() => {
-    const r = this.recap();
-    return r && this.month() === currentMonth() && r.month !== this.recapDismissed() ? r : null;
-  });
+  /** R38 AC3: "November" after closing the recap of a month with nothing over budget (once per month, this device). */
+  protected readonly celebrateRecap = signal('');
 
   /** Bumped by pull to refresh, Add, salary and edits: every loader below re-runs (design §25.6). */
   private readonly reloads = signal(0);
@@ -136,17 +128,9 @@ export class DashboardPage {
   private insightsRequest?: Subscription;
   private readonly groupId = computed(() => this.auth.userMe()?.group?.id ?? '');
   private readonly dismissedInsights = signal<string[]>([]);
-  /**
-   * v17.0 (R75 AC2, design §35.3): a bill that is due is said once — in Coming up. While that card is on and lists
-   * bills, Insights leaves out its "bill" lines (read from the layout, not `present()`, which depends on this).
-   */
-  private readonly comingUpShowsBills = computed(
-    () => this.cardLayout.shown().includes('comingUp') && (this.data()?.comingUp.items.length ?? 0) > 0,
-  );
   protected readonly visibleInsights = computed(() => {
     const closed = new Set(this.dismissedInsights());
-    const noBills = this.comingUpShowsBills();
-    return this.insights().filter((i) => !closed.has(i.key) && !(noBills && i.kind === 'bill'));
+    return this.insights().filter((i) => !closed.has(i.key));
   });
 
   /** R50: running totals for "This month vs last" (fetched only while that card is shown). */
@@ -213,15 +197,13 @@ export class DashboardPage {
 
   /**
    * v14.1 (R51, design §25.6): the cards that render now — this device's order, minus the hidden ones and the ones
-   * with nothing to show (no limits, no recap, nothing coming up) — paired so a lone half card takes the full row.
+   * with nothing to show (no limits, no insights, Get started done) — paired so a lone half card takes the full row.
    */
   private readonly present = computed(() => {
     const d = this.data();
     if (!d) return [];
     const has: Record<string, boolean> = {
       balance: this.hasLimits(),
-      recap: !!this.visibleRecap(),
-      comingUp: d.comingUp.items.length > 0,
       insights: this.visibleInsights().length > 0,
       setup: this.setupSteps().length > 0 && !this.setupAllDone() && this.setupState() !== 'hidden',
     };
@@ -241,6 +223,20 @@ export class DashboardPage {
   });
 
   constructor() {
+    try {
+      localStorage.removeItem(OLD_RECAP_KEY);
+    } catch {
+      // storage blocked: nothing was kept either
+    }
+    // v17.9 (R84 AC7, design §44.5): a recap notification (phone or list) → its recap popup. A subscription, not a
+    // snapshot: the tap can come while Home is already open.
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(
+        map((q) => q.get('recap')),
+        filter((m) => m !== null),
+        takeUntilDestroyed(),
+      )
+      .subscribe((m) => this.showRecap(m));
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
@@ -330,11 +326,6 @@ export class DashboardPage {
   protected load(): void {
     this.request?.unsubscribe();
     this.request = this.dashboardService.get(this.month()).subscribe((d) => this.data.set(d));
-    // R32: only on the current month and not yet dismissed — reloaded with the page, so an edit to last month shows.
-    if (this.month() === currentMonth() && this.recapDismissed() !== currentMonth()) {
-      this.recapRequest?.unsubscribe();
-      this.recapRequest = this.dashboardService.recap().subscribe((r) => this.recap.set(r));
-    }
   }
 
   private loadInsights(month: string | null): void {
@@ -415,21 +406,25 @@ export class DashboardPage {
     }
   }
 
-  /** ✕ on the recap: hidden for that month on this device (R32 AC2). */
-  protected dismissRecap(month: string): void {
-    this.recapDismissed.set(month);
-    try {
-      localStorage.setItem(RECAP_DISMISSED_KEY, month);
-    } catch {
-      // storage blocked (private mode) — hidden until the next reload, which is fine
-    }
+  /** R84 AC7: takes `?recap=` off the address (a reload or Back must not open it again), then opens that month's recap. */
+  private showRecap(month: string): void {
+    void this.router.navigate([], { queryParams: { recap: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    const gone = () => this.notify.error('That recap is no longer available');
+    if (!MONTH.test(month)) return gone();
+    this.dashboardService.recap(month).subscribe({
+      next: (recap) => (recap ? this.openRecap(recap) : gone()),
+      // 400 = older than the server gives out; anything else is a connection / server problem
+      error: (err: HttpErrorResponse) => (err.status === 400 ? gone() : this.notify.error(errorMessage(err))),
+    });
   }
 
   /** v16.3 (R68 AC4): the recap in full; "See <Month> on Home" moves Home to that month. */
-  protected openRecap(recap: MonthRecap): void {
-    MonthRecapDialog.open(this.dialog, recap, this.layout.navMode() === 'bar')
-      .pipe(filter((r) => r === 'see'))
-      .subscribe(() => this.month.set(recap.month));
+  private openRecap(recap: MonthRecap): void {
+    MonthRecapDialog.open(this.dialog, recap, this.layout.navMode() === 'bar').subscribe((result) => {
+      if (result === 'see') this.month.set(recap.month);
+      const over = recap.overBudget.length + recap.overMembers.length;
+      if (!over && celebrateOnce(`recap:${recap.month}`)) this.celebrateRecap.set(monthName.format(monthToDate(recap.month)));
+    });
   }
 
   /** R51: a dialog on tablet / laptop, a bottom sheet on the phone. */

@@ -43,7 +43,6 @@ $surface-muted: var(--app-card-muted); // inset areas inside a card (tracks, chi
 $shadow-card: var(--app-shadow-card);
 $shadow-raised: var(--app-shadow-raised); // floating bar, hero card, menus
 $surface-note: var(--app-note); // v13 (R44): shared month note paper
-$surface-note-private: var(--app-note-private); // v13 (R44): private month note paper
 
 // Motion (R21 AC7) — always used through the `motion` mixin, which honours prefers-reduced-motion.
 $motion-fast: 120ms;

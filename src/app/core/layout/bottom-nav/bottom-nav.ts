@@ -1,7 +1,6 @@
 import { Component, Injector, computed, inject, input, output, signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { AdminBadgeService } from '../../services/admin-badge.service';
-import { GroupService } from '../../services/group.service';
 import { ADMIN_NAV_ITEMS, BOTTOM_NAV_ITEMS, NavItem } from '../nav-items';
 
 /**
@@ -29,8 +28,6 @@ export class BottomNav {
   protected readonly adminItems = ADMIN_NAV_ITEMS;
   /** True while the dialog code downloads (first tap only) — stops a double tap opening two forms. */
   protected readonly opening = signal(false);
-  /** Join requests waiting (R13 AC7) — shown on More and on its Settings row. */
-  protected readonly pendingCount = inject(GroupService).pendingCount;
   private readonly badges = inject(AdminBadgeService);
 
   /** The admin's unread feedback (v17.7 R82 AC8) / unseen Activity problems (v17.8 R83 AC9) on its tab; 0 = no badge. */

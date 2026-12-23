@@ -62,6 +62,17 @@
       <mat-hint>Next one is added when you mark it done</mat-hint>
     </mat-form-field>
 
+    <!-- v18.1 (R87 AC6): per payment, for the whole group — was in Settings › Notifications -->
+    <mat-form-field appearance="outline">
+      <mat-label>Remind</mat-label>
+      <mat-select formControlName="remindDays">
+        @for (r of remindOptions; track r.value) {
+          <mat-option [value]="r.value">{{ r.label }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Everyone in the group with phone notifications on</mat-hint>
+    </mat-form-field>
+
     <mat-form-field appearance="outline">
       <mat-label>Note</mat-label>
       <textarea matInput formControlName="note" maxlength="200" rows="2" cdkTextareaAutosize placeholder="e.g. policy no., venue, person"></textarea>
@@ -73,6 +84,9 @@
   </mat-dialog-content>
 
   <mat-dialog-actions align="end" class="upcoming-form__actions">
+    @if (isEdit) {
+      <button mat-button type="button" class="upcoming-form__delete" (click)="remove()">Delete</button>
+    }
     <button mat-button type="button" mat-dialog-close>Cancel</button>
     <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">
       {{ saving() ? 'Saving…' : 'Save' }}

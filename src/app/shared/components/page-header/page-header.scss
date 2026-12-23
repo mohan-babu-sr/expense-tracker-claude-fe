@@ -1,18 +1,28 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-// Mobile-first: title and actions stack; on laptop they sit on one row.
+// v17.9 (R84 AC2): title + actions, then the bell. Below 960px the actions may wrap, so the bell keeps to the top.
 .page-header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: v.$space-3;
   margin-bottom: v.$space-4;
 
   @include m.laptop {
+    align-items: center;
     margin-bottom: v.$space-5;
   }
+}
+
+// Mobile-first: title and actions stack; on laptop they sit on one row.
+.page-header__main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-3;
+  min-width: 0;
 }
 
 .page-header__text {

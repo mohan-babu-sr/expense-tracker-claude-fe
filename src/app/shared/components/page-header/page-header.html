@@ -1,22 +1,30 @@
 <header class="page-header">
-  <div class="page-header__text">
-    <!-- v16.7 (R72 AC5): on the phone the title row also holds the eye and the page's own icon button -->
-    <div class="page-header__top">
-      <h1 class="page-header__title">{{ title() }}</h1>
-      @if (bar()) {
-        <div class="page-header__icons">
-          <app-privacy-toggle />
-          <ng-content select="[headerIcon]" />
-        </div>
+  <div class="page-header__main">
+    <div class="page-header__text">
+      <!-- v16.7 (R72 AC5): on the phone the title row also holds the eye and the page's own icon button -->
+      <div class="page-header__top">
+        <h1 class="page-header__title">{{ title() }}</h1>
+        @if (bar()) {
+          <div class="page-header__icons">
+            <app-notification-bell />
+            <app-privacy-toggle />
+            <ng-content select="[headerIcon]" />
+          </div>
+        }
+      </div>
+      @if (subtitle()) {
+        <p class="page-header__subtitle">{{ subtitle() }}</p>
       }
+      <!-- v16.4 (R69 AC2): an optional second line the page fills itself (Expenses: count + total, with the privacy pipe) -->
+      <ng-content select="[headerLine]" />
     </div>
-    @if (subtitle()) {
-      <p class="page-header__subtitle">{{ subtitle() }}</p>
-    }
-    <!-- v16.4 (R69 AC2): an optional second line the page fills itself (Expenses: count + total, with the privacy pipe) -->
-    <ng-content select="[headerLine]" />
+    <div class="page-header__actions">
+      <ng-content />
+    </div>
   </div>
-  <div class="page-header__actions">
-    <ng-content />
-  </div>
+  <!-- v17.9 (R84 AC2): outside the part that wraps, so the bell stays at the right end of the title row even when the
+       page's buttons go to a second line (tablet). On the phone it is on the title row, before the eye. -->
+  @if (!bar()) {
+    <app-notification-bell />
+  }
 </header>

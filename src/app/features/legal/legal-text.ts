@@ -101,6 +101,7 @@ const PRIVACY: LegalText = {
         'When you leave a group or are removed from it, what you entered there stays in that group under your name, and your private notes there are deleted. If you are the last member, leaving deletes the group and everything in it.',
         'Deleted expenses and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
         'Sign-in and email codes expire within minutes. The record of sent emails is kept 3 days, the record of sent notifications 120 days.',
+        'Your notifications are kept in the app for 90 days, then deleted; Clear all deletes them sooner. They also go when you leave your group or delete your account.',
         'Feedback is kept 12 months, and deleted with your account.',
         'Encrypted backups are kept 12 months, so deleted data can stay in a backup until it ages out.',
       ],
@@ -113,7 +114,7 @@ const PRIVACY: LegalText = {
         'See and correct your data in the app; download all of it as an Excel file and delete your account in Settings.',
       full: [
         'You can see and correct your details and everything you entered directly in the app.',
-        'Download everything your group entered, and your own details, as an Excel file in Settings › Privacy & data › Export my data.',
+        'Download everything your group entered, and your own details and notifications, as an Excel file in Settings › Privacy & data › Export my data.',
         'You can delete your account yourself in Settings › Privacy & data (what goes and what stays is under "How long"), or write to {email} and we delete it for you.',
         'Or write to {email} for a copy. We reply within 2 working days.',
         'You can withdraw your agreement at any time by deleting your account.',

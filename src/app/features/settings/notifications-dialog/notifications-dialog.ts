@@ -8,7 +8,7 @@ import { InstallService } from '../../../core/services/install.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PushService } from '../../../core/services/push.service';
 import { SettingsService } from '../../../core/services/settings.service';
-import { NOTIFY_DAYS_BEFORE, NotifyDaysBefore, NotifyPrefs } from '../../../shared/models';
+import { NotifyPrefs } from '../../../shared/models';
 
 const DEFAULT_PREFS: NotifyPrefs = { upcoming: true, daysBefore: 3, budget: true, recap: true, join: true };
 
@@ -16,7 +16,8 @@ const DEFAULT_PREFS: NotifyPrefs = { upcoming: true, daysBefore: 3, budget: true
  * Settings › Money & alerts › Notifications (R28 AC1–AC2, AC6, design §16.5).
  * Top: this device On / Off (or why it can't be). Below: what I want notifications about — saved with my account,
  * so they apply to all my devices. v16.9 (R74 AC9, AC13, design §34.6): always shown, plus the app-icon count
- * (R56 AC3, a setting of this device); a bottom sheet on the phone, a dialog elsewhere — the house opener.
+ * (R56 AC3, a setting of this device); v17.9 (R84 AC6): every kind is listed, Join requests and You're now the owner
+ * are always on (a lock, no switch); a bottom sheet on the phone, a dialog elsewhere — the house opener.
  */
 @Component({
   selector: 'app-notifications-dialog',
@@ -36,13 +37,12 @@ export class NotificationsDialog {
   protected readonly badgeSupported = inject(AppBadgeService).supported;
   protected readonly appBadge = computed(() => this.settingsService.settings().appBadge);
   protected readonly state = this.push.state;
-  protected readonly daysOptions = NOTIFY_DAYS_BEFORE;
   // Defaults first: a session from an older server may lack `recap` (R32) → shown as on, like the server's default.
   protected readonly prefs = signal<NotifyPrefs>({ ...DEFAULT_PREFS, ...this.auth.userMe()?.user.notify });
   /** Turn on / off / test in progress. */
   protected readonly busy = signal<'enable' | 'disable' | 'test' | null>(null);
   protected readonly savingPrefs = signal(false);
-  /** R77 AC7: only owners approve join requests, so only they see that switch. */
+  /** R77 AC7: only owners approve join requests, so only they see that row. */
   protected readonly isOwner = this.auth.isOwner;
 
   static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
@@ -132,24 +132,12 @@ export class NotificationsDialog {
     }
   }
 
-  protected setUpcoming(upcoming: boolean): void {
-    this.savePrefs({ ...this.prefs(), upcoming });
-  }
-
-  protected setDaysBefore(daysBefore: NotifyDaysBefore): void {
-    this.savePrefs({ ...this.prefs(), daysBefore });
-  }
-
   protected setBudget(budget: boolean): void {
     this.savePrefs({ ...this.prefs(), budget });
   }
 
   protected setRecap(recap: boolean): void {
     this.savePrefs({ ...this.prefs(), recap });
-  }
-
-  protected setJoin(join: boolean): void {
-    this.savePrefs({ ...this.prefs(), join });
   }
 
   /** Shows the change at once; a failed save puts the old value back (the interceptor shows the error). */

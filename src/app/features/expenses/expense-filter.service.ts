@@ -147,6 +147,12 @@ export class ExpenseFilterService {
     this.set(f);
   }
 
+  /** v18.0 (R85 AC5): "Clear these" in the laptop's panel — one emit, so one fetch. */
+  clearPanel(withCategories: boolean): void {
+    const { paymentMethod, userId, counted, categoryIds, ...rest } = this.value;
+    this.set(withCategories ? rest : { ...rest, categoryIds });
+  }
+
   /** R6 AC4: back to the current month with nothing else. */
   clear(): void {
     this.monthChosen = false;

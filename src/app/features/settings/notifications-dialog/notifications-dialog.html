@@ -1,5 +1,8 @@
 <!-- v16.9 (R74 AC9, board "NewNotifSheet"): this device at the top, then what I get (always shown — saved with my
      account), the app-icon count moved in from Settings, Send a test + Done. -->
+<ng-template #always>
+  <span class="pref__always"><mat-icon aria-hidden="true">lock</mat-icon>Always on</span>
+</ng-template>
 <div class="pop">
   <div class="dialog-head">
     <span class="dialog-head__icon" aria-hidden="true"><mat-icon>notifications</mat-icon></span>
@@ -52,34 +55,6 @@
   <ul class="prefs" aria-label="What to notify you about">
     <li class="pref">
       <span class="pref__text">
-        <span class="pref__label" id="pref-upcoming">Upcoming payments</span>
-        <span class="pref__sub" id="pref-days">Remind me before the due date</span>
-        @if (prefs().upcoming) {
-          <mat-button-toggle-group
-            class="pref__days"
-            aria-labelledby="pref-days"
-            hideSingleSelectionIndicator
-            [value]="prefs().daysBefore"
-            [disabled]="savingPrefs()"
-            (change)="setDaysBefore($event.value)"
-          >
-            @for (d of daysOptions; track d) {
-              <mat-button-toggle [value]="d" [aria-label]="d + (d === 1 ? ' day' : ' days') + ' before'">
-                {{ d }} {{ d === 1 ? 'day' : 'days' }}
-              </mat-button-toggle>
-            }
-          </mat-button-toggle-group>
-        }
-      </span>
-      <mat-slide-toggle
-        aria-labelledby="pref-upcoming"
-        [checked]="prefs().upcoming"
-        [disabled]="savingPrefs()"
-        (change)="setUpcoming($event.checked)"
-      />
-    </li>
-    <li class="pref">
-      <span class="pref__text">
         <span class="pref__label" id="pref-budget">Budget warnings</span>
         <span class="pref__sub">At 80% and when a budget or your limit is passed</span>
       </span>
@@ -102,21 +77,23 @@
         (change)="setRecap($event.checked)"
       />
     </li>
-    <!-- v17.2 (R77 AC7): owners only — they are the ones who approve -->
+    <!-- v17.2 (R77 AC7): owners only — they are the ones who approve; v17.9 (R84 AC6): always on -->
     @if (isOwner()) {
       <li class="pref">
         <span class="pref__text">
-          <span class="pref__label" id="pref-join">Join requests</span>
+          <span class="pref__label">Join requests</span>
           <span class="pref__sub">When someone asks to join your group</span>
         </span>
-        <mat-slide-toggle
-          aria-labelledby="pref-join"
-          [checked]="prefs().join"
-          [disabled]="savingPrefs()"
-          (change)="setJoin($event.checked)"
-        />
+        <ng-container [ngTemplateOutlet]="always" />
       </li>
     }
+    <li class="pref">
+      <span class="pref__text">
+        <span class="pref__label">You're now the owner</span>
+        <span class="pref__sub">When your group makes you its owner</span>
+      </span>
+      <ng-container [ngTemplateOutlet]="always" />
+    </li>
     <!-- v14.2 (R56 AC3), moved here in v16.9 (R74 AC9): only where the device can show a count. Kept on this device. -->
     @if (badgeSupported) {
       <li class="pref">
@@ -135,6 +112,8 @@
     }
   </ul>
   <p class="pop__hint note">
+    Reminders for upcoming payments are chosen on each payment, in Upcoming.<br />
+    Each one you get also goes to the Notifications list (bell), kept 90 days.<br />
     These choices apply to all your devices; on / off is just for this one. Salaries are never shown.
   </p>
 

@@ -57,6 +57,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: v.$space-4;
+  max-width: calc(300px + #{v.$space-5} + 720px);
   margin-bottom: v.$space-5;
 }
 
@@ -66,6 +67,11 @@
   font: var(--mat-sys-headline-medium);
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+// v17.9 (R84 AC2): the bell at the right end of the row, over the pane's edge (300 + gap + 720).
+.laptop-head__bell {
+  margin-inline-start: auto;
 }
 
 .laptop-head__search {
@@ -143,22 +149,6 @@
   overflow-wrap: break-word;
 }
 
-// The waiting-to-join count, as on the hub.
-.nav-row__badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  box-sizing: border-box;
-  border-radius: v.$radius-pill;
-  background: var(--mat-sys-error);
-  color: var(--mat-sys-on-error);
-  font: var(--mat-sys-label-medium);
-  font-weight: 700;
-}
 
 // Danger row, like the hub's and the More sheet's Sign out (DESIGN.md §6.3).
 .nav-row--danger {

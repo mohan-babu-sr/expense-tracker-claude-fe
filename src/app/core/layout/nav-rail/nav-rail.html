@@ -12,30 +12,16 @@
 <ng-template #link let-item>
   <a class="rail__item" [routerLink]="item.path" routerLinkActive="rail__item--active" ariaCurrentWhenActive="page">
     <span class="rail__pill">
-      @if (item.path === settingsPath) {
-        <mat-icon
-          aria-hidden="true"
-          [matBadge]="pendingCount()"
-          [matBadgeHidden]="!pendingCount()"
-          matBadgeSize="small"
-          matBadgeColor="warn"
-          >{{ item.icon }}</mat-icon
-        >
-      } @else {
-        <!-- v17.7 (R82 AC8): the admin's Feedback carries its unread count, Activity (v17.8) its new problems -->
-        <mat-icon
-          aria-hidden="true"
-          [matBadge]="badgeCount(item)"
-          [matBadgeHidden]="!badgeCount(item)"
-          matBadgeSize="medium"
-          >{{ item.icon }}</mat-icon
-        >
-      }
+      <!-- v17.7 (R82 AC8): the admin's Feedback carries its unread count, Activity (v17.8) its new problems -->
+      <mat-icon
+        aria-hidden="true"
+        [matBadge]="badgeCount(item)"
+        [matBadgeHidden]="!badgeCount(item)"
+        matBadgeSize="medium"
+        >{{ item.icon }}</mat-icon
+      >
     </span>
     <span class="rail__label">{{ item.label }}</span>
-    @if (item.path === settingsPath && pendingCount()) {
-      <span class="cdk-visually-hidden">({{ pendingCount() }} waiting for approval)</span>
-    }
     @if (badgeCount(item); as n) {
       <span class="cdk-visually-hidden">({{ n }} {{ item.badge === 'activity' ? 'new problems' : 'unread' }})</span>
     }

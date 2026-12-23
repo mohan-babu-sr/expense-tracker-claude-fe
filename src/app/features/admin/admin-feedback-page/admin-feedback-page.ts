@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs';
 import { AdminService } from '../../../core/services/admin.service';
@@ -22,9 +22,9 @@ const KIND: Record<AdminFeedback['kind'], { label: string; icon: string }> = {
 /**
  * v17.7 (R82 AC8, design §42.9): Admin › Feedback — what people sent with Send feedback, newest first.
  *
- * Cards, not a table: the messages are long. Unread cards keep their accent edge while the admin is on the page, so
- * they can see what is new; the shown unread ids are marked read when the page is left (or with Mark all read). The
- * tab's badge follows every answer (AdminService → AdminBadgeService).
+ * Cards, not a table: the messages are long. v17.9 (R84 AC8, design §44.6): a card stays unread (accent edge + "New")
+ * until it is tapped, its Mark read is pressed, or Mark all read — leaving the page marks nothing. The tab's badge
+ * follows every answer (AdminService → AdminBadgeService).
  */
 @Component({
   selector: 'app-admin-feedback-page',
@@ -43,14 +43,10 @@ export class AdminFeedbackPage {
   protected readonly loaded = signal(false);
   protected readonly more = signal(false);
   protected readonly loadingMore = signal(false);
-  /** Unread ids already sent to /read — the cards still show their edge until the page is left. */
-  private readonly sentRead = new Set<string>();
-  protected readonly unreadShown = signal(0);
+  protected readonly unreadShown = computed(() => this.items().filter((f) => !f.readAt).length);
 
   constructor() {
     this.load();
-    // Leaving the page = "I've seen them" (R82 AC8). HttpClient calls are not cancelled by the page going away.
-    inject(DestroyRef).onDestroy(() => this.markShownRead());
   }
 
   protected loadMore(): void {
@@ -60,13 +56,14 @@ export class AdminFeedbackPage {
     this.load(last.id);
   }
 
-  /** Marks what is on screen read now; the edges go, the badge follows. */
+  /** Tapped, or its Mark read button. */
+  protected markRead(item: AdminFeedback): void {
+    if (!item.readAt) this.send([item.id]);
+  }
+
+  /** Every unread card on screen. */
   protected markAllRead(): void {
-    const ids = this.markShownRead();
-    if (!ids.length) return;
-    const now = new Date().toISOString();
-    this.items.update((list) => list.map((f) => (ids.includes(f.id) ? { ...f, readAt: now } : f)));
-    this.countUnread();
+    this.send(this.items().filter((f) => !f.readAt).map((f) => f.id));
   }
 
   protected remove(item: AdminFeedback): void {
@@ -78,9 +75,7 @@ export class AdminFeedbackPage {
       .subscribe(() =>
         this.admin.deleteFeedback(item.id).subscribe(() => {
           this.items.update((list) => list.filter((f) => f.id !== item.id));
-          if (!item.readAt && !this.sentRead.has(item.id)) this.badge.setFeedback(Math.max(0, this.badge.feedbackUnread() - 1));
-          this.sentRead.delete(item.id);
-          this.countUnread();
+          if (!item.readAt) this.badge.setFeedback(Math.max(0, this.badge.feedbackUnread() - 1));
           this.notify.success('Feedback deleted');
         }),
       );
@@ -93,7 +88,6 @@ export class AdminFeedbackPage {
         this.more.set(page.items.length === PAGE);
         this.loaded.set(true);
         this.loadingMore.set(false);
-        this.countUnread();
       },
       error: () => {
         this.loaded.set(true); // snackbar shown by the interceptor
@@ -102,19 +96,12 @@ export class AdminFeedbackPage {
     });
   }
 
-  /** Sends the shown unread ids not sent yet (in chunks of 50); answers them. */
-  private markShownRead(): string[] {
-    const ids = this.items()
-      .filter((f) => !f.readAt && !this.sentRead.has(f.id))
-      .map((f) => f.id);
-    ids.forEach((id) => this.sentRead.add(id));
+  /** The edges go at once, the badge takes the server's count (chunks of 50, the server's limit). */
+  private send(ids: string[]): void {
+    const now = new Date().toISOString();
+    this.items.update((list) => list.map((f) => (ids.includes(f.id) ? { ...f, readAt: now } : f)));
     for (let i = 0; i < ids.length; i += READ_CHUNK) {
       this.admin.markFeedbackRead(ids.slice(i, i + READ_CHUNK)).subscribe();
     }
-    return ids;
-  }
-
-  private countUnread(): void {
-    this.unreadShown.set(this.items().filter((f) => !f.readAt).length);
   }
 }

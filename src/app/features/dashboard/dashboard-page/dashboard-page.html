@@ -15,6 +15,8 @@
 
 <!-- R52 AC3: Get started finished (the card itself is already gone) -->
 <app-celebrate [show]="celebrateSetup()" title="Get started is done" text="Your month is set up. Nice work." />
+<!-- R38 AC3: a month that ended with nothing over budget — once, after its recap is closed (v17.9: was on the card) -->
+<app-celebrate [show]="!!celebrateRecap()" [title]="'Under budget all ' + celebrateRecap()" text="Nothing ended over budget. Well done." />
 
 @if (data(); as d) {
   <!-- R17 AC4: the signed-in member's salary for the dashboard month is missing -->
@@ -65,18 +67,6 @@
           @case ('setup') {
             <app-setup-card [steps]="setupSteps()" (go)="setupGo($event)" (skip)="skipSetup($event, true)" (unskip)="skipSetup($event, false)" (hide)="hideSetup()" />
           }
-          @case ('recap') {
-            <!-- R32 AC2 (v10): last month in short, days 1–7 of the current month only, until dismissed -->
-            <app-month-recap-card
-              [recap]="visibleRecap()!"
-              (dismiss)="dismissRecap(visibleRecap()!.month)"
-              (openFull)="openRecap(visibleRecap()!)"
-            />
-          }
-          @case ('comingUp') {
-            <!-- R14 AC6: independent of the month picker; hidden when nothing is due -->
-            <app-coming-up-card [items]="d.comingUp.items" [total]="d.comingUp.total" />
-          }
           @case ('category') {
             <app-category-chart
               [data]="d.byCategory"
@@ -112,5 +102,5 @@
     }
   </div>
 } @else {
-  <app-skeleton variant="dashboard" />
+  <app-skeleton page="home" variant="dashboard" />
 }

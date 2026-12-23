@@ -53,6 +53,16 @@
   font: var(--mat-sys-body-medium);
 }
 
+.header-line--wait {
+  align-items: center;
+  height: 24px;
+
+  app-skeleton {
+    width: 100%;
+    max-width: 420px;
+  }
+}
+
 .header-line__total {
   @include m.amount;
 

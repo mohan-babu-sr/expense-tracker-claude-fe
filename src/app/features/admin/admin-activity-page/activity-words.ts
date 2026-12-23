@@ -1,4 +1,5 @@
 import { ActivityItem, ActivityJob, ActivityStatus } from '../../../shared/models';
+import { dayKey, dayLabel, timeOf } from '../../../shared/utils/ist-time';
 
 /*
  * Admin › Activity words (v17.8 R83 AC8, design §43.9; approved design `V18 Design/I2 - Admin activity.html`).
@@ -56,26 +57,7 @@ export const jobIconOf = (job: ActivityJob): string => JOB_ICON[job];
 
 // ------------------------------------------------------------------------------------------------ numbers + times
 
-const IST = 'Asia/Kolkata';
-const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: 'numeric', minute: '2-digit', hour12: true });
-const dayFmt = new Intl.DateTimeFormat('en-GB', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short' });
-const keyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' });
-
-/** "11:52 am" (India time, as every time in the app). */
-export const timeOf = (iso: string): string => timeFmt.format(new Date(iso)).replace(/\s/g, ' ');
-
-/** "2026-12-21" in India time — the day a row belongs to. */
-export const dayKey = (d: Date | string): string => keyFmt.format(new Date(d));
-
-/** "Today" / "Yesterday" / "Tomorrow" / "Sun 20 Dec" (no comma: "Sun, 20 Dec" in some engines). */
-export function dayLabel(iso: string, now = new Date()): string {
-  const key = dayKey(iso);
-  const day = 864e5;
-  if (key === dayKey(now)) return 'Today';
-  if (key === dayKey(new Date(now.getTime() - day))) return 'Yesterday';
-  if (key === dayKey(new Date(now.getTime() + day))) return 'Tomorrow';
-  return dayFmt.format(new Date(iso)).replace(',', '');
-}
+export { dayKey, dayLabel, timeOf }; // v17.9: shared with the Notifications list
 
 /** "Sun 20 Dec, 6:02 am" / "Today, 9:00 am". */
 export const whenOf = (iso: string, now = new Date()): string => `${dayLabel(iso, now)}, ${timeOf(iso)}`;

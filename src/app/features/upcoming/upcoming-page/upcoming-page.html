@@ -16,29 +16,30 @@
 
 @if (items(); as list) {
   @if (status() === 'open') {
-    <!-- v16.4 (R69 AC4, board 3.x): the page hero — what is due soon, overdue included (R14 AC3) -->
     @if (groups().length) {
-      <section class="hero" aria-labelledby="due-title">
-        <h2 class="hero__label" id="due-title">Due in the next 30 days</h2>
-        <p class="hero__value">{{ next30Total() | inrCurrency }}</p>
-        <p class="hero__meta">{{ next30Count() }} {{ next30Count() === 1 ? 'item' : 'items' }} · overdue included</p>
-      </section>
-    }
-    @for (g of groups(); track g.key) {
-      <section class="group" [attr.aria-labelledby]="'group-' + g.key">
-        <h2 class="group__title" [id]="'group-' + g.key" [class]="'group__title--' + g.key">
-          {{ g.title }}
-          <span class="group__count">{{ g.items.length }}</span>
-        </h2>
-        <ul class="group__list">
-          @for (item of g.items; track item.id) {
-            <li>
-              <app-upcoming-item [item]="item" (edit)="edit($event)" (done)="markDone($event)" (delete)="remove($event)" />
-            </li>
+      <!-- v18.1 (R87 AC1): laptop = the list with the total beside it -->
+      <div class="open">
+        <section class="hero" aria-labelledby="due-title">
+          <h2 class="hero__label" id="due-title">Due in the next 30 days</h2>
+          <p class="hero__value">{{ next30Total() | inrCurrency }}</p>
+          @if (overdueCount() || weekCount()) {
+            <p class="hero__chips">
+              @if (overdueCount(); as n) {
+                <span class="hero__chip hero__chip--overdue"><mat-icon aria-hidden="true">error</mat-icon>{{ n }} overdue</span>
+              }
+              @if (weekCount(); as n) {
+                <span class="hero__chip hero__chip--week"><mat-icon aria-hidden="true">schedule</mat-icon>{{ n }} this week</span>
+              }
+            </p>
           }
-        </ul>
-      </section>
-    } @empty {
+        </section>
+        <div class="open__list">
+          @for (g of groups(); track g.key) {
+            <ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{ $implicit: g }" />
+          }
+        </div>
+      </div>
+    } @else {
       <app-empty-state
         icon="event_upcoming"
         title="Nothing planned yet"
@@ -48,18 +49,28 @@
       />
     }
   } @else {
-    @if (list.length) {
-      <section class="group" aria-label="Done items">
-        <ul class="group__list">
-          @for (item of list; track item.id) {
-            <li><app-upcoming-item [item]="item" [showActions]="false" /></li>
-          }
-        </ul>
-      </section>
-    } @else {
-      <app-empty-state icon="task_alt" title="Nothing done yet" message="Items you mark as done appear here." />
+    @for (g of doneGroups(); track g.key) {
+      <ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{ $implicit: g }" />
+    } @empty {
+      <app-empty-state icon="task_alt" title="Nothing done yet" message="Payments you mark done appear here, with what happened to each." />
     }
   }
 } @else {
-  <app-skeleton variant="hero-list" [count]="4" />
+  <app-skeleton [page]="status() === 'open' ? 'upcoming' : 'upcoming-done'" [variant]="status() === 'open' ? 'upcoming' : 'list'" />
 }
+
+<ng-template #group let-g>
+  <section class="group" [attr.aria-labelledby]="'group-' + g.key">
+    <h2 class="group__head" [id]="'group-' + g.key">
+      <span>{{ g.title }}</span>
+      @if (g.total !== null) {
+        <span class="group__total">{{ g.total | inrCurrency }}</span>
+      }
+    </h2>
+    <ul class="group__list">
+      @for (item of g.items; track item.id) {
+        <li><app-upcoming-item [item]="item" (edit)="edit($event)" (done)="markDone($event)" /></li>
+      }
+    </ul>
+  </section>
+</ng-template>

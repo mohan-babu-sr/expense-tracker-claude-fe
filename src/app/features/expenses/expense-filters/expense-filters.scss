@@ -2,11 +2,14 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-// Inline (laptop): one row that wraps when the window is narrower. v12: 8px gaps (was 12) so the extra
-// "Counted" pill (R42 AC6) still fits one row at 1440px.
+:host(:not(.stacked)) {
+  display: block;
+  container-type: inline-size; // the pills' limits below follow the bar's width, in rem: they grow with the text size
+}
+
+// Inline (laptop): one row, always (v18.0, R85 AC1, design §45.2) — the search box takes the free space.
 .filters {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: v.$space-2;
 }
@@ -22,22 +25,27 @@ mat-button-toggle-group {
 
 .filters__period {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
   gap: v.$space-2;
 }
 
 .filters__range {
-  width: 260px;
+  width: calc(72px + 12.5rem); // 272px; wider with Large / Larger text, so both dates stay readable
+}
+
+// As tall as the Month / Range toggle beside it — else choosing Range pushes the table down (R85 AC1).
+:host(:not(.stacked)) .filters__range {
+  @include mat.form-field-overrides(
+    (
+      container-height: 48px,
+      container-vertical-padding: calc((48px - 1.5rem) / 2),
+    )
+  );
 }
 
 .filters__field {
   width: 180px;
-}
-
-// Only short names ("Everyone", "Abhinaya") → narrower, keeps the laptop bar to two rows.
-.filters__field--user {
-  width: 150px;
 }
 
 .filters__search {
@@ -48,10 +56,10 @@ mat-button-toggle-group {
 // ---- v11 (R41 AC2, design §20.6) laptop bar: a pill search box + pill filter buttons, all 44px tall (R10 AC4).
 .search-pill {
   display: flex;
-  flex: 1 1 140px; // v12: basis was 200px — wrapping uses the basis, so this is what lets the Counted pill fit
+  flex: 1 1 140px;
   align-items: center;
   gap: v.$space-2;
-  min-width: 140px; // v12: was 180px
+  min-width: 140px;
   height: v.$touch-target;
   padding: 0 v.$space-4;
   border: 1px solid var(--mat-sys-outline-variant);
@@ -80,6 +88,8 @@ mat-button-toggle-group {
     color: var(--mat-sys-on-surface);
     font: var(--mat-sys-body-large);
 
+    text-overflow: ellipsis;
+
     &::placeholder {
       color: var(--mat-sys-on-surface-variant);
     }
@@ -90,6 +100,7 @@ mat-button-toggle-group {
   display: inline-flex;
   align-items: center;
   gap: v.$space-2;
+  min-width: 0;
   max-width: 220px;
   height: v.$touch-target;
   padding: 0 v.$space-3 0 v.$space-4;
@@ -121,6 +132,46 @@ mat-button-toggle-group {
 
 .pill__text {
   @include m.truncate;
+}
+
+// "+2" never gets cut — only the name before it does (R85 AC3).
+.pill__more {
+  flex: none;
+}
+
+// Short of space the (longer) category name gives way first; on a narrow bar More is the only pill and may shrink.
+.pill--category {
+  min-width: 120px;
+}
+
+.pill--category ~ .pill--more {
+  flex: none;
+  max-width: 200px;
+}
+
+// Two dates in a small window, or Larger text: the words matter more than the icon and the search box.
+@container (max-width: 52rem) {
+  .filters--range {
+    .search-pill {
+      flex-basis: 84px;
+      min-width: 84px;
+      padding: 0 v.$space-3;
+    }
+
+    .pill--more > mat-icon:first-child {
+      display: none;
+    }
+  }
+}
+
+@container (max-width: 42rem) {
+  .filters--range {
+    gap: v.$space-1;
+
+    .filters__period {
+      gap: v.$space-1;
+    }
+  }
 }
 
 // A filter is on: tonal fill, and the pill reads its value ("Food +2", "UPI", "Abhinaya").

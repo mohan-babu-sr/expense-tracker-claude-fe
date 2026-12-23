@@ -1,7 +1,11 @@
 import { Category } from './category.model';
+import { Expense } from './expense.model';
 
 /** Must match the server enum (server/src/models/upcoming.model.ts). Labels: shared/constants/repeat-options. */
 export type Repeat = 'none' | 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
+
+/** Days before the due date to remind the group; 0 = Off (R87 AC6). */
+export type RemindDays = 0 | 1 | 3 | 7;
 
 /** A planned big payment / event as returned by the API (design §9.1, R14). */
 export interface Upcoming {
@@ -17,8 +21,23 @@ export interface Upcoming {
   note?: string;
   /** ISO timestamp when marked done; null = open. */
   doneAt: string | null;
+  /** Missing on items marked done before v18.1. */
+  outcome?: UpcomingOutcome;
+  /** The amount that was really paid, when it was added to Expenses. */
+  paidAmount?: number;
+  /** R87 AC6: 0 = Off; missing from an older server = 3. */
+  remindDays?: RemindDays;
   createdAt: string;
   updatedAt: string;
+}
+
+/** What happened when it was marked done (R87 AC2, AC7). */
+export type UpcomingOutcome = 'added' | 'not_counted' | 'not_added' | 'skipped';
+
+/** Body of POST /upcoming/:id/done; `expense` for `added` and `not_counted`. */
+export interface UpcomingDoneInput {
+  outcome: UpcomingOutcome;
+  expense?: { amount: number; date: string; userId: string; allowDuplicate?: boolean };
 }
 
 /** Body for POST / PUT /upcoming. */
@@ -28,6 +47,7 @@ export interface UpcomingInput {
   amount: number;
   dueDate: string;
   repeat: Repeat;
+  remindDays: RemindDays;
   note: string | null;
 }
 
@@ -35,4 +55,6 @@ export interface UpcomingInput {
 export interface UpcomingDoneResult {
   done: Upcoming;
   next: Upcoming | null;
+  /** The expense that was added (R87 AC3). */
+  expense: Expense | null;
 }

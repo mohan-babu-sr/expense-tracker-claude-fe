@@ -11,3 +11,4 @@ export * from './paginated-response.model';
 export * from './upcoming.model';
 export * from './plan.model';
 export * from './note.model';
+export * from './notification.model';

@@ -49,19 +49,8 @@
     routerLinkActive="side-nav__item--active"
     ariaCurrentWhenActive="page"
   >
-    <!-- Badge = join requests waiting (R13 AC7); the count is also in the link text for screen readers -->
-    <mat-icon
-      aria-hidden="true"
-      [matBadge]="pendingCount()"
-      [matBadgeHidden]="!pendingCount()"
-      matBadgeSize="small"
-      matBadgeColor="warn"
-      >{{ settings.icon }}</mat-icon
-    >
+    <mat-icon aria-hidden="true">{{ settings.icon }}</mat-icon>
     <span>{{ settings.label }}</span>
-    @if (pendingCount()) {
-      <span class="cdk-visually-hidden">({{ pendingCount() }} waiting for approval)</span>
-    }
   </a>
 </nav>
 

@@ -104,6 +104,14 @@ export const QUESTIONS: LegalText = {
       summary: 'One category for money that wasn’t yours — like cash from parents. Its expenses stay in your list but not in the totals.',
       full: ['The group owner chooses it in Settings › Members & invites › Not-counted category.'],
     },
+    {
+      id: 'old-notifications',
+      title: 'Where do I see old notifications?',
+      summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days.',
+      full: [
+        'A notification stays unread until you tap it, or tap Mark all read. The list fills once phone notifications are on: Settings › Money & alerts › Notifications.',
+      ],
+    },
 
     // ——— Privacy & your data ———
     {

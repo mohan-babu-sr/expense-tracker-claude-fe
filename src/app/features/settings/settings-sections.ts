@@ -111,7 +111,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { label: 'Not-counted category', keywords: ['not counted', 'exclude', 'totals', 'leave out'], section: 'members', open: 'not-counted' },
   { label: 'Leave group', keywords: ['leave', 'quit', 'exit'], section: 'members', open: 'leave-group' },
   { label: 'Safe to spend', keywords: ['upcoming', 'daily', 'balance', 'due'], section: 'money', open: 'safe-to-spend' },
-  { label: 'Notifications', keywords: ['alerts', 'reminders', 'push', 'budget warnings', 'month recap'], section: 'money', open: 'notifications' },
+  { label: 'Notifications', keywords: ['alerts', 'reminders', 'push', 'budget warnings', 'month recap', 'notifications list', 'bell'], section: 'money', open: 'notifications' },
   { label: 'Count on the app icon', keywords: ['badge', 'icon', 'count'], section: 'money', open: 'notifications', show: (c) => c.badge },
   { label: 'Theme', keywords: ['dark', 'light', 'system', 'mode'], section: 'appearance' },
   { label: 'Colour', keywords: ['color', 'mint', 'ocean', 'violet', 'palette'], section: 'appearance' },

@@ -5,122 +5,102 @@
 .upcoming-item {
   display: flex;
   align-items: center;
-  gap: v.$space-1;
+  gap: v.$space-2;
   min-width: 0;
 }
 
-// Grid, so the badge can move: phone = its own line under the date (titles keep their width at 360px);
-// laptop = right column under the amount.
 .upcoming-item__main {
   @include m.touch-target;
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    'avatar title amount'
-    'avatar meta  meta'
-    'avatar badge badge';
   align-items: center;
-  gap: 0 v.$space-3;
+  gap: v.$space-3;
   min-width: 0;
+  padding: v.$space-3 v.$space-1;
+  color: inherit;
+  text-align: left;
+}
 
-  @include m.laptop {
-    grid-template-areas:
-      'avatar title amount'
-      'avatar meta  badge';
-  }
-  padding: v.$space-2;
+.upcoming-item__main--button {
   border: 0;
   border-radius: v.$radius-md;
   background: transparent;
-  color: inherit;
   font: inherit;
-  text-align: left;
   cursor: pointer;
   @include m.motion(background-color);
 
-  &:hover:not(:disabled) {
+  &:hover {
     background: v.$surface-muted;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
-  }
-
-  &:disabled {
-    cursor: default;
+    outline: 2px solid var(--app-accent);
   }
 }
 
 .upcoming-item__avatar {
-  grid-area: avatar;
+  flex: none;
+}
+
+.upcoming-item__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .upcoming-item__title {
   @include m.truncate;
-  grid-area: title;
   font: var(--mat-sys-title-small);
   font-weight: 600;
 }
 
 .upcoming-item__meta {
   @include m.truncate;
-  grid-area: meta;
-  font: var(--mat-sys-body-small);
   color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+// Words carry the meaning; the colour only helps (NFR5).
+.upcoming-item__due--soon {
+  color: v.$budget-warning;
+  font-weight: 700;
+}
+
+.upcoming-item__due--overdue {
+  color: v.$budget-danger;
+  font-weight: 700;
 }
 
 .upcoming-item__amount {
   @include m.amount;
-  grid-area: amount;
-  justify-self: end;
+  flex: none;
   font: var(--mat-sys-title-small);
   font-weight: 700;
 }
 
-.upcoming-item--done .upcoming-item__title {
-  color: var(--mat-sys-on-surface-variant);
-}
+.upcoming-item__tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: v.$touch-target;
+  height: v.$touch-target;
+  padding: 0;
+  border: 2px solid var(--app-accent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--app-accent);
+  cursor: pointer;
+  @include m.motion(background-color, color);
 
-// Days-left badge (R14 AC2): reuses the budget status colors — no new tokens (design §9.3).
-.due-badge {
-  --due-color: var(--mat-sys-on-surface-variant);
-  grid-area: badge;
-  justify-self: start;
-  display: inline-flex;
-  margin-top: 2px;
-
-  @include m.laptop {
-    justify-self: end;
-    margin-top: 0;
+  &:hover,
+  &:active {
+    background: var(--app-accent);
+    color: var(--app-on-accent);
   }
 
-  align-items: center;
-  gap: 2px;
-  padding: 1px v.$space-2 1px 6px;
-  border-radius: v.$radius-pill;
-  // v5: soft tint of the status colour behind icon + words (still never colour alone — NFR5).
-  background: color-mix(in srgb, var(--due-color) 12%, transparent);
-  color: var(--due-color);
-  font: var(--mat-sys-label-medium);
-  font-weight: 600;
-  white-space: nowrap;
-
-  mat-icon {
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
-  }
-
-  &--soon {
-    --due-color: #{v.$budget-warning};
-  }
-
-  &--overdue {
-    --due-color: #{v.$budget-danger};
-  }
-
-  &--done {
-    --due-color: #{v.$budget-ok};
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
   }
 }

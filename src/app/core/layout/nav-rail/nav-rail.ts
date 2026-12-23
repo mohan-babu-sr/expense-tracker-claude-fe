@@ -1,14 +1,12 @@
 import { Component, Injector, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { AdminBadgeService } from '../../services/admin-badge.service';
-import { GroupService } from '../../services/group.service';
 import { CATEGORIES_ITEM, NavItem, SETTINGS_ITEM, navItemsFor } from '../nav-items';
 
 /**
  * v14.0 (R45 AC1, design §25.1): Material 3 navigation rail for tablets and small laptops (600–1239px).
  * Add at the top (group members only — same salary-first flow as the phone's centre button), then every page
- * with its icon and a short label, the secondary pages (Categories, Settings) below a divider. Settings carries the
- * join-request badge (R13 AC7) that the phone shows on ☰.
+ * with its icon and a short label, the secondary pages (Categories, Settings) below a divider.
  */
 @Component({
   selector: 'app-nav-rail',
@@ -25,8 +23,6 @@ export class NavRail {
   protected readonly secondary = computed<readonly NavItem[]>(() =>
     this.isUser() ? [CATEGORIES_ITEM, SETTINGS_ITEM] : [SETTINGS_ITEM],
   );
-  protected readonly settingsPath = SETTINGS_ITEM.path;
-  protected readonly pendingCount = inject(GroupService).pendingCount;
   private readonly badges = inject(AdminBadgeService);
 
   /** The admin's unread feedback (v17.7 R82 AC8) / unseen Activity problems (v17.8 R83 AC9) on its tab; 0 = no badge. */

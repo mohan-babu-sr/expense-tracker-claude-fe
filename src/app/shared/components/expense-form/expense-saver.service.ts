@@ -86,26 +86,11 @@ export class ExpenseSaver {
         return { status: 'saved', expense: saved };
       }),
       catchError((err: HttpErrorResponse) => {
-        // R17 AC3: the chosen member has no salary for that month (e.g. another member, or last month's date)
-        // → ask for it right here, then save again. The form keeps its values.
-        if (err.status === 409 && err.error?.code === 'SALARY_REQUIRED') {
-          return this.askSalary(err.error.userId, err.error.month, err.error.message).pipe(
-            switchMap((ok) => (ok ? this.saveExpense(input, options) : of<SaveOutcome>({ status: 'cancelled' }))),
-          );
-        }
-        // R30: someone already recorded this → "Add anyway?" (Cancel keeps the form and its values).
-        if (err.status === 409 && err.error?.code === 'POSSIBLE_DUPLICATE') {
-          return ConfirmDialog.open(this.dialog, {
-            title: 'Possible duplicate',
-            message: duplicateMessage(err.error.match as DuplicateMatch),
-            confirmText: 'Add anyway',
-            cancelText: 'Cancel',
-            destructive: false,
-          }).pipe(
-            switchMap((ok) =>
-              ok
-                ? this.saveExpense({ ...input, allowDuplicate: true }, options)
-                : of<SaveOutcome>({ status: 'cancelled' }),
+        const question = this.ask409(err);
+        if (question) {
+          return question.pipe(
+            switchMap((answer) =>
+              answer ? this.saveExpense({ ...input, ...answer }, options) : of<SaveOutcome>({ status: 'cancelled' }),
             ),
           );
         }
@@ -113,6 +98,29 @@ export class ExpenseSaver {
         return of<SaveOutcome>({ status: 'failed', fieldErrors: err.error?.errors ?? {}, message: errorMessage(err) });
       }),
     );
+  }
+
+  /**
+   * The two questions the server can answer an expense with (409); shared with Upcoming's Mark done (v18.1, R87 AC3).
+   * Emits what to add to the next try, or null for Cancel (the form keeps its values). Any other error → null at once.
+   * - R17 AC3: the chosen member has no salary for that month (another member, last month's date) → ask for it here.
+   * - R30: someone already recorded this → "Add anyway?".
+   */
+  ask409(err: HttpErrorResponse): Observable<{ allowDuplicate?: true } | null> | null {
+    if (err.status !== 409) return null;
+    if (err.error?.code === 'SALARY_REQUIRED') {
+      return this.askSalary(err.error.userId, err.error.month, err.error.message).pipe(map((ok) => (ok ? {} : null)));
+    }
+    if (err.error?.code === 'POSSIBLE_DUPLICATE') {
+      return ConfirmDialog.open(this.dialog, {
+        title: 'Possible duplicate',
+        message: duplicateMessage(err.error.match as DuplicateMatch),
+        confirmText: 'Add anyway',
+        cancelText: 'Cancel',
+        destructive: false,
+      }).pipe(map((ok) => (ok ? { allowDuplicate: true as const } : null)));
+    }
+    return null;
   }
 
   private askSalary(userId: string, month: string, reason: string): Observable<boolean> {

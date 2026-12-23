@@ -1,0 +1,199 @@
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
+import { MatChipListboxChange } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
+import { Router, UrlTree } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
+import { LayoutService } from '../../../core/services/layout.service';
+import { NotificationInboxService } from '../../../core/services/notification-inbox.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { PushService } from '../../../core/services/push.service';
+import { RefreshService } from '../../../core/services/refresh.service';
+import { AppNotification, NotificationFilter } from '../../../shared/models';
+import { dayKey, dayLabel, timeOf } from '../../../shared/utils/ist-time';
+import { ClearNotificationsSheet } from '../clear-notifications-sheet/clear-notifications-sheet';
+
+const FILTERS: { value: NotificationFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'unread', label: 'Unread' },
+  { value: 'payments', label: 'Payments' },
+  { value: 'budgets', label: 'Budgets' },
+  { value: 'group', label: 'Group' },
+];
+
+type Tone = 'accent' | 'warn' | 'over';
+
+interface Row {
+  item: AppNotification;
+  icon: string;
+  tone: Tone;
+  time: string;
+  link: UrlTree;
+}
+
+/** The kind's icon and colour (design §44.4). The colour only repeats what the title says (NFR5). */
+function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
+  switch (kind) {
+    case 'upcoming':
+      return /overdue/i.test(title) ? { icon: 'event_busy', tone: 'over' } : { icon: 'event_upcoming', tone: 'accent' };
+    case 'budget':
+      return { icon: 'savings', tone: /exceeded/i.test(title) ? 'over' : 'warn' };
+    case 'limit':
+      return { icon: 'account_balance_wallet', tone: /over your/i.test(title) ? 'over' : 'accent' };
+    case 'recap':
+      return { icon: 'insights', tone: 'accent' };
+    case 'join':
+      return { icon: 'person_add', tone: 'accent' };
+    default:
+      return { icon: 'verified_user', tone: 'accent' };
+  }
+}
+
+/**
+ * v17.9 (R84 AC3–AC5, design §44.4; approved design `V18 Design/I1 - Notification history.html`): the notifications
+ * this member's phone got, newest first by India day. A row stays unread until it is tapped (it then opens the page
+ * the phone notification opens) or Mark all read; opening the page marks nothing. One column on every size: a feed of
+ * short messages reads better than a table.
+ */
+@Component({
+  selector: 'app-notifications-page',
+  standalone: false,
+  templateUrl: './notifications-page.html',
+  styleUrl: './notifications-page.scss',
+})
+export class NotificationsPage {
+  private readonly inbox = inject(NotificationInboxService);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly sheet = inject(MatBottomSheet);
+  private readonly notify = inject(NotificationService);
+  private readonly push = inject(PushService);
+  protected readonly isPhone = inject(LayoutService).isPhone;
+
+  protected readonly filters = FILTERS;
+  protected readonly filter = signal<NotificationFilter>('all');
+  private readonly items = signal<AppNotification[]>([]);
+  protected readonly loaded = signal(false);
+  protected readonly more = signal(false);
+  protected readonly loadingMore = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly unread = this.inbox.unread;
+  /** The unread count the shown rows belong to: a higher one means something new arrived. */
+  private known = 0;
+  private request?: Subscription;
+
+  protected readonly subtitle = computed(() => (this.unread() ? `${this.unread()} unread · last 90 days` : 'Last 90 days'));
+
+  /** AC5: only where this device could show notifications and doesn't. */
+  protected readonly canTurnOn = computed(() => ['off', 'blocked', 'needs-install'].includes(this.push.state()));
+
+  protected readonly days = computed(() => {
+    const now = new Date();
+    const groups: { key: string; label: string; rows: Row[] }[] = [];
+    for (const item of this.items()) {
+      const key = dayKey(item.at);
+      let group = groups.at(-1);
+      if (group?.key !== key) {
+        group = { key, label: dayLabel(item.at, now), rows: [] };
+        groups.push(group);
+      }
+      group.rows.push({ item, ...look(item), time: timeOf(item.at), link: this.router.parseUrl(item.url) });
+    }
+    return groups;
+  });
+
+  constructor() {
+    this.load();
+    inject(RefreshService)
+      .refresh$.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
+    // A push while the page is open, or the app back in front with something new → show it.
+    effect(() => {
+      const unread = this.unread();
+      untracked(() => {
+        if (this.loaded() && unread > this.known) this.load();
+        this.known = unread;
+      });
+    });
+  }
+
+  protected setFilter(change: MatChipListboxChange): void {
+    const value = change.value as NotificationFilter | undefined;
+    // A single-choice listbox lets a tap on the chosen chip clear it: keep the choice instead.
+    if (!value) {
+      change.source.value = this.filter();
+      return;
+    }
+    if (value === this.filter()) return;
+    this.filter.set(value);
+    this.load();
+  }
+
+  protected loadMore(): void {
+    const last = this.items().at(-1);
+    if (last && !this.loadingMore()) this.load(last.at);
+  }
+
+  /** The link itself opens the page; this only marks the row read (R84 AC4). */
+  protected open(item: AppNotification): void {
+    if (item.readAt) return;
+    this.items.update((list) => list.map((n) => (n.id === item.id ? { ...n, readAt: new Date().toISOString() } : n)));
+    this.inbox.read(item.id);
+  }
+
+  protected markAllRead(): void {
+    this.busy.set(true);
+    this.inbox.readAll().subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.load(); // the Unread filter is now empty; elsewhere the dots go
+      },
+      error: () => this.busy.set(false), // message shown by the interceptor
+    });
+  }
+
+  protected clearAll(): void {
+    const n = this.items().length;
+    // The number only when the whole list is on screen.
+    const what = this.filter() !== 'all' || this.more() ? 'All of them go' : n === 1 ? 'The only one goes' : `All ${n} go`;
+    ClearNotificationsSheet.open(this.dialog, this.sheet, this.isPhone(), { what })
+      .pipe(filter(Boolean))
+      .subscribe(() => {
+        this.busy.set(true);
+        this.inbox.clear().subscribe({
+          next: () => {
+            this.busy.set(false);
+            this.request?.unsubscribe();
+            this.items.set([]);
+            this.more.set(false);
+            this.notify.success('Notifications cleared');
+          },
+          error: () => this.busy.set(false),
+        });
+      });
+  }
+
+  /** AC5: Settings › Notifications (turn on / blocked / install on iPhone first). */
+  protected turnOn(): void {
+    void this.router.navigate(['/settings'], { queryParams: { tab: 'money', open: 'notifications' } });
+  }
+
+  private load(before?: string): void {
+    this.request?.unsubscribe(); // an answer to an older filter is dropped
+    this.loadingMore.set(!!before);
+    this.request = this.inbox.list(this.filter(), before).subscribe({
+      next: (page) => {
+        this.known = page.unread;
+        this.items.update((list) => (before ? [...list, ...page.items] : page.items));
+        this.more.set(page.more);
+        this.loaded.set(true);
+        this.loadingMore.set(false);
+      },
+      error: () => {
+        this.loaded.set(true); // message shown by the interceptor
+        this.loadingMore.set(false);
+      },
+    });
+  }
+}

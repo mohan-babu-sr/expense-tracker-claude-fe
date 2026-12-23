@@ -1,45 +1,40 @@
-<div class="upcoming-item" [class.upcoming-item--done]="isDone()">
-  <button
-    type="button"
-    class="upcoming-item__main"
-    (click)="edit.emit(item())"
-    [disabled]="isDone()"
-    [attr.aria-label]="'Edit ' + item().title + ', ' + (item().amount | inrCurrency) + ', ' + (item().dueDate | daysLeft)"
-  >
-    <app-category-chip class="upcoming-item__avatar" [category]="item().category" mode="avatar" />
+<!-- v18.1 (R87 AC1): the row opens the payment (edit / delete), the round tick marks it done. -->
+<ng-template #body>
+  <app-category-chip class="upcoming-item__avatar" [category]="item().category" mode="avatar" />
+  <span class="upcoming-item__text">
     <span class="upcoming-item__title">{{ item().title }}</span>
-    <span class="upcoming-item__amount">{{ item().amount | inrCurrency }}</span>
-    <span class="upcoming-item__meta">{{ meta() }}</span>
-    @if (isDone()) {
-      <span class="due-badge due-badge--done">
-        <mat-icon aria-hidden="true">check_circle</mat-icon>
+    <span class="upcoming-item__meta">
+      @if (isDone()) {
         {{ doneText() }}
-      </span>
-    } @else {
-      <span class="due-badge" [class]="'due-badge--' + level()">
-        <mat-icon aria-hidden="true">{{ levelIcon() }}</mat-icon>
-        {{ item().dueDate | daysLeft }}
-      </span>
-    }
-  </button>
+      } @else {
+        <!-- the days left come first: a narrow phone cuts the end off -->
+        <span class="upcoming-item__due" [class]="'upcoming-item__due--' + level()">{{ item().dueDate | daysLeft }}</span>
+        · {{ dueText() }}
+        @if (repeatText(); as r) {
+          · {{ r }}
+        }
+      }
+    </span>
+  </span>
+  <span class="upcoming-item__amount">{{ amount() | inrCurrency }}</span>
+</ng-template>
 
-  @if (showActions() && !isDone()) {
-    <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + item().title">
-      <mat-icon>more_vert</mat-icon>
+<div class="upcoming-item">
+  @if (isDone()) {
+    <div class="upcoming-item__main"><ng-container [ngTemplateOutlet]="body" /></div>
+  } @else {
+    <button type="button" class="upcoming-item__main upcoming-item__main--button" (click)="edit.emit(item())">
+      <span class="cdk-visually-hidden">Edit&nbsp;</span>
+      <ng-container [ngTemplateOutlet]="body" />
     </button>
-    <mat-menu #menu="matMenu" xPosition="before">
-      <button mat-menu-item (click)="done.emit(item())">
-        <mat-icon>task_alt</mat-icon>
-        <span>Mark done</span>
-      </button>
-      <button mat-menu-item (click)="edit.emit(item())">
-        <mat-icon>edit</mat-icon>
-        <span>Edit</span>
-      </button>
-      <button mat-menu-item (click)="delete.emit(item())">
-        <mat-icon>delete</mat-icon>
-        <span>Delete</span>
-      </button>
-    </mat-menu>
+    <button
+      type="button"
+      class="upcoming-item__tick"
+      (click)="done.emit(item())"
+      [matTooltip]="'Mark done'"
+      [attr.aria-label]="'Mark ' + item().title + ' done'"
+    >
+      <mat-icon aria-hidden="true">check</mat-icon>
+    </button>
   }
 </div>

@@ -18,12 +18,11 @@ export interface DashboardCard {
 
 // v17.0 (R75 AC7, design §35.1): Get started before Insights; "This month vs last", "Last 6 months" and "Daily
 // calendar" became one Trends card (tabs); the category card is "By category" (sorted bars, no donut).
+// v17.9 (R84 AC7): Month recap and Coming up are gone — the Notifications list (bell) has them; saved layouts drop them.
 export const DASHBOARD_CARDS: readonly DashboardCard[] = [
   { id: 'balance', label: 'My balance', icon: 'account_balance_wallet', half: null },
   { id: 'setup', label: 'Get started', icon: 'checklist', half: null }, // v14.1 T190 (R52)
   { id: 'insights', label: 'Insights', icon: 'lightbulb', half: null }, // v14.1 T188 (R49)
-  { id: 'recap', label: 'Month recap', icon: 'calendar_month', half: null },
-  { id: 'comingUp', label: 'Coming up', icon: 'event_upcoming', half: null },
   { id: 'category', label: 'By category', icon: 'bar_chart', half: 'laptop' },
   { id: 'trends', label: 'Trends', icon: 'show_chart', half: null },
   { id: 'recent', label: 'Recent expenses', icon: 'receipt_long', half: 'tablet' },
@@ -58,7 +57,7 @@ export function resolveOrder(stored: readonly string[] | null | undefined): stri
  * person who hid one of them does not lose the other two.
  */
 export function resolveHidden(stored: readonly string[]): string[] {
-  const hidden = stored.filter((id) => !LEGACY[id]);
+  const hidden = stored.filter((id) => CARD_BY_ID.has(id)); // v17.9: removed cards go too
   if (LEGACY_IDS.every((id) => stored.includes(id)) && !hidden.includes('trends')) hidden.push('trends');
   return hidden;
 }

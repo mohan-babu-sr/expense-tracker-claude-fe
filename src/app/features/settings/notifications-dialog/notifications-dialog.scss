@@ -66,11 +66,22 @@
   }
 }
 
-.pref__days {
-  align-self: flex-start;
-  margin-top: v.$space-2;
-  // Each choice ≥ 44px tall for touch (R21 / NFR5); the group keeps its pill shape from the theme.
-  --mat-standard-button-toggle-height: 44px;
+// v17.9 (R84 AC6): no switch — a lock and the words (NFR5).
+.pref__always {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: v.$space-1;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
 }
 
 .note {

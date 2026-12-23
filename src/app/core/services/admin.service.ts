@@ -110,13 +110,22 @@ export class AdminService {
     if (query.job) params = params.set('job', query.job);
     if (query.problems) params = params.set('problems', '1');
     if (query.before) params = params.set('before', query.before);
-    return this.http.get<ActivityPage>(`${this.url}/activity`, { params });
+    return this.http
+      .get<ActivityPage>(`${this.url}/activity`, { params })
+      .pipe(tap((page) => this.badge.setActivity(page.unseen)));
   }
 
-  /** The admin opened the page: everything up to now is seen; the menu badge goes to 0. */
-  markActivitySeen(): Observable<{ unseen: number }> {
+  /** v17.9 (R84 AC8): one problem's details opened → read; the menu badge takes the new count. */
+  markActivityRead(key: string): Observable<{ unseen: number }> {
     return this.http
-      .post<{ unseen: number }>(`${this.url}/activity/seen`, {})
+      .post<{ unseen: number }>(`${this.url}/activity/read`, { key })
+      .pipe(tap((r) => this.badge.setActivity(r.unseen)));
+  }
+
+  /** v17.9 (R84 AC8): Mark all read. */
+  markAllActivityRead(): Observable<{ unseen: number }> {
+    return this.http
+      .post<{ unseen: number }>(`${this.url}/activity/read-all`, {})
       .pipe(tap((r) => this.badge.setActivity(r.unseen)));
   }
 }

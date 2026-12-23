@@ -112,6 +112,10 @@ export interface ActivityItem {
   details: ActivityDetails;
   /** Export rows: the group ("A deleted group" when gone); never a person. */
   groupName: string | null;
+  /** v17.9 (R84 AC8): what POST /activity/read takes (a row id, or a computed Missed row's key). */
+  key: string;
+  /** v17.9 (R84 AC8): a problem whose details weren't opened yet. */
+  unread: boolean;
 }
 
 export interface ActivityTiles {

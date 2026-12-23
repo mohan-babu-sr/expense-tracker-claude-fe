@@ -135,15 +135,3 @@
     outline-offset: 3px;
   }
 }
-
-// v16.5: join requests waiting → a small dot on More (the count is in its spoken name and in the More sheet).
-.bottom-nav__dot {
-  position: absolute;
-  top: 0;
-  right: 10px;
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--app-card);
-  border-radius: 50%;
-  background: var(--app-over);
-}

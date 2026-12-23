@@ -1,45 +1,55 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-.group {
-  @include m.card-surface;
-
-  & + & {
-    margin-top: v.$space-4;
+// v18.1 (R87 AC1): phone / tablet — hero, then the groups; laptop — the groups with the hero beside them.
+.open {
+  @include m.laptop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: v.$space-5;
+    align-items: start;
   }
 }
 
-.group__title {
+.open__list {
+  min-width: 0;
+}
+
+.group + .group {
+  margin-top: v.$space-5;
+}
+
+.group__head {
   display: flex;
-  align-items: center;
-  gap: v.$space-2;
-  margin: 0 0 v.$space-1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: v.$space-3;
+  margin: 0 v.$space-1 v.$space-2;
   font: var(--mat-sys-title-medium);
-
-  // Overdue heading in the danger color — the items carry icon + words too (NFR5).
-  &--overdue {
-    color: v.$budget-danger;
-  }
+  font-weight: 700;
 }
 
-.group__count {
-  padding: 0 v.$space-2;
-  border-radius: v.$radius-sm;
-  background: var(--mat-sys-surface-container-highest);
+.group__total {
+  @include m.amount;
   color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-medium);
+  font: var(--mat-sys-title-small);
 }
 
 .group__list {
-  margin: 0;
-  padding: 0;
+  @include m.list-card;
   list-style: none;
 }
 
 // v16.4 (R69 AC4): the page hero (DESIGN.md §6.3).
 .hero {
   @include m.hero-surface;
-  margin-bottom: v.$space-4;
+  margin-bottom: v.$space-5;
+
+  @include m.laptop {
+    grid-column: 2;
+    grid-row: 1;
+    margin: v.$space-6 0 0; // level with the first card, not with its heading
+  }
 }
 
 .hero__label {
@@ -57,8 +67,36 @@
   line-height: 1.15;
 }
 
-.hero__meta {
-  margin: v.$space-1 0 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+.hero__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+  margin: v.$space-3 0 0;
+}
+
+.hero__chip {
+  --chip: var(--mat-sys-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: v.$space-1 v.$space-3 v.$space-1 v.$space-2;
+  border-radius: v.$radius-pill;
+  background: color-mix(in srgb, var(--chip) 12%, v.$surface-card);
+  color: var(--chip);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+
+  &--overdue {
+    --chip: #{v.$budget-danger};
+  }
+
+  &--week {
+    --chip: #{v.$budget-warning};
+  }
 }

@@ -18,6 +18,7 @@ import { APP_VERSION } from '../app-version';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
 import { clearNoteDrafts } from '../../shared/utils/note-drafts';
+import { clearShapes } from '../../shared/utils/page-shape';
 
 /** A 401 from /auth/me: there is no valid session on this device. */
 /** The expense's member left the group (or the account is gone) — R23 AC5. */
@@ -97,7 +98,7 @@ export class AuthService {
     ).then(({ me, unreachable, signedOut }) => {
       // v13.3 (SEC-AUTH-003): the session ended elsewhere (expired, "sign out everywhere") — note drafts left on this
       // device must not wait for the next user. Only on a real 401: offline/waking-up keeps them for the next try.
-      if (signedOut) clearNoteDrafts();
+      if (signedOut) this.forgetOnDevice();
       this.state.set(me);
       this.unreachableState.set(unreachable);
       this.loadedState.set(true);
@@ -110,7 +111,7 @@ export class AuthService {
     return this.fetchMe().pipe(
       catchError((err: unknown) => (isSignedOut(err) ? of(null) : throwError(() => err))),
       tap((me) => {
-        if (!me) clearNoteDrafts(); // v13.3 (SEC-AUTH-003), as in ensureLoaded
+        if (!me) this.forgetOnDevice(); // v13.3 (SEC-AUTH-003), as in ensureLoaded
         this.state.set(me);
       }),
     );
@@ -408,7 +409,13 @@ export class AuthService {
   /** Forget the account locally (after logout, or when the server says the session ended). */
   clear(): void {
     this.state.set(null);
-    clearNoteDrafts(); // R44: unsaved (maybe private) note text must not outlive the session on this device
+    this.forgetOnDevice();
+  }
+
+  /** What must not outlive the session on this device: unsaved, maybe private note text (R44); the pages' last shapes (R88). */
+  private forgetOnDevice(): void {
+    clearNoteDrafts();
+    clearShapes();
   }
 
   private fetchMe(): Observable<Me> {

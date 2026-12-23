@@ -1,4 +1,4 @@
-<!-- v17.0 (R75 AC10, design §35.8): each placeholder has its page's shape, so nothing jumps when the data comes. -->
+<!-- v18.1 (R88, design §48): the page's last shape on this device; the first time, the usual shape of such a page. -->
 <ng-template #row>
   <div class="sk-row">
     <span class="sk-avatar"></span>
@@ -17,64 +17,137 @@
   </div>
 </ng-template>
 
-@switch (variant()) {
-  @case ('dashboard') {
-    <!-- Home: hero · folded Get started · a list card (Insights / Coming up) · a bars card (By category) -->
-    <div class="sk-stack">
-      <ng-container [ngTemplateOutlet]="hero" />
-      <div class="sk-block sk-fold">
-        <span class="sk-ring"></span>
-        <span class="sk-row__text">
-          <span class="sk-line sk-line--40"></span>
-          <span class="sk-line sk-line--small sk-line--60"></span>
-        </span>
-        <span class="sk-line sk-pill"></span>
-      </div>
-      <div class="sk-block sk-list">
-        <span class="sk-line sk-line--title"></span>
-        @for (i of [0, 1]; track i) {
-          <ng-container [ngTemplateOutlet]="row" />
-        }
-      </div>
-      <div class="sk-block sk-list">
-        <span class="sk-line sk-line--title"></span>
-        @for (w of [100, 80, 55]; track w) {
-          <span class="sk-bar">
+<ng-template #barRow>
+  <div class="sk-bar">
+    <span class="sk-bar__top"><span class="sk-line sk-line--40"></span><span class="sk-line sk-row__amount"></span></span>
+    <span class="sk-line sk-line--bar"></span>
+    <span class="sk-line sk-line--small sk-line--40"></span>
+  </div>
+</ng-template>
+
+@if (shape(); as s) {
+  <div class="sk-shape" [style.height.px]="s.h">
+    @for (p of s.b; track $index) {
+      <span
+        class="sk-piece"
+        [class]="'sk-piece--' + p[0]"
+        [style.left.px]="p[1]"
+        [style.top.px]="p[2]"
+        [style.width.px]="p[3]"
+        [style.height.px]="p[4]"
+        [style.border-radius.px]="p[5]"
+      ></span>
+    }
+  </div>
+} @else {
+  @switch (variant()) {
+    @case ('dashboard') {
+      <!-- Home: hero (laptop: My balance beside it) · folded Get started · a list card (Insights) · a bars card (By category) -->
+      <div class="sk-stack">
+        <div class="sk-pair">
+          <ng-container [ngTemplateOutlet]="hero" />
+          <div class="sk-block sk-card sk-pair__second">
+            <span class="sk-line sk-line--title"></span>
+            <span class="sk-line sk-line--big sk-line--60"></span>
+            <span class="sk-line sk-line--bar"></span>
+            <span class="sk-line sk-line--small sk-line--60"></span>
+          </div>
+        </div>
+        <div class="sk-block sk-fold">
+          <span class="sk-ring"></span>
+          <span class="sk-row__text">
             <span class="sk-line sk-line--40"></span>
-            <span class="sk-line sk-line--bar" [style.width.%]="w"></span>
+            <span class="sk-line sk-line--small sk-line--60"></span>
           </span>
+          <span class="sk-line sk-pill"></span>
+        </div>
+        <div class="sk-block sk-list">
+          <span class="sk-line sk-line--title"></span>
+          @for (i of [0, 1]; track i) {
+            <ng-container [ngTemplateOutlet]="row" />
+          }
+        </div>
+        <div class="sk-block sk-list">
+          <span class="sk-line sk-line--title"></span>
+          @for (w of [100, 80, 55]; track w) {
+            <span class="sk-bar">
+              <span class="sk-line sk-line--40"></span>
+              <span class="sk-line sk-line--bar" [style.width.%]="w"></span>
+            </span>
+          }
+        </div>
+      </div>
+    }
+    @case ('line') {
+      <!-- one line of text, e.g. Expenses' "8 expenses · Total" -->
+      <span class="sk-line sk-line--40"></span>
+    }
+    @case ('budgets') {
+      <!-- a hero card with its bar, then rows with bars -->
+      <div class="sk-stack">
+        <ng-container [ngTemplateOutlet]="hero" />
+        <div class="sk-block sk-list">
+          @for (i of items(); track i) {
+            <ng-container [ngTemplateOutlet]="barRow" />
+          }
+        </div>
+      </div>
+    }
+    @case ('upcoming') {
+      <!-- hero + groups; laptop: the hero beside the list -->
+      <div class="sk-stack sk-stack--aside">
+        <ng-container [ngTemplateOutlet]="hero" />
+        <div class="sk-stack">
+          @for (n of [1, 2, 3]; track n) {
+            <span class="sk-line sk-line--title"></span>
+            <div class="sk-block sk-list">
+              <ng-container [ngTemplateOutlet]="row" />
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @case ('columns') {
+      <!-- Plan › Month / Savings: a hero card and a list, side by side on the laptop -->
+      <div class="sk-cards">
+        <ng-container [ngTemplateOutlet]="hero" />
+        <div class="sk-block sk-list">
+          <span class="sk-line sk-line--title"></span>
+          @for (i of items(); track i) {
+            <ng-container [ngTemplateOutlet]="row" />
+          }
+        </div>
+      </div>
+    }
+    @case ('hero-list') {
+      <!-- a hero card, then a card with a title and rows -->
+      <div class="sk-stack">
+        <ng-container [ngTemplateOutlet]="hero" />
+        <div class="sk-block sk-list">
+          <span class="sk-line sk-line--title"></span>
+          @for (i of items(); track i) {
+            <ng-container [ngTemplateOutlet]="row" />
+          }
+        </div>
+      </div>
+    }
+    @case ('cards') {
+      <div class="sk-cards">
+        @for (i of items(); track i) {
+          <div class="sk-block sk-card">
+            <span class="sk-line sk-line--40"></span>
+            <span class="sk-line sk-line--big sk-line--60"></span>
+            <span class="sk-line sk-line--bar"></span>
+          </div>
         }
       </div>
-    </div>
-  }
-  @case ('hero-list') {
-    <!-- Upcoming, Budgets, Plan › Month / Savings: a hero card, then a card with a title and rows -->
-    <div class="sk-stack">
-      <ng-container [ngTemplateOutlet]="hero" />
+    }
+    @default {
       <div class="sk-block sk-list">
-        <span class="sk-line sk-line--title"></span>
         @for (i of items(); track i) {
           <ng-container [ngTemplateOutlet]="row" />
         }
       </div>
-    </div>
-  }
-  @case ('cards') {
-    <div class="sk-cards">
-      @for (i of items(); track i) {
-        <div class="sk-block sk-card">
-          <span class="sk-line sk-line--40"></span>
-          <span class="sk-line sk-line--big sk-line--60"></span>
-          <span class="sk-line sk-line--bar"></span>
-        </div>
-      }
-    </div>
-  }
-  @default {
-    <div class="sk-block sk-list">
-      @for (i of items(); track i) {
-        <ng-container [ngTemplateOutlet]="row" />
-      }
-    </div>
+    }
   }
 }

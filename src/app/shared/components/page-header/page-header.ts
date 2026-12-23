@@ -11,6 +11,8 @@ import { LayoutService } from '../../../core/services/layout.service';
  * v16.7 (R72 AC5, design §32, board 8.06): the phone has no toolbar row any more — the title row carries the eye
  * (privacy) and the page's own icon button, projected with the `headerIcon` attribute (⋮ on Expenses, Customise on
  * Home). Tablet / laptop are unchanged (the eye lives in their rail / side nav).
+ * v17.9 (R84 AC2, design §44.4): the bell is on every member page — on the phone's title row before the eye, else at
+ * the right end after the page's own buttons.
  */
 @Component({
   selector: 'app-page-header',

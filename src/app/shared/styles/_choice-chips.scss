@@ -1,0 +1,24 @@
+// DESIGN.md §6.4 choice chips: pill, 40 high, card fill + shadow, no outline; chosen = accent-soft fill with accent
+// text. For a <mat-chip-listbox> (Admin › Activity, Notifications). Used:  @include chips.choice-chips;
+@use '@angular/material' as mat;
+@use 'variables' as v;
+
+@mixin choice-chips {
+  @include mat.chips-overrides(
+    (
+      container-height: 40px,
+      outline-width: 0,
+      label-text-color: var(--app-ink),
+      label-text-size: 15px,
+      label-text-weight: 600,
+      selected-label-text-color: var(--app-accent),
+      flat-selected-outline-width: 0,
+      elevated-container-color: var(--app-card),
+      elevated-selected-container-color: var(--app-accent-soft),
+    )
+  );
+
+  ::ng-deep .mat-mdc-chip-option:not(.mat-mdc-chip-selected) {
+    box-shadow: v.$shadow-card;
+  }
+}

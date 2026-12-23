@@ -6,6 +6,7 @@
       <mat-icon>arrow_back</mat-icon>
     </button>
     <h1 class="subpage-head__title" id="settings-section-title">{{ s.title }}</h1>
+    <app-notification-bell />
     <!-- The eye only with the phone bar; the tablet rail has its own (as app-page-header). -->
     @if (phone()) {
       <app-privacy-toggle />
@@ -16,6 +17,7 @@
   <header class="laptop-head">
     <h1 class="laptop-head__title">Settings</h1>
     <app-settings-search class="laptop-head__search" [(query)]="searchText" />
+    <span class="laptop-head__bell"><app-notification-bell /></span>
   </header>
 } @else {
   <app-page-header title="Settings" />
@@ -63,10 +65,6 @@
                   <mat-icon>{{ s.icon }}</mat-icon>
                 </span>
                 <span class="nav-row__label">{{ s.title }}</span>
-                @if (s.key === 'members' && group()?.pending?.length; as n) {
-                  <span class="nav-row__badge" aria-hidden="true">{{ n }}</span>
-                  <span class="cdk-visually-hidden">{{ n }} waiting to join</span>
-                }
               </a>
             </li>
           }

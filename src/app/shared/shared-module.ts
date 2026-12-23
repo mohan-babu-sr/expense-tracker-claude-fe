@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -38,6 +39,7 @@ import { PaymentMethodLabelPipe } from './pipes/payment-method-label.pipe';
 import { BalancePipe } from './pipes/balance.pipe';
 import { DaysLeftPipe } from './pipes/days-left.pipe';
 import { PageHeader } from './components/page-header/page-header';
+import { NotificationBell } from './components/notification-bell/notification-bell';
 import { LegalLinks } from './components/legal-links/legal-links';
 import { EmptyState } from './components/empty-state/empty-state';
 import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
@@ -99,6 +101,7 @@ const MATERIAL_MODULES = [
   MatSnackBarModule,
   MatCheckboxModule, // v14.3 (R58 AC1): select rows in the expense table
   OverlayModule, // v14.3 (R59 AC3): the table edit's confirm under the cell (cdkConnectedOverlay)
+  A11yModule, // v18.0 (R85 AC5): cdkTrapFocus in the Expenses filter panel
   MatChipsModule,
   MatProgressBarModule,
   MatProgressSpinnerModule,
@@ -124,6 +127,7 @@ const ANGULAR_MODULES = [
 /** Reusable components + pipes (NFR6). Declared and exported here, used by every feature. */
 const DECLARATIONS = [
   PageHeader,
+  NotificationBell, // v17.9 (R84 AC2)
   EmptyState,
   ConfirmDialog,
   ConfirmIdentity, // v17.7 (design §42.5): Face ID / PIN block of Delete, Export, Leave

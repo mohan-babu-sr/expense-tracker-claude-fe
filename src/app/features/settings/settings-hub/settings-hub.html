@@ -35,10 +35,6 @@
             <span class="hub-label">{{ title('members') }}</span>
             <span class="hub-hint">{{ people() }}</span>
           </span>
-          @if (pending(); as n) {
-            <span class="hub-badge" aria-hidden="true">{{ n }}</span>
-            <span class="cdk-visually-hidden">{{ n }} waiting to join</span>
-          }
           <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
         </a>
       </li>

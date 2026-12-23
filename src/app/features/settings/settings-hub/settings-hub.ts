@@ -66,7 +66,6 @@ export class SettingsHub {
     const n = this.group()?.members.length ?? 0;
     return `${n} ${n === 1 ? 'person' : 'people'} · invite code`;
   });
-  protected readonly pending = computed(() => this.group()?.pending.length ?? 0);
 
   // Only a member may read the categories (the admin has no group → no request).
   private readonly categories = toSignal(
@@ -81,13 +80,12 @@ export class SettingsHub {
     () => SAFE_TO_SPEND_OPTIONS.find((o) => o.value === this.auth.safeToSpend())?.short ?? '',
   );
 
-  /** "Off" while this device gets none; else how many kinds are on (3, or 4 for an owner — R77 AC7 join requests). */
+  /** "Off" while this device gets none; else how many kinds are on of the two that can be switched (R84 AC6: the others are always on; v18.1 R87 AC6: reminders are per payment). */
   protected readonly notifications = computed(() => {
     const me = this.userMe();
     const notify = me?.user.notify;
     if (this.push.state() !== 'on' || !notify) return 'Off';
-    const kinds = [notify.upcoming, notify.budget, notify.recap];
-    if (me?.user.role === 'owner') kinds.push(notify.join !== false); // an older server without `join` = on
+    const kinds = [notify.budget, notify.recap];
     return `${kinds.filter(Boolean).length} of ${kinds.length} on`;
   });
 

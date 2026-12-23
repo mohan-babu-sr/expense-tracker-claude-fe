@@ -47,6 +47,13 @@ const routes: Routes = [
     canMatch: [memberGuard],
     loadChildren: () => import('./features/categories/categories-module').then((m) => m.CategoriesModule),
   },
+  // v17.9 (R84 AC2–AC5, design §44.4): opened from the bell on every page — not in the menus.
+  {
+    path: 'notifications',
+    title: 'Notifications · ExpenseTracker',
+    canMatch: [memberGuard],
+    loadChildren: () => import('./features/notifications/notifications-module').then((m) => m.NotificationsModule),
+  },
   {
     path: 'settings',
     title: 'Settings · ExpenseTracker',

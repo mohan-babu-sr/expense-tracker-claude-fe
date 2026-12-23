@@ -2,12 +2,15 @@ import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { MonthRecap } from '../../../shared/models';
-import { monthToDate } from '../../../shared/utils/date.utils';
+import { addMonths, monthToDate } from '../../../shared/utils/date.utils';
 
 const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long' });
+const monthShort = new Intl.DateTimeFormat('en-IN', { month: 'short' });
 
 /**
- * v16.3 — the month recap in full (R68 AC4, design §31.10): full screen on the phone bar layout, a 560px dialog
+ * v16.3 — the month recap in full (R32 AC1, R68 AC4, design §18.7, §31.10): spent (+ change vs the month before), saved /
+ * short (plan months only), top category, who / what ended over budget. Never salaries. v17.9 (R84 AC7): opened from
+ * the recap notification, on the phone or in the Notifications list — full screen on the phone bar layout, a 560px dialog
  * elsewhere. "See <Month> on Home" closes with 'see' (the page moves Home to that month); Close / Esc just close.
  */
 @Component({
@@ -20,6 +23,11 @@ export class MonthRecapDialog {
   protected readonly recap = inject<MonthRecap>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<MonthRecapDialog, 'see'>);
   protected readonly month = monthName.format(monthToDate(this.recap.month));
+
+  /** "↑ 15% vs Oct" / "↓ 8% vs Oct" / "Same as Oct" — arrow + words, never colour alone (NFR5). */
+  protected readonly change = changeText(this.recap);
+  /** "Food budget, Overall budget, Abhinaya" — empty when nothing ended over. */
+  protected readonly overText = [...this.recap.overBudget, ...this.recap.overMembers].join(', ');
 
   static open(dialog: MatDialog, recap: MonthRecap, phone: boolean): Observable<'see' | undefined> {
     const name = monthName.format(monthToDate(recap.month));
@@ -38,4 +46,11 @@ export class MonthRecapDialog {
   protected see(): void {
     this.ref.close('see');
   }
+}
+
+function changeText({ changePct, month }: MonthRecap): { text: string; up: boolean } | null {
+  if (changePct === null) return null;
+  const prev = monthShort.format(monthToDate(addMonths(month, -1)));
+  if (changePct === 0) return { text: `Same as ${prev}`, up: false };
+  return { text: `${changePct > 0 ? '↑' : '↓'} ${Math.abs(changePct)}% vs ${prev}`, up: changePct > 0 };
 }

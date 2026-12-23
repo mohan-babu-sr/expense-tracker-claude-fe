@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatChipListboxChange } from '@angular/material/chips';
 import { MatDialog } from '@angular/material/dialog';
+import { AdminBadgeService } from '../../../core/services/admin-badge.service';
 import { AdminService } from '../../../core/services/admin.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { ActivityItem, ActivityJob, ActivityQuery, ActivityTiles } from '../../../shared/models';
@@ -62,8 +63,8 @@ const NONE_YET: StatusLook = { label: 'None yet', icon: 'schedule', tone: 'off' 
  * v17.8 (R83 AC7–AC9, design §43.9; approved design `V18 Design/I2 - Admin activity.html`): Admin › Activity — did
  * the jobs that run without anyone watching actually run? Four tiles (latest status of each job), filter chips, then
  * the 90-day history by day: cards below 960 px, a table from 960 px. A row opens its details (a sheet on the phone,
- * a dialog elsewhere) with what to do for a problem. Opening the page marks every problem seen (the menu badge → 0);
- * the Problems chip keeps the count the admin came to see.
+ * a dialog elsewhere) with what to do for a problem. v17.9 (R84 AC8, design §44.6): a problem stays unread (dot, menu
+ * badge, Problems chip) until its details are opened, or Mark all read; opening the page marks nothing.
  */
 @Component({
   selector: 'app-admin-activity-page',
@@ -84,9 +85,8 @@ export class AdminActivityPage {
   protected readonly loaded = signal(false);
   protected readonly more = signal(false);
   protected readonly loadingMore = signal(false);
-  /** Unseen problems when the page was opened (before "seen" set the badge to 0). */
-  protected readonly newProblems = signal(0);
-  private seenSent = false;
+  /** Problems not opened yet — the same number as the menu badge. */
+  protected readonly unread = inject(AdminBadgeService).activityUnseen;
   /** Answers to an older filter are dropped. */
   private request = 0;
 
@@ -145,7 +145,17 @@ export class AdminActivityPage {
   }
 
   protected open(item: ActivityItem): void {
+    if (item.unread) {
+      this.items.update((list) => list.map((i) => (i.key === item.key ? { ...i, unread: false } : i)));
+      this.admin.markActivityRead(item.key).subscribe();
+    }
     ActivityDetails.open(this.dialog, this.sheet, this.layout.isPhone(), item);
+  }
+
+  protected markAllRead(): void {
+    this.admin
+      .markAllActivityRead()
+      .subscribe(() => this.items.update((list) => list.map((i) => ({ ...i, unread: false }))));
   }
 
   private load(before?: string): void {
@@ -162,12 +172,6 @@ export class AdminActivityPage {
         this.more.set(page.more);
         this.loaded.set(true);
         this.loadingMore.set(false);
-        if (!this.seenSent) {
-          // Opening the page = "I've seen them" (R83 AC9).
-          this.seenSent = true;
-          this.newProblems.set(page.unseen);
-          this.admin.markActivitySeen().subscribe();
-        }
       },
       error: () => {
         if (id !== this.request) return;

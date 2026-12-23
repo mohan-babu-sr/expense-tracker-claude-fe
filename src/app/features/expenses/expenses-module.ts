@@ -6,6 +6,7 @@ import { ExpensesPage } from './expenses-page/expenses-page';
 import { ExpenseTable } from './expense-table/expense-table';
 import { ExpenseCardList } from './expense-card-list/expense-card-list';
 import { ExpenseFilters } from './expense-filters/expense-filters';
+import { FilterPanel } from './filter-panel/filter-panel';
 import { FilterSheet } from './filter-sheet/filter-sheet';
 import { ActiveFilterChips } from './active-filter-chips/active-filter-chips';
 import { BulkDateDialog } from './bulk-date-dialog/bulk-date-dialog';
@@ -25,6 +26,7 @@ import { BatchDuplicatesDialog } from './add-several/batch-duplicates-dialog/bat
     ExpenseTable,
     ExpenseCardList,
     ExpenseFilters,
+    FilterPanel,
     FilterSheet,
     ActiveFilterChips,
     ExpenseDetailPanel,

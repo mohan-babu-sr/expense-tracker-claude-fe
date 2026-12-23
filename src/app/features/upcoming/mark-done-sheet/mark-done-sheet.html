@@ -1,0 +1,46 @@
+<!-- v18.1 (R87 AC2–AC3, design §47.4): what to do with the money of a payment that is done. -->
+<form class="done" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div>
+    <h2 class="done__title" id="mark-done-title">{{ item.title }} · {{ item.amount | inrCurrency }}</h2>
+    <p class="done__hint">Was it paid? Choose what to do with it.</p>
+  </div>
+
+  <mat-radio-group class="done__choices" aria-labelledby="mark-done-title" [value]="outcome()" (change)="outcome.set($event.value)">
+    @for (o of options(); track o.value) {
+      <mat-radio-button class="done__choice" [value]="o.value" [attr.data-testid]="'done-' + o.value">
+        <span class="done__label">{{ o.label }}</span>
+        <span class="done__sub">{{ o.sub }}</span>
+      </mat-radio-button>
+    }
+  </mat-radio-group>
+
+  @if (adds()) {
+    <div class="done__fields">
+      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+        <mat-label>Amount paid</mat-label>
+        <span matTextPrefix>₹&nbsp;</span>
+        <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
+        @if (form.controls.amount.invalid) {
+          <mat-error>{{ amountError() }}</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Paid by</mat-label>
+        <mat-select formControlName="userId">
+          @for (m of members(); track m.id) {
+            <mat-option [value]="m.id">{{ m.id === me ? 'You (' + m.name + ')' : m.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="done__date">
+        <span class="done__date-label" aria-hidden="true">Date paid</span>
+        <app-date-choice formControlName="date" label="Date paid" />
+      </div>
+    </div>
+  }
+
+  <div class="done__actions">
+    <button matButton="tonal" type="button" [disabled]="saving()" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : saveLabel() }}</button>
+  </div>
+</form>

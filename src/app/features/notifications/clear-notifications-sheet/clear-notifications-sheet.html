@@ -1,0 +1,12 @@
+<div class="clear">
+  <span class="clear__icon" aria-hidden="true"><mat-icon>delete_sweep</mat-icon></span>
+  <h2 class="clear__title" id="clear-notifications-title">Clear all notifications?</h2>
+  <p class="clear__text">
+    {{ data.what }} from this list on all your devices. This can't be undone. Notifications already on your phone's lock
+    screen stay there.
+  </p>
+  <div class="clear__actions">
+    <button mat-stroked-button type="button" (click)="close(false)">Cancel</button>
+    <button mat-flat-button type="button" class="clear__yes" (click)="close(true)">Clear all</button>
+  </div>
+</div>

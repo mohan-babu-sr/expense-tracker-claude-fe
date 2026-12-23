@@ -46,3 +46,8 @@
 .upcoming-form__actions {
   padding-bottom: calc(#{v.$space-3} + env(safe-area-inset-bottom));
 }
+
+.upcoming-form__delete {
+  --mat-button-text-label-text-color: #{v.$budget-danger};
+  margin-right: auto;
+}

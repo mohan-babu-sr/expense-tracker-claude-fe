@@ -1,0 +1,41 @@
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.clear {
+  @include m.popup;
+  gap: v.$space-3;
+}
+
+.clear__icon {
+  @include m.icon-avatar(48px, 24px);
+  border-radius: v.$radius-md;
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+.clear__title {
+  @include m.popup-title;
+}
+
+.clear__text {
+  margin: 0;
+  color: var(--app-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.clear__actions {
+  @include m.popup-actions;
+  margin-top: v.$space-2;
+}
+
+// Destructive: the "Over" colour; the words say it too (NFR5) — as confirm-dialog.
+.clear__yes {
+  @include mat.button-overrides(
+    (
+      filled-container-color: var(--app-over),
+      filled-label-text-color: var(--app-card),
+    )
+  );
+}

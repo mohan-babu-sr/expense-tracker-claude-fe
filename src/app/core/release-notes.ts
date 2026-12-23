@@ -57,4 +57,20 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Daily reminders go out faster to everyone',
     'Admin: a new Activity page shows backups, reminders, exports and errors',
   ],
+  '17.9': [
+    'New: a bell on every page lists the notifications your phone got, kept 90 days',
+    'Tap one to open it, or use Mark all read and Clear all',
+    'The bell replaces Month recap and Coming up on Home, and the join-request count',
+    'Join requests and "You\'re now the owner" notifications are always on',
+  ],
+  '18.0': [
+    'Laptop: the filters on Expenses always stay on one row',
+    'Payment, Paid by and Counted are now under More, which shows what is on',
+  ],
+  '18.1': [
+    'Upcoming: tap the tick to add the payment to Expenses, or just mark it done or skipped — with Undo',
+    'Each upcoming payment has its own reminder: off, or 1, 3 or 7 days before',
+    'Shared notes use your colour theme; private notes are plain',
+    'While a page loads, the grey shapes match the page, so nothing jumps',
+  ],
 };

@@ -1,0 +1,70 @@
+// v18.0 (R85, design §45.3): the More / Filters panel under its pill on the laptop filter bar.
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'mixins' as m;
+@use 'choice-chips' as chips;
+
+.fpanel {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(400px, calc(100vw - 32px));
+  max-height: max(260px, calc(100vh - 250px)); // under the bar; the groups scroll, the buttons stay in sight
+  border: 1px solid var(--app-line);
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  color: var(--app-ink);
+  box-shadow: v.$shadow-raised;
+}
+
+.fpanel__groups {
+  @include m.no-scrollbar;
+  flex: 1;
+  min-height: 0;
+  padding: 20px 20px v.$space-4;
+  overflow-y: auto;
+}
+
+.fpanel__head {
+  margin: 0 0 v.$space-2;
+  color: var(--app-muted);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+
+  &:not(:first-child) {
+    margin-top: v.$space-4;
+  }
+}
+
+.fpanel__chips {
+  display: block;
+  @include chips.choice-chips;
+  // On a card the chips are inset: muted fill, no shadow.
+  @include mat.chips-overrides(
+    (
+      elevated-container-color: v.$surface-muted,
+    )
+  );
+
+  ::ng-deep .mat-mdc-chip-option:not(.mat-mdc-chip-selected) {
+    box-shadow: none;
+  }
+}
+
+.fpanel__member {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+}
+
+.fpanel__foot {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  padding: v.$space-3 20px 20px;
+  border-top: 1px solid var(--app-line);
+
+  button {
+    min-height: v.$touch-target;
+  }
+}

@@ -1,0 +1,46 @@
+<!-- v18.0 (R85 AC2, AC4, AC5, design §45.3; approved design "V18 Design/I3 - Expenses filters on one row.html") -->
+<div class="fpanel" role="dialog" [attr.aria-label]="withCategories() ? 'Filters' : 'More filters'" cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
+  <div class="fpanel__groups">
+    @if (withCategories()) {
+      <h3 class="fpanel__head">Category</h3>
+      <mat-chip-listbox class="fpanel__chips" aria-label="Category" multiple [value]="filter().categoryIds ?? []" (change)="setCategories($event)">
+        @for (c of categories(); track c.id) {
+          <mat-chip-option [value]="c.id">{{ c.name }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    }
+
+    <h3 class="fpanel__head">Payment</h3>
+    <mat-chip-listbox class="fpanel__chips" aria-label="Payment" [value]="filter().paymentMethod ?? ANY" (change)="setPayment($event)">
+      <mat-chip-option [value]="ANY">Any</mat-chip-option>
+      @for (p of paymentMethods; track p.value) {
+        <mat-chip-option [value]="p.value">{{ p.label }}</mat-chip-option>
+      }
+    </mat-chip-listbox>
+
+    <h3 class="fpanel__head">Paid by</h3>
+    <mat-chip-listbox class="fpanel__chips" aria-label="Paid by" [value]="filter().userId ?? ANY" (change)="setUser($event)">
+      <mat-chip-option [value]="ANY">Everyone</mat-chip-option>
+      @for (u of members(); track u.id) {
+        <mat-chip-option [value]="u.id">
+          <span class="fpanel__member"><app-member-avatar [userId]="u.id" [name]="u.name" size="sm" />{{ u.name }}</span>
+        </mat-chip-option>
+      }
+    </mat-chip-listbox>
+
+    <!-- R42 AC6: only while a category is left out of totals -->
+    @if (showCounted()) {
+      <h3 class="fpanel__head">Counted in totals</h3>
+      <mat-chip-listbox class="fpanel__chips" aria-label="Counted in totals" [value]="filter().counted ?? 'all'" (change)="setCounted($event)">
+        <mat-chip-option value="all">All</mat-chip-option>
+        <mat-chip-option value="yes">Counted</mat-chip-option>
+        <mat-chip-option value="no">Not counted</mat-chip-option>
+      </mat-chip-listbox>
+    }
+  </div>
+
+  <div class="fpanel__foot">
+    <button mat-button type="button" [disabled]="!canClear()" (click)="clear()">Clear these</button>
+    <button mat-flat-button type="button" (click)="done.emit()">Done</button>
+  </div>
+</div>

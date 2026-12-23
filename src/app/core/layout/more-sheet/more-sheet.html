@@ -14,23 +14,11 @@
   @for (row of rows(); track row.path) {
     <a class="more__row" [routerLink]="row.path" routerLinkActive="more__row--active" ariaCurrentWhenActive="page" (click)="close()">
       <span class="more__icon" aria-hidden="true">
-        @if (row.path === settingsPath) {
-          <mat-icon [matBadge]="pendingCount()" [matBadgeHidden]="!pendingCount()" matBadgeSize="small" matBadgeColor="warn">{{
-            row.icon
-          }}</mat-icon>
-        } @else {
-          <mat-icon>{{ row.icon }}</mat-icon>
-        }
+        <mat-icon>{{ row.icon }}</mat-icon>
       </span>
       <span class="more__text">
         <span class="more__title">{{ row.label }}</span>
-        <span class="more__sub">
-          @if (row.path === settingsPath && pendingCount()) {
-            {{ pendingCount() }} waiting for approval
-          } @else {
-            {{ row.sub }}
-          }
-        </span>
+        <span class="more__sub">{{ row.sub }}</span>
       </span>
       <mat-icon class="more__go" aria-hidden="true">chevron_right</mat-icon>
     </a>

@@ -1,9 +1,9 @@
 // Admin › Activity (v17.8 R83 AC7–AC9, design §43.9; approved design "V18 Design/I2 - Admin activity.html").
 // Status colours are the fixed amber / red of DESIGN.md §2.3 (--app-warn / --app-over), green = the accent.
-@use '@angular/material' as mat;
 @use 'variables' as v;
 @use 'mixins' as m;
 @use 'breakpoints' as bp;
+@use 'choice-chips' as chips;
 @use '../activity-status';
 
 :host {
@@ -67,25 +67,7 @@
 .act-filters {
   display: block;
   margin-top: 18px;
-  // DESIGN.md §6.4 choice chips (as in the approved design): pill, 40 high, card fill + shadow, no outline;
-  // chosen = accent-soft fill with accent text.
-  @include mat.chips-overrides(
-    (
-      container-height: 40px,
-      outline-width: 0,
-      label-text-color: var(--app-ink),
-      label-text-size: 15px,
-      label-text-weight: 600,
-      selected-label-text-color: var(--app-accent),
-      flat-selected-outline-width: 0,
-      elevated-container-color: var(--app-card),
-      elevated-selected-container-color: var(--app-accent-soft),
-    )
-  );
-
-  ::ng-deep .mat-mdc-chip-option:not(.mat-mdc-chip-selected) {
-    box-shadow: v.$shadow-card;
-  }
+  @include chips.choice-chips; // DESIGN.md §6.4
 
   // Material's listbox is a flex row already; let it wrap.
   ::ng-deep .mdc-evolution-chip-set__chips {
@@ -265,6 +247,17 @@ td.act-table__time {
   color: var(--app-muted);
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+// v17.9 (R84 AC8): unread dot after the title (the word is there for screen readers).
+.act-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-left: v.$space-1;
+  border-radius: 50%;
+  background: var(--app-accent);
 }
 
 // ---------- end ----------

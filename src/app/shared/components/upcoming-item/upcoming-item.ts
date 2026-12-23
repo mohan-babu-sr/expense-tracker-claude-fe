@@ -1,19 +1,25 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, inject, input, output } from '@angular/core';
 import { REPEAT_LABELS } from '../../constants';
-import { Upcoming } from '../../models';
+import { Upcoming, UpcomingOutcome } from '../../models';
 import { dueLevel } from '../../pipes/days-left.pipe';
 
-const LEVEL_ICON = { overdue: 'error', soon: 'schedule', later: 'event' } as const;
+/** R87 AC7: what happened to the money. */
+export const OUTCOME_WORDS: Readonly<Record<UpcomingOutcome, string>> = {
+  added: 'Added to Expenses',
+  not_counted: 'Added, not counted',
+  not_added: 'Not added to Expenses',
+  skipped: 'Skipped',
+};
 
 /**
- * One upcoming item as a row (R14 AC2) — shared by the Upcoming page AND the dashboard card (design §9.3):
+ * One upcoming payment as a row (R14 AC2; v18.1 R87 AC1, AC7):
  *
- *   [avatar]  Car insurance                ₹18,000
- *             20 Nov 2026 · Yearly    (!) In 10 days   ⋮
+ *   [avatar]  Internet                      ₹999  (✓)
+ *             In 2 days · 25 Dec · Monthly
  *
- * The days-left badge uses color AND an icon AND words (NFR5). Done items show "Done 10 Nov" instead.
- * Tapping the row emits `edit`; the ⋮ menu (when `showActions`) offers Mark done / Edit / Delete.
+ * The days left are words first; overdue / soon also get the status colour (NFR5). A done one can't be opened and says
+ * when and what happened: "1 Dec · Added to Expenses", with the amount that was really paid.
  */
 @Component({
   selector: 'app-upcoming-item',
@@ -23,32 +29,26 @@ const LEVEL_ICON = { overdue: 'error', soon: 'schedule', later: 'event' } as con
 })
 export class UpcomingItem {
   readonly item = input.required<Upcoming>();
-  readonly showActions = input(true);
 
   readonly edit = output<Upcoming>();
   readonly done = output<Upcoming>();
-  readonly delete = output<Upcoming>();
 
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
 
   protected readonly isDone = computed(() => !!this.item().doneAt);
   protected readonly level = computed(() => dueLevel(this.item().dueDate));
-  protected readonly levelIcon = computed(() => LEVEL_ICON[this.level()]);
-
-  /** "20 Nov 2026 · Yearly · Policy 1234" — empty parts dropped. */
-  protected readonly meta = computed(() => {
-    const u = this.item();
-    return [
-      this.datePipe.transform(u.dueDate, 'd MMM y'),
-      u.repeat !== 'none' ? REPEAT_LABELS[u.repeat] : null,
-      u.note,
-    ]
-      .filter(Boolean)
-      .join(' · ');
-  });
+  protected readonly dueText = computed(() => this.day(this.item().dueDate));
+  protected readonly repeatText = computed(() => (this.item().repeat === 'none' ? '' : REPEAT_LABELS[this.item().repeat]));
+  protected readonly amount = computed(() => (this.isDone() ? (this.item().paidAmount ?? this.item().amount) : this.item().amount));
 
   protected readonly doneText = computed(() => {
-    const at = this.item().doneAt;
-    return at ? `Done ${this.datePipe.transform(at, 'd MMM')}` : '';
+    const { doneAt, outcome } = this.item();
+    return doneAt ? `${this.day(doneAt)} · ${outcome ? OUTCOME_WORDS[outcome] : 'Done'}` : '';
   });
+
+  /** "25 Dec", with the year only when it isn't this one. */
+  private day(date: string): string {
+    const thisYear = new Date(date).getFullYear() === new Date().getFullYear();
+    return this.datePipe.transform(date, thisYear ? 'd MMM' : 'd MMM y') ?? '';
+  }
 }

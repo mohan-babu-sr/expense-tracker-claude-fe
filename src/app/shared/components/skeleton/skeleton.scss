@@ -162,3 +162,63 @@
   display: grid;
   gap: v.$space-2;
 }
+
+.sk-bar__top {
+  display: flex;
+  justify-content: space-between;
+}
+
+// ---- v18.1 (R88 AC4): the laptop's columns on a first visit
+.sk-pair {
+  display: grid;
+  gap: v.$space-4;
+
+  @include m.wide-laptop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sk-pair__second {
+  display: none;
+
+  @include m.wide-laptop {
+    display: grid;
+  }
+}
+
+.sk-stack--aside {
+  @include m.laptop {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+
+    > .sk-hero {
+      grid-column: 2;
+      grid-row: 1;
+      margin-top: v.$space-6;
+    }
+  }
+}
+
+// ---- v18.1 (R88 AC2): the page's last shape
+.sk-shape {
+  position: relative;
+}
+
+.sk-piece {
+  position: absolute;
+  max-width: 100%;
+}
+
+.sk-piece--s {
+  @extend %shape;
+}
+
+.sk-piece--c {
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+}
+
+.sk-piece--h {
+  @include m.hero-surface;
+  padding: 0;
+}

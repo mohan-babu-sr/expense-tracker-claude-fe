@@ -19,6 +19,9 @@
         }
       }
     </p>
+  } @else if (!loaded()) {
+    <!-- v18.1 (R88 AC5): keeps the line's place, so the list doesn't move down when it comes -->
+    <p headerLine class="header-line header-line--wait"><app-skeleton variant="line" /></p>
   }
   <!-- R9: exports exactly what the current filters show. R55: Add several — a header button from the tablet up;
        on the phone both live in the ⋯ menu to keep the header short. -->
@@ -196,7 +199,7 @@
         />
       }
     } @else {
-      <app-skeleton variant="list" />
+      <app-skeleton page="expenses" variant="list" />
     }
   </div>
   @if (panelExpense(); as e) {

@@ -19,7 +19,6 @@ export class SideNav {
   protected readonly categories = CATEGORIES_ITEM;
   protected readonly isUser = computed(() => this.auth.me()?.kind === 'user');
   private readonly group = inject(GroupService);
-  protected readonly pendingCount = this.group.pendingCount;
   private readonly badges = inject(AdminBadgeService);
 
   /** The admin's unread feedback (v17.7 R82 AC8) / unseen Activity problems (v17.8 R83 AC9) on its tab; 0 = no badge. */

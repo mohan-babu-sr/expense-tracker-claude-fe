@@ -12,8 +12,10 @@
     <ul class="fb-list" aria-label="Feedback">
       @for (f of items(); track f.id) {
         <li>
+          <!-- v17.9 (R84 AC8): a tap anywhere on an unread card marks it read; Mark read is the keyboard way -->
           <!-- Unread: accent edge + the word "New" (NFR5 — not colour alone) -->
-          <article class="fb-card" [class.fb-card--unread]="!f.readAt" [attr.aria-labelledby]="'fb-' + f.id">
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+          <article class="fb-card" [class.fb-card--unread]="!f.readAt" (click)="markRead(f)" [attr.aria-labelledby]="'fb-' + f.id">
             <header class="fb-card__head">
               <span class="fb-card__kind">
                 <mat-icon aria-hidden="true">{{ kinds[f.kind].icon }}</mat-icon>
@@ -32,7 +34,13 @@
             <!-- Plain text with its own line breaks (pre-wrap); never innerHTML -->
             <p class="fb-card__text">{{ f.text }}</p>
             <div class="fb-card__actions">
-              <button mat-button type="button" class="fb-card__delete" (click)="remove(f)">
+              @if (!f.readAt) {
+                <button mat-button type="button" (click)="$event.stopPropagation(); markRead(f)">
+                  <mat-icon>done</mat-icon>
+                  Mark read
+                </button>
+              }
+              <button mat-button type="button" class="fb-card__delete" (click)="$event.stopPropagation(); remove(f)">
                 <mat-icon>delete</mat-icon>
                 Delete
               </button>
@@ -55,4 +63,6 @@
       message="Ideas and bugs that people send from Help & about appear here."
     />
   }
+} @else {
+  <app-skeleton page="admin-feedback" variant="cards" [count]="3" />
 }

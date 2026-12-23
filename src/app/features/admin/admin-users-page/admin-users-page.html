@@ -184,4 +184,6 @@
   } @else {
     <app-empty-state icon="person" title="No users yet" message="Add a user, or share a group code so people can register." actionLabel="Add user" (action)="openUserDialog()" />
   }
+} @else {
+  <app-skeleton page="admin-users" />
 }

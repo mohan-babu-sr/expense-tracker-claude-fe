@@ -1,29 +1,36 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { Subscription, filter, switchMap, tap } from 'rxjs';
 import { LayoutService } from '../../../core/services/layout.service';
-import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
+import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { OUTCOME_WORDS } from '../../../shared/components/upcoming-item/upcoming-item';
 import { Upcoming } from '../../../shared/models';
 import { inrExact } from '../../../shared/utils/money';
-import { daysUntil } from '../../../shared/utils/date.utils';
+import { currentMonth, daysUntil, monthLabel } from '../../../shared/utils/date.utils';
+import { MarkDoneSheet } from '../mark-done-sheet/mark-done-sheet';
 import { UpcomingDialog } from '../upcoming-dialog/upcoming-dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { haptic } from '../../../shared/utils/motion';
 
 interface UpcomingGroup {
-  key: 'overdue' | 'next30' | 'later';
+  key: string;
   title: string;
   items: Upcoming[];
+  /** null = no total (the Done list). */
+  total: number | null;
 }
 
+const sum = (items: Upcoming[]) => items.reduce((s, i) => s + i.amount, 0);
+
 /**
- * Upcoming page (R14 AC2–AC5): open items grouped Overdue / Next 30 days / Later, the 30-day total
- * (overdue included) in the header, an Open / Done switch, add / edit dialog, delete + Undo, Mark done.
+ * Upcoming page (R14 AC2–AC5; v18.1 R87): open payments grouped Overdue / This week / Next 30 days / Later, each with its
+ * total, the 30-day total (overdue included) in the hero, an Open / Done switch, add / edit (with Delete) and Mark done.
  * Grouping and "days left" are computed here from today's LOCAL date (design §9.2), not on the server.
  */
 @Component({
@@ -36,45 +43,54 @@ export class UpcomingPage {
   private readonly upcomingService = inject(UpcomingService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
-  private readonly fullScreen = inject(LayoutService).fullScreenForms; // R45 AC3
-  private readonly addFlow = inject(AddExpenseFlow);
+  private readonly sheet = inject(MatBottomSheet);
+  private readonly layout = inject(LayoutService);
+  private readonly fullScreen = this.layout.fullScreenForms; // R45 AC3
+  private readonly expenseEvents = inject(ExpenseEventsService);
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
 
   protected readonly status = signal<'open' | 'done'>('open');
   protected readonly items = signal<Upcoming[] | null>(null);
   private request?: Subscription;
 
-  /** R14 AC2 — the server already sorts by due date, so each group stays sorted. Empty groups are hidden. */
+  /** R87 AC1 — the server already sorts by due date, so each group stays sorted. Empty groups are hidden. */
   protected readonly groups = computed<UpcomingGroup[]>(() => {
     const groups: UpcomingGroup[] = [
-      { key: 'overdue', title: 'Overdue', items: [] },
-      { key: 'next30', title: 'Next 30 days', items: [] },
-      { key: 'later', title: 'Later', items: [] },
+      { key: 'overdue', title: 'Overdue', items: [], total: 0 },
+      { key: 'week', title: 'This week', items: [], total: 0 },
+      { key: 'next30', title: 'Next 30 days', items: [], total: 0 },
+      { key: 'later', title: 'Later', items: [], total: 0 },
     ];
     for (const item of this.items() ?? []) {
       const days = daysUntil(item.dueDate);
-      groups[days < 0 ? 0 : days <= 30 ? 1 : 2].items.push(item);
+      groups[days < 0 ? 0 : days <= 7 ? 1 : days <= 30 ? 2 : 3].items.push(item);
     }
-    return groups.filter((g) => g.items.length);
+    return groups.filter((g) => g.items.length).map((g) => ({ ...g, total: sum(g.items) }));
+  });
+
+  /** R87 AC7 — the Done list by month, newest first (as sent). */
+  protected readonly doneGroups = computed<UpcomingGroup[]>(() => {
+    const groups = new Map<string, UpcomingGroup>();
+    for (const item of this.items() ?? []) {
+      const key = this.datePipe.transform(item.doneAt, 'yyyy-MM') ?? '';
+      const title = key === currentMonth() ? 'This month' : monthLabel(key);
+      if (!groups.has(key)) groups.set(key, { key, title, items: [], total: null });
+      groups.get(key)!.items.push(item);
+    }
+    return [...groups.values()];
   });
 
   /** R14 AC3 — total of everything due in the next 30 days, overdue included. */
   protected readonly next30Total = computed(() =>
     this.groups()
       .filter((g) => g.key !== 'later')
-      .reduce((sum, g) => sum + g.items.reduce((s, i) => s + i.amount, 0), 0),
+      .reduce((s, g) => s + (g.total ?? 0), 0),
   );
+  protected readonly overdueCount = computed(() => this.countIn('overdue'));
+  protected readonly weekCount = computed(() => this.countIn('week'));
 
-  /** v16.4 (R69 AC4): how many items the hero's total is made of. */
-  protected readonly next30Count = computed(() =>
-    this.groups()
-      .filter((g) => g.key !== 'later')
-      .reduce((n, g) => n + g.items.length, 0),
-  );
-
-  // v16.4: the total moved into the hero, so the subtitle stays short.
   protected readonly subtitle = computed(() =>
-    this.status() === 'done' ? 'Last 50 items marked done' : 'Big payments you know are coming',
+    this.status() === 'done' ? 'Last 50 payments marked done' : 'Payments you know are coming',
   );
 
   constructor() {
@@ -84,13 +100,17 @@ export class UpcomingPage {
       .subscribe(() => this.load());
     effect(() => {
       this.status();
+      this.items.set(null); // the other list → placeholders; a reload keeps what is on screen
       untracked(() => this.load());
     });
   }
 
+  private countIn(key: string): number {
+    return this.groups().find((g) => g.key === key)?.items.length ?? 0;
+  }
+
   protected load(): void {
     this.request?.unsubscribe(); // switching Open / Done quickly: the newer request wins
-    this.items.set(null);
     this.request = this.upcomingService.list(this.status()).subscribe((list) => this.items.set(list));
   }
 
@@ -103,35 +123,34 @@ export class UpcomingPage {
   protected edit(item: Upcoming): void {
     UpcomingDialog.open(this.dialog, this.fullScreen(), { item })
       .pipe(filter(Boolean))
-      .subscribe(() => this.load());
+      .subscribe((result) => (result === 'delete' ? this.remove(item) : this.load()));
   }
 
   /**
-   * R14 AC5 — no confirm (it can be found under Done); a repeating item says when the next one is due.
-   * v10 (R14 AC7, design §18.4): the snackbar offers "Record expense" for 8 s → the normal Add form, pre-filled
-   * with the estimated amount, category and title (as the note). Nothing is saved unless the user presses Save.
+   * R87 AC2–AC5: the sheet asks what to do with the money and saves; then "Added to Expenses · next one due 25 Jan" with
+   * Undo for 8 s, which also takes the expense and the next one back.
    */
   protected markDone(item: Upcoming): void {
-    this.upcomingService
-      .done(item.id)
+    MarkDoneSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar', item)
       .pipe(
-        switchMap(({ next }) => {
+        filter(Boolean),
+        tap(() => this.load()),
+        filter((result) => result !== 'reload'),
+        switchMap(({ done, next, expense }) => {
           haptic(); // R38 AC4
-          const message = next
-            ? `Marked done · next one due ${this.datePipe.transform(next.dueDate, 'd MMM y')}`
-            : 'Marked done';
-          this.load();
-          return this.notification.undo(message, 'Record expense', 8000);
+          if (expense) this.expenseEvents.notifyAdded(expense); // totals elsewhere refresh
+          const what = OUTCOME_WORDS[done.outcome ?? 'not_added'];
+          const message = next ? `${what} · next one due ${this.datePipe.transform(next.dueDate, 'd MMM y')}` : what;
+          return this.notification.undo(message, 'Undo', 8000).pipe(
+            switchMap(() => this.upcomingService.undoDone(item.id)),
+            tap(() => expense && this.expenseEvents.notifyChanged()),
+          );
         }),
-        switchMap(() =>
-          this.addFlow.open({
-            amount: item.amount,
-            categoryId: item.categoryId,
-            note: item.title,
-          }),
-        ),
       )
-      .subscribe();
+      .subscribe(() => {
+        this.notification.success('Undone: the payment is open again');
+        this.load();
+      });
   }
 
   /** R14 AC4 (same flow as R4): confirm → delete → "Item deleted · UNDO" (5 s) → restore on Undo. */

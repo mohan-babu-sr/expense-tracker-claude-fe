@@ -30,11 +30,9 @@ export class MoreSheet {
   private readonly settings = inject(SettingsService);
   private readonly notify = inject(NotificationService);
   private readonly group = inject(GroupService);
-  protected readonly pendingCount = this.group.pendingCount;
 
   protected readonly userMe = this.auth.userMe;
   protected readonly hidden = this.settings.amountsHidden;
-  protected readonly settingsPath = SETTINGS_ITEM.path;
   /** v16.7 (R72 AC5): the phone has no top bar now, so the logo + version live at the foot of this sheet. */
   protected readonly version = APP_VERSION;
 
