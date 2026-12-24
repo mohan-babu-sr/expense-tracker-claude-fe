@@ -98,6 +98,15 @@ export const QUESTIONS: LegalText = {
       ],
     },
     {
+      id: 'transfers',
+      title: 'Someone in my group gave me money. Where do I put it?',
+      summary: 'Budgets › Record transfer. Your limit goes up and theirs goes down by the amount, in that month only.',
+      full: [
+        'Don’t add it as an expense: nothing was spent, so the group’s total stays the same. Gave it back? Record a transfer the other way.',
+        'You both need a monthly limit. Only the two of you can change or delete it, and the other person gets a notification each time.',
+      ],
+    },
+    {
       id: 'hidden-amounts',
       title: 'Why do amounts show as ₹ ••••?',
       summary: 'The eye button hides every amount when someone can see your screen. Tap it again to show them.',

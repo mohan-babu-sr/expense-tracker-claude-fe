@@ -1,0 +1,11 @@
+@if (parts().length) {
+  <p class="change" [class.change--up]="up()" data-testid="limit-change">
+    <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+    <span>
+      {{ member().baseLimit | inrCurrency }}
+      @for (p of parts(); track $index) {
+        {{ p.got ? '+' : '−' }} {{ p.amount | inrCurrency }} {{ p.got ? 'from' : 'to' }} {{ p.name }}
+      }
+    </span>
+  </p>
+}

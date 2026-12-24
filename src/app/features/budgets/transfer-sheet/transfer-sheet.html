@@ -1,0 +1,91 @@
+<!-- v19.0 (R98, design §57.2): money between two members. -->
+<form class="transfer" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2 class="transfer__title" id="transfer-title">{{ existing ? 'Transfer' : 'Record transfer' }}</h2>
+
+  <div class="transfer__fields">
+    <div class="way" role="group" aria-label="Direction">
+      <button type="button" class="way__option" [attr.aria-pressed]="got()" (click)="form.controls.got.setValue(true)">I got money</button>
+      <button type="button" class="way__option" [attr.aria-pressed]="!got()" (click)="form.controls.got.setValue(false)">I gave money</button>
+    </div>
+
+    <div class="field">
+      <span class="field__label" id="transfer-who">{{ got() ? 'From' : 'To' }}</span>
+      <div class="people" role="group" aria-labelledby="transfer-who">
+        @for (p of people(); track p.id) {
+          <button
+            type="button"
+            class="people__option"
+            [attr.aria-pressed]="form.controls.otherId.value === p.id"
+            [disabled]="p.disabled"
+            (click)="form.controls.otherId.setValue(p.id)"
+          >
+            <app-member-avatar [userId]="p.id" [name]="p.name" size="sm" />
+            <span class="people__name">{{ p.name }}{{ p.disabled ? ' · no limit' : '' }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="transfer-amount">Amount</label>
+      <mat-form-field appearance="outline" class="transfer__amount" subscriptSizing="dynamic">
+        <span matTextPrefix>₹&nbsp;</span>
+        <input matInput id="transfer-amount" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
+        @if (form.controls.amount.invalid) {
+          <mat-error>{{ amountError() }}</mat-error>
+        }
+      </mat-form-field>
+      <div aria-live="polite">
+        @if (short(); as text) {
+          <p class="warn"><mat-icon aria-hidden="true">warning</mat-icon><span>{{ text }}</span></p>
+        }
+        @if (duplicate()) {
+          <p class="warn">
+            <mat-icon aria-hidden="true">warning</mat-icon><span>The same transfer is already there. Save only if it happened twice.</span>
+          </p>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field__label" aria-hidden="true">Date</span>
+      <app-date-choice formControlName="date" label="Date" />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="transfer-note">Note (optional)</label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <input matInput id="transfer-note" formControlName="note" maxlength="100" placeholder="Month end" autocomplete="off" />
+      </mat-form-field>
+    </div>
+
+    @if (effect().length) {
+      <ul class="effect" aria-label="Left after this">
+        @for (e of effect(); track e.id) {
+          <li class="effect__row">
+            <app-member-avatar [userId]="e.id" [name]="e.name" size="sm" />
+            <span class="effect__name">{{ e.label }}</span>
+            <span class="effect__before">{{ e.before | balance }}</span>
+            <mat-icon role="img" aria-label="becomes">chevron_right</mat-icon>
+            <strong class="effect__after" [class.effect__after--over]="e.after < 0">{{ e.after | balance }}</strong>
+          </li>
+        }
+      </ul>
+    }
+
+    <p class="hint">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>Only {{ monthName() }} changes. Don't add this as an expense too.</span>
+    </p>
+  </div>
+
+  <div class="transfer__actions">
+    @if (existing) {
+      <button matButton="tonal" type="button" class="transfer__delete" [disabled]="saving()" (click)="remove()">Delete</button>
+    }
+    <button matButton="tonal" type="button" [disabled]="saving()" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">
+      {{ saving() ? 'Saving…' : amountText() && !existing ? 'Save ' + amountText() : 'Save' }}
+    </button>
+  </div>
+</form>

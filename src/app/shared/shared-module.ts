@@ -72,6 +72,7 @@ import { PinPromptDialog } from './components/pin-prompt-dialog/pin-prompt-dialo
 import { PasskeySetupDialog } from './components/passkey-setup-dialog/passkey-setup-dialog';
 import { Skeleton } from './components/skeleton/skeleton';
 import { Celebrate } from './components/celebrate/celebrate';
+import { LimitChange } from './components/limit-change/limit-change';
 import { MemberAvatar } from './components/member-avatar/member-avatar';
 import { NotCountedChip } from './components/not-counted-chip/not-counted-chip';
 import { TabBar } from './components/tab-bar/tab-bar';
@@ -155,6 +156,7 @@ const DECLARATIONS = [
   BulkActionsBar, // v14.3 (R58 AC3)
   Skeleton, // v10.2 (R36 AC1): loading placeholders
   Celebrate, // v10.3 (R38 AC3): a short confetti burst
+  LimitChange, // v19.0 (R98 AC6): "₹15,000 + ₹3,000 from Asha"
   MemberAvatar, // v11 (R41 AC1): initials in the member's colour
   TabBar, // v14.4 (R60): Settings tabs
   CodeStep, // v15.0 (R61): 6-digit email code step

@@ -147,12 +147,21 @@
 
   <!-- Per-person limits & balances (R15 AC2, AC4) -->
   <section class="section" aria-labelledby="people-title">
-    <h2 class="section__title" id="people-title">
-      People · limits
-      @if (overMembers()) {
-        <span class="over-badge"><mat-icon aria-hidden="true">error</mat-icon> {{ overMembers() }} over limit</span>
+    <div class="section__head">
+      <h2 class="section__title" id="people-title">
+        People · limits
+        @if (overMembers()) {
+          <span class="over-badge"><mat-icon aria-hidden="true">error</mat-icon> {{ overMembers() }} over limit</span>
+        }
+      </h2>
+      <!-- v19.0 (R98): money between members -->
+      @if (canTransfer()) {
+        <button matButton="tonal" type="button" class="limit-button" (click)="openTransfer()">
+          <mat-icon>swap_horiz</mat-icon>
+          Record transfer
+        </button>
       }
-    </h2>
+    </div>
     <!-- v17.2 (R77 AC2): the group total (sum of member limits) lives here now, not in the hero -->
     @if (overall(); as o) {
       <p class="section__note">
@@ -177,9 +186,12 @@
       @for (m of members(); track m.user.id) {
         <li class="budget-card">
           @if (m.limit !== null) {
-            <app-budget-progress [spent]="m.spent" [budget]="m.limit" [percent]="m.percent!" [status]="m.status!">
-              <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
-            </app-budget-progress>
+            <div class="budget-card__main">
+              <app-budget-progress [spent]="m.spent" [budget]="m.limit" [percent]="m.percent!" [status]="m.status!" layout="stacked">
+                <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
+              </app-budget-progress>
+              <app-limit-change [member]="m" />
+            </div>
           } @else {
             <div class="no-limit">
               <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
@@ -193,9 +205,9 @@
               type="button"
               class="limit-button"
               (click)="editLimit(m)"
-              [attr.aria-label]="(m.limit === null ? 'Set limit for ' : 'Edit limit for ') + m.user.name"
+              [attr.aria-label]="(m.baseLimit === null ? 'Set limit for ' : 'Edit limit for ') + m.user.name"
             >
-              {{ m.limit === null ? 'Set limit' : 'Edit limit' }}
+              {{ m.baseLimit === null ? 'Set limit' : 'Edit limit' }}
             </button>
           }
         </li>
@@ -203,6 +215,25 @@
     </ul>
   </section>
 
+  <!-- v19.0 (R98 AC6): everyone sees them, the two people can change theirs -->
+  @if (transfers().length) {
+    <section class="section" aria-labelledby="transfers-title">
+      <h2 class="section__title" id="transfers-title">Transfers in {{ monthName() }}</h2>
+      <ul class="budget-list">
+        @for (t of transfers(); track t.id) {
+          <li>
+            @if (isMine(t)) {
+              <button type="button" class="transfer-row transfer-row--mine" (click)="openTransfer(t)">
+                <ng-container *ngTemplateOutlet="transferRow; context: { $implicit: t }" />
+              </button>
+            } @else {
+              <div class="transfer-row"><ng-container *ngTemplateOutlet="transferRow; context: { $implicit: t }" /></div>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
 } @else {
   <app-skeleton page="budgets" variant="budgets" [count]="3" />
 }
@@ -220,5 +251,16 @@
         </span>
       }
     </span>
+  </span>
+</ng-template>
+
+<ng-template #transferRow let-t>
+  <span class="transfer-row__icon" [class.transfer-row__icon--mine]="isMine(t)"><mat-icon aria-hidden="true">swap_horiz</mat-icon></span>
+  <span class="transfer-row__text">
+    <span class="transfer-row__title">{{ transferTitle(t) }}</span>
+    <span class="transfer-row__sub">{{ t.date | date: 'd MMM' }}{{ t.note ? ' · ' + t.note : '' }}</span>
+  </span>
+  <span class="transfer-row__amount" [class.transfer-row__amount--in]="t.to.id === myId()">
+    {{ t.to.id === myId() ? '+' : t.from.id === myId() ? '−' : '' }}{{ t.amount | inrCurrency }}
   </span>
 </ng-template>

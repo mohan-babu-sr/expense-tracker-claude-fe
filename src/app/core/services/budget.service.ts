@@ -1,10 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Budget, BudgetInput, BudgetSummary, MemberBudget } from '../../shared/models';
+import { Budget, BudgetInput, BudgetSummary, MemberBudget, Transfer, TransferInput } from '../../shared/models';
 import { API_URL } from './api-url';
 
-/** /api/budgets (R8, R15). Every write is owner-only on the server (403 otherwise). */
+/** /api/budgets (R8, R15). Budgets and limits are written by the owner only, a transfer by one of its two people (R98). */
 @Injectable({ providedIn: 'root' })
 export class BudgetService {
   private readonly http = inject(HttpClient);
@@ -27,5 +27,17 @@ export class BudgetService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
+  addTransfer(input: TransferInput, context?: HttpContext): Observable<Transfer> {
+    return this.http.post<Transfer>(`${this.url}/transfers`, input, { context });
+  }
+
+  updateTransfer(id: string, input: TransferInput, context?: HttpContext): Observable<Transfer> {
+    return this.http.put<Transfer>(`${this.url}/transfers/${id}`, input, { context });
+  }
+
+  deleteTransfer(id: string, context?: HttpContext): Observable<void> {
+    return this.http.delete<void>(`${this.url}/transfers/${id}`, { context });
   }
 }

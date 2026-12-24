@@ -74,3 +74,43 @@ export function closedMonthLines(effects: readonly { month: string; spendingDelt
       return `${closedMonthName(e.month, currentMonth)} is closed — its spending goes ${up ? 'up' : 'down'} by ${amount}${savings}.`;
     });
 }
+
+type TransferAt = { date: string; amount: number } & ({ fromId: string; toId: string } | { from: { id: string }; to: { id: string } });
+
+/**
+ * R98 AC8: what recording, changing or deleting a transfer does to the limits of CLOSED months, one sentence per month:
+ * "November is closed — your limit goes up by ₹3,000 and Asha's down by ₹3,000." Empty = nothing to confirm.
+ */
+export function closedMonthTransferEffect(
+  before: TransferAt | null,
+  after: TransferAt | null,
+  currentMonth: string,
+  nameOf: (id: string) => string,
+): string[] {
+  const months = new Map<string, Map<string, number>>();
+  const add = (t: TransferAt | null, sign: 1 | -1) => {
+    if (!t) return;
+    const [from, to] = 'from' in t ? [t.from.id, t.to.id] : [t.fromId, t.toId];
+    const month = t.date.slice(0, 7);
+    const people = months.get(month) ?? new Map<string, number>();
+    people.set(to, (people.get(to) ?? 0) + sign * t.amount);
+    people.set(from, (people.get(from) ?? 0) - sign * t.amount);
+    months.set(month, people);
+  };
+  add(before, -1);
+  add(after, 1);
+  return [...months.entries()]
+    .filter(([month]) => month < currentMonth)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([month, people]) => {
+      const parts = [...people.entries()]
+        .map(([id, d]) => ({ id, d: Math.round(d * 100) / 100 }))
+        .filter(({ d }) => d !== 0)
+        .sort((a, b) => b.d - a.d)
+        .map(({ id, d }, i) => {
+          const name = nameOf(id);
+          return `${name === 'you' ? (i ? 'yours' : 'your') : `${name}'s`}${i ? '' : ' limit goes'} ${d > 0 ? 'up' : 'down'} by ${money(Math.abs(d))}`;
+        });
+      return parts.length ? [`${closedMonthName(month, currentMonth)} is closed — ${parts.join(' and ')}.`] : [];
+    });
+}

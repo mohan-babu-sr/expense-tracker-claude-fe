@@ -49,6 +49,87 @@
   }
 }
 
+.budget-card__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+  margin-bottom: v.$space-2;
+
+  .section__title {
+    margin: 0;
+  }
+}
+
+// v19.0 (R98 AC6): one transfer. Own ones are buttons.
+.transfer-row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  width: 100%;
+  min-height: 64px;
+  padding: v.$space-2 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.transfer-row--mine {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    border-radius: v.$radius-sm;
+  }
+}
+
+.transfer-row__icon {
+  @include m.icon-avatar;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.transfer-row__icon--mine {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.transfer-row__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.transfer-row__title {
+  font: var(--mat-sys-title-small);
+}
+
+.transfer-row__sub {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.transfer-row__amount {
+  @include m.amount;
+  flex: none;
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.transfer-row__amount--in {
+  color: var(--app-accent);
+}
+
 .budget-card__edit {
   flex: none;
   margin: -(v.$space-2) (-(v.$space-2)) 0 0;

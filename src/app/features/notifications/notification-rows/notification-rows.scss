@@ -2,7 +2,7 @@
 @use 'mixins' as m;
 
 :host {
-  display: block;
+  display: flow-root; // keeps the first day's top margin inside: the loading placeholder is measured from here (R88)
 }
 
 .ntf-day {

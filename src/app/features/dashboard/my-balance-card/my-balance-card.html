@@ -19,6 +19,7 @@
           [status]="m.status!"
           [compact]="true"
         />
+        <app-limit-change [member]="m" />
         <div class="mine__chips">
           <span class="chip chip--status" data-testid="my-status">
             <mat-icon aria-hidden="true">{{ status(m).icon }}</mat-icon>

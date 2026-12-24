@@ -19,6 +19,7 @@ export type MemberLimitDialogResult = { saved: MemberBudget } | { removed: { pre
  * Set / change / remove one member's monthly limit (R15 AC1). Owner only — the page shows the button
  * only to the owner, and the API answers 403 to anyone else (R15 AC5).
  * Same layout as BudgetDialog so both budget dialogs feel the same. "Remove limit" = no limit (null).
+ * It is always the limit the owner set, never the one with this month's transfers (v19.0, R98 AC4).
  */
 @Component({
   selector: 'app-member-limit-dialog',
@@ -32,12 +33,12 @@ export class MemberLimitDialog {
   private readonly budgetService = inject(BudgetService);
   private readonly notification = inject(NotificationService);
 
-  protected readonly hasLimit = this.data.member.limit !== null;
+  protected readonly hasLimit = this.data.member.baseLimit !== null;
   protected readonly busy = signal(false);
   protected readonly title = this.data.isMe ? 'Your monthly limit' : `Monthly limit for ${this.data.member.user.name}`;
 
   protected readonly form = inject(FormBuilder).group({
-    limit: [this.data.member.limit, [Validators.required, Validators.min(0.01), twoDecimals]],
+    limit: [this.data.member.baseLimit, [Validators.required, Validators.min(0.01), twoDecimals]],
   });
 
   protected limitError(): string {
@@ -55,7 +56,7 @@ export class MemberLimitDialog {
 
   /** The page shows "Limit removed · Undo" (R77 AC4), so no snackbar here. */
   protected remove(): void {
-    const previous = this.data.member.limit;
+    const previous = this.data.member.baseLimit;
     if (previous === null || this.busy()) return;
     this.send(null, null, previous);
   }

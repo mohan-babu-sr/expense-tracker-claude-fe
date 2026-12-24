@@ -21,6 +21,8 @@
 <!-- v17.9 (R84 AC8): a problem not opened yet -->
 <ng-template #dot><span class="act-dot"><span class="cdk-visually-hidden">Unread</span></span></ng-template>
 
+<!-- Two placeholders: each part has its own container, so each one measures only its own part (R88) -->
+<div class="act-part">
 @if (tiles(); as list) {
   <section class="act-tiles" aria-label="Latest of each job">
     @for (t of list; track t.job) {
@@ -41,6 +43,7 @@
 } @else {
   <app-skeleton class="act-tiles-wait" page="admin-activity-tiles" variant="cards" [count]="4" />
 }
+</div>
 
 <mat-chip-listbox
   class="act-filters"
@@ -59,6 +62,7 @@
   }
 </mat-chip-listbox>
 
+<div class="act-part">
 @if (loaded()) {
   @if (days().length) {
     @if (layout.isMobile()) {
@@ -159,3 +163,4 @@
 } @else {
   <app-skeleton page="admin-activity" />
 }
+</div>

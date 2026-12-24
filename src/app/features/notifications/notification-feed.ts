@@ -46,6 +46,8 @@ function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
       return { icon: 'insights', tone: 'accent' };
     case 'join':
       return { icon: 'person_add', tone: 'accent' };
+    case 'transfer': // v19.0 (R98 AC5)
+      return { icon: 'swap_horiz', tone: 'accent' };
     default:
       return { icon: 'verified_user', tone: 'accent' };
   }

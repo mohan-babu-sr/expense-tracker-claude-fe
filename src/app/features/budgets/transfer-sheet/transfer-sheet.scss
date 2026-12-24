@@ -1,0 +1,245 @@
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.transfer {
+  @include m.popup;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+
+  @include m.phone {
+    max-height: calc(92dvh - 32px); // the sheet (styles.scss) without its grabber and padding
+  }
+
+  // Labels above, filled fields (DESIGN §6.2).
+  mat-form-field {
+    width: 100%;
+    border-radius: v.$radius-md;
+    background: v.$surface-muted;
+
+    @include mat.form-field-overrides(
+      (
+        outlined-outline-color: transparent,
+        outlined-hover-outline-color: transparent,
+        outlined-focus-outline-color: var(--app-accent),
+        outlined-container-shape: v.$radius-md,
+      )
+    );
+  }
+}
+
+// The form is longer than a small phone: the fields scroll, the title and the buttons stay in view.
+.transfer__fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: v.$space-4;
+  min-height: 0;
+  margin: 0 (-(v.$space-1));
+  padding: 2px v.$space-1; // room for the focus rings
+  overflow-y: auto;
+}
+
+.transfer__title {
+  @include m.popup-title;
+}
+
+.transfer__amount span {
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+}
+
+.transfer__amount input {
+  @include m.amount;
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button {
+    appearance: none;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__label {
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+// The same track as Today · Yesterday · Pick.
+.way {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+.way__option {
+  @include m.motion(background-color, color, box-shadow);
+  min-height: 44px;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: v.$surface-card;
+    box-shadow: v.$shadow-card;
+    color: var(--mat-sys-on-surface);
+    font-weight: 700;
+  }
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2;
+}
+
+.people__option {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 v.$space-4 0 v.$space-2;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: var(--app-accent-soft);
+    box-shadow: inset 0 0 0 2px var(--app-accent);
+    color: var(--app-accent);
+    font-weight: 700;
+  }
+
+  &:disabled {
+    color: var(--mat-sys-on-surface-variant);
+    cursor: default;
+
+    app-member-avatar {
+      opacity: 0.5;
+    }
+  }
+}
+
+.people__name {
+  @include m.truncate;
+}
+
+.way__option:focus-visible,
+.people__option:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 1px;
+}
+
+.field > div:empty {
+  margin-top: -6px; // no message: no gap of its own
+}
+
+.warn {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: v.$space-1 0 0;
+  padding: v.$space-3;
+  border-radius: v.$radius-md;
+  background: color-mix(in srgb, #{v.$budget-warning} 12%, transparent);
+  color: v.$budget-warning;
+  font: var(--mat-sys-body-small);
+  font-weight: 600;
+}
+
+.warn mat-icon,
+.hint mat-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+}
+
+.effect {
+  margin: 0;
+  padding: 0 v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  list-style: none;
+}
+
+.effect__row {
+  @include m.amount;
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  min-height: 48px;
+  font: var(--mat-sys-body-medium);
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.effect__name {
+  @include m.truncate;
+  flex: 1;
+  font-weight: 600;
+}
+
+.effect__before {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.effect__before,
+.effect__after {
+  white-space: nowrap;
+}
+
+.effect__after--over {
+  color: v.$budget-danger;
+}
+
+.hint {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.transfer__actions {
+  @include m.popup-actions;
+}
+
+.transfer__delete {
+  @include mat.button-overrides(
+    (
+      tonal-label-text-color: var(--mat-sys-error),
+    )
+  );
+
+  @include m.tablet-up {
+    margin-right: auto;
+  }
+}

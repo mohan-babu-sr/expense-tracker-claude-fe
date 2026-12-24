@@ -1,26 +1,30 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { Observable, Subscription, filter, switchMap } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
+import { Observable, Subscription, filter, map, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { BudgetService } from '../../../core/services/budget.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { BudgetLevel, BudgetStatus, BudgetSummary, Category, MemberBudget } from '../../../shared/models';
-import { currentMonth } from '../../../shared/utils/date.utils';
+import { BudgetLevel, BudgetStatus, BudgetSummary, Category, MemberBudget, Transfer } from '../../../shared/models';
+import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
 import { BudgetDialog, BudgetDialogData, BudgetDialogResult } from '../budget-dialog/budget-dialog';
 import { MemberLimitDialog, MemberLimitDialogData, MemberLimitDialogResult } from '../member-limit-dialog/member-limit-dialog';
 import { categorySummary, overSubject } from '../category-summary';
 import { RefreshService } from '../../../core/services/refresh.service';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
+import { TransferSheet } from '../transfer-sheet/transfer-sheet';
 
 /**
  * Budgets page (R8, R15; v17.2 R77): pick a month, see
  *  - the hero "Category budgets": Σ left of Σ budgets, one bar, one line (R77 AC2),
  *  - By category: stacked rows per category budget (R8 AC2, AC3; R77 AC3),
  *  - People · limits: the group total (sum of the member limits, R15 AC3) in the head, then each member's limit,
- *    spent and balance — visible to everyone, "You" first (R15 AC2, AC4).
- * Limits and budgets have no month — the month only decides which spending they're compared with.
+ *    spent and balance — visible to everyone, "You" first (R15 AC2, AC4),
+ *  - Transfers in <month>: money between members, which moves their limits in that month only (v19.0, R98).
+ * Limits and budgets have no month — the month only decides which spending and transfers they're compared with.
  * Only the owner sees add / edit buttons (R15 AC5); the API enforces it anyway.
  */
 @Component({
@@ -34,6 +38,7 @@ export class BudgetsPage {
   private readonly categoryService = inject(CategoryService);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly notification = inject(NotificationService);
 
   protected readonly month = signal(currentMonth());
@@ -77,7 +82,23 @@ export class BudgetsPage {
     () => this.members().find((m) => m.user.role === 'owner')?.user.name ?? 'the group owner',
   );
 
+  protected readonly transfers = computed(() => this.summary()?.transfers ?? []);
+  protected readonly monthName = computed(() => new Intl.DateTimeFormat('en-IN', { month: 'long' }).format(monthToDate(this.month())));
+  /** R98 AC4: I have a limit and so has somebody else. */
+  protected readonly canTransfer = computed(() => {
+    const [me, ...others] = this.members();
+    return me?.user.id === this.myId() && me.baseLimit !== null && others.some((m) => m.baseLimit !== null);
+  });
+
   constructor() {
+    // v19.0 (R98): a transfer's notification opens its month. A subscription: the tap can come while the page is open.
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(
+        map((q) => q.get('month')),
+        filter((m) => !!m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && m <= currentMonth()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((m) => this.month.set(m!));
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
@@ -97,6 +118,21 @@ export class BudgetsPage {
   private load(): void {
     this.request?.unsubscribe(); // a newer month wins over a slower older request
     this.request = this.budgetService.getStatus(this.month()).subscribe((s) => this.summary.set(s));
+  }
+
+  protected isMine(t: Transfer): boolean {
+    return t.from.id === this.myId() || t.to.id === this.myId();
+  }
+
+  /** "Asha gave you", "You gave Asha", "Meena gave Asha". */
+  protected transferTitle(t: Transfer): string {
+    const name = (p: { id: string; name: string }, you: string) => (p.id === this.myId() ? you : p.name);
+    return `${name(t.from, 'You')} gave ${name(t.to, 'you')}`;
+  }
+
+  /** Record a transfer, or change / delete an own one (R98 AC5). */
+  protected openTransfer(transfer?: Transfer): void {
+    TransferSheet.open(this.popups, { month: this.month(), summary: this.summary()!, transfer }).subscribe(() => this.load());
   }
 
   /** Add or edit a category budget (owner only). */

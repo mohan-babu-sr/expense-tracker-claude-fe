@@ -111,4 +111,9 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Laptop and tablet: the bell opens a side panel, so you stay on your page',
     'Mark all read and Clear all are always in view at its foot',
   ],
+  '19.0': [
+    'Budgets › Record transfer: money one member gives another',
+    'It raises the one limit and lowers the other, in that month only',
+    'The other person gets a notification; everyone sees the list under People',
+  ],
 };

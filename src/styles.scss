@@ -720,6 +720,11 @@ canvas {
     border-radius: 2px;
     background: var(--mat-sys-outline-variant);
   }
+
+  // v19.0 (R98): a long form gets more than Material's 80vh, so its result line shows without scrolling on most phones.
+  &:has(app-transfer-sheet) {
+    max-height: 92dvh;
+  }
 }
 
 // v16.6 (R71, CLAUDE.md "no ::ng-deep"): styles on Material's inner elements that pages used to reach with ::ng-deep.
