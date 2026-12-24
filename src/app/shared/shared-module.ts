@@ -42,6 +42,7 @@ import { PageHeader } from './components/page-header/page-header';
 import { NotificationBell } from './components/notification-bell/notification-bell';
 import { LegalLinks } from './components/legal-links/legal-links';
 import { EmptyState } from './components/empty-state/empty-state';
+import { LoadError } from './components/load-error/load-error';
 import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
 import { ConfirmIdentity } from './components/confirm-identity/confirm-identity';
 import { DeleteAccountSheet } from './components/delete-account-sheet/delete-account-sheet';
@@ -130,6 +131,7 @@ const DECLARATIONS = [
   PageHeader,
   NotificationBell, // v17.9 (R84 AC2)
   EmptyState,
+  LoadError,
   ConfirmDialog,
   ConfirmIdentity, // v17.7 (design §42.5): Face ID / PIN block of Delete, Export, Leave
   DeleteAccountSheet,

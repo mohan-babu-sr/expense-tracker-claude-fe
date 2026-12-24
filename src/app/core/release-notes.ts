@@ -120,4 +120,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'The menu is always there when the app opens; before, it could be missing until you changed page',
     'On a laptop the first page always opens in the laptop layout',
   ],
+  '19.2': [
+    'A page that can’t load says so, with Try again',
+    'Nothing you typed is lost when saving fails',
+    'Check for update keeps your notifications on',
+    'Export also has the monthly limits and regular payments by month',
+  ],
 };

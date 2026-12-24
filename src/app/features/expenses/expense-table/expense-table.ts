@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { AuthService } from '../../../core/services/auth.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { GroupService } from '../../../core/services/group.service';
 import { Expense } from '../../../shared/models';
 import { addDaysIso, fromIsoDate, todayIso } from '../../../shared/utils/date.utils';
@@ -67,9 +68,11 @@ export class ExpenseTable {
 
   /** v11 (R41 AC2): what first (category + merchant), then who, how, how much. */
   private readonly allColumns = ['select', 'description', 'user', 'paymentMethod', 'amount', 'actions'];
-  /** R57 AC1: with the panel open the table is narrower — Method goes (the panel shows it), and so does the note. */
+  private readonly layout = inject(LayoutService);
+  /** R57 AC1: with the panel open the table is narrower — Method goes (the panel shows it), and so does the note. v19.2: also on
+   *  narrow laptops; left out here, not hidden by CSS, or the day total would stand beside its column. */
   protected readonly columns = computed(() =>
-    this.selectedId() ? this.allColumns.filter((c) => c !== 'paymentMethod') : this.allColumns,
+    this.selectedId() || this.layout.isNarrowLaptop() ? this.allColumns.filter((c) => c !== 'paymentMethod') : this.allColumns,
   );
   /** Day header row: date over description…method, total under Amount, nothing under the actions (v13.4). */
   protected readonly dayColumns = ['dayLabel', 'dayTotal', 'dayEnd'];

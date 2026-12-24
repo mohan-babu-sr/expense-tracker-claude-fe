@@ -13,7 +13,7 @@ import { applyServerErrors } from '../../utils/server-errors';
 import { closedMonthSavingsEffect } from '../../utils/closed-month';
 import { currentMonth, monthLabel } from '../../utils/date.utils';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
-import { twoDecimals } from '../../utils/validators';
+import { maxAmount, twoDecimals } from '../../utils/validators';
 
 export interface SalaryDialogData {
   user: NamedUser;
@@ -50,7 +50,7 @@ export class SalaryDialog {
   protected readonly title = this.data.isMe ? 'Your salary' : `${this.data.user.name}'s salary`;
 
   protected readonly form = inject(FormBuilder).group({
-    amount: [this.data.amount, [Validators.required, Validators.min(0), twoDecimals]],
+    amount: [this.data.amount, [Validators.required, Validators.min(0), maxAmount, twoDecimals]],
   });
 
   /**
@@ -92,6 +92,7 @@ export class SalaryDialog {
     if (e?.['required']) return 'Salary is required — enter 0 if there was no income';
     if (e?.['min']) return 'Salary cannot be negative';
     if (e?.['decimals']) return 'Use at most 2 decimals (paise)';
+    if (e?.['tooLarge']) return 'Amount is too large (max ₹100 crore)';
     return 'Enter a valid amount';
   }
 

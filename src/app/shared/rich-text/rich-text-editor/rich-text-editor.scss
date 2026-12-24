@@ -50,6 +50,16 @@ app-rich-text-editor {
   }
 }
 
+// v19.2: 320px — five 44px buttons and More don't fit side by side; the buttons give a little.
+@media (max-width: 359.98px) {
+  .rte__bar--compact .rte__btn.mat-mdc-icon-button {
+    flex: 1 1 44px;
+    width: auto;
+    min-width: 0;
+    padding-inline: 0;
+  }
+}
+
 .rte__more.mat-mdc-button {
   flex: none;
   min-width: 0;

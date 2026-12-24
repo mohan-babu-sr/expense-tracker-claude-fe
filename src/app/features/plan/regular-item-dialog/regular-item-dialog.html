@@ -1,6 +1,6 @@
 <form class="item-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="item-form__header" mat-dialog-title>
-    <button mat-icon-button type="button" mat-dialog-close aria-label="Close" class="item-form__close">
+    <button mat-icon-button type="button" mat-dialog-close [disabled]="saving()" aria-label="Close" class="item-form__close">
       <mat-icon>close</mat-icon>
     </button>
     <span>{{ isEdit ? 'Edit regular item' : 'Add regular item' }}</span>
@@ -103,7 +103,7 @@
   </mat-dialog-content>
 
   <mat-dialog-actions align="end" class="item-form__actions">
-    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-button type="button" mat-dialog-close [disabled]="saving()">Cancel</button>
     <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">
       {{ saving() ? 'Saving…' : 'Save' }}
     </button>

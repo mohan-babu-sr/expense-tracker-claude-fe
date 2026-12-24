@@ -101,6 +101,8 @@
       </div>
     }
   </div>
+} @else if (loadError()) {
+  <app-load-error title="Couldn't load this month" (retry)="load()" />
 } @else {
   <app-skeleton page="home" variant="dashboard" />
 }

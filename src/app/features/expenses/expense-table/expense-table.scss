@@ -58,14 +58,6 @@
   }
 }
 
-// Payment is the least important column → hidden on narrow laptops so Amount + actions fit.
-// (Still visible in the edit dialog and the Excel export.)
-.mat-column-paymentMethod {
-  @include m.narrow-laptop {
-    display: none;
-  }
-}
-
 .description__inner {
   display: flex;
   align-items: center;

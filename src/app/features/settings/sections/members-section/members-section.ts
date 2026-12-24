@@ -1,11 +1,12 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { filter, switchMap, tap } from 'rxjs';
+import { EMPTY, catchError, filter, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CategoryService } from '../../../../core/services/category.service';
 import { GroupService } from '../../../../core/services/group.service';
 import { NotificationService } from '../../../../core/services/notification.service';
+import { RefreshService } from '../../../../core/services/refresh.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { DeletePreview, GroupMember } from '../../../../shared/models';
 import { GroupCodeSheet } from '../../group-code-sheet/group-code-sheet';
@@ -41,6 +42,16 @@ export class MembersSection {
   protected readonly isOwner = this.auth.isOwner;
   /** Join request being approved / rejected (disables its buttons). */
   protected readonly busyId = signal<string | null>(null);
+
+  constructor() {
+    // v19.2 (R100 AC5): "wants to join" tapped while this page is open.
+    inject(RefreshService)
+      .refresh$.pipe(
+        takeUntilDestroyed(),
+        switchMap(() => this.groupService.refresh().pipe(catchError(() => EMPTY))),
+      )
+      .subscribe();
+  }
 
   // ---- Invite (R13 AC7; v16.7 R72 AC4) ----
   protected copyCode(code: string): void {

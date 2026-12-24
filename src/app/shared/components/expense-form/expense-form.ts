@@ -86,6 +86,8 @@ export class ExpenseFormComponent implements OnInit {
   readonly data = input<ExpenseFormData>({});
   readonly saved = output<Expense>();
   readonly cancelled = output<void>();
+  /** v19.2 (R100 AC3): saving right now — the window around it must not close. */
+  readonly busy = output<boolean>();
   /** v17.1 (R76 AC2): only with `data.openedActions`. */
   readonly addAgain = output<Expense>();
   readonly deleteRequested = output<Expense>();
@@ -179,6 +181,7 @@ export class ExpenseFormComponent implements OnInit {
   });
 
   constructor() {
+    effect(() => this.busy.emit(this.saving()));
     // A hidden salary field must not block Save.
     effect(() => {
       const salary = this.form.controls.salary;

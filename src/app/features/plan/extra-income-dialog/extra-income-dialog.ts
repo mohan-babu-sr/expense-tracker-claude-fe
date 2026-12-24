@@ -11,7 +11,7 @@ import { EXTRA_INCOME_SOURCES } from '../../../shared/constants';
 import { ExtraIncomeSource, Savings } from '../../../shared/models';
 import { monthToDate, toIsoDate } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
 export interface ExtraIncomeDialogData {
   /** 'YYYY-MM' — the earliest month allowed (R20 AC1: no "opening balance" before the plan). */
@@ -40,7 +40,7 @@ export class ExtraIncomeDialog {
   protected readonly minDate = monthToDate(this.data.planStartMonth);
 
   protected readonly form = inject(FormBuilder).group({
-    amount: [null as number | null, [Validators.required, Validators.min(0.01), twoDecimals]],
+    amount: [null as number | null, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
     date: [new Date(), Validators.required],
     source: [null as ExtraIncomeSource | null, Validators.required],
     note: ['', Validators.maxLength(100)],
@@ -66,6 +66,7 @@ export class ExtraIncomeDialog {
         if (e['required']) return 'Amount is required';
         if (e['min']) return 'Amount must be greater than 0';
         if (e['decimals']) return 'Use at most 2 decimals (paise)';
+        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
         return 'Enter a valid amount';
       case 'date':
         if (e['matDatepickerMax']) return 'Date cannot be in the future';

@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
+import { NavigationError, Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
 import { NotificationService } from './notification.service';
@@ -17,13 +18,19 @@ export class AppUpdateService {
   private readonly swUpdate = inject(SwUpdate);
   private readonly notification = inject(NotificationService);
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router);
   private started = false;
   /** v16.9 (R74 AC12): a newer version is downloaded and waits for a reload — Help & about says so. */
   readonly updateReady = signal(false);
 
   start(): void {
-    if (this.started || !this.swUpdate.isEnabled) return;
+    if (this.started) return;
     this.started = true;
+    // v19.2 (design §59.3): a page's code could not be fetched (offline, or gone after a deploy) → said, never a dead tap.
+    this.router.events.pipe(filter((e) => e instanceof NavigationError)).subscribe((e) => {
+      this.notification.prompt("This page couldn't load", 'Reload').subscribe(() => this.document.location.assign(e.url));
+    });
+    if (!this.swUpdate.isEnabled) return;
 
     this.swUpdate.versionUpdates.pipe(filter((e) => e.type === 'VERSION_READY')).subscribe(() => {
       this.updateReady.set(true);
@@ -45,6 +52,7 @@ export class AppUpdateService {
    * Settings → "Check for update" (R24, design §14.3): ask the worker for a new version, then throw away the
    * cached app files and unregister the worker, and reload — so the newest version loads from the network either
    * way. The session cookie and localStorage (theme) are not caches, so the user stays signed in.
+   * v19.2 (§59.3): a device with phone notifications keeps its worker — unregistering it would end them without a word.
    * Resolves only on failure (the page reloads on success); rejects are turned into a snackbar here.
    */
   async checkNow(): Promise<void> {
@@ -56,6 +64,10 @@ export class AppUpdateService {
       this.notification.success(found ? 'Updating to the new version…' : 'You have the latest version — refreshing…');
 
       const win = this.document.defaultView;
+      if (this.swUpdate.isEnabled && (await this.hasNotifications(win))) {
+        if (found) await this.swUpdate.activateUpdate();
+        return this.reload();
+      }
       if (win && 'caches' in win) {
         const keys = await win.caches.keys();
         await Promise.all(keys.map((k) => win.caches.delete(k)));
@@ -68,6 +80,11 @@ export class AppUpdateService {
     } catch {
       this.notification.error('Couldn’t check for updates — check your connection and try again.');
     }
+  }
+
+  private async hasNotifications(win: Window | null): Promise<boolean> {
+    const registration = await win?.navigator.serviceWorker?.getRegistration();
+    return !!(await registration?.pushManager?.getSubscription());
   }
 
   private reload(): void {

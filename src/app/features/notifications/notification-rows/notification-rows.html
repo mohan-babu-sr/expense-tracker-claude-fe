@@ -56,6 +56,8 @@
     <ng-content />
     <p class="ntf-hint">{{ feed.isPhone() ? 'Tap' : 'Click' }} one to open it · kept 90 days</p>
   }
+} @else if (feed.loadError()) {
+  <app-load-error title="Couldn't load the notifications" (retry)="feed.load()" />
 } @else {
   <!-- R88: the page and the panel have different widths, so each remembers its own shape -->
   <app-skeleton [page]="compact() ? 'notifications-panel' : 'notifications'" />

@@ -7,6 +7,7 @@ import { Observable, distinctUntilChanged, map, shareReplay } from 'rxjs';
 export const MOBILE_QUERY = '(max-width: 959.98px)';
 /** v14.0 (R45): must equal `$phone-max` / `$side-nav-min` in _breakpoints.scss. */
 export const PHONE_QUERY = '(max-width: 599.98px)';
+export const NARROW_LAPTOP_QUERY = '(min-width: 960px) and (max-width: 1199.98px)';
 export const SIDE_NAV_QUERY = '(min-width: 1240px)';
 /** R45 AC4: a mouse / trackpad that can hover (a touch screen can't). */
 export const HOVER_QUERY = '(hover: hover)';
@@ -40,6 +41,9 @@ export class LayoutService {
   private readonly isSideNav = toSignal(this.watch(SIDE_NAV_QUERY), {
     initialValue: this.breakpoints.isMatched(SIDE_NAV_QUERY),
   });
+
+  /** v19.2: 960–1199px — little room beside the rail; must equal the `narrow-laptop` mixin. */
+  readonly isNarrowLaptop = toSignal(this.watch(NARROW_LAPTOP_QUERY), { initialValue: this.breakpoints.isMatched(NARROW_LAPTOP_QUERY) });
 
   /** R45 AC1. */
   readonly navMode = computed<NavMode>(() => (this.isPhone() ? 'bar' : this.isSideNav() ? 'side' : 'rail'));

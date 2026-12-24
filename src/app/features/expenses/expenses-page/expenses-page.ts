@@ -234,21 +234,23 @@ export class ExpensesPage {
   }
 
   protected onLoadMore(): void {
-    this.pageIndex.update((i) => i + 1);
-    this.load(true);
+    this.load(true, true, this.pageIndex() + 1);
   }
 
   /**
    * Fetch one page. `append` = mobile "Load more" (keep existing cards); otherwise replace.
    * The previous request is cancelled so a slow response can never overwrite newer data.
    */
-  private load(append: boolean, keepTicks = append): void {
+  private load(append: boolean, keepTicks = append, index = this.pageIndex()): void {
     this.request?.unsubscribe();
     const size = this.isMobile() ? MOBILE_PAGE_SIZE : this.pageSize();
     this.loadingMore.set(append);
     const requested = this.filter();
-    this.request = this.expenseService.list(requested, this.pageIndex() + 1, size).subscribe({
+    this.request = this.expenseService.list(requested, index + 1, size).subscribe({
       next: (res) => {
+        // v19.2 (R100 AC2): everything on the last page was deleted → the page before it, never an empty table.
+        if (!append && index > 0 && !res.items.length && res.total) return this.load(false, keepTicks, Math.ceil(res.total / size) - 1);
+        this.pageIndex.set(index); // only now: a failed "Load more" asks for the same page again
         this.items.set(append ? [...this.items(), ...res.items] : res.items);
         if (!keepTicks) this.selection.clear(); // the list may be another one now
         this.selection.shown.set({ items: this.items(), total: res.total, amount: Math.round((res.totalAmount + (res.notCountedAmount ?? 0)) * 100) / 100 });
@@ -429,6 +431,12 @@ export class ExpensesPage {
     }).pipe(map(Boolean));
   }
 
+  /** The table reloads its page; the cards start again at the first (one page would replace all that "Load more" showed). */
+  private afterBulk(): void {
+    if (this.isMobile()) this.reload();
+    else this.load(false);
+  }
+
   private bulkDone(action: ExpenseBulkInput['action'], ids: string[], result: ExpenseBulkResult): void {
     haptic(); // R38 AC4
     const what = `${result.count} ${result.count === 1 ? 'expense' : 'expenses'}`;
@@ -439,7 +447,7 @@ export class ExpensesPage {
     }
     this.fetched.set(null);
     this.selection.clear();
-    this.load(false);
+    this.afterBulk();
     // Undo (R58 AC5): a change puts back the earlier values; a delete brings them all back. Undo never asks.
     this.notification
       .undo(`${what} ${action === 'delete' ? 'deleted' : 'changed'}`, 'Undo', 5000)
@@ -447,7 +455,7 @@ export class ExpensesPage {
       .subscribe({
         next: () => {
           this.notification.success(action === 'delete' ? `${what} restored` : 'Changes undone');
-          this.load(false);
+          this.afterBulk();
         },
         error: (err: HttpErrorResponse) => this.notification.error(errorMessage(err)),
       });

@@ -115,9 +115,20 @@ export class BudgetsPage {
     });
   }
 
-  private load(): void {
+  /** v19.2 (R100 AC1): the month `summary` belongs to; another month never shows these numbers. */
+  private summaryMonth = '';
+  protected readonly loadError = signal(false);
+
+  protected load(): void {
     this.request?.unsubscribe(); // a newer month wins over a slower older request
-    this.request = this.budgetService.getStatus(this.month()).subscribe((s) => this.summary.set(s));
+    const month = this.month();
+    if (this.summaryMonth !== month) this.summary.set(null);
+    this.summaryMonth = month;
+    this.loadError.set(false);
+    this.request = this.budgetService.getStatus(month).subscribe({
+      next: (s) => this.summary.set(s),
+      error: () => this.loadError.set(!this.summary()), // a failed refresh keeps what is on screen
+    });
   }
 
   protected isMine(t: Transfer): boolean {

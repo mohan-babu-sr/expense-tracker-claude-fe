@@ -11,6 +11,12 @@
   min-height: 100%;
   padding: v.$space-4 v.$space-1 v.$space-4;
   box-sizing: border-box;
+
+  // v19.2: a phone held sideways is ~390px high — closer together, so less has to be scrolled.
+  @media (max-height: 560px) {
+    gap: 0;
+    padding-block: v.$space-2;
+  }
 }
 
 .rail__logo {

@@ -234,6 +234,8 @@
       </ul>
     </section>
   }
+} @else if (loadError()) {
+  <app-load-error title="Couldn't load the budgets" (retry)="load()" />
 } @else {
   <app-skeleton page="budgets" variant="budgets" [count]="3" />
 }

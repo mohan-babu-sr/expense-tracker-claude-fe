@@ -60,6 +60,8 @@
       (action)="openDialog()"
     />
   }
+} @else if (loadError()) {
+  <app-load-error title="Couldn't load the categories" (retry)="load()" />
 } @else {
   <app-skeleton page="categories" />
 }

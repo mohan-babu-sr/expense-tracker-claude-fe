@@ -66,12 +66,17 @@ export class NotificationFeed {
   private readonly popups = inject(ResponsiveDialogService);
   private readonly notify = inject(NotificationService);
   private readonly push = inject(PushService);
+  private readonly refresher = inject(RefreshService);
   readonly isPhone = inject(LayoutService).isPhone;
 
   readonly filters = FILTERS;
   readonly filter = signal<NotificationFilter>('all');
   private readonly items = signal<AppNotification[]>([]);
   readonly loaded = signal(false);
+  /** v19.2 (R100 AC1): nothing to show for the chosen filter because it could not load. */
+  readonly loadError = signal(false);
+  /** The filter the shown rows belong to. */
+  private shownFilter?: NotificationFilter;
   readonly more = signal(false);
   readonly loadingMore = signal(false);
   readonly busy = signal(false);
@@ -102,7 +107,7 @@ export class NotificationFeed {
 
   constructor() {
     this.load();
-    inject(RefreshService)
+    this.refresher
       .refresh$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
     // A push while the page is open, or the app back in front with something new → show it.
@@ -130,6 +135,12 @@ export class NotificationFeed {
   loadMore(): void {
     const last = this.items().at(-1);
     if (last && !this.loadingMore()) this.load(last.at);
+  }
+
+  /** v19.2 (R100 AC5): the page a row points to is open already → it loads again (the link alone does nothing then). */
+  refreshIfOpen(item: AppNotification): void {
+    const path = (url: string) => url.split(/[?#]/)[0];
+    if (path(this.router.url) === path(item.url)) this.refresher.refresh();
   }
 
   /** The link itself opens the page; this only marks the row read (R84 AC4). */
@@ -176,20 +187,29 @@ export class NotificationFeed {
     void this.router.navigate(['/settings'], { queryParams: { tab: 'money', open: 'notifications' } });
   }
 
-  private load(before?: string): void {
+  load(before?: string): void {
     this.request?.unsubscribe(); // an answer to an older filter is dropped
     this.loadingMore.set(!!before);
-    this.request = this.inbox.list(this.filter(), before).subscribe({
+    this.loadError.set(false);
+    const wanted = this.filter();
+    this.request = this.inbox.list(wanted, before).subscribe({
       next: (page) => {
         this.known = page.unread;
+        this.shownFilter = wanted;
         this.items.update((list) => (before ? [...list, ...page.items] : page.items));
         this.more.set(page.more);
         this.loaded.set(true);
         this.loadingMore.set(false);
       },
       error: () => {
-        this.loaded.set(true); // message shown by the interceptor
         this.loadingMore.set(false);
+        // Same filter: the rows stay (the snackbar says why). Another filter: its rows are not these.
+        if (this.shownFilter === wanted) return;
+        this.items.set([]);
+        this.more.set(false);
+        this.shownFilter = undefined;
+        this.loaded.set(false);
+        this.loadError.set(true);
       },
     });
   }

@@ -10,7 +10,7 @@ import { PlanService } from '../../../core/services/plan.service';
 import { Savings, SavingsGoal } from '../../../shared/models';
 import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
 export interface GoalDialogData {
   goal: SavingsGoal | null;
@@ -49,7 +49,7 @@ export class GoalDialog {
 
   protected readonly form = inject(FormBuilder).group({
     name: [this.data.goal?.name ?? '', [Validators.required, Validators.maxLength(40)]],
-    target: [this.data.goal?.target ?? (null as number | null), [Validators.required, Validators.min(0.01), twoDecimals]],
+    target: [this.data.goal?.target ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
     targetMonth: [this.data.goal?.targetMonth ?? (null as string | null)],
   });
 
@@ -75,6 +75,7 @@ export class GoalDialog {
         if (e['required']) return 'Target is required';
         if (e['min']) return 'Target must be greater than 0';
         if (e['decimals']) return 'Use at most 2 decimals (paise)';
+        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
         return 'Enter a valid amount';
       default:
         return 'Invalid value';

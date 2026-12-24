@@ -22,7 +22,9 @@ export class NotificationRows {
 
   protected open(item: AppNotification, event: MouseEvent): void {
     this.feed.open(item);
-    if (!event.ctrlKey && !event.metaKey && !event.shiftKey) this.opened.emit(); // with a key it opens in a new tab
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // with a key it opens in a new tab
+    this.feed.refreshIfOpen(item);
+    this.opened.emit();
   }
 
   protected turnOn(): void {

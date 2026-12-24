@@ -20,6 +20,7 @@ import { PadKey } from '../amount-pad/amount-pad';
 import { CategoryPickerService } from '../category-picker/category-picker.service';
 import { ExpensePrefill } from '../expense-form/expense-form';
 import { ExpenseSaver } from '../expense-form/expense-saver.service';
+import { lockWhileSaving } from '../../utils/lock-while-saving';
 
 export interface QuickAddData {
   /** R17 AC3 v10: my salary for this `YYYY-MM` is missing → the salary section shows above the pad. */
@@ -226,6 +227,7 @@ export class QuickAdd {
   );
 
   constructor() {
+    lockWhileSaving(this.saving);
     this.expenseService
       .hints()
       .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))

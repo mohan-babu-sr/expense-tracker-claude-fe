@@ -12,7 +12,8 @@ import { REGULAR_EVERY_OPTIONS, REMIND_OPTIONS } from '../../../shared/constants
 import { RegularEvery, RegularItem, RemindDays, RegularItemInput } from '../../../shared/models';
 import { currentMonth } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
+import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
 
 export interface RegularItemDialogData {
   /** Present = edit; absent = add. */
@@ -47,6 +48,7 @@ export class RegularItemDialog {
 
   protected readonly isEdit = !!this.data.item;
   protected readonly saving = signal(false);
+  private readonly lock = lockWhileSaving(this.saving);
   protected readonly everyOptions = REGULAR_EVERY_OPTIONS;
   protected readonly remindOptions = REMIND_OPTIONS;
   protected readonly days = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -54,7 +56,7 @@ export class RegularItemDialog {
   protected readonly form = inject(FormBuilder).group(
     {
       name: [this.data.item?.name ?? '', [Validators.required, Validators.maxLength(40)]],
-      amount: [this.data.item?.amount ?? (null as number | null), [Validators.required, Validators.min(0.01), twoDecimals]],
+      amount: [this.data.item?.amount ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
       every: [this.data.item?.every ?? (1 as RegularEvery), Validators.required],
       startMonth: [this.data.item?.startMonth ?? currentMonth(), [Validators.required, Validators.pattern(MONTH_PATTERN)]],
       endMonth: [this.data.item?.endMonth ?? '', Validators.pattern(MONTH_PATTERN)],
@@ -98,6 +100,7 @@ export class RegularItemDialog {
         if (e['required']) return 'Amount is required';
         if (e['min']) return 'Amount must be greater than 0';
         if (e['decimals']) return 'Use at most 2 decimals (paise)';
+        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
         return 'Enter a valid amount';
       case 'startMonth':
         return e['required'] ? 'Start month is required' : 'Choose a month';

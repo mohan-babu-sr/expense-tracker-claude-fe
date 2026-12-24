@@ -6,6 +6,7 @@
 @use '@angular/material' as mat;
 @use 'theme-colors' as theme; // v16.0: Mint / Ocean / Violet palettes + amber tertiary, generated (design §31.1)
 @use 'variables' as v;
+@use 'mixins' as m;
 
 // ---------------------------------------------------------------------------
 // v16.0 "Soft 2030" (R65, design §31.1, DESIGN.md §2): light-dark() pairs from the maps in _variables.scss.
@@ -786,4 +787,20 @@ body:has(app-bottom-nav) .mat-mdc-snack-bar-container {
 .expense-form--wide .expense-form__grid .mat-mdc-text-field-wrapper {
   border-radius: v.$radius-md;
   background: var(--app-card-muted);
+}
+
+// v19.2: the rail scrolls on low windows, but a scrollbar would take a fifth of its 80px.
+.shell--rail .mat-drawer-inner-container {
+  @include m.no-scrollbar;
+}
+
+// v19.2: Windows "contrast themes" replace our colours, so "chosen" needs a line of its own (NFR5).
+@media (forced-colors: active) {
+  [aria-current]:not([aria-current='false']),
+  [aria-selected='true'],
+  [aria-pressed='true'],
+  input[type='radio']:checked + * {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }

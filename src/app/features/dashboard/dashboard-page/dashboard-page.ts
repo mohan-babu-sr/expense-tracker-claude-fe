@@ -66,6 +66,9 @@ export class DashboardPage {
   protected readonly setup = inject(HomeSetup);
   protected readonly month = this.home.month;
   protected readonly data = signal<Dashboard | null>(null);
+  /** v19.2 (R100 AC1): the month `data` belongs to; another month never shows these numbers. */
+  private dataMonth = '';
+  protected readonly loadError = signal(false);
   private request?: Subscription;
 
   /** R38 AC5: id of the expense just added — its row slides in (`.row--new`, styles.scss), then the mark clears. */
@@ -193,7 +196,14 @@ export class DashboardPage {
 
   protected load(): void {
     this.request?.unsubscribe();
-    this.request = this.dashboardService.get(this.month()).subscribe((d) => this.data.set(d));
+    const month = this.month();
+    if (this.dataMonth !== month) this.data.set(null);
+    this.dataMonth = month;
+    this.loadError.set(false);
+    this.request = this.dashboardService.get(month).subscribe({
+      next: (d) => this.data.set(d),
+      error: () => this.loadError.set(!this.data()), // a failed refresh keeps what is on screen
+    });
   }
 
   /** R84 AC7: takes `?recap=` off the address (a reload or Back must not open it again), then opens that month's recap. */

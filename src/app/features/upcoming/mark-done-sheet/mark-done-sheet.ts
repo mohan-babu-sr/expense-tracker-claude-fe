@@ -16,7 +16,7 @@ import { ExpenseSaver } from '../../../shared/components/expense-form/expense-sa
 import { Upcoming, UpcomingDoneInput, UpcomingDoneResult, UpcomingOutcome } from '../../../shared/models';
 import { todayIso } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /** What happened, or 'reload' = someone else changed or finished it meanwhile. */
@@ -70,7 +70,7 @@ export class MarkDoneSheet {
   );
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
-    amount: [this.item.amount as number | null, [Validators.required, Validators.min(0.01), twoDecimals]],
+    amount: [this.item.amount as number | null, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
     date: [todayIso(), Validators.required],
     userId: [this.me, Validators.required],
   });
@@ -95,6 +95,7 @@ export class MarkDoneSheet {
     const e = this.form.controls.amount.errors ?? {};
     if (e['server']) return e['server'];
     if (e['required']) return 'Amount is required';
+    if (e['tooLarge']) return 'Too large';
     return e['decimals'] ? 'Use at most 2 decimals' : 'More than 0';
   }
 

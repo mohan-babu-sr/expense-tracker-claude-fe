@@ -12,13 +12,13 @@ export function errorMessage(error: HttpErrorResponse): string {
   const serverMessage = typeof error.error?.message === 'string' ? error.error.message : null;
   if (serverMessage && error.status < 500) return serverMessage;
 
+  if (error.status === 0 && navigator.onLine === false) return "You're offline. Check your connection and try again.";
   if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) {
     // Render's free plan sleeps when idle; the first request after that can time out while it wakes.
     return 'Cannot reach the server — it may be waking up. Please try again in a moment.';
   }
   if (error.status >= 500) {
-    // Also covers the dev proxy answering 500 with no body when the API is stopped.
-    return serverMessage ?? 'Cannot reach the server. Please check that it is running and try again.';
+    return serverMessage ?? 'The server had a problem. Please try again in a moment.';
   }
   if (error.status === 404) return 'Not found. It may have been deleted.';
   return 'Something went wrong. Please try again.';

@@ -114,9 +114,16 @@ export class UpcomingPage {
     return this.groups().find((g) => g.key === key)?.items.length ?? 0;
   }
 
+  /** v19.2 (R100 AC1) */
+  protected readonly loadError = signal(false);
+
   protected load(): void {
     this.request?.unsubscribe(); // switching Open / Done quickly: the newer request wins
-    this.request = this.upcomingService.list(this.status()).subscribe((list) => this.items.set(list));
+    this.loadError.set(false);
+    this.request = this.upcomingService.list(this.status()).subscribe({
+      next: (list) => this.items.set(list),
+      error: () => this.loadError.set(!this.items()), // a failed refresh keeps what is on screen
+    });
   }
 
   protected add(): void {

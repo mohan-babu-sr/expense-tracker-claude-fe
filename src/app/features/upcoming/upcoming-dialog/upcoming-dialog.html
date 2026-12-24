@@ -1,6 +1,6 @@
 <form class="upcoming-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="upcoming-form__header" mat-dialog-title>
-    <button mat-icon-button type="button" mat-dialog-close aria-label="Close" class="upcoming-form__close">
+    <button mat-icon-button type="button" mat-dialog-close [disabled]="saving()" aria-label="Close" class="upcoming-form__close">
       <mat-icon>close</mat-icon>
     </button>
     <span>{{ isEdit ? 'Edit upcoming item' : 'Add upcoming item' }}</span>
@@ -87,7 +87,7 @@
     @if (isEdit) {
       <button mat-button type="button" class="upcoming-form__delete" (click)="remove()">Delete</button>
     }
-    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-button type="button" mat-dialog-close [disabled]="saving()">Cancel</button>
     <button mat-flat-button type="submit" [disabled]="form.invalid || saving()">
       {{ saving() ? 'Saving…' : 'Save' }}
     </button>

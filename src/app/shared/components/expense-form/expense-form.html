@@ -5,7 +5,7 @@
 <form class="expense-form" [class.expense-form--wide]="wide()" [formGroup]="form" (ngSubmit)="save()" novalidate>
   <div class="expense-form__header" mat-dialog-title>
     <span class="expense-form__title">{{ readOnly ? 'Expense details' : isEdit ? 'Edit expense' : 'Add expense' }}</span>
-    <button mat-icon-button type="button" (click)="cancelled.emit()" aria-label="Close" class="expense-form__close">
+    <button mat-icon-button type="button" [disabled]="saving()" (click)="cancelled.emit()" aria-label="Close" class="expense-form__close">
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -276,19 +276,19 @@
     <!-- v17.1 (R76 AC2): the opened expense keeps Add again + Delete (the phone / tablet rows have no ⋮) -->
     @if (isEdit && data().openedActions && data().expense; as e) {
       @if (!readOnly) {
-        <button mat-button type="button" class="expense-form__delete" (click)="deleteRequested.emit(e)">Delete</button>
+        <button mat-button type="button" class="expense-form__delete" [disabled]="saving()" (click)="deleteRequested.emit(e)">Delete</button>
       }
-      <button matButton="tonal" type="button" class="expense-form__again" (click)="addAgain.emit(e)">Add again</button>
+      <button matButton="tonal" type="button" class="expense-form__again" [disabled]="saving()" (click)="addAgain.emit(e)">Add again</button>
     }
     @if (readOnly) {
       <button mat-flat-button type="button" (click)="cancelled.emit()" class="expense-form__primary">Close</button>
     } @else {
       <!-- R73 AC4: Add on tablet / laptop — switch to the many-rows page -->
       @if (wide() && !isEdit) {
-        <button mat-button type="button" class="expense-form__several" (click)="addSeveral()">Add several instead</button>
+        <button mat-button type="button" class="expense-form__several" [disabled]="saving()" (click)="addSeveral()">Add several instead</button>
       }
       <!-- Phone: hidden — the header ✕ is Cancel, so Save can be a full-width thumb target. -->
-      <button mat-button type="button" (click)="cancelled.emit()" class="expense-form__cancel">Cancel</button>
+      <button mat-button type="button" [disabled]="saving()" (click)="cancelled.emit()" class="expense-form__cancel">Cancel</button>
       <!-- Disabled until valid (R1 AC2) -->
       <button mat-flat-button type="submit" class="expense-form__primary" [disabled]="form.invalid || saving()">
         {{ saving() ? 'Saving…' : amountText() ? 'Save ' + amountText() : 'Save' }}

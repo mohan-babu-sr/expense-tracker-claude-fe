@@ -24,6 +24,7 @@ export type ExpenseOpenResult = { saved: Expense } | { addAgain: Expense } | { d
     [data]="data"
     (saved)="dialogRef.close($event)"
     (cancelled)="dialogRef.close()"
+    (busy)="dialogRef.disableClose = $event"
     (addAgain)="dialogRef.close({ addAgain: $event })"
     (deleteRequested)="dialogRef.close({ delete: $event })"
   />`,

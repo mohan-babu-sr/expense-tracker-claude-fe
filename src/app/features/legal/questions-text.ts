@@ -85,7 +85,7 @@ export const QUESTIONS: LegalText = {
       heading: 'Money',
       id: 'month',
       title: 'How does a month work?',
-      summary: 'Salary, minus regular payments, minus what each person may spend = what you save that month.',
+      summary: 'Salary, minus regular payments, minus everyone’s limits = what you plan to save. What was really spent decides what you save in the end.',
       full: ['Settings › Help & about › How a month works shows it again in three short pages.'],
     },
     {
@@ -123,7 +123,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'old-notifications',
       title: 'Where do I see old notifications?',
-      summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days; join requests are there even without phone notifications.',
+      summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days; join requests and transfers are there even without phone notifications.',
       full: [
         'A notification stays unread until you tap it, or tap Mark all read. The list fills once phone notifications are on: Settings › Money & alerts › Notifications.',
       ],
@@ -150,7 +150,7 @@ export const QUESTIONS: LegalText = {
       title: 'How do I delete my account?',
       summary: 'Settings › Privacy & data › Delete my account. The sheet tells you what goes and what stays before anything happens.',
       full: [
-        'Your account, sign-in and private notes go. The expenses you paid stay in the group as “Former member”, so its months still add up. If you are the only member, the whole group is deleted.',
+        'Your account, sign-in and private notes go. The expenses you paid and your transfers stay in the group as “Former member”, so its months still add up. If you are the only member, the whole group is deleted.',
       ],
     },
     {

@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { EMPTY, Observable, catchError, distinctUntilChanged, filter, map, startWith, switchMap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, distinctUntilChanged, filter, map, merge, startWith, switchMap } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { AuthService } from '../../../core/services/auth.service';
@@ -69,9 +69,13 @@ export class TransferSheet {
   private readonly month = computed(() => this.value().date.slice(0, 7));
   protected readonly monthName = computed(() => new Intl.DateTimeFormat('en-IN', { month: 'long' }).format(monthToDate(this.month())));
 
+  /** v19.2 (R100 AC4): the last save got no answer, so it may be stored already; the next Save looks first. */
+  private readonly unsure = signal(false);
+  private readonly fresh = new Subject<{ month: string; summary: BudgetSummary }>();
+
   /** The numbers of the chosen date's month: the page's own, or loaded. */
   private readonly loaded = toSignal(
-    this.form.controls.date.valueChanges.pipe(
+    merge(this.fresh, this.form.controls.date.valueChanges.pipe(
       startWith(this.form.controls.date.value),
       map((d) => d.slice(0, 7)),
       distinctUntilChanged(),
@@ -81,7 +85,7 @@ export class TransferSheet {
           catchError(() => EMPTY), // message shown by the interceptor; the form works without the preview
         ),
       ),
-    ),
+    )),
     { initialValue: { month: this.data.month, summary: this.data.summary } },
   );
   private readonly summary = computed(() => (this.loaded().month === this.month() ? this.loaded().summary : null));
@@ -169,6 +173,7 @@ export class TransferSheet {
 
   protected save(): void {
     if (this.form.invalid || this.saving()) return;
+    if (this.unsure()) return this.lookFirst();
     const { got, otherId, date, note } = this.form.getRawValue();
     const input: TransferInput = {
       fromId: got ? otherId : this.me.id,
@@ -183,6 +188,22 @@ export class TransferSheet {
         ? this.budgets.updateTransfer(this.existing.id, input, skipErrorSnackbar())
         : this.budgets.addTransfer(input, skipErrorSnackbar());
       this.send(request, this.existing ? 'Transfer changed' : `Saved · ${name} gets a notification`);
+    });
+  }
+
+  /** Reads the month again: the same transfer is there → the warning shows and the next Save is the person's choice; else save. */
+  private lookFirst(): void {
+    const month = this.month();
+    this.busy(true);
+    this.budgets.getStatus(month).subscribe({
+      next: (summary) => {
+        this.busy(false);
+        this.unsure.set(false);
+        this.fresh.next({ month, summary });
+        if (this.duplicate()) this.notification.error('This transfer was already saved.');
+        else this.save();
+      },
+      error: () => this.busy(false), // message shown by the interceptor
     });
   }
 
@@ -221,6 +242,7 @@ export class TransferSheet {
         this.busy(false);
         const shown = applyServerErrors(this.form, err) && !err.error?.errors?.otherId;
         if (!shown) this.notification.error(errorMessage(err));
+        if (!this.existing && (err.status === 0 || err.status >= 500)) this.unsure.set(true);
         if (err.status === 404) this.close(true); // the other person deleted it meanwhile → show the list as it is now
       },
     });
@@ -232,7 +254,7 @@ export class TransferSheet {
     if (this.sheetRef) this.sheetRef.disableClose = on;
   }
 
-  protected close(changed = false): void {
+  protected close(changed = this.unsure()): void {
     this.dialogRef?.close(changed);
     this.sheetRef?.dismiss(changed);
   }

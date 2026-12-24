@@ -46,7 +46,11 @@ export class CategoriesPage {
     this.load();
   }
 
+  /** v19.2 (R100 AC1) */
+  protected readonly loadError = signal(false);
+
   protected load(): void {
+    this.loadError.set(false);
     this.categoryService
       .getAll()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -55,7 +59,7 @@ export class CategoriesPage {
           this.categories.set(list);
           this.loaded.set(true);
         },
-        error: () => this.loaded.set(true), // error snackbar already shown by the interceptor
+        error: () => this.loadError.set(!this.loaded()), // a failed refresh keeps the list; the snackbar says why
       });
   }
 
@@ -90,7 +94,7 @@ export class CategoriesPage {
     }
     ConfirmDialog.open(this.dialog, {
       title: `Delete "${category.name}"?`,
-      message: 'This cannot be undone.',
+      message: 'Its budget, if it has one, is removed too. This cannot be undone.',
     })
       .pipe(
         filter(Boolean),

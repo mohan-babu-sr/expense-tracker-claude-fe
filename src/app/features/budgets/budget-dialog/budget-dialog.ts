@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { BudgetService } from '../../../core/services/budget.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { BudgetInput, BudgetStatus, Category } from '../../../shared/models';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
 export interface BudgetDialogData {
   /** Editing this budget; absent = adding a new one. */
@@ -43,7 +43,7 @@ export class BudgetDialog {
   protected readonly form = inject(FormBuilder).group({
     // Target can't be changed while editing — remove and add instead.
     target: [{ value: this.existingTarget, disabled: this.isEdit }, Validators.required],
-    amount: [this.data.existing?.budget ?? (null as number | null), [Validators.required, Validators.min(0.01), twoDecimals]],
+    amount: [this.data.existing?.budget ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
   });
 
   /** Categories without a budget yet (+ the one being edited). */
@@ -60,6 +60,7 @@ export class BudgetDialog {
     if (e?.['required']) return 'Amount is required';
     if (e?.['min']) return 'Budget must be greater than 0';
     if (e?.['decimals']) return 'Use at most 2 decimals (paise)';
+    if (e?.['tooLarge']) return 'Amount is too large (max ₹100 crore)';
     return 'Enter a valid amount';
   }
 

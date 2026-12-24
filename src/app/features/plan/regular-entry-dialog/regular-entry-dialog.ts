@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm
 import { closedMonthSavingsEffect } from '../../../shared/utils/closed-month';
 import { currentMonth } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
 export interface RegularEntryDialogData {
   entry: RegularEntry;
@@ -38,7 +38,7 @@ export class RegularEntryDialog {
 
   protected readonly busy = signal(false);
   protected readonly form = inject(FormBuilder).group({
-    amount: [this.data.entry.amount, [Validators.required, Validators.min(0.01), twoDecimals]],
+    amount: [this.data.entry.amount, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
   });
 
   protected amountError(): string {
@@ -47,6 +47,7 @@ export class RegularEntryDialog {
     if (e?.['required']) return 'Amount is required';
     if (e?.['min']) return 'Amount must be greater than 0';
     if (e?.['decimals']) return 'Use at most 2 decimals (paise)';
+    if (e?.['tooLarge']) return 'Amount is too large (max ₹100 crore)';
     return 'Enter a valid amount';
   }
 

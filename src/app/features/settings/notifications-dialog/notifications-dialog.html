@@ -89,6 +89,13 @@
     }
     <li class="pref">
       <span class="pref__text">
+        <span class="pref__label">Transfers</span>
+        <span class="pref__sub">When someone records money between you two</span>
+      </span>
+      <ng-container [ngTemplateOutlet]="always" />
+    </li>
+    <li class="pref">
+      <span class="pref__text">
         <span class="pref__label">You're now the owner</span>
         <span class="pref__sub">When your group makes you its owner</span>
       </span>
@@ -113,7 +120,7 @@
   </ul>
   <p class="pop__hint note">
     Payment reminders are chosen on each payment, in Upcoming and in Plan › Regular.<br />
-    Each one you get also goes to the Notifications list (bell), kept 90 days. Join requests are always there.<br />
+    Each one you get also goes to the Notifications list (bell), kept 90 days. Join requests and transfers are always there.<br />
     These choices apply to all your devices; on / off is just for this one. Salaries are never shown.
   </p>
 

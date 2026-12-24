@@ -1,11 +1,11 @@
 <!-- R53 (v14.2, design §25.7): amount first, own pad, chips; header and pad stay put, the middle scrolls. -->
 <div class="quick-add">
   <div class="quick-add__header">
-    <button mat-icon-button type="button" aria-label="Close" (click)="close()">
+    <button mat-icon-button type="button" aria-label="Close" [disabled]="saving()" (click)="close()">
       <mat-icon>close</mat-icon>
     </button>
     <h2 class="quick-add__title">Add expense</h2>
-    <button mat-button type="button" class="quick-add__details" (click)="moreDetails()">More details</button>
+    <button mat-button type="button" class="quick-add__details" [disabled]="saving()" (click)="moreDetails()">More details</button>
   </div>
 
   <div class="quick-add__content">
@@ -155,7 +155,7 @@
     </button>
     <!-- R55 AC1: the way to the batch page from the phone's quick path. v17.1 (R76 AC7): under Save. -->
     <p class="quick-add__several">
-      Adding many? <button mat-button type="button" (click)="addSeveral()">Add several</button>
+      Adding many? <button mat-button type="button" [disabled]="saving()" (click)="addSeveral()">Add several</button>
     </p>
   </div>
 </div>

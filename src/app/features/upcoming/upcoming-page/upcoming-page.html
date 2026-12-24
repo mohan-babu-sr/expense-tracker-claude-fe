@@ -55,6 +55,8 @@
       <app-empty-state icon="task_alt" title="Nothing done yet" message="Payments you mark done appear here, with what happened to each." />
     }
   }
+} @else if (loadError()) {
+  <app-load-error title="Couldn't load the payments" (retry)="load()" />
 } @else {
   <app-skeleton [page]="status() === 'open' ? 'upcoming' : 'upcoming-done'" [variant]="status() === 'open' ? 'upcoming' : 'list'" />
 }

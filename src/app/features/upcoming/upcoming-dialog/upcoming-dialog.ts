@@ -12,7 +12,8 @@ import { UpcomingService } from '../../../core/services/upcoming.service';
 import { REMIND_OPTIONS, REPEAT_OPTIONS } from '../../../shared/constants';
 import { RemindDays, Repeat, Upcoming, UpcomingInput } from '../../../shared/models';
 import { fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
+import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
 
 export interface UpcomingDialogData {
   /** Present = edit; absent = add. */
@@ -44,6 +45,7 @@ export class UpcomingDialog {
 
   protected readonly isEdit = !!this.data.item;
   protected readonly saving = signal(false);
+  private readonly lock = lockWhileSaving(this.saving);
   protected readonly repeatOptions = REPEAT_OPTIONS;
   protected readonly remindOptions = REMIND_OPTIONS;
   protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
@@ -51,7 +53,7 @@ export class UpcomingDialog {
   protected readonly form = inject(FormBuilder).group({
     title: [this.data.item?.title ?? '', [Validators.required, Validators.maxLength(60)]],
     categoryId: [this.data.item?.categoryId ?? '', Validators.required],
-    amount: [this.data.item?.amount ?? (null as number | null), [Validators.required, Validators.min(0.01), twoDecimals]],
+    amount: [this.data.item?.amount ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
     dueDate: [this.data.item ? fromIsoDate(this.data.item.dueDate) : (null as Date | null), Validators.required],
     repeat: [this.data.item?.repeat ?? ('none' as Repeat), Validators.required],
     remindDays: [this.data.item?.remindDays ?? (3 as RemindDays), Validators.required], // R87 AC6
@@ -84,6 +86,7 @@ export class UpcomingDialog {
         if (e['required']) return 'Amount is required';
         if (e['min']) return 'Amount must be greater than 0';
         if (e['decimals']) return 'Use at most 2 decimals (paise)';
+        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
         return 'Enter a valid amount';
       case 'categoryId':
         return 'Choose a category';

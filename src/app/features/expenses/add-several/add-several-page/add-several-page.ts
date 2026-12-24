@@ -577,6 +577,10 @@ export class AddSeveralPage implements LeaveCheck {
   }
 
   canLeave(): boolean | Observable<boolean> {
+    if (this.saving()) {
+      this.notification.error('Still saving. One moment, please.'); // v19.2 (R100 AC3)
+      return false;
+    }
     const n = this.filled().length;
     if (this.done || !n) return true;
     return ConfirmDialog.open(this.dialog, {

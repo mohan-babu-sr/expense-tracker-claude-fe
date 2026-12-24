@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { BudgetService } from '../../../core/services/budget.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { MemberBudget } from '../../../shared/models';
-import { twoDecimals } from '../../../shared/utils/validators';
+import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
 export interface MemberLimitDialogData {
   member: MemberBudget;
@@ -38,7 +38,7 @@ export class MemberLimitDialog {
   protected readonly title = this.data.isMe ? 'Your monthly limit' : `Monthly limit for ${this.data.member.user.name}`;
 
   protected readonly form = inject(FormBuilder).group({
-    limit: [this.data.member.baseLimit, [Validators.required, Validators.min(0.01), twoDecimals]],
+    limit: [this.data.member.baseLimit, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
   });
 
   protected limitError(): string {
@@ -46,6 +46,7 @@ export class MemberLimitDialog {
     if (e?.['required']) return 'Limit is required';
     if (e?.['min']) return 'Limit must be greater than 0';
     if (e?.['decimals']) return 'Use at most 2 decimals (paise)';
+    if (e?.['tooLarge']) return 'Amount is too large (max ₹100 crore)';
     return 'Enter a valid amount';
   }
 
