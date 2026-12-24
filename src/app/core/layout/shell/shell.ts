@@ -1,8 +1,8 @@
-import { Component, ElementRef, afterNextRender, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, ElementRef, Signal, afterNextRender, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
-import { filter, map, startWith } from 'rxjs';
+import { filter, map } from 'rxjs';
 import { BAR_HIDE_AFTER_PX, BAR_SHOW_AFTER_PX } from '../../../shared/utils/layout-constants';
 import { haptic } from '../../../shared/utils/motion';
 import { AppBadgeService } from '../../services/app-badge.service';
@@ -16,10 +16,12 @@ import { RefreshService } from '../../services/refresh.service';
 const PULL_THRESHOLD = 72;
 const PULL_MAX = 110;
 
+type RouteFlag = 'bare' | 'focus' | 'reading';
+
 /** True when the current route (or any parent) has `data: { [key]: true }` — `bare`: the auth pages (design §8.5);
  *  `focus` (v16.7, R72 AC3): a task page (Add several) — no bottom bar on the phone, its own footer is docked;
  *  `reading` (v17.3, design §38.2): a bare page with a wider column for long text (Terms, Privacy). */
-function routeFlag(snapshot: ActivatedRouteSnapshot | null, key: 'bare' | 'focus' | 'reading'): boolean {
+function routeFlag(snapshot: ActivatedRouteSnapshot | null, key: RouteFlag): boolean {
   for (let r = snapshot; r; r = r.firstChild) {
     if (r.data[key]) return true;
   }
@@ -44,6 +46,7 @@ function routeFlag(snapshot: ActivatedRouteSnapshot | null, key: 'bare' | 'focus
 })
 export class Shell {
   private readonly router = inject(Router);
+  private readonly pageOpened = this.router.events.pipe(filter((e) => e instanceof NavigationEnd));
   private readonly layout = inject(LayoutService);
   /** R45: which navigation the shell draws. */
   protected readonly navMode = this.layout.navMode;
@@ -75,6 +78,8 @@ export class Shell {
 
   constructor() {
     inject(AppBadgeService); // R56 AC2: keeps the installed app's icon count up to date (no-op where unsupported)
+    // R46 AC1: a new page starts with the bar shown.
+    this.pageOpened.pipe(takeUntilDestroyed()).subscribe(() => this.barHidden.set(false));
     // R45: the sidenav changes width (240px side nav ↔ 80px rail ↔ phone drawer) without opening or closing, and
     // the container only measures it on open/close — re-measure after each layout switch has been drawn.
     afterRenderEffect(() => {
@@ -148,38 +153,20 @@ export class Shell {
     this.refreshing.set(false);
   }
 
-  /** Starts as bare: before the first navigation finishes there's nothing to navigate to. */
-  protected readonly bare = toSignal(
-    this.router.events.pipe(
-      filter((e) => e instanceof NavigationEnd),
-      map(() => {
-        this.barHidden.set(false); // R46 AC1: a new page starts with the bar shown
-        return routeFlag(this.router.routerState.snapshot.root, 'bare');
-      }),
-    ),
-    { initialValue: true },
-  );
-
+  /** Bare until the first page is known: before that there's nothing to navigate to. */
+  protected readonly bare = this.routeSignal('bare', true);
   /** v16.7 (R72 AC3): a task page — the phone shows no bottom bar. */
-  protected readonly focus = toSignal(
-    this.router.events.pipe(
-      filter((e) => e instanceof NavigationEnd),
-      map(() => routeFlag(this.router.routerState.snapshot.root, 'focus')),
-    ),
-    { initialValue: false },
-  );
+  protected readonly focus = this.routeSignal('focus', false);
+  /** v17.3 (design §38.2): Terms / Privacy — the bare column widens to 720px on tablet and laptop. */
+  protected readonly reading = this.routeSignal('reading', false);
 
   /**
-   * v17.3 (design §38.2): Terms / Privacy — the bare column widens to 720px on tablet and laptop. `startWith`: the
-   * shell is created only after the start-up "who am I?" check, so a page opened directly has already finished its
-   * navigation by then — read the current route once too.
+   * The current page's flag, read again after every page change. v19.1 (R99, design §58): the shell is drawn only after
+   * the start-up "who am I?" check, and the first page may have finished opening by then — its NavigationEnd is missed.
+   * So a page that is already open is read at once; `untilOpen` is only for a first page still on its way.
    */
-  protected readonly reading = toSignal(
-    this.router.events.pipe(
-      filter((e) => e instanceof NavigationEnd),
-      startWith(null),
-      map(() => routeFlag(this.router.routerState.snapshot.root, 'reading')),
-    ),
-    { initialValue: false },
-  );
+  private routeSignal(key: RouteFlag, untilOpen: boolean): Signal<boolean> {
+    const read = () => routeFlag(this.router.routerState.snapshot.root, key);
+    return toSignal(this.pageOpened.pipe(map(read)), { initialValue: this.router.navigated ? read() : untilOpen });
+  }
 }

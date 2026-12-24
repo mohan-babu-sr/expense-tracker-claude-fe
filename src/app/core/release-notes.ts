@@ -116,4 +116,8 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'It raises the one limit and lowers the other, in that month only',
     'The other person gets a notification; everyone sees the list under People',
   ],
+  '19.1': [
+    'The menu is always there when the app opens; before, it could be missing until you changed page',
+    'On a laptop the first page always opens in the laptop layout',
+  ],
 };
