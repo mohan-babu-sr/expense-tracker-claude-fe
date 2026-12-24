@@ -1,10 +1,11 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import type { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { Component, ElementRef, afterNextRender, inject, Injector } from '@angular/core';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { cardById } from '../dashboard-cards';
 import { DashboardLayoutService } from '../dashboard-layout.service';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * v14.1 Customise (R51 AC1–AC3, design §25.6); v16.7 (R72 AC6, design §32): a checkbox per card and a drag handle
@@ -26,9 +27,8 @@ export class CustomiseDialog {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(CustomiseDialog, { ariaLabel: 'Customise Home' });
-    else dialog.open(CustomiseDialog, { width: '480px', maxWidth: 'calc(100vw - 32px)', ariaLabelledBy: 'customise-title' });
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(CustomiseDialog, { label: 'Customise Home', labelledBy: 'customise-title', width: '480px' });
   }
 
   protected label(id: string): string {

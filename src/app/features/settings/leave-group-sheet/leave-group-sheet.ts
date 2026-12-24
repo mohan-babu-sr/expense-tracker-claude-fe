@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
@@ -11,6 +11,7 @@ import { DeleteConfirm, DeletePreview } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { PASSKEY_FAILED } from '../../../shared/components/confirm-identity/confirm-identity';
 import { PIN_PATTERN } from '../../../shared/utils/validators';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Settings › Members & invites › Leave group (v17.6 R81 AC5, design §41.6), modelled on Delete my account (R80): says
@@ -52,17 +53,8 @@ export class LeaveGroupSheet {
     this.load();
   }
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) {
-      sheet.open(LeaveGroupSheet, { ariaLabel: 'Leave group' });
-    } else {
-      dialog.open(LeaveGroupSheet, {
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        ariaLabelledBy: 'leave-group-title',
-        autoFocus: 'dialog', // read first, then decide
-      });
-    }
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(LeaveGroupSheet, { label: 'Leave group', labelledBy: 'leave-group-title', autoFocus: 'dialog' });
   }
 
   protected load(): void {

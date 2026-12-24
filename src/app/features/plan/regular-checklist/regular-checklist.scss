@@ -18,6 +18,23 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.row__due {
+  white-space: nowrap;
+}
+
+.row__due--soon,
+.row__due--late {
+  font-weight: 700;
+}
+
+.row__due--soon {
+  color: var(--app-warn);
+}
+
+.row__due--late {
+  color: var(--app-over);
+}
+
 .row__check {
   flex: none;
   margin-left: -(v.$space-2);

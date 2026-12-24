@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, map, tap } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
@@ -11,6 +11,8 @@ import { Me } from '../../models';
 import { applyServerErrors } from '../../utils/server-errors';
 import { emailAddress } from '../../utils/validators';
 import { RESEND_GAP_SECONDS } from '../code-step/code-step';
+import { readText, writeText } from '../../utils/storage';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 export interface EmailDialogData {
   /** The email saved now (Settings → Change email); null / missing = adding one. */
@@ -68,26 +70,22 @@ export class EmailDialog {
   });
 
   /** Emits true when an email was saved. Give `sheet` (Settings on the phone) to open it as a bottom sheet. */
-  static open(dialog: MatDialog, data: EmailDialogData = {}, sheet: MatBottomSheet | null = null): Observable<boolean> {
-    const title = data.offer ? 'Add an email' : data.current ? 'Change email' : 'Add email';
-    const closed = sheet
-      ? sheet.open<EmailDialog, EmailDialogData, boolean>(EmailDialog, { data, ariaLabel: title }).afterDismissed()
-      : dialog
-          .open<EmailDialog, EmailDialogData, boolean>(EmailDialog, {
-            data,
-            width: '440px',
-            maxWidth: 'calc(100vw - 32px)',
-            ariaLabelledBy: 'email-dialog-title',
-            autoFocus: 'input',
-          })
-          .afterClosed();
-    return closed.pipe(
-      map(Boolean),
-      // Offer closed without saving (Not now, Esc, backdrop) → don't ask again on this device (R61 AC8).
-      tap((saved) => {
-        if (data.offer && !saved && data.userId) EmailDialog.dismissOffer(data.userId);
-      }),
-    );
+  static open(popups: ResponsiveDialogService, data: EmailDialogData = {}): Observable<boolean> {
+    return popups
+      .open<EmailDialog, EmailDialogData, boolean>(EmailDialog, {
+        data,
+        label: data.offer ? 'Add an email' : data.current ? 'Change email' : 'Add email',
+        labelledBy: 'email-dialog-title',
+        autoFocus: 'input',
+        dialogOnly: data.offer, // after sign-in: the same box as the Face ID offer
+      })
+      .pipe(
+        map(Boolean),
+        // Offer closed without saving (Not now, Esc, backdrop) → don't ask again on this device (R61 AC8).
+        tap((saved) => {
+          if (data.offer && !saved && data.userId) EmailDialog.dismissOffer(data.userId);
+        }),
+      );
   }
 
   /**
@@ -96,19 +94,12 @@ export class EmailDialog {
    */
   static shouldOffer(me: Me): boolean {
     if (me.kind !== 'user' || me.user.email !== null) return false;
-    try {
-      return localStorage.getItem(offerKey(me.user.id)) !== '1';
-    } catch {
-      return false; // storage blocked → don't nag on every sign-in
-    }
+    const answer = readText(offerKey(me.user.id));
+    return answer !== undefined && answer !== '1'; // storage blocked → don't nag on every sign-in
   }
 
   static dismissOffer(userId: string): void {
-    try {
-      localStorage.setItem(offerKey(userId), '1');
-    } catch {
-      /* a convenience only */
-    }
+    writeText(offerKey(userId), '1');
   }
 
   /** Step 1 → code to the new address (also "Resend code"). */

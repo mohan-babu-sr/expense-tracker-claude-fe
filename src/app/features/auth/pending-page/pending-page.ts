@@ -1,15 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { supportMailto } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
-import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { ChangeCodeSheet } from '../change-code-sheet/change-code-sheet';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * "Waiting for approval" (R13 AC2; v16.1 R66 AC5 — the three steps and who approves): shown to someone who asked to
@@ -30,8 +29,7 @@ export class PendingPage {
   private readonly router = inject(Router);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
+  private readonly popups = inject(ResponsiveDialogService);
 
   protected readonly me = this.auth.userMe;
   protected readonly checking = signal(false);
@@ -57,7 +55,7 @@ export class PendingPage {
   }
 
   protected changeCode(): void {
-    ChangeCodeSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    ChangeCodeSheet.open(this.popups);
   }
 
   /** v17.6 (R81 AC7): someone who was in a group before keeps the account when the request ends. */

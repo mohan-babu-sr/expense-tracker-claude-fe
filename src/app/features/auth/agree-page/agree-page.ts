@@ -1,15 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
-import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { LEGAL } from '../../../core/legal';
 import { AuthService } from '../../../core/services/auth.service';
-import { LayoutService } from '../../../core/services/layout.service';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
 import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * `/agree` (v18.4 R91 AC5–AC6, design §51.2), shown before anything else:
@@ -25,9 +23,7 @@ import { EmailDialog } from '../../../shared/components/email-dialog/email-dialo
 export class AgreePage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
+  private readonly popups = inject(ResponsiveDialogService);
 
   /** Read once: after agreeing the account no longer says so, and the words must not change while the page leaves. */
   protected readonly firstTime = !!this.auth.userMe()?.user.mustAgree;
@@ -51,7 +47,7 @@ export class AgreePage {
         void this.router.navigateByUrl(this.auth.landingUrl(me)).then(() => {
           // R91 AC5: without an email they can't reset their PIN themselves. "Not now" is remembered (R61 AC8).
           if (me.kind === 'user' && EmailDialog.shouldOffer(me)) {
-            EmailDialog.open(this.dialog, { offer: true, userId: me.user.id }).subscribe();
+            EmailDialog.open(this.popups, { offer: true, userId: me.user.id }).subscribe();
           }
         }),
       error: (err: HttpErrorResponse) => {
@@ -62,7 +58,7 @@ export class AgreePage {
   }
 
   protected deleteAccount(): void {
-    DeleteAccountSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    DeleteAccountSheet.open(this.popups);
   }
 
   protected signOut(): void {

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { RowValue } from './add-several-rows';
+import { readJson, removeKey, writeJson } from '../../../shared/utils/storage';
 
 const KEY = 'expense-tracker.add-several.';
 
@@ -10,28 +11,15 @@ const KEY = 'expense-tracker.add-several.';
 @Injectable({ providedIn: 'root' })
 export class AddSeveralDraftService {
   load(userId: string): RowValue[] | null {
-    try {
-      const raw = localStorage.getItem(KEY + userId);
-      const rows = raw ? (JSON.parse(raw) as RowValue[]) : null;
-      return Array.isArray(rows) && rows.length ? rows : null;
-    } catch {
-      return null; // storage off, or a broken draft: start fresh
-    }
+    const rows = readJson(KEY + userId);
+    return Array.isArray(rows) && rows.length ? (rows as RowValue[]) : null;
   }
 
   save(userId: string, rows: RowValue[]): void {
-    try {
-      localStorage.setItem(KEY + userId, JSON.stringify(rows));
-    } catch {
-      // Storage full / private mode: the page still works, the draft just isn't kept.
-    }
+    writeJson(KEY + userId, rows); // not saved (full, blocked): the page still works
   }
 
   clear(userId: string): void {
-    try {
-      localStorage.removeItem(KEY + userId);
-    } catch {
-      // ignore
-    }
+    removeKey(KEY + userId);
   }
 }

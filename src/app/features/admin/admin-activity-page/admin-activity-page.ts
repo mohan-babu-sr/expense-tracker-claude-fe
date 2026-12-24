@@ -1,7 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatChipListboxChange } from '@angular/material/chips';
-import { MatDialog } from '@angular/material/dialog';
 import { AdminBadgeService } from '../../../core/services/admin-badge.service';
 import { AdminService } from '../../../core/services/admin.service';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -20,6 +18,7 @@ import {
   statusLook,
   timeOf,
 } from './activity-words';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 type Filter = 'all' | 'problems' | ActivityJob;
 
@@ -74,8 +73,7 @@ const NONE_YET: StatusLook = { label: 'None yet', icon: 'schedule', tone: 'off' 
 })
 export class AdminActivityPage {
   private readonly admin = inject(AdminService);
-  private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
+  private readonly popups = inject(ResponsiveDialogService);
   protected readonly layout = inject(LayoutService);
 
   protected readonly filters = FILTERS;
@@ -149,7 +147,7 @@ export class AdminActivityPage {
       this.items.update((list) => list.map((i) => (i.key === item.key ? { ...i, unread: false } : i)));
       this.admin.markActivityRead(item.key).subscribe();
     }
-    ActivityDetails.open(this.dialog, this.sheet, this.layout.isPhone(), item);
+    ActivityDetails.open(this.popups, item);
   }
 
   protected markAllRead(): void {

@@ -32,7 +32,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: v.$space-1;
+  gap: v.$space-2;
 
   mat-form-field {
     width: 100%;
@@ -43,10 +43,15 @@
   }
 }
 
+// The hint above grows with its text (subscriptSizing dynamic), so the space is set here.
+.item-form__spaced {
+  margin-top: v.$space-2;
+}
+
 // Start / end month side by side when there is room.
 .item-form__months {
   display: grid;
-  gap: v.$space-1 v.$space-3;
+  gap: v.$space-2 v.$space-3;
 
   @include m.laptop {
     grid-template-columns: 1fr 1fr;

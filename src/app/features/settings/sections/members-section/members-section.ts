@@ -1,12 +1,10 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { filter, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CategoryService } from '../../../../core/services/category.service';
 import { GroupService } from '../../../../core/services/group.service';
-import { LayoutService } from '../../../../core/services/layout.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { DeletePreview, GroupMember } from '../../../../shared/models';
@@ -15,6 +13,7 @@ import { GroupNameSheet } from '../../group-name-sheet/group-name-sheet';
 import { LeaveGroupSheet } from '../../leave-group-sheet/leave-group-sheet';
 import { MemberSheet } from '../../member-sheet/member-sheet';
 import { NotCountedSheet, notCountedValue } from '../../not-counted-sheet/not-counted-sheet';
+import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
 
 /**
  * Settings › Members & invites (R74 AC7–AC8; design §34.8; board "NewMembers") — active members only (the shell hides
@@ -33,8 +32,7 @@ import { NotCountedSheet, notCountedValue } from '../../not-counted-sheet/not-co
 export class MembersSection {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly groupService = inject(GroupService);
   private readonly notification = inject(NotificationService);
 
@@ -98,18 +96,17 @@ export class MembersSection {
   }
 
   // ---- v17.6 owner tools (R81 AC1–AC4) ----
-  private readonly phone = computed(() => this.layout.navMode() === 'bar');
 
   protected openNewCode(): void {
-    GroupCodeSheet.open(this.dialog, this.sheet, this.phone());
+    GroupCodeSheet.open(this.popups);
   }
 
   protected openGroupName(): void {
-    GroupNameSheet.open(this.dialog, this.sheet, this.phone());
+    GroupNameSheet.open(this.popups);
   }
 
   protected openMember(member: GroupMember): void {
-    MemberSheet.open(this.dialog, this.sheet, this.phone(), member).subscribe((action) => {
+    MemberSheet.open(this.popups, member).subscribe((action) => {
       if (action === 'make-owner') this.makeOwner(member);
       else if (action === 'remove') this.remove(member);
     });
@@ -159,7 +156,7 @@ export class MembersSection {
   });
 
   protected openLeave(): void {
-    LeaveGroupSheet.open(this.dialog, this.sheet, this.phone());
+    LeaveGroupSheet.open(this.popups);
   }
 
   // ---- Not-counted category (R74 AC8; R42 / R43 AC1) ----
@@ -169,6 +166,6 @@ export class MembersSection {
   );
 
   protected openNotCounted(): void {
-    NotCountedSheet.open(this.dialog, this.sheet, this.phone());
+    NotCountedSheet.open(this.popups);
   }
 }

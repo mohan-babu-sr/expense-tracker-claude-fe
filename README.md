@@ -1,84 +1,96 @@
 # Expense Tracker — Client
 
-A responsive family expense tracker for phone and laptop browsers. You can install it on a phone as an app (PWA).
-Built with **Angular 21** (NgModule-based, strict TypeScript), **Angular Material**, SCSS and Chart.js.
+A family expense tracker for phone and laptop browsers. It can be installed on a phone as an app (PWA).
+Built with **Angular 21** (NgModules, signals, strict TypeScript), **Angular Material 21**, SCSS, Chart.js and Tiptap (notes).
 
 - Live: <https://expense-tracker-claude-fe.vercel.app>
-- API: the Express server in `../server` (repo `expense-tracker-be`). The client only ever calls `/api/...`.
-- Current version: see `src/app/core/app-version.ts` (shown in **Settings → Check for update**).
+- API: the Express server in the `expense-tracker-be` repo. The client only calls `/api/...` on its own address.
+- Version: `src/app/core/app-version.ts`, shown in **Settings → Help & about**.
 
 ## Features
 
+A family shares one **group**. A **member** adds expenses and plans, the **owner** also sets budgets and manages the group,
+and the **admin** manages accounts but never sees a group's money.
+
 | Area | What it does |
 | --- | --- |
-| **Sign-in** | Mobile number + PIN, or fingerprint / Face ID (passkeys). Admins sign in separately. |
-| **Groups** | Every family is one group, and everything is shared inside the group. The admin approves members and can reset PINs. |
-| **Dashboard** | My balance, month summary, spend calendar, category and trend charts, what's coming up, month recap. |
-| **Expenses** | Add, edit and delete expenses (only the person who spent it can change them). Filters, search, active filter chips, card list on phone and table on laptop, CSV export, possible-duplicate warning, closed-month confirmation. |
-| **Upcoming** | Planned big expenses with reminders. |
-| **Budgets** | Category budgets and per-person monthly limits, with warnings. |
-| **Plan** | Monthly salary (hidden behind your PIN or passkey), regular must-have expenses, extra income, savings goal and withdrawals. |
-| **Categories** | Default and custom categories with icons and colours. |
-| **Settings** | Theme, name, PIN, passkeys, phone notifications (Web Push), check for update. |
-| **Admin** | Users, groups, admin password change. |
-
-The full requirements (R1–R41) are in `../specs/requirements.md`.
+| **Sign-in** | Mobile number + PIN, Face ID / fingerprint (passkeys) or an email code. Forgot PIN by email. Separate admin sign-in. |
+| **Home** | Spending of the month, Safe to spend, own balance, tips, categories, trends, recent expenses. Cards can be moved or hidden; the eye hides all amounts. |
+| **Expenses** | Add one or several, search and filter, select many, CSV export, Undo, duplicate warning. Only the person who spent it can change an expense. |
+| **Upcoming** | Payments to come, with repeat, reminder and Mark done. |
+| **Budgets** | Monthly limits per person and amounts per category, with warnings. |
+| **Plan** | Salaries (hidden until PIN or Face ID), regular payments with due day and reminder, savings and goal, month notes. |
+| **Categories** | Name, icon, colour, and one category that is left out of the totals. |
+| **Notifications** | The bell lists the last 90 days; phone notifications through Web Push. |
+| **Settings** | Profile and sign-in, members and invites, alerts, appearance (light / dark, three colours), export, delete my account, help. |
+| **Admin** | Users, groups, feedback, activity (backups, daily runs, errors). |
+| **Legal** | Terms of use, Privacy policy, Questions and answers. |
 
 ## Getting started
 
-Requires Node 20+ and the Angular CLI (`npm i -g @angular/cli`), or use `npx ng`.
+Requires Node 22.12 or newer (20.19 or newer in the 20 line also works).
 
 ```bash
 npm install
-ng serve                   # http://localhost:4200
-ng serve --host 0.0.0.0    # open it from a phone on the same Wi-Fi
+npm start                       # http://localhost:4200
+npm start -- --host 0.0.0.0     # to open it from a phone on the same Wi-Fi
 ```
 
-`ng serve` sends `/api/*` to `http://localhost:3000` through `proxy.conf.json`, so start the server too
-(`cd ../server && npm run dev`).
+`/api/*` is passed on to `http://localhost:3000` (`proxy.conf.json`), so start the server too: `npm run dev` in the server folder.
 
-> Passkeys and push notifications need a secure context. They work on `localhost`, but not on a phone using a plain `http://<LAN-IP>` address.
+- On Windows PowerShell, write `npm.cmd start -- --host 0.0.0.0`; plain `npm` can drop what follows `--`.
+- Passkeys and notifications need HTTPS or `localhost`. They don't work on a phone that opens `http://<LAN address>`.
+- The service worker runs only in a production build, not with `npm start`.
 
 ## Scripts
 
 | Command | Purpose |
 | --- | --- |
-| `npm start` / `ng serve` | Dev server with live reload |
-| `npm run build` / `ng build` | Production build into `dist/client/browser` (includes the service worker) |
-| `npm run watch` | Development build in watch mode |
-| `npm run icons` | Rebuilds the subset Material Symbols font link in `src/index.html`. Run it after you use a new icon name (needs internet). |
+| `npm start` | Development server with live reload |
+| `npm run build` | Production build into `dist/client/browser`, with the service worker |
+| `npm run watch` | Development build that rebuilds on every change |
+| `npm run lint` | ESLint over `src` |
+| `npm run icons` | Rebuilds the icon font with only the icons in use. **Run it after using a new icon name**, otherwise the icon shows as text. Needs internet. |
+| `npm run text-font` | Downloads the text font (Plus Jakarta Sans) again. Only for updating the font. |
 
-The project has no unit or e2e tests on purpose (see `../CLAUDE.md`). Generate new code with `--skip-tests`.
+There are no unit tests here on purpose. The browser tests (Playwright + axe) are kept in the main project folder, `tools/qa`,
+which is not part of this repo.
 
 ## Project structure
 
 ```
 src/app/
-  core/        CoreModule — singleton services, HTTP interceptors, guards, app shell/layout, app-version.ts
-  shared/      SharedModule — re-exports CommonModule, Forms and ALL Material modules; reusable
-               components, pipes, directives, models, constants, utils, styles/ (_variables, _mixins)
-  features/    Lazy-loaded feature modules: auth, dashboard, expenses, upcoming, budgets, plan,
-               categories, settings, admin
-public/        manifest.webmanifest, icons, favicon
-ngsw-config.json   Angular service worker (PWA caching)
-vercel.json        Security headers + /api rewrite to the Render backend + SPA fallback
+  core/        Loaded once: services, HTTP interceptors, route guards, app shell (menus, bottom bar),
+               app-version.ts, release-notes.ts, legal.ts (legal texts' version, support email)
+  shared/      Reused: components, directives, pipes, models, utils, styles/ (variables, mixins, theme colours);
+               SharedModule exports Angular Material; rich-text/ is a module of its own (only Plan loads it)
+  features/    One lazy-loaded module per area: dashboard, expenses, upcoming, budgets, plan, categories,
+               notifications, settings, admin, auth, legal
+public/        Web app manifest, icons, self-hosted fonts, theme-init.js
+scripts/       Builds the two fonts
+ngsw-config.json   Service worker: which files stay on the device
+vercel.json        Security headers, /api rewrite to Render, all other addresses to index.html
 ```
 
-Conventions:
+## Rules
 
-- Feature modules import **only `SharedModule`** for UI and Material, never single Material modules.
-- If a component, pipe or directive could be reused, put it in `shared/`.
-- Generate code with `ng g <type> <name> --standalone=false --skip-tests`.
-- Styles are mobile-first. Colours come only from the custom Material theme and `shared/styles/_variables.scss`, with no inline styles.
-- Layout: side nav on laptop and bottom nav on phone, switched by `BreakpointObserver`.
+- Feature modules import only `SharedModule` for screens and Material. Anything used twice goes to `shared/`.
+- Use `shared/utils/storage.ts` for the device's storage, and `ResponsiveDialogService` for popups that are a sheet on the phone.
+- Generate code with `npx ng g component <name> --standalone=false --skip-tests`.
+- Styles are mobile-first. Colours come from the theme and `shared/styles/`; no inline styles.
+- **Nothing is loaded from other sites** while the app runs: the Content Security Policy in `vercel.json` blocks it. Fonts are in `public/fonts/`.
+- **Money data is never kept on the device.** The service worker stores only the app's files. Local storage holds preferences, unsent
+  note drafts and the shapes of the loading placeholders; drafts and shapes are removed at sign-out.
+- Text fields are at least 16px on touch screens, otherwise iPhones zoom in.
 
 ## Deployment (Vercel)
 
-The contents of this folder are the root of the `expense-tracker-claude-fe` repo. Vercel builds it with `ng build`.
-In production, `vercel.json` rewrites `/api/*` to the Render backend. The app and the API then share one origin, so the cookies are first-party and passkeys use the Vercel domain.
+This folder is the root of the `expense-tracker-claude-fe` repo. Vercel builds and publishes every push. No environment variables are needed.
 
-Release checklist:
+1. Raise `APP_VERSION` in `src/app/core/app-version.ts` (and `SERVER_VERSION` in the server's `src/config/version.ts`).
+2. Add 2–4 lines for the version to `src/app/core/release-notes.ts` (What's new).
+3. Run `npm run lint` and `npm run build`.
+4. Deploy the **server first**, then push the client. Installed apps offer a reload when the new version is out.
 
-1. Bump `APP_VERSION` in `src/app/core/app-version.ts`.
-2. Run `ng build` and check that it succeeds.
-3. Copy the changed files to the FE repo and push. Vercel deploys on its own.
+If the server's address changes, change it in `vercel.json`. If the site's own address changes, change `WEBAUTHN_RP_ID` and
+`WEBAUTHN_ORIGINS` on the server; existing passkeys must then be added again.

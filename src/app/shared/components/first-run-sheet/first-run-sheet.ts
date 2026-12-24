@@ -1,7 +1,8 @@
 import { Component, ElementRef, effect, inject, signal, untracked, viewChild } from '@angular/core';
-import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 export interface FirstRunData {
   groupName: string;
@@ -37,18 +38,8 @@ export class FirstRunSheet {
   protected readonly pages = Array.from({ length: PAGES }, (_, i) => i);
   private readonly title = viewChild<ElementRef<HTMLElement>>('pageTitle');
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean, data: FirstRunData): Observable<FirstRunResult> {
-    const label = 'How a month works';
-    return phone
-      ? sheet.open<FirstRunSheet, FirstRunData, FirstRunResult>(FirstRunSheet, { data, ariaLabel: label }).afterDismissed()
-      : dialog
-          .open<FirstRunSheet, FirstRunData, FirstRunResult>(FirstRunSheet, {
-            data,
-            ariaLabel: label,
-            width: '480px',
-            maxWidth: 'calc(100vw - 32px)',
-          })
-          .afterClosed();
+  static open(popups: ResponsiveDialogService, data: FirstRunData): Observable<FirstRunResult> {
+    return popups.open<FirstRunSheet, FirstRunData, Exclude<FirstRunResult, undefined>>(FirstRunSheet, { data, label: 'How a month works', width: '480px' });
   }
 
   constructor() {

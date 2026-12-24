@@ -14,7 +14,7 @@
 </app-page-header>
 
 <!-- R52 AC3: Get started finished (the card itself is already gone) -->
-<app-celebrate [show]="celebrateSetup()" title="Get started is done" text="Your month is set up. Nice work." />
+<app-celebrate [show]="setup.celebrate()" title="Get started is done" text="Your month is set up. Nice work." />
 <!-- R38 AC3: a month that ended with nothing over budget — once, after its recap is closed (v17.9: was on the card) -->
 <app-celebrate [show]="!!celebrateRecap()" [title]="'Under budget all ' + celebrateRecap()" text="Nothing ended over budget. Well done." />
 
@@ -62,10 +62,10 @@
             <app-my-balance-card [members]="d.members" [month]="month()" [due]="d.dueThisMonth ?? 0" />
           }
           @case ('insights') {
-            <app-insights-card [items]="visibleInsights()" (dismiss)="dismissInsight($event)" />
+            <app-insights-card [items]="insights.visible()" (dismiss)="insights.dismiss($event)" />
           }
           @case ('setup') {
-            <app-setup-card [steps]="setupSteps()" (go)="setupGo($event)" (skip)="skipSetup($event, true)" (unskip)="skipSetup($event, false)" (hide)="hideSetup()" />
+            <app-setup-card [steps]="setup.steps()" (go)="setup.go($event)" (skip)="setup.skip($event, true)" (unskip)="setup.skip($event, false)" (hide)="setup.hide()" />
           }
           @case ('category') {
             <app-category-chart

@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
@@ -17,6 +17,7 @@ import { Upcoming, UpcomingDoneInput, UpcomingDoneResult, UpcomingOutcome } from
 import { todayIso } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { twoDecimals } from '../../../shared/utils/validators';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /** What happened, or 'reload' = someone else changed or finished it meanwhile. */
 export type MarkDoneResult = UpcomingDoneResult | 'reload';
@@ -74,18 +75,14 @@ export class MarkDoneSheet {
     userId: [this.me, Validators.required],
   });
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean, item: Upcoming): Observable<MarkDoneResult | undefined> {
-    return phone
-      ? sheet.open<MarkDoneSheet, Upcoming, MarkDoneResult>(MarkDoneSheet, { data: item, ariaLabel: `Mark ${item.title} done` }).afterDismissed()
-      : dialog
-          .open<MarkDoneSheet, Upcoming, MarkDoneResult>(MarkDoneSheet, {
-            data: item,
-            width: '480px',
-            maxWidth: 'calc(100vw - 32px)',
-            ariaLabelledBy: 'mark-done-title',
-            autoFocus: 'first-tabbable',
-          })
-          .afterClosed();
+  static open(popups: ResponsiveDialogService, item: Upcoming): Observable<MarkDoneResult | undefined> {
+    return popups.open<MarkDoneSheet, Upcoming, MarkDoneResult>(MarkDoneSheet, {
+      data: item,
+      label: `Mark ${item.title} done`,
+      labelledBy: 'mark-done-title',
+      width: '480px',
+      autoFocus: 'first-tabbable',
+    });
   }
 
   private regularSub({ name, canTick }: NonNullable<Upcoming['regular']>): string {

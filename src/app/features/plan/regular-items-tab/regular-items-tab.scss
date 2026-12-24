@@ -34,6 +34,20 @@ app-regular-checklist {
   color: var(--mat-sys-on-surface-variant);
 }
 
+.row__remind {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  margin-top: v.$space-1;
+
+  mat-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
 .row__next {
   display: inline-flex;
   flex-wrap: wrap;

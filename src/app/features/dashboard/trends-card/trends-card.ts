@@ -1,6 +1,7 @@
 import { Component, input, output, signal } from '@angular/core';
 import { TabBarItem } from '../../../shared/components/tab-bar/tab-bar';
 import { MonthAmount, RunningTotals } from '../../../shared/models';
+import { readText, writeText } from '../../../shared/utils/storage';
 
 export type TrendsTab = 'month' | 'months' | 'days';
 
@@ -13,12 +14,8 @@ const TABS: readonly TabBarItem<TrendsTab>[] = [
 ];
 
 function storedTab(): TrendsTab {
-  try {
-    const v = localStorage.getItem(TAB_KEY);
-    return v === 'months' || v === 'days' ? v : 'month';
-  } catch {
-    return 'month'; // storage blocked (private mode) → the default
-  }
+  const v = readText(TAB_KEY);
+  return v === 'months' || v === 'days' ? v : 'month';
 }
 
 /**
@@ -45,10 +42,6 @@ export class TrendsCard {
   protected select(value: string): void {
     const tab = value as TrendsTab;
     this.tab.set(tab);
-    try {
-      localStorage.setItem(TAB_KEY, tab);
-    } catch {
-      // not remembered — still switches
-    }
+    writeText(TAB_KEY, tab);
   }
 }

@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { readText, writeText } from './storage';
 
 /**
  * Motion & feedback helpers (R38, design §19.7). Every effect in the app goes through these, so the device's
@@ -17,12 +18,8 @@ export function prefersReducedMotion(): boolean {
  */
 export function celebrateOnce(key: string): boolean {
   const storageKey = `celebrated:${key}`;
-  try {
-    if (localStorage.getItem(storageKey)) return false;
-    localStorage.setItem(storageKey, '1');
-  } catch {
-    return false; // storage blocked: better no confetti than confetti on every visit
-  }
+  // Storage blocked: better no confetti than confetti on every visit.
+  if (readText(storageKey) || !writeText(storageKey, '1')) return false;
   return !prefersReducedMotion();
 }
 

@@ -2,8 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { Observable, map } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
@@ -11,6 +11,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { PIN_PATTERN, notEasyPin, sameAs } from '../../../shared/utils/validators';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Settings → Account → Change PIN (R13 AC4; v6 layout R25 AC1, design §14.4). Same validation and server-error
@@ -46,18 +47,10 @@ export class ChangePinDialog {
   }
 
   /** Emits true when the PIN was changed. */
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): Observable<boolean> {
-    const closed = phone
-      ? sheet.open<ChangePinDialog, void, boolean>(ChangePinDialog, { ariaLabel: 'Change PIN' }).afterDismissed()
-      : dialog
-          .open<ChangePinDialog, void, boolean>(ChangePinDialog, {
-            width: '420px',
-            maxWidth: 'calc(100vw - 32px)',
-            ariaLabelledBy: 'change-pin-title',
-            autoFocus: 'input',
-          })
-          .afterClosed();
-    return closed.pipe(map(Boolean));
+  static open(popups: ResponsiveDialogService): Observable<boolean> {
+    return popups
+      .open<ChangePinDialog, undefined, boolean>(ChangePinDialog, { label: 'Change PIN', labelledBy: 'change-pin-title', width: '420px', autoFocus: 'input' })
+      .pipe(map(Boolean));
   }
 
   protected save(): void {

@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs';
 import { APP_VERSION } from '../../../../core/app-version';
@@ -8,12 +7,12 @@ import { RELEASE_NOTES } from '../../../../core/release-notes';
 import { AppUpdateService } from '../../../../core/services/app-update.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InstallService } from '../../../../core/services/install.service';
-import { LayoutService } from '../../../../core/services/layout.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { FirstRunSheet } from '../../../../shared/components/first-run-sheet/first-run-sheet';
 import { SalaryDialog } from '../../../../shared/components/salary-dialog/salary-dialog';
 import { currentMonth } from '../../../../shared/utils/date.utils';
 import { FeedbackSheet } from '../../feedback-sheet/feedback-sheet';
+import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
 
 /**
  * Settings › Help & about (R74 AC1, AC12; board "NewHelpAbout"): logo, version + Check (Check for update, R24), What's
@@ -32,8 +31,7 @@ export class HelpSection {
   private readonly notification = inject(NotificationService);
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
+  private readonly popups = inject(ResponsiveDialogService);
   protected readonly install = inject(InstallService);
   protected readonly appVersion = APP_VERSION; // R24 AC3: which version is running
   protected readonly notes = RELEASE_NOTES[APP_VERSION] ?? [];
@@ -53,7 +51,7 @@ export class HelpSection {
   protected readonly canSendFeedback = computed(() => this.auth.userMe()?.status === 'active');
 
   protected openFeedback(): void {
-    FeedbackSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    FeedbackSheet.open(this.popups);
   }
 
   protected checkForUpdate(): void {
@@ -64,7 +62,7 @@ export class HelpSection {
 
   /** Same guide as Home's first run (R67); its last page's "Enter salary" opens the salary dialog here too. */
   protected openGuide(groupName: string): void {
-    FirstRunSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar', { groupName })
+    FirstRunSheet.open(this.popups, { groupName })
       .pipe(filter((result) => result === 'salary'))
       .subscribe(() => {
         const user = this.auth.userMe()?.user;

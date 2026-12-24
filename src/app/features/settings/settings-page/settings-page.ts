@@ -1,9 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { AppBadgeService } from '../../../core/services/app-badge.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
@@ -23,6 +21,7 @@ import { NotificationsDialog } from '../notifications-dialog/notifications-dialo
 import { PasskeysDialog } from '../passkeys-dialog/passkeys-dialog';
 import { SafeToSpendDialog } from '../safe-to-spend-dialog/safe-to-spend-dialog';
 import { resolveSection, SearchContext, SectionContext, sectionsFor, SettingsPopup } from '../settings-sections';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Settings — the shell (R74 AC1–AC4, AC14; design §34.1–34.2). It reads `?tab=` and decides what to show:
@@ -43,8 +42,7 @@ export class SettingsPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly groupService = inject(GroupService);
 
   /** Laptop = list + pane; phone and tablet (the rail leaves too little width) = hub + sub-pages (§34.5). */
@@ -101,39 +99,39 @@ export class SettingsPage {
    * signed-in member; anything else is ignored.
    */
   private readonly openers: Record<SettingsPopup, () => void> = {
-    notifications: () => NotificationsDialog.open(this.dialog, this.sheet, this.phone()),
-    'safe-to-spend': () => SafeToSpendDialog.open(this.dialog, this.sheet, this.phone()),
-    'not-counted': () => NotCountedSheet.open(this.dialog, this.sheet, this.phone()),
-    pin: () => ChangePinDialog.open(this.dialog, this.sheet, this.phone()).subscribe(),
+    notifications: () => NotificationsDialog.open(this.popups),
+    'safe-to-spend': () => SafeToSpendDialog.open(this.popups),
+    'not-counted': () => NotCountedSheet.open(this.popups),
+    pin: () => ChangePinDialog.open(this.popups).subscribe(),
     email: () =>
-      EmailDialog.open(this.dialog, { current: this.auth.userMe()?.user.email ?? null }, this.phone() ? this.sheet : null).subscribe(),
-    'face-id': () => PasskeysDialog.open(this.dialog, this.sheet, this.phone()).subscribe(),
+      EmailDialog.open(this.popups, { current: this.auth.userMe()?.user.email ?? null }).subscribe(),
+    'face-id': () => PasskeysDialog.open(this.popups).subscribe(),
     // v17.5 (R80 AC1): active members only — the search offers it only to them, a typed link is ignored otherwise
     // v17.7 (R82 AC3): "Export my data first" in the delete sheet opens the export sheet
     'delete-account': () => {
       if (this.ctx().isMember) {
-        DeleteAccountSheet.open(this.dialog, this.sheet, this.phone()).subscribe((r) => {
+        DeleteAccountSheet.open(this.popups).subscribe((r) => {
           if (r === 'export') this.openers['export-data']();
         });
       }
     },
     // v17.7 (R82 AC1): Export my data — any active member
     'export-data': () => {
-      if (this.ctx().isMember) ExportDataSheet.open(this.dialog, this.sheet, this.phone());
+      if (this.ctx().isMember) ExportDataSheet.open(this.popups);
     },
     // v17.7 (R82 AC7): Send feedback — any active member (the server refuses a pending account)
     feedback: () => {
-      if (this.ctx().isMember) FeedbackSheet.open(this.dialog, this.sheet, this.phone());
+      if (this.ctx().isMember) FeedbackSheet.open(this.popups);
     },
     // v17.6 (R81 AC9): the owner's sheets only for the owner; Leave group for any active member
     'group-name': () => {
-      if (this.ctx().isOwner) GroupNameSheet.open(this.dialog, this.sheet, this.phone());
+      if (this.ctx().isOwner) GroupNameSheet.open(this.popups);
     },
     'group-code': () => {
-      if (this.ctx().isOwner) GroupCodeSheet.open(this.dialog, this.sheet, this.phone());
+      if (this.ctx().isOwner) GroupCodeSheet.open(this.popups);
     },
     'leave-group': () => {
-      if (this.ctx().isMember) LeaveGroupSheet.open(this.dialog, this.sheet, this.phone());
+      if (this.ctx().isMember) LeaveGroupSheet.open(this.popups);
     },
   };
   private readonly requestedOpen = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('open'))), {

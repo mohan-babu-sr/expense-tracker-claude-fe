@@ -67,3 +67,9 @@ const MONTH_FORMATS = {
 export function monthLabel(month: string, style: 'long' | 'short' = 'long'): string {
   return MONTH_FORMATS[style].format(monthToDate(month));
 }
+
+/** 1 → "1st", 22 → "22nd", 13 → "13th". */
+export function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
+}

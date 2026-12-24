@@ -1,11 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
-import { MatDialog } from '@angular/material/dialog';
 import { AuthService } from '../../../../core/services/auth.service';
-import { LayoutService } from '../../../../core/services/layout.service';
 import { PushService } from '../../../../core/services/push.service';
 import { NotificationsDialog } from '../../notifications-dialog/notifications-dialog';
 import { SAFE_TO_SPEND_OPTIONS, SafeToSpendDialog } from '../../safe-to-spend-dialog/safe-to-spend-dialog';
+import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
 
 /**
  * Settings › Money & alerts (R74 AC1, AC9; design §34.2) — active members only. T284: Safe to spend (R43 AC2),
@@ -20,9 +18,7 @@ import { SAFE_TO_SPEND_OPTIONS, SafeToSpendDialog } from '../../safe-to-spend-di
 })
 export class MoneySection {
   private readonly auth = inject(AuthService);
-  private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly push = inject(PushService);
 
   protected readonly userMe = this.auth.userMe;
@@ -48,10 +44,10 @@ export class MoneySection {
   });
 
   protected openSafeToSpend(): void {
-    SafeToSpendDialog.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    SafeToSpendDialog.open(this.popups);
   }
 
   protected openNotifications(): void {
-    NotificationsDialog.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    NotificationsDialog.open(this.popups);
   }
 }

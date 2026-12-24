@@ -11,7 +11,7 @@ import {
   SavingsGoalInput,
   WithdrawalInput,
 } from '../../shared/models';
-import { SKIP_ERROR_SNACKBAR, SKIP_LOADING } from '../interceptors/http-context.tokens';
+import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
 /** /api/plan, /api/regular-items, /api/savings — monthly plan, savings & extra income (R17–R20, design §12.4). */
@@ -47,7 +47,7 @@ export class PlanService {
   isSalaryMissing(userId: string, month: string): Observable<boolean> {
     if (this.salaryKnown.has(`${userId}:${month}`)) return of(false);
     // Progress bar ON (T85): on a slow first request the user must see that the Add tap is being handled.
-    const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true);
+    const context = skipErrorSnackbar();
     // v13.3 (ARCH-EXP-003): the small salary-status check, not the whole month plan.
     return this.salaryStatus(userId, month, context).pipe(
       map((s) => {
@@ -71,7 +71,7 @@ export class PlanService {
    * snackbar. Callers must not show the amount until the user taps the button (salary privacy, R22).
    */
   previousSalary(userId: string, month: string): Observable<number | null> {
-    const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true).set(SKIP_LOADING, true);
+    const context = quietContext();
     return this.salaryStatus(userId, month, context).pipe(
       map((s) => s.previousAmount),
       catchError(() => of(null)),

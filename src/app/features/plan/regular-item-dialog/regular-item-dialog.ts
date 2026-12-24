@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
@@ -7,8 +8,8 @@ import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
-import { REGULAR_EVERY_OPTIONS } from '../../../shared/constants';
-import { RegularEvery, RegularItem, RegularItemInput } from '../../../shared/models';
+import { REGULAR_EVERY_OPTIONS, REMIND_OPTIONS } from '../../../shared/constants';
+import { RegularEvery, RegularItem, RemindDays, RegularItemInput } from '../../../shared/models';
 import { currentMonth } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { twoDecimals } from '../../../shared/utils/validators';
@@ -47,6 +48,8 @@ export class RegularItemDialog {
   protected readonly isEdit = !!this.data.item;
   protected readonly saving = signal(false);
   protected readonly everyOptions = REGULAR_EVERY_OPTIONS;
+  protected readonly remindOptions = REMIND_OPTIONS;
+  protected readonly days = Array.from({ length: 31 }, (_, i) => i + 1);
 
   protected readonly form = inject(FormBuilder).group(
     {
@@ -56,8 +59,23 @@ export class RegularItemDialog {
       startMonth: [this.data.item?.startMonth ?? currentMonth(), [Validators.required, Validators.pattern(MONTH_PATTERN)]],
       endMonth: [this.data.item?.endMonth ?? '', Validators.pattern(MONTH_PATTERN)],
       note: [this.data.item?.note ?? '', Validators.maxLength(200)],
+      dueDay: [this.data.item?.dueDay ?? 0], // R92 AC1; 0 = No day
+      remindDays: [this.data.item?.remindDays ?? (3 as RemindDays)],
     },
     { validators: endAfterStart },
+  );
+
+  protected readonly dueDay = toSignal(this.form.controls.dueDay.valueChanges, { initialValue: this.form.controls.dueDay.value });
+  private readonly remindDays = toSignal(this.form.controls.remindDays.valueChanges, { initialValue: this.form.controls.remindDays.value });
+  protected readonly dayHint = computed(() => {
+    const day = this.dueDay();
+    if (!day) return 'Add a day to get a reminder';
+    return day > 28 ? 'Shorter months use their last day' : 'The day of the month';
+  });
+  protected readonly remindHint = computed(() =>
+    this.remindDays()
+      ? 'Also on the day, and once more if it is late. For everyone in the group with phone notifications on.'
+      : 'Nobody gets a reminder',
   );
 
   static open(dialog: MatDialog, fullScreen: boolean, data: RegularItemDialogData = {}): Observable<RegularItem | undefined> {
@@ -105,6 +123,8 @@ export class RegularItemDialog {
       startMonth: v.startMonth!,
       endMonth: v.endMonth || null,
       note: v.note?.trim() || null,
+      dueDay: v.dueDay || null,
+      remindDays: v.remindDays ?? 3,
     };
 
     this.saving.set(true);

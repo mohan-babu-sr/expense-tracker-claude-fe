@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { DEFAULT_ORDER, resolveHidden, resolveOrder } from './dashboard-cards';
+import { readJson, removeKey, writeJson } from '../../shared/utils/storage';
 
 /** localStorage key — this device's dashboard arrangement (R51 AC3). */
 const STORAGE_KEY = 'expense-tracker.dashboard';
@@ -10,14 +11,10 @@ interface StoredLayout {
 }
 
 function read(): StoredLayout | null {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<StoredLayout> | null;
-    if (!raw || !Array.isArray(raw.order) || !Array.isArray(raw.hidden)) return null;
-    const hidden = resolveHidden(raw.hidden.filter((x) => typeof x === 'string')); // v17.0: old chart ids → Trends
-    return { order: raw.order.filter((x) => typeof x === 'string'), hidden };
-  } catch {
-    return null; // storage blocked or a broken value → the default layout
-  }
+  const raw = readJson(STORAGE_KEY) as Partial<StoredLayout> | null;
+  if (!raw || !Array.isArray(raw.order) || !Array.isArray(raw.hidden)) return null; // → the default layout
+  const hidden = resolveHidden(raw.hidden.filter((x) => typeof x === 'string')); // v17.0: old chart ids → Trends
+  return { order: raw.order.filter((x) => typeof x === 'string'), hidden };
 }
 
 /**
@@ -63,20 +60,12 @@ export class DashboardLayoutService {
   /** R51 AC2: standard order, every card shown. */
   reset(): void {
     this.stored.set(null);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // storage blocked: the reset still applies until the next reload
-    }
+    removeKey(STORAGE_KEY);
   }
 
   private save(order: string[], hidden: string[]): void {
     const value = { order, hidden };
     this.stored.set(value);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
-    } catch {
-      // storage blocked (private mode): kept for this visit only
-    }
+    writeJson(STORAGE_KEY, value);
   }
 }

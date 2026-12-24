@@ -20,7 +20,7 @@
       <mat-label>Amount</mat-label>
       <span matTextPrefix>₹&nbsp;</span>
       <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
-      <mat-hint>The full amount counts in each month it's due</mat-hint>
+      <mat-hint>Counts in full when it's due</mat-hint>
       @if (form.controls.amount.invalid) {
         <mat-error>{{ error('amount') }}</mat-error>
       }
@@ -61,7 +61,31 @@
       </p>
     }
 
-    <mat-form-field appearance="outline">
+    <!-- v18.5 (R92 AC1): the day is optional; without one there is nothing to remind of -->
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Day it's due</mat-label>
+      <mat-select formControlName="dueDay">
+        <mat-option [value]="0">No day</mat-option>
+        @for (d of days; track d) {
+          <mat-option [value]="d">{{ d }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>{{ dayHint() }}</mat-hint>
+    </mat-form-field>
+
+    @if (dueDay()) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="item-form__spaced">
+        <mat-label>Remind</mat-label>
+        <mat-select formControlName="remindDays">
+          @for (r of remindOptions; track r.value) {
+            <mat-option [value]="r.value">{{ r.label }}</mat-option>
+          }
+        </mat-select>
+        <mat-hint>{{ remindHint() }}</mat-hint>
+      </mat-form-field>
+    }
+
+    <mat-form-field appearance="outline" class="item-form__spaced">
       <mat-label>Note</mat-label>
       <textarea matInput formControlName="note" maxlength="200" rows="2" placeholder="e.g. policy no., account"></textarea>
       <mat-hint align="end">{{ form.controls.note.value?.length ?? 0 }} / 200</mat-hint>

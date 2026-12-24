@@ -89,4 +89,17 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'When the connection drops, you see a message instead of endless loading',
     'If the Terms or the Privacy policy change, the app shows you what is new',
   ],
+  '18.5': [
+    'Plan › Regular: add the day a payment is due and get a reminder for it',
+    'The month’s list shows what is due next, and what is overdue',
+  ],
+  '18.6': [
+    'Home opens a little faster',
+    'The tips on Home load in about half the time',
+  ],
+  '18.7': [
+    'Plan › Regular: add the day a payment is due and get a reminder for it',
+    'Home and its tips load faster',
+    'The app also opens in browsers that block saved data',
+  ],
 };

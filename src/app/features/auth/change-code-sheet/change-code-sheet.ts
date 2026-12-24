@@ -1,13 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { GROUP_CODE_PATTERN } from '../../../shared/utils/validators';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Waiting for approval › Change group code (v17.5, R80 AC4, design §40.4): send the join request to another group.
@@ -31,16 +32,8 @@ export class ChangeCodeSheet {
     code: ['', [Validators.required, Validators.pattern(GROUP_CODE_PATTERN)]],
   });
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) {
-      sheet.open(ChangeCodeSheet, { ariaLabel: 'Change group code' });
-    } else {
-      dialog.open(ChangeCodeSheet, {
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        ariaLabelledBy: 'change-code-title',
-      });
-    }
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(ChangeCodeSheet, { label: 'Change group code', labelledBy: 'change-code-title' });
   }
 
   protected send(): void {

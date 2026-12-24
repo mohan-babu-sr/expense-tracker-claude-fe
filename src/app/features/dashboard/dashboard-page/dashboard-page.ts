@@ -1,7 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, filter, map } from 'rxjs';
@@ -13,67 +12,28 @@ import { ExpenseEventsService } from '../../../core/services/expense-events.serv
 import { LayoutService } from '../../../core/services/layout.service';
 import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
-import { Dashboard, Expense, Insight, MonthRecap, RunningTotals, SetupStatus } from '../../../shared/models';
+import { Dashboard, Expense, MonthRecap, RunningTotals } from '../../../shared/models';
 import { BalancePipe } from '../../../shared/pipes/balance.pipe';
-import { currentMonth, monthLabel, monthToDate } from '../../../shared/utils/date.utils';
+import { monthLabel, monthToDate } from '../../../shared/utils/date.utils';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { CustomiseDialog } from '../customise-dialog/customise-dialog';
 import { pairCards } from '../dashboard-cards';
 import { DashboardLayoutService } from '../dashboard-layout.service';
-import { SetupStep, SetupStepId } from '../setup-card/setup-card';
-import { PushService } from '../../../core/services/push.service';
-import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
+import { HomeInsights } from '../home-insights';
+import { HomeMonth } from '../home-month';
+import { HomeSetup } from '../home-setup';
+import { removeKey } from '../../../shared/utils/storage';
 import { celebrateOnce } from '../../../shared/utils/motion';
-import { SetupReturnService } from '../../../core/services/setup-return.service';
 import { takeFirstRun } from '../../../shared/utils/first-run';
 import { MonthRecapDialog } from '../month-recap-dialog/month-recap-dialog';
 import { FirstRunSheet } from '../../../shared/components/first-run-sheet/first-run-sheet';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /** Until v17.8: the recap closed on this device (R32 AC2). The card is gone (R84 AC7) → the key is removed. */
 const OLD_RECAP_KEY = 'recapDismissed';
 /** `?recap=` of a recap notification. */
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long' });
-
-/** v14.1 (R49 AC4): insight keys I closed, per group and month, on this device. */
-const insightsKey = (groupId: string, month: string) => `expense-tracker.insights.${groupId}.${month}`;
-
-function readKeys(key: string): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-/**
- * v14.1 (R52 AC3): the checklist's state on this device, per group — 'open' (seen with steps left), 'done' (finished;
- * celebrated if it was seen open) or 'hidden' (Hide checklist). Missing = never shown here.
- */
-type SetupState = 'open' | 'done' | 'hidden';
-const setupKey = (groupId: string) => `expense-tracker.setup.${groupId}`;
-
-/** v16.8 (R73 AC6): the steps I skipped on this device (per group). */
-const setupSkipKey = (groupId: string) => `expense-tracker.setup-skip.${groupId}`;
-
-function readSkipped(groupId: string): SetupStepId[] {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(setupSkipKey(groupId)) ?? '[]');
-    return Array.isArray(v) ? v.filter((x): x is SetupStepId => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function readSetupState(groupId: string): SetupState | null {
-  try {
-    const v = localStorage.getItem(setupKey(groupId));
-    return v === 'open' || v === 'done' || v === 'hidden' ? v : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Dashboard (R7, R8 AC4, R15 AC6): month picker, over-budget banner, summary cards, my balance, doughnut by category,
@@ -85,10 +45,12 @@ function readSetupState(groupId: string): SetupState | null {
   standalone: false,
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
+  providers: [HomeMonth, HomeInsights, HomeSetup],
 })
 export class DashboardPage {
   private readonly dashboardService = inject(DashboardService);
   private readonly dialog = inject(MatDialog);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly layout = inject(LayoutService);
   private readonly isMobile = this.layout.isMobile;
   /** v16.7 (R72 AC5): the phone's Customise button sits on the page header's title row. */
@@ -97,11 +59,12 @@ export class DashboardPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notify = inject(NotificationService);
-  private readonly bottomSheet = inject(MatBottomSheet);
   private readonly cardLayout = inject(DashboardLayoutService);
-  private readonly addFlow = inject(AddExpenseFlow);
 
-  protected readonly month = signal(currentMonth());
+  private readonly home = inject(HomeMonth);
+  protected readonly insights = inject(HomeInsights);
+  protected readonly setup = inject(HomeSetup);
+  protected readonly month = this.home.month;
   protected readonly data = signal<Dashboard | null>(null);
   private request?: Subscription;
 
@@ -117,59 +80,10 @@ export class DashboardPage {
   /** R38 AC3: "November" after closing the recap of a month with nothing over budget (once per month, this device). */
   protected readonly celebrateRecap = signal('');
 
-  /** Bumped by pull to refresh, Add, salary and edits: every loader below re-runs (design §25.6). */
-  private readonly reloads = signal(0);
-  private reload(): void {
-    this.reloads.update((n) => n + 1);
-  }
-
-  /** R49: this month's insights (only fetched while the card is shown — a hidden card costs no request). */
-  private readonly insights = signal<Insight[]>([]);
-  private insightsRequest?: Subscription;
-  private readonly groupId = computed(() => this.auth.userMe()?.group?.id ?? '');
-  private readonly dismissedInsights = signal<string[]>([]);
-  protected readonly visibleInsights = computed(() => {
-    const closed = new Set(this.dismissedInsights());
-    return this.insights().filter((i) => !closed.has(i.key));
-  });
-
   /** R50: running totals for "This month vs last" (fetched only while that card is shown). */
   protected readonly running = signal<RunningTotals | null>(null);
   private runningRequest?: Subscription;
   private runningMonth = '';
-
-  /** R52: Get started — the group's / my steps from the server, step 6 from this device's notifications. */
-  private readonly push = inject(PushService);
-  private readonly setupReturn = inject(SetupReturnService);
-  private readonly setupStatus = signal<SetupStatus | null>(null);
-  private setupRequest?: Subscription;
-  private readonly setupState = signal<SetupState | null>(null);
-  private readonly skippedSteps = signal<SetupStepId[]>([]);
-  protected readonly celebrateSetup = signal(false);
-  protected readonly setupSteps = computed<SetupStep[]>(() => {
-    const s = this.setupStatus();
-    if (!s) return [];
-    const rows: Omit<SetupStep, 'skipped'>[] = [
-      // v16.2 (R67 AC2): each button says what it does.
-      { id: 'salary', label: 'Enter your salary for this month', action: 'Enter salary', done: s.salary },
-      { id: 'expense', label: 'Add your first expense', action: 'Add expense', done: s.firstExpense },
-      // Only the owner can set them (R15); a member would open a page without the button (v18.2, R89 AC10).
-      ...(this.auth.isOwner() ? [{ id: 'limits' as const, label: 'Set monthly limits', action: 'Set limits', done: s.limits }] : []),
-      { id: 'regular', label: 'Add regular payments', action: 'Add payments', done: s.regular },
-      { id: 'goal', label: 'Set a savings goal', action: 'Set a goal', done: s.goal },
-    ];
-    // Step 6 only where this browser can show notifications (R52 AC1) — and the server can send them.
-    if (this.push.state() !== 'unsupported' && this.push.state() !== 'unavailable') {
-      rows.push({ id: 'reminders', label: 'Turn on reminders', action: 'Turn on', done: this.push.state() === 'on' });
-    }
-    const skipped = new Set(this.skippedSteps());
-    return rows.map((r) => ({ ...r, skipped: !r.done && skipped.has(r.id) })); // R73 AC6
-  });
-  /** R73 AC6: finished = every step done or skipped; confetti only when every step is really done. */
-  private readonly setupAllDone = computed(
-    () => this.setupSteps().length > 0 && this.setupSteps().every((s) => s.done || s.skipped),
-  );
-  private readonly setupReallyDone = computed(() => this.setupSteps().every((s) => s.done));
 
   /** "November 2026" — also used in the salary banner. */
   protected readonly monthLabel = computed(() => monthLabel(this.month()));
@@ -205,8 +119,8 @@ export class DashboardPage {
     if (!d) return [];
     const has: Record<string, boolean> = {
       balance: this.hasLimits(),
-      insights: this.visibleInsights().length > 0,
-      setup: this.setupSteps().length > 0 && !this.setupAllDone() && this.setupState() !== 'hidden',
+      insights: this.insights.visible().length > 0,
+      setup: this.setup.shown(),
     };
     return this.cardLayout.shown().filter((id) => has[id] ?? true);
   });
@@ -224,11 +138,7 @@ export class DashboardPage {
   });
 
   constructor() {
-    try {
-      localStorage.removeItem(OLD_RECAP_KEY);
-    } catch {
-      // storage blocked: nothing was kept either
-    }
+    removeKey(OLD_RECAP_KEY);
     // v17.9 (R84 AC7, design §44.5): a recap notification (phone or list) → its recap popup. A subscription, not a
     // snapshot: the tap can come while Home is already open.
     inject(ActivatedRoute)
@@ -241,31 +151,24 @@ export class DashboardPage {
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
-      .subscribe(() => this.reload());
+      .subscribe(() => this.home.reload());
     // v5: any Add (header button, phone bar, empty state) → refresh (design §13.3).
     inject(ExpenseEventsService)
       .added$.pipe(takeUntilDestroyed())
       .subscribe((e) => {
         this.markNew(e.id);
-        this.reload();
+        this.home.reload();
       });
     effect(() => {
       this.month();
-      this.reloads();
+      this.home.reloads();
       untracked(() => this.load());
-    });
-    // R49: insights for the current month while the card is on (switching it on in Customise fetches them).
-    effect(() => {
-      const month = this.month();
-      const want = this.cardLayout.shown().includes('insights') && month === currentMonth();
-      this.reloads();
-      untracked(() => this.loadInsights(want ? month : null));
     });
     // R50: running totals for the selected month while the card is on.
     effect(() => {
       const month = this.month();
       const want = this.cardLayout.shown().includes('trends'); // v17.0: running totals live in Trends
-      this.reloads();
+      this.home.reloads();
       untracked(() => {
         this.runningRequest?.unsubscribe();
         if (!want) return this.running.set(null);
@@ -275,136 +178,22 @@ export class DashboardPage {
         this.runningRequest = this.dashboardService.running(month).subscribe((r) => this.running.set(r));
       });
     });
-    // R52: the checklist's device state for this group, then its steps (not fetched once finished or hidden).
-    effect(() => {
-      const group = this.groupId();
-      untracked(() => {
-        this.setupState.set(group ? readSetupState(group) : null);
-        this.skippedSteps.set(group ? readSkipped(group) : []);
-      });
-    });
-    effect(() => {
-      const want = this.cardLayout.shown().includes('setup') && !!this.groupId();
-      const state = this.setupState();
-      this.reloads();
-      untracked(() => {
-        this.setupRequest?.unsubscribe();
-        if (!want || state === 'done' || state === 'hidden') return;
-        this.setupRequest = this.dashboardService.setup().subscribe((st) => this.setupStatus.set(st));
-      });
-    });
-    // R52 AC3: finished → confetti once (only if this device saw it unfinished) and the card goes for good.
-    effect(() => {
-      const steps = this.setupSteps();
-      const state = untracked(() => this.setupState());
-      if (!steps.length || state === 'hidden' || state === 'done') return;
-      const group = untracked(() => this.groupId());
-      if (this.setupAllDone()) {
-        if (state === 'open' && this.setupReallyDone() && celebrateOnce(`setup:${group}`)) this.celebrateSetup.set(true);
-        untracked(() => this.saveSetupState('done'));
-      } else if (state === null) {
-        untracked(() => this.saveSetupState('open'));
-      }
-    });
     // R67 AC1: right after creating a group, "How a month works" once (the flag is taken before opening).
     effect(() => {
       const me = this.auth.userMe();
       if (me?.kind !== 'user' || !me.group) return;
       untracked(() => {
         if (!takeFirstRun(me.user.id)) return;
-        FirstRunSheet.open(this.dialog, this.bottomSheet, this.layout.navMode() === 'bar', { groupName: me.group!.name })
+        FirstRunSheet.open(this.popups, { groupName: me.group!.name })
           .pipe(filter((result) => result === 'salary'))
-          .subscribe(() => this.setupGo('salary'));
+          .subscribe(() => this.setup.go('salary'));
       });
-    });
-    effect(() => {
-      const group = this.groupId();
-      const month = this.month();
-      untracked(() => this.dismissedInsights.set(group ? readKeys(insightsKey(group, month)) : []));
     });
   }
 
   protected load(): void {
     this.request?.unsubscribe();
     this.request = this.dashboardService.get(this.month()).subscribe((d) => this.data.set(d));
-  }
-
-  private loadInsights(month: string | null): void {
-    this.insightsRequest?.unsubscribe();
-    if (!month) {
-      this.insights.set([]);
-      return;
-    }
-    this.insightsRequest = this.dashboardService.insights(month).subscribe((items) => this.insights.set(items));
-  }
-
-  /** R52: each step's button. */
-  protected setupGo(step: SetupStepId): void {
-    switch (step) {
-      case 'salary': {
-        const me = this.auth.userMe()?.user;
-        if (me) {
-          SalaryDialog.open(this.dialog, { user: me, month: currentMonth(), amount: null, isMe: true })
-            .pipe(filter(Boolean))
-            .subscribe(() => this.reload());
-        }
-        return;
-      }
-      case 'expense':
-        this.addFlow.open().subscribe(); // the form announces the new expense → added$ → reload
-        return;
-      // R67 AC2: these leave Home → "Back to Get started" at the top of the next page.
-      case 'limits':
-        this.setupReturn.leaveHome();
-        this.router.navigate(['/budgets']);
-        return;
-      case 'regular':
-      case 'goal':
-        this.setupReturn.leaveHome();
-        this.router.navigate(['/plan'], { queryParams: { tab: step === 'regular' ? 'regular' : 'savings' } });
-        return;
-      case 'reminders':
-        // R73 AC6: straight to the Notifications dialog (it handles turn on / blocked / install on iPhone first)
-        this.setupReturn.leaveHome();
-        this.router.navigate(['/settings'], { queryParams: { tab: 'money', open: 'notifications' } });
-        return;
-    }
-  }
-
-  /** R73 AC6: Skip / Undo a step — kept on this device for this group. */
-  protected skipSetup(step: SetupStepId, skip: boolean): void {
-    const next = skip ? [...new Set([...this.skippedSteps(), step])] : this.skippedSteps().filter((s) => s !== step);
-    this.skippedSteps.set(next);
-    try {
-      localStorage.setItem(setupSkipKey(this.groupId()), JSON.stringify(next));
-    } catch {
-      // storage blocked: kept for this visit
-    }
-  }
-
-  /** ⋯ → Hide checklist (R52 AC3): gone on this device. */
-  protected hideSetup(): void {
-    this.saveSetupState('hidden');
-  }
-
-  private saveSetupState(state: SetupState): void {
-    this.setupState.set(state);
-    try {
-      localStorage.setItem(setupKey(this.groupId()), state);
-    } catch {
-      // storage blocked: kept for this visit
-    }
-  }
-
-  /** ✕ on an insight (R49 AC4): hidden for the rest of the month on this device. */
-  protected dismissInsight(key: string): void {
-    const keys = [...this.dismissedInsights(), key];
-    this.dismissedInsights.set(keys);
-    try {
-      localStorage.setItem(insightsKey(this.groupId(), this.month()), JSON.stringify(keys));
-    } catch {
-      // storage blocked: hidden until the next reload
-    }
   }
 
   /** R84 AC7: takes `?recap=` off the address (a reload or Back must not open it again), then opens that month's recap. */
@@ -430,7 +219,7 @@ export class DashboardPage {
 
   /** R51: a dialog on tablet / laptop, a bottom sheet on the phone. */
   protected customise(): void {
-    CustomiseDialog.open(this.dialog, this.bottomSheet, this.layout.navMode() === 'bar');
+    CustomiseDialog.open(this.popups);
   }
 
   protected enterSalary(): void {
@@ -438,7 +227,7 @@ export class DashboardPage {
     if (!me) return;
     SalaryDialog.open(this.dialog, { user: me, month: this.month(), amount: null, isMe: true })
       .pipe(filter(Boolean))
-      .subscribe(() => this.reload());
+      .subscribe(() => this.home.reload());
   }
 
   /** R36 AC2: a category on the chart → Expenses filtered to it and to the dashboard's month (design §19.5). */
@@ -455,6 +244,6 @@ export class DashboardPage {
   protected onEdit(expense: Expense): void {
     ExpenseFormDialog.open(this.dialog, this.layout.fullScreenForms(), { expense })
       .pipe(filter(Boolean))
-      .subscribe(() => this.reload());
+      .subscribe(() => this.home.reload());
   }
 }

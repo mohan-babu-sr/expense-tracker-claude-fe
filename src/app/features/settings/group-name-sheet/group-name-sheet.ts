@@ -1,12 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Settings › Members & invites › Group name (v17.6 R81 AC1, design §41.6) — owner only; everyone sees the new name at
@@ -29,9 +30,8 @@ export class GroupNameSheet {
     name: [this.groupService.group()?.name ?? '', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(40)]],
   });
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(GroupNameSheet, { ariaLabel: 'Group name' });
-    else dialog.open(GroupNameSheet, { width: '440px', maxWidth: 'calc(100vw - 32px)', ariaLabelledBy: 'group-name-title' });
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(GroupNameSheet, { label: 'Group name', labelledBy: 'group-name-title' });
   }
 
   protected save(): void {

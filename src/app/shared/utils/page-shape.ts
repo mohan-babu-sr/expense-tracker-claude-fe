@@ -1,4 +1,5 @@
 import { APP_VERSION } from '../../core/app-version';
+import { readJson, readText, removeKey, writeJson } from './storage';
 
 /**
  * The last shape of each page, kept on this device (v18.1, R88 AC2–AC3, design §48) so the loading placeholder can draw
@@ -27,13 +28,8 @@ interface Store {
 const keyOf = (page: string) => `${page}|${innerWidth}|${getComputedStyle(document.documentElement).fontSize}`;
 
 function read(): Store {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null;
-    if (raw?.v === APP_VERSION && raw.p) return raw;
-  } catch {
-    // unreadable → start again
-  }
-  return { v: APP_VERSION, p: {} };
+  const raw = readJson(KEY) as Store | null;
+  return raw?.v === APP_VERSION && raw.p ? raw : { v: APP_VERSION, p: {} };
 }
 
 export function recallShape(page: string): PageShape | null {
@@ -41,13 +37,10 @@ export function recallShape(page: string): PageShape | null {
   return shape?.h > 0 && Array.isArray(shape.b) ? shape : null;
 }
 
-export function clearShapes(): void {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    // storage blocked: nothing was kept
-  }
-}
+/** Someone is signed in on this device, as far as it knows: shapes are removed at sign-out. */
+export const hasShapes = (): boolean => readText(KEY) != null;
+
+export const clearShapes = (): void => removeKey(KEY);
 
 /** Measures `elements` (what took the placeholder's place) and keeps the result. `top` = where the placeholder began. */
 export function rememberShape(page: string, elements: Element[], left: number, top: number): void {
@@ -60,11 +53,7 @@ export function rememberShape(page: string, elements: Element[], left: number, t
   delete store.p[key]; // last used goes to the end
   store.p[key] = { h: Math.round(bottom), b: pieces.slice(0, MAX_PIECES) };
   for (const old of Object.keys(store.p).slice(0, -MAX_PAGES)) delete store.p[old];
-  try {
-    localStorage.setItem(KEY, JSON.stringify(store));
-  } catch {
-    // full or blocked: the usual shape is shown
-  }
+  writeJson(KEY, store); // full or blocked: the usual shape is shown
 }
 
 const NO_COLOUR = /^(transparent|rgba\(0, 0, 0, 0\))$|\/ 0\)$/;

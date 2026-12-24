@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
@@ -8,7 +9,7 @@ import { PlanService } from '../../../core/services/plan.service';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { everyLabel } from '../../../shared/constants';
 import { PlanMonth, RegularEntry } from '../../../shared/models';
-import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
+import { addMonths, currentMonth, daysUntil, monthLabel } from '../../../shared/utils/date.utils';
 import { celebrateOnce, haptic } from '../../../shared/utils/motion';
 import { RegularEntryDialog, RegularEntryDialogData } from '../regular-entry-dialog/regular-entry-dialog';
 
@@ -47,8 +48,24 @@ export class RegularChecklist {
     return n ? Math.round((this.paidCount() / n) * 100) : 0;
   });
   protected readonly everyLabel = everyLabel;
+  /** v18.5 (R92 AC6): the next one due first, then those without a day, paid ones last. */
+  protected readonly rows = computed(() =>
+    [...(this.plan()?.regular ?? [])].sort(
+      (a, b) =>
+        Number(!!a.paidAt) - Number(!!b.paidAt) ||
+        (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') ||
+        a.name.localeCompare(b.name),
+    ),
+  );
 
   constructor() {
+    // R92 AC4: a reminder opens the month of its payment (the 1st's rent is announced in the month before).
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed())
+      .subscribe((q) => {
+        const month = q.get('month');
+        if (month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= this.maxMonth) this.month.set(month);
+      });
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
@@ -73,6 +90,14 @@ export class RegularChecklist {
       },
       error: () => this.loadError.set(!this.plan()),
     });
+  }
+
+  /** "in 3 days" / "Overdue by 2 days"; null in a past month, where the days no longer help. */
+  protected due(date: string): { text: string; soon: boolean; late: boolean } | null {
+    if (this.month() < currentMonth()) return null;
+    const days = daysUntil(date);
+    if (days < 0) return { text: `Overdue by ${-days} ${days === -1 ? 'day' : 'days'}`, soon: false, late: true };
+    return { text: days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`, soon: days <= 3, late: false };
   }
 
   /** Paid ⇄ not paid; the server's answer carries the "who / when" text. */

@@ -1,8 +1,8 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import { Dashboard, Insight, MonthRecap, RunningTotals, SetupStatus } from '../../shared/models';
-import { SKIP_ERROR_SNACKBAR, SKIP_LOADING, skipErrorSnackbar } from '../interceptors/http-context.tokens';
+import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
 /** /api/dashboard (R7, R8 AC4, R32). */
@@ -31,21 +31,17 @@ export class DashboardService {
    */
   insights(month: string): Observable<Insight[]> {
     return this.http
-      .get<{ items: Insight[] }>(`${API_URL}/dashboard/insights`, { params: { month }, context: this.quiet() })
+      .get<{ items: Insight[] }>(`${API_URL}/dashboard/insights`, { params: { month }, context: quietContext() })
       .pipe(map((r) => r.items), catchError(() => of([])));
   }
 
   running(month: string): Observable<RunningTotals | null> {
     return this.http
-      .get<RunningTotals>(`${API_URL}/dashboard/running`, { params: { month }, context: this.quiet() })
+      .get<RunningTotals>(`${API_URL}/dashboard/running`, { params: { month }, context: quietContext() })
       .pipe(catchError(() => of(null)));
   }
 
   setup(): Observable<SetupStatus | null> {
-    return this.http.get<SetupStatus>(`${API_URL}/me/setup`, { context: this.quiet() }).pipe(catchError(() => of(null)));
-  }
-
-  private quiet(): HttpContext {
-    return new HttpContext().set(SKIP_LOADING, true).set(SKIP_ERROR_SNACKBAR, true);
+    return this.http.get<SetupStatus>(`${API_URL}/me/setup`, { context: quietContext() }).pipe(catchError(() => of(null)));
   }
 }

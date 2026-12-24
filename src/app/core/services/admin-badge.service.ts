@@ -1,6 +1,6 @@
-import { HttpClient, HttpContext } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { SKIP_ERROR_SNACKBAR, SKIP_LOADING } from '../interceptors/http-context.tokens';
+import { quietContext } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { AuthService } from './auth.service';
 
@@ -43,7 +43,7 @@ export class AdminBadgeService {
 
   /** Quiet background reads: no loading bar, no error snackbar (a badge just stays as it was). */
   private refresh(): void {
-    const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true).set(SKIP_LOADING, true);
+    const context = quietContext();
     // No feedback count endpoint (§42.4): the first page of the list carries `unread`.
     this.http.get<{ unread: number }>(`${API_URL}/admin/feedback`, { context }).subscribe({
       next: (page) => this.feedbackUnread.set(page.unread),

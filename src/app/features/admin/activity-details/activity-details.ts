@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
-import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivityItem } from '../../../shared/models';
 import {
   JOB_TITLE,
@@ -15,6 +15,7 @@ import {
   whatToDo,
   whenOf,
 } from '../admin-activity-page/activity-words';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Admin › Activity › a row's details (v17.8 R83 AC7, design §43.9): what happened, and for a problem the amber
@@ -39,10 +40,8 @@ export class ActivityDetails {
   protected readonly rows = facts(this.item);
   protected readonly todo = whatToDo(this.item);
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean, item: ActivityItem): void {
-    const label = JOB_TITLE[item.job];
-    if (phone) sheet.open(ActivityDetails, { data: item, ariaLabel: label });
-    else dialog.open(ActivityDetails, { data: item, width: '480px', maxWidth: 'calc(100vw - 32px)', ariaLabelledBy: 'activity-details-title' });
+  static open(popups: ResponsiveDialogService, item: ActivityItem): void {
+    popups.open(ActivityDetails, { data: item, label: JOB_TITLE[item.job], labelledBy: 'activity-details-title', width: '480px' });
   }
 
   protected close(): void {

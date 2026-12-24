@@ -1,17 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
-import { MatDialog } from '@angular/material/dialog';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { supportMailto } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
-import { LayoutService } from '../../../core/services/layout.service';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
 import { markFirstRun } from '../../../shared/utils/first-run';
 import { groupChoiceForm, groupChoiceValue } from '../group-choice/group-choice';
 import { TouchedErrorStateMatcher } from '../touched-error-matcher';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * "You're not in a group" (v17.6 R81 AC7, design §41.7): where someone lands after leaving or being removed. Says why
@@ -29,9 +27,7 @@ import { TouchedErrorStateMatcher } from '../touched-error-matcher';
 export class NoGroupPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
+  private readonly popups = inject(ResponsiveDialogService);
 
   protected readonly me = this.auth.userMe;
   protected readonly exit = computed(() => this.me()?.groupExit ?? null);
@@ -78,7 +74,7 @@ export class NoGroupPage {
   }
 
   protected deleteAccount(): void {
-    DeleteAccountSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    DeleteAccountSheet.open(this.popups);
   }
 
   protected signOut(): void {

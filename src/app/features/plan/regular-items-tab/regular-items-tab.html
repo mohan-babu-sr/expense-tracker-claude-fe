@@ -20,13 +20,20 @@
         <mat-icon aria-hidden="true">event_repeat</mat-icon>
         Every-month items: {{ monthlyTotal() | inrCurrency }} a month · others count in full in the months they're due
       </p>
+      <!-- v18.5 (R92 AC7) -->
+      @if (someWithoutDay()) {
+        <p class="card__hint">
+          <mat-icon aria-hidden="true">notifications</mat-icon>
+          Add the day a payment is due to get a reminder.
+        </p>
+      }
       <ul class="rows rows--cards">
         @for (item of list; track item.id) {
           <li class="row" [class.row--ended]="!item.nextDue">
             <span class="row__icon" aria-hidden="true"><mat-icon>{{ item.nextDue ? 'event_repeat' : 'event_busy' }}</mat-icon></span>
             <div class="row__text">
               <span class="row__name">{{ item.name }}</span>
-              <span class="row__meta">{{ everyLabel(item.every) }} · {{ range(item) }}</span>
+              <span class="row__meta">{{ everyLabel(item.every) }}{{ onDay(item) }} · {{ range(item) }}</span>
               <span class="row__meta row__next">
                 <mat-icon aria-hidden="true">{{ item.nextDue ? 'schedule' : 'block' }}</mat-icon>
                 {{ next(item) }}
@@ -34,6 +41,12 @@
                   · {{ item.note }}
                 }
               </span>
+              @if (item.nextDue) {
+                <span class="row__meta row__remind">
+                  <mat-icon aria-hidden="true">{{ item.dueDay && item.remindDays ? 'notifications' : 'notifications_off' }}</mat-icon>
+                  {{ remind(item) }}
+                </span>
+              }
             </div>
             <span class="row__amount">{{ item.amount | inrCurrency }}</span>
             <button mat-icon-button type="button" (click)="edit(item)" [attr.aria-label]="'Edit ' + item.name" matTooltip="Edit">

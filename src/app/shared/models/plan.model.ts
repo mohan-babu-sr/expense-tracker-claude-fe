@@ -1,5 +1,7 @@
 /** Monthly plan & savings (R17–R19, design §12.4). Months are `YYYY-MM`, dates `YYYY-MM-DD`. */
 
+import type { RemindDays } from './upcoming.model';
+
 export interface NamedUser {
   id: string;
   name: string;
@@ -26,6 +28,8 @@ export interface RegularEntry {
   amount: number;
   /** Repeats every N months (1, 3, 4, 6, 12). */
   every: number;
+  /** v18.5 (R92 AC6): `YYYY-MM-DD`; null = no due day; missing from an older server. */
+  dueDate?: string | null;
   paidAt: string | null;
   paidBy: NamedUser | null;
 }
@@ -75,6 +79,10 @@ export interface RegularItem {
   startMonth: string;
   endMonth: string | null;
   note?: string;
+  /** v18.5 (R92 AC1): day of the month, 1–31; null = no day, so no reminder. */
+  dueDay?: number | null;
+  /** Days before the due day; 0 = Off. */
+  remindDays?: RemindDays;
   /** Next month it's due from the current month on; null = ended. */
   nextDue: string | null;
 }
@@ -86,6 +94,8 @@ export interface RegularItemInput {
   startMonth: string;
   endMonth: string | null;
   note: string | null;
+  dueDay: number | null;
+  remindDays: RemindDays;
 }
 
 /** One row of the savings history (R19 AC6). */

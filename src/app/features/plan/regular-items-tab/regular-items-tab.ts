@@ -5,9 +5,9 @@ import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
-import { everyLabel } from '../../../shared/constants';
+import { everyLabel, REMIND_OPTIONS } from '../../../shared/constants';
 import { RegularItem } from '../../../shared/models';
-import { monthLabel } from '../../../shared/utils/date.utils';
+import { monthLabel, ordinal } from '../../../shared/utils/date.utils';
 import { RegularItemDialog } from '../regular-item-dialog/regular-item-dialog';
 import { RegularChecklist } from '../regular-checklist/regular-checklist';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -42,6 +42,9 @@ export class RegularItemsTab {
     (this.items() ?? []).filter((i) => i.every === 1 && i.nextDue).reduce((s, i) => s + i.amount, 0),
   );
 
+  /** v18.5 (R92 AC7): while an item has no due day, the list says what one is for. */
+  protected readonly someWithoutDay = computed(() => (this.items() ?? []).some((i) => i.nextDue && !i.dueDay));
+
   constructor() {
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
@@ -66,6 +69,17 @@ export class RegularItemsTab {
 
   protected next(item: RegularItem): string {
     return item.nextDue ? `Next: ${monthShort(item.nextDue)}` : 'Ended';
+  }
+
+  /** " on the 5th" after "Every month"; nothing without a due day. */
+  protected onDay(item: RegularItem): string {
+    return item.dueDay ? ` on the ${ordinal(item.dueDay)}` : '';
+  }
+
+  protected remind(item: RegularItem): string {
+    if (!item.dueDay) return 'No due day, no reminder';
+    if (!item.remindDays) return 'Reminder off';
+    return `Reminder ${REMIND_OPTIONS.find((o) => o.value === item.remindDays)?.label.toLowerCase()}`;
   }
 
   protected add(): void {

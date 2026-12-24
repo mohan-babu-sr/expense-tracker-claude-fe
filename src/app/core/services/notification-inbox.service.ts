@@ -1,11 +1,11 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SwPush } from '@angular/service-worker';
 import { BehaviorSubject, Observable, Subscription, delay, finalize, first, switchMap, tap } from 'rxjs';
 import { NotificationFilter, NotificationPage } from '../../shared/models';
-import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, SKIP_LOADING } from '../interceptors/http-context.tokens';
+import { backgroundContext } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { AuthService } from './auth.service';
 
@@ -64,7 +64,7 @@ export class NotificationInboxService {
     this.request?.unsubscribe();
     if (!this.available()) return;
     this.request = this.http
-      .get<{ unread: number }>(`${this.url}/unread`, { context: this.quiet() })
+      .get<{ unread: number }>(`${this.url}/unread`, { context: backgroundContext() })
       .subscribe({ next: (r) => this.count.set(r.unread), error: () => undefined });
   }
 
@@ -87,7 +87,7 @@ export class NotificationInboxService {
     this.setCount(Math.max(0, this.count() - 1));
     this.reading$.next(this.reading$.value + 1);
     this.http
-      .post<{ unread: number }>(`${this.url}/${id}/read`, {}, { context: this.quiet() })
+      .post<{ unread: number }>(`${this.url}/${id}/read`, {}, { context: backgroundContext() })
       .pipe(finalize(() => this.reading$.next(this.reading$.value - 1)))
       .subscribe({
         next: (r) => this.setCount(r.unread),
@@ -110,9 +110,5 @@ export class NotificationInboxService {
   private setCount(unread: number): void {
     this.request?.unsubscribe();
     this.count.set(unread);
-  }
-
-  private quiet(): HttpContext {
-    return new HttpContext().set(SKIP_LOADING, true).set(SKIP_ERROR_SNACKBAR, true).set(SKIP_AUTH_REDIRECT, true);
   }
 }

@@ -1,10 +1,9 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpContext } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, of } from 'rxjs';
 import { Upcoming } from '../../shared/models';
-import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, SKIP_LOADING } from '../interceptors/http-context.tokens';
+import { backgroundContext } from '../interceptors/http-context.tokens';
 import { dueLevel } from '../../shared/pipes/days-left.pipe';
 import { AuthService } from './auth.service';
 import { InstallService } from './install.service';
@@ -73,7 +72,7 @@ export class AppBadgeService {
     }
     this.request = this.upcoming
       // In the background: no progress bar, no error snackbar, no sign-in redirect.
-      .list('open', new HttpContext().set(SKIP_LOADING, true).set(SKIP_ERROR_SNACKBAR, true).set(SKIP_AUTH_REDIRECT, true))
+      .list('open', backgroundContext())
       .pipe(catchError(() => of(null))) // offline / signed out meanwhile: leave the badge as it was
       .subscribe((items) => items && this.show(badgeCount(items)));
   }

@@ -1,6 +1,5 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { EMPTY, Subscription, catchError, filter, interval, switchMap, tap } from 'rxjs';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -17,6 +16,7 @@ import { UpcomingDialog } from '../upcoming-dialog/upcoming-dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { haptic } from '../../../shared/utils/motion';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 interface UpcomingGroup {
   key: string;
@@ -43,7 +43,7 @@ export class UpcomingPage {
   private readonly upcomingService = inject(UpcomingService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly layout = inject(LayoutService);
   private readonly fullScreen = this.layout.fullScreenForms; // R45 AC3
   private readonly expenseEvents = inject(ExpenseEventsService);
@@ -136,7 +136,7 @@ export class UpcomingPage {
    * Undo for 8 s, which also takes the expense and the next one back.
    */
   protected markDone(item: Upcoming): void {
-    MarkDoneSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar', item)
+    MarkDoneSheet.open(this.popups, item)
       .pipe(
         filter(Boolean),
         tap(() => this.load()),

@@ -1,7 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable, map } from 'rxjs';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 interface ClearData {
   /** "All 8 go" / "It goes" / "All of them go". */
@@ -24,25 +25,16 @@ export class ClearNotificationsSheet {
   protected readonly data =
     inject<ClearData | null>(MAT_DIALOG_DATA, { optional: true }) ?? inject<ClearData>(MAT_BOTTOM_SHEET_DATA);
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean, data: ClearData): Observable<boolean> {
-    const closed = phone
-      ? sheet
-          .open<ClearNotificationsSheet, ClearData, boolean>(ClearNotificationsSheet, {
-            data,
-            ariaLabel: 'Clear all notifications?',
-            autoFocus: 'dialog', // not the red button (an accidental Enter)
-          })
-          .afterDismissed()
-      : dialog
-          .open<ClearNotificationsSheet, ClearData, boolean>(ClearNotificationsSheet, {
-            data,
-            width: '440px',
-            maxWidth: 'calc(100vw - 32px)',
-            ariaLabelledBy: 'clear-notifications-title',
-            autoFocus: 'dialog',
-          })
-          .afterClosed();
-    return closed.pipe(map((yes) => yes === true));
+  static open(popups: ResponsiveDialogService, data: ClearData): Observable<boolean> {
+    return popups
+      .open<ClearNotificationsSheet, ClearData, boolean>(ClearNotificationsSheet, {
+        data,
+        label: 'Clear all notifications?',
+        labelledBy: 'clear-notifications-title',
+        autoFocus: 'dialog', // not the red button (an accidental Enter)
+        sheetAutoFocus: 'dialog',
+      })
+      .pipe(map((yes) => yes === true));
   }
 
   protected close(yes: boolean): void {

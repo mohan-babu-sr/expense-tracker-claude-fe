@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatChipListboxChange } from '@angular/material/chips';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialogRef } from '@angular/material/dialog';
 import { APP_VERSION } from '../../../core/app-version';
 import { deviceLabel } from '../../../core/device-label';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
@@ -12,6 +12,7 @@ import { FeedbackKind, FeedbackService } from '../../../core/services/feedback.s
 import { InstallService } from '../../../core/services/install.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 export const FEEDBACK_MAX = 1000;
 
@@ -59,9 +60,8 @@ export class FeedbackSheet {
     else this.form.controls.kind.setValue(this.lastKind);
   }
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(FeedbackSheet, { ariaLabel: 'Send feedback' });
-    else dialog.open(FeedbackSheet, { width: '440px', maxWidth: 'calc(100vw - 32px)', ariaLabelledBy: 'feedback-title' });
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(FeedbackSheet, { label: 'Send feedback', labelledBy: 'feedback-title' });
   }
 
   protected send(): void {

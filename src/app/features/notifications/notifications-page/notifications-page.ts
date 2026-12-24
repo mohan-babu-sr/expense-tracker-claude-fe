@@ -1,8 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatChipListboxChange } from '@angular/material/chips';
-import { MatDialog } from '@angular/material/dialog';
 import { Router, UrlTree } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -13,6 +11,7 @@ import { RefreshService } from '../../../core/services/refresh.service';
 import { AppNotification, NotificationFilter } from '../../../shared/models';
 import { dayKey, dayLabel, timeOf } from '../../../shared/utils/ist-time';
 import { ClearNotificationsSheet } from '../clear-notifications-sheet/clear-notifications-sheet';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 const FILTERS: { value: NotificationFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -37,6 +36,8 @@ function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
   switch (kind) {
     case 'upcoming':
       return /overdue/i.test(title) ? { icon: 'event_busy', tone: 'over' } : { icon: 'event_upcoming', tone: 'accent' };
+    case 'regular': // v18.5 (R92 AC4)
+      return /overdue/i.test(title) ? { icon: 'event_busy', tone: 'over' } : { icon: 'event_repeat', tone: 'accent' };
     case 'budget':
       return { icon: 'savings', tone: /exceeded/i.test(title) ? 'over' : 'warn' };
     case 'limit':
@@ -65,8 +66,7 @@ function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
 export class NotificationsPage {
   private readonly inbox = inject(NotificationInboxService);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly notify = inject(NotificationService);
   private readonly push = inject(PushService);
   protected readonly isPhone = inject(LayoutService).isPhone;
@@ -157,7 +157,7 @@ export class NotificationsPage {
     const n = this.items().length;
     // The number only when the whole list is on screen.
     const what = this.filter() !== 'all' || this.more() ? 'All of them go' : n === 1 ? 'The only one goes' : `All ${n} go`;
-    ClearNotificationsSheet.open(this.dialog, this.sheet, this.isPhone(), { what })
+    ClearNotificationsSheet.open(this.popups, { what })
       .pipe(filter(Boolean))
       .subscribe(() => {
         this.busy.set(true);

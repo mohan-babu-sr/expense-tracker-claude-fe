@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { SafeToSpendMode } from '../../../shared/models';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * The three choices, in words (R43 AC2); v16.9 (R74 AC9, board "NewSafeSheet"): `sub` says what Home then shows;
@@ -46,15 +47,8 @@ export class SafeToSpendDialog {
   protected readonly choice = signal<SafeToSpendMode>(this.auth.safeToSpend());
   protected readonly saving = signal(false);
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(SafeToSpendDialog, { ariaLabel: 'Safe to spend' });
-    else
-      dialog.open(SafeToSpendDialog, {
-        width: '460px',
-        maxWidth: 'calc(100vw - 32px)',
-        ariaLabelledBy: 'sts-title',
-        autoFocus: 'first-tabbable',
-      });
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(SafeToSpendDialog, { label: 'Safe to spend', labelledBy: 'sts-title', width: '460px', autoFocus: 'first-tabbable' });
   }
 
   protected save(): void {

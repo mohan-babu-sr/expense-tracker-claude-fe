@@ -1,14 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { GROUP_CODE_PATTERN } from '../../../shared/utils/validators';
-
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * A code to start from (design §41.6): up to 4 letters of the group name in upper case ("GRP" if it has none),
@@ -42,9 +42,8 @@ export class GroupCodeSheet {
     code: [suggestCode(this.groupService.group()?.name ?? ''), [Validators.required, Validators.pattern(GROUP_CODE_PATTERN)]],
   });
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(GroupCodeSheet, { ariaLabel: 'New invite code' });
-    else dialog.open(GroupCodeSheet, { width: '440px', maxWidth: 'calc(100vw - 32px)', ariaLabelledBy: 'group-code-title' });
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(GroupCodeSheet, { label: 'New invite code', labelledBy: 'group-code-title' });
   }
 
   protected save(): void {

@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { Observable, filter, map, switchMap, tap } from 'rxjs';
+import { Observable, filter, switchMap, tap } from 'rxjs';
 import { InstallService } from '../../../core/services/install.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PasskeyService } from '../../../core/services/passkey.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { PasskeySetupDialog } from '../../../shared/components/passkey-setup-dialog/passkey-setup-dialog';
 import { PasskeyDevice } from '../../../shared/models';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Settings → Account → Fingerprint / Face ID (R26 AC3–AC4, design §15.6): my registered devices, Remove, and
@@ -36,18 +37,8 @@ export class PasskeysDialog {
   protected readonly busyId = signal<string | null>(null);
 
   /** Emits once when it closes (Settings' Face ID switch then shows the real state). */
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): Observable<void> {
-    const closed = phone
-      ? sheet.open(PasskeysDialog, { ariaLabel: 'Face ID devices' }).afterDismissed()
-      : dialog
-          .open(PasskeysDialog, {
-            width: '460px',
-            maxWidth: 'calc(100vw - 32px)',
-            ariaLabelledBy: 'passkeys-title',
-            autoFocus: 'dialog',
-          })
-          .afterClosed();
-    return closed.pipe(map(() => undefined));
+  static open(popups: ResponsiveDialogService): Observable<void> {
+    return popups.open(PasskeysDialog, { label: 'Face ID devices', labelledBy: 'passkeys-title', width: '460px', autoFocus: 'dialog' });
   }
 
   constructor() {

@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { AppBadgeService } from '../../../core/services/app-badge.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -9,6 +9,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { PushService } from '../../../core/services/push.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NotifyPrefs } from '../../../shared/models';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 const DEFAULT_PREFS: NotifyPrefs = { budget: true, recap: true };
 
@@ -45,15 +46,8 @@ export class NotificationsDialog {
   /** R77 AC7: only owners approve join requests, so only they see that row. */
   protected readonly isOwner = this.auth.isOwner;
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(NotificationsDialog, { ariaLabel: 'Notifications' });
-    else
-      dialog.open(NotificationsDialog, {
-        width: '460px',
-        maxWidth: 'calc(100vw - 32px)',
-        ariaLabelledBy: 'notifications-title',
-        autoFocus: 'dialog',
-      });
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(NotificationsDialog, { label: 'Notifications', labelledBy: 'notifications-title', width: '460px', autoFocus: 'dialog' });
   }
 
   protected readonly deviceIcon = computed(() => {

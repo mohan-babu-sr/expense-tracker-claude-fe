@@ -1,11 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * The row's value (design §34.3), the same on the hub and in Members & invites: switched off → "Off"; none set →
@@ -34,9 +35,8 @@ export class NotCountedSheet {
   private readonly dialogRef = inject(MatDialogRef<NotCountedSheet>, { optional: true });
   private readonly sheetRef = inject(MatBottomSheetRef<NotCountedSheet>, { optional: true });
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) sheet.open(NotCountedSheet, { ariaLabel: 'Not-counted category' });
-    else dialog.open(NotCountedSheet, { width: '440px', maxWidth: 'calc(100vw - 32px)', ariaLabelledBy: 'not-counted-title' });
+  static open(popups: ResponsiveDialogService): void {
+    popups.open(NotCountedSheet, { label: 'Not-counted category', labelledBy: 'not-counted-title' });
   }
 
   protected readonly isOwner = inject(AuthService).isOwner;

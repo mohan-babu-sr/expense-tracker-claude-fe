@@ -13,7 +13,7 @@ import {
   ExpensePage,
   PageSize,
 } from '../../shared/models';
-import { SKIP_ERROR_SNACKBAR, skipLoading } from '../interceptors/http-context.tokens';
+import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
 /** Filter object → query params; empty values are left out. Shared by list and export. */
@@ -72,7 +72,7 @@ export class ExpenseService {
    * `SALARY_REQUIRED` `{ missing }` / `POSSIBLE_DUPLICATES` `{ rows }` — the page handles them (no error snackbar).
    */
   createBatch(body: ExpenseBatchInput): Observable<ExpenseBatchResult> {
-    return this.http.post<ExpenseBatchResult>(`${this.url}/batch`, body, { context: new HttpContext().set(SKIP_ERROR_SNACKBAR, true) });
+    return this.http.post<ExpenseBatchResult>(`${this.url}/batch`, body, { context: skipErrorSnackbar() });
   }
 
   /**
@@ -80,7 +80,7 @@ export class ExpenseService {
    * `SALARY_REQUIRED` `{ missing }` is handled by the page (no error snackbar); 403 / 404 / 400 say why.
    */
   bulk(body: ExpenseBulkInput): Observable<ExpenseBulkResult> {
-    return this.http.post<ExpenseBulkResult>(`${this.url}/bulk`, body, { context: new HttpContext().set(SKIP_ERROR_SNACKBAR, true) });
+    return this.http.post<ExpenseBulkResult>(`${this.url}/bulk`, body, { context: skipErrorSnackbar() });
   }
 
   /** Undo of Add several (R55 AC7): removes the whole batch, whoever it was Paid by. */
@@ -95,7 +95,7 @@ export class ExpenseService {
   merchants(q: string): Observable<string[]> {
     return this.http.get<string[]>(`${this.url}/merchants`, {
       params: { q },
-      context: skipLoading().set(SKIP_ERROR_SNACKBAR, true),
+      context: quietContext(),
     });
   }
 
@@ -106,7 +106,7 @@ export class ExpenseService {
   hints(merchant?: string): Observable<ExpenseHints> {
     return this.http.get<ExpenseHints>(`${this.url}/hints`, {
       params: merchant ? { merchant } : {},
-      context: skipLoading().set(SKIP_ERROR_SNACKBAR, true),
+      context: quietContext(),
     });
   }
 

@@ -14,6 +14,7 @@ import { deviceName } from '../../shared/utils/device-name';
 import { authFormContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { AuthService } from './auth.service';
+import { readText, writeText } from '../../shared/utils/storage';
 
 export type RegistrationOptions = PublicKeyCredentialCreationOptionsJSON;
 export type AuthenticationOptions = PublicKeyCredentialRequestOptionsJSON;
@@ -148,19 +149,12 @@ export class PasskeyService {
   /** Should the one-time offer show after this PIN sign-in? */
   shouldOffer(me: Me): boolean {
     if (!this.supported() || me.kind !== 'user' || me.status !== 'active' || me.passkeyCount > 0) return false;
-    try {
-      return localStorage.getItem(this.offerKey(me.user.id)) !== '1';
-    } catch {
-      return false; // storage blocked → don't nag on every sign-in
-    }
+    const answer = readText(this.offerKey(me.user.id));
+    return answer !== undefined && answer !== '1'; // storage blocked → don't nag on every sign-in
   }
 
   dismissOffer(userId: string): void {
-    try {
-      localStorage.setItem(this.offerKey(userId), '1');
-    } catch {
-      /* a convenience only */
-    }
+    writeText(this.offerKey(userId), '1');
   }
 
   /** "Chrome on Android", "Safari on iPhone", "Edge on Windows" — only a label in the Settings list. */

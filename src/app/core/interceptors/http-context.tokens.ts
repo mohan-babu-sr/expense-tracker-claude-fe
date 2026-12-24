@@ -21,6 +21,12 @@ export const SKIP_AUTH_REDIRECT = new HttpContextToken<boolean>(() => false);
 export const authFormContext = () =>
   new HttpContext().set(SKIP_ERROR_SNACKBAR, true).set(SKIP_AUTH_REDIRECT, true);
 
+/** An extra the page can do without: no loading bar, no error message (v18.7, R94 AC2). */
+export const quietContext = () => new HttpContext().set(SKIP_LOADING, true).set(SKIP_ERROR_SNACKBAR, true);
+
+/** Asked by the app on its own, not by a tap: quiet, and a 401 doesn't send the person to Welcome. */
+export const backgroundContext = () => quietContext().set(SKIP_AUTH_REDIRECT, true);
+
 /** Shorthand for a context with only SKIP_LOADING set. */
 export const skipLoading = () => new HttpContext().set(SKIP_LOADING, true);
 

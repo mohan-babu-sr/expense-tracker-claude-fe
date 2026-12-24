@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { adminGuard, memberGuard, signedInGuard } from './core/guards/auth.guards';
+import { loadHome } from './core/home-code';
 
 /**
  * Lazy routes (design §5, NFR1): each feature's code is downloaded the first time you open it.
@@ -15,7 +16,7 @@ const routes: Routes = [
     path: 'dashboard',
     title: 'Home · ExpenseTracker',
     canMatch: [memberGuard],
-    loadChildren: () => import('./features/dashboard/dashboard-module').then((m) => m.DashboardModule),
+    loadChildren: loadHome, // may already be on its way (R93 AC3)
   },
   {
     path: 'expenses',

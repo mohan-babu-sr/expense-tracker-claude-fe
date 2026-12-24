@@ -31,7 +31,7 @@
         </div>
       }
       <ul class="rows rows--tiles">
-        @for (e of p.regular; track e.itemId) {
+        @for (e of rows(); track e.itemId) {
           <li class="row" [class.row--paid]="e.paidAt">
             @if (e.id) {
               <button
@@ -52,11 +52,18 @@
             <div class="row__text">
               <span class="row__name">{{ e.name }}</span>
               <span class="row__meta">
-                {{ everyLabel(e.every) }}
+                <!-- v18.5 (R92 AC6): when it is due and how soon -->
                 @if (e.paidAt) {
-                  · <strong>Paid</strong> by {{ e.paidBy?.name }} · {{ e.paidAt | date: 'd MMM' }}
-                } @else if (e.id) {
-                  · Not paid yet
+                  <strong>Paid</strong> by {{ e.paidBy?.name }} · {{ e.paidAt | date: 'd MMM' }}
+                } @else if (e.dueDate) {
+                  {{ e.dueDate | date: 'd MMM' }} ·
+                  @if (due(e.dueDate); as d) {
+                    <span class="row__due" [class.row__due--soon]="d.soon" [class.row__due--late]="d.late">{{ d.text }}</span>
+                  } @else {
+                    Not paid yet
+                  }
+                } @else {
+                  {{ everyLabel(e.every) }} · {{ e.id ? 'Not paid yet' : 'No due day' }}
                 }
               </span>
             </div>

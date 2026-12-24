@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Observable, switchMap, tap } from 'rxjs';
 import { CurrentGroup, GroupSettings } from '../../shared/models';
-import { SKIP_ERROR_SNACKBAR, skipErrorSnackbar, skipLoading } from '../interceptors/http-context.tokens';
+import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 import { AuthService } from './auth.service';
 
@@ -70,7 +70,7 @@ export class GroupService {
    * Background request: no progress bar and no error snackbar.
    */
   refresh(): Observable<CurrentGroup> {
-    const context = skipLoading().set(SKIP_ERROR_SNACKBAR, true);
+    const context = quietContext();
     return this.http.get<CurrentGroup>(this.url, { context }).pipe(tap((g) => this.state.set(g)));
   }
 

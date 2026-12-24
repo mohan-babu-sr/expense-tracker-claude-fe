@@ -1,19 +1,17 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
-import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { APP_VERSION } from '../../../core/app-version';
 import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
-import { LayoutService } from '../../../core/services/layout.service';
 import { PushService } from '../../../core/services/push.service';
 import { SettingsService } from '../../../core/services/settings.service';
 import { NotCountedSheet, notCountedValue } from '../not-counted-sheet/not-counted-sheet';
 import { NotificationsDialog } from '../notifications-dialog/notifications-dialog';
 import { SAFE_TO_SPEND_OPTIONS, SafeToSpendDialog } from '../safe-to-spend-dialog/safe-to-spend-dialog';
 import { SectionKey, SettingsSection } from '../settings-sections';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 const THEME_LABEL = { system: 'System', light: 'Light', dark: 'Dark' } as const;
 const COLOUR_LABEL = { mint: 'Mint', ocean: 'Ocean', violet: 'Violet' } as const;
@@ -31,9 +29,7 @@ const COLOUR_LABEL = { mint: 'Mint', ocean: 'Ocean', violet: 'Violet' } as const
 })
 export class SettingsHub {
   private readonly auth = inject(AuthService);
-  private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly groupService = inject(GroupService);
   private readonly push = inject(PushService);
   private readonly settings = inject(SettingsService).settings;
@@ -93,14 +89,14 @@ export class SettingsHub {
   protected readonly version = APP_VERSION;
 
   protected openSafeToSpend(): void {
-    SafeToSpendDialog.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    SafeToSpendDialog.open(this.popups);
   }
 
   protected openNotCounted(): void {
-    NotCountedSheet.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    NotCountedSheet.open(this.popups);
   }
 
   protected openNotifications(): void {
-    NotificationsDialog.open(this.dialog, this.sheet, this.layout.navMode() === 'bar');
+    NotificationsDialog.open(this.popups);
   }
 }

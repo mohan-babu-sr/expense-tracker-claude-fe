@@ -1,8 +1,9 @@
 import { Component, inject } from '@angular/core';
-import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { GroupMember } from '../../../shared/models';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /** What the owner picked in the member sheet (nothing = closed). */
 export type MemberAction = 'make-owner' | 'remove';
@@ -24,17 +25,13 @@ export class MemberSheet {
   protected readonly member: GroupMember =
     inject<GroupMember | null>(MAT_DIALOG_DATA, { optional: true }) ?? inject<GroupMember>(MAT_BOTTOM_SHEET_DATA);
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean, member: GroupMember): Observable<MemberAction | undefined> {
-    if (phone) return sheet.open<MemberSheet, GroupMember, MemberAction>(MemberSheet, { data: member, ariaLabel: member.name }).afterDismissed();
-    return dialog
-      .open<MemberSheet, GroupMember, MemberAction>(MemberSheet, {
-        data: member,
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        ariaLabelledBy: 'member-sheet-title',
-        autoFocus: 'dialog',
-      })
-      .afterClosed();
+  static open(popups: ResponsiveDialogService, member: GroupMember): Observable<MemberAction | undefined> {
+    return popups.open<MemberSheet, GroupMember, MemberAction>(MemberSheet, {
+      data: member,
+      label: member.name,
+      labelledBy: 'member-sheet-title',
+      autoFocus: 'dialog',
+    });
   }
 
   protected pick(action?: MemberAction): void {

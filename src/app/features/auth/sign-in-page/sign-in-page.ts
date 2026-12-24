@@ -16,6 +16,8 @@ import { Me } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 import { emailAddress, indianMobile, normalizeMobile } from '../../../shared/utils/validators';
+import { readText, writeText } from '../../../shared/utils/storage';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 type Method = 'mobile' | 'email';
 const METHOD_KEY = 'signin.method';
@@ -45,6 +47,7 @@ export class SignInPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly popups = inject(ResponsiveDialogService);
   protected readonly passkeys = inject(PasskeyService);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -57,7 +60,7 @@ export class SignInPage {
   protected readonly slowFlag = slowRequestFlag();
 
   // ---- email code sign-in (R63) ----
-  protected readonly method = signal<Method>(localStorage.getItem(METHOD_KEY) === 'email' ? 'email' : 'mobile');
+  protected readonly method = signal<Method>(readText(METHOD_KEY) === 'email' ? 'email' : 'mobile');
   protected readonly emailForm = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, emailAddress]],
   });
@@ -123,7 +126,7 @@ export class SignInPage {
 
   protected setMethod(method: Method): void {
     this.method.set(method);
-    localStorage.setItem(METHOD_KEY, method);
+    writeText(METHOD_KEY, method);
     this.formError.set(null);
   }
 
@@ -213,6 +216,6 @@ export class SignInPage {
   /** R61 AC8: one-time "Add an email" for accounts without one. The PIN (if just typed) stays in memory only. */
   private offerEmail(me: Me, pin?: string): void {
     if (me.kind !== 'user' || mustAgree(me) || !EmailDialog.shouldOffer(me)) return;
-    EmailDialog.open(this.dialog, { pin, offer: true, userId: me.user.id }).subscribe();
+    EmailDialog.open(this.popups, { pin, offer: true, userId: me.user.id }).subscribe();
   }
 }

@@ -13,7 +13,7 @@ import {
   UserMe,
   UserPrefs,
 } from '../../shared/models';
-import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR, authFormContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
+import { authFormContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { APP_VERSION } from '../app-version';
 import { LEGAL } from '../legal';
 import { API_URL } from './api-url';
@@ -456,7 +456,7 @@ export class AuthService {
 
   private fetchMe(): Observable<Me> {
     // Quiet: a 401 here just means "not signed in" — no snackbar, no redirect.
-    const context = new HttpContext().set(SKIP_ERROR_SNACKBAR, true).set(SKIP_AUTH_REDIRECT, true);
+    const context = authFormContext();
     return this.http.get<Me>(`${API_URL}/auth/me`, { context });
   }
 }

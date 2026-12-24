@@ -2,7 +2,6 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSlideToggleChange } from '@angular/material/slide-toggle';
 import { Router } from '@angular/router';
@@ -11,7 +10,6 @@ import { errorMessage } from '../../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../../core/interceptors/http-context.tokens';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InstallService } from '../../../../core/services/install.service';
-import { LayoutService } from '../../../../core/services/layout.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PasskeyService } from '../../../../core/services/passkey.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
@@ -20,6 +18,7 @@ import { PasskeySetupDialog } from '../../../../shared/components/passkey-setup-
 import { applyServerErrors } from '../../../../shared/utils/server-errors';
 import { ChangePinDialog } from '../../change-pin-dialog/change-pin-dialog';
 import { PasskeysDialog } from '../../passkeys-dialog/passkeys-dialog';
+import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
 
 /**
  * Settings › Profile & sign-in (R74 AC6, AC15; design §34.7; board "NewProfileSignIn").
@@ -38,10 +37,7 @@ import { PasskeysDialog } from '../../passkeys-dialog/passkeys-dialog';
 export class ProfileSection {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
-  private readonly sheet = inject(MatBottomSheet);
-  private readonly layout = inject(LayoutService);
-  /** Popups open as bottom sheets on the phone (R74 AC13). */
-  private readonly phone = computed(() => this.layout.navMode() === 'bar');
+  private readonly popups = inject(ResponsiveDialogService);
   private readonly router = inject(Router);
   private readonly notification = inject(NotificationService);
 
@@ -96,20 +92,20 @@ export class ProfileSection {
   protected toggleFaceId(event: MatSlideToggleChange): void {
     const done = () => (event.source.checked = this.faceIdOn());
     if (event.checked) PasskeySetupDialog.open(this.dialog).subscribe(done);
-    else PasskeysDialog.open(this.dialog, this.sheet, this.phone()).subscribe(done);
+    else PasskeysDialog.open(this.popups).subscribe(done);
   }
 
   protected openPasskeys(): void {
-    PasskeysDialog.open(this.dialog, this.sheet, this.phone()).subscribe();
+    PasskeysDialog.open(this.popups).subscribe();
   }
 
   protected changePin(): void {
-    ChangePinDialog.open(this.dialog, this.sheet, this.phone()).subscribe();
+    ChangePinDialog.open(this.popups).subscribe();
   }
 
   /** R61 AC7: add or change the email for PIN reset. */
   protected openEmail(): void {
-    EmailDialog.open(this.dialog, { current: this.userMe()?.user.email ?? null }, this.phone() ? this.sheet : null).subscribe();
+    EmailDialog.open(this.popups, { current: this.userMe()?.user.email ?? null }).subscribe();
   }
 
   // ---- Sign out of all devices (R13 AC1a) ----

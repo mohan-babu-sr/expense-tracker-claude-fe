@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { amountsHidden } from '../../shared/utils/privacy';
 import { hapticsOn } from '../../shared/utils/motion';
+import { readJson, writeJson } from '../../shared/utils/storage';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 /** v14.0 (R47 AC1): 90 % · 100 % · 115 % · 130 % of the browser's text size. */
@@ -136,30 +137,22 @@ export class SettingsService {
 
   /** Never trust stored data: anything unknown/invalid falls back to the defaults. */
   private load(): AppSettings {
-    try {
-      const raw = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as Partial<AppSettings>;
-      return {
-        theme: oneOf(raw.theme, THEMES, DEFAULT_SETTINGS.theme),
-        palette: oneOf(raw.palette, PALETTES, DEFAULT_SETTINGS.palette),
-        textSize: oneOf(raw.textSize, TEXT_SIZES, DEFAULT_SETTINGS.textSize),
-        density: oneOf(raw.density, DENSITIES, DEFAULT_SETTINGS.density),
-        // R48 AC3: "Start with amounts hidden" wins over how the app was left.
-        hideAmounts: raw.startHidden === true || raw.hideAmounts === true,
-        startHidden: raw.startHidden === true,
-        appBadge: raw.appBadge !== false, // default on (R56 AC3)
-        confirmTableEdits: raw.confirmTableEdits !== false, // default on (R59 AC3)
-        haptics: raw.haptics !== false, // default on (R73 AC5)
-      };
-    } catch {
-      return { ...DEFAULT_SETTINGS };
-    }
+    const raw = (readJson(SETTINGS_STORAGE_KEY) ?? {}) as Partial<AppSettings>;
+    return {
+      theme: oneOf(raw.theme, THEMES, DEFAULT_SETTINGS.theme),
+      palette: oneOf(raw.palette, PALETTES, DEFAULT_SETTINGS.palette),
+      textSize: oneOf(raw.textSize, TEXT_SIZES, DEFAULT_SETTINGS.textSize),
+      density: oneOf(raw.density, DENSITIES, DEFAULT_SETTINGS.density),
+      // R48 AC3: "Start with amounts hidden" wins over how the app was left.
+      hideAmounts: raw.startHidden === true || raw.hideAmounts === true,
+      startHidden: raw.startHidden === true,
+      appBadge: raw.appBadge !== false, // default on (R56 AC3)
+      confirmTableEdits: raw.confirmTableEdits !== false, // default on (R59 AC3)
+      haptics: raw.haptics !== false, // default on (R73 AC5)
+    };
   }
 
   private save(settings: AppSettings): void {
-    try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-    } catch {
-      // Storage blocked (e.g. some private modes) → setting still works for this visit.
-    }
+    writeJson(SETTINGS_STORAGE_KEY, settings);
   }
 }

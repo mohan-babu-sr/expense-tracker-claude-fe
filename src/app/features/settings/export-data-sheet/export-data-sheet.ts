@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { MatDialogRef } from '@angular/material/dialog';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -11,6 +11,7 @@ import { DeleteConfirm } from '../../../shared/models';
 import { saveBlobResponse } from '../../../shared/utils/download.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { PIN_PATTERN } from '../../../shared/utils/validators';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Settings › Privacy & data › Export my data (v17.7 R82 AC1–AC3, design §42.5): what is in the file, the salary
@@ -38,17 +39,9 @@ export class ExportDataSheet {
     pin: ['', [Validators.required, Validators.pattern(PIN_PATTERN)]],
   });
 
-  static open(dialog: MatDialog, sheet: MatBottomSheet, phone: boolean): void {
-    if (phone) {
-      sheet.open(ExportDataSheet, { ariaLabel: 'Export my data' });
-    } else {
-      dialog.open(ExportDataSheet, {
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        ariaLabelledBy: 'export-data-title',
-        autoFocus: 'dialog', // read what is in the file first
-      });
-    }
+  static open(popups: ResponsiveDialogService): void {
+    // Focus on the popup: read what is in the file first.
+    popups.open(ExportDataSheet, { label: 'Export my data', labelledBy: 'export-data-title', autoFocus: 'dialog' });
   }
 
   protected downloadWithPin(): void {

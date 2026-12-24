@@ -22,6 +22,7 @@ import { App } from './app';
 import { AppRoutingModule } from './app-routing-module';
 import { CoreModule } from './core/core-module';
 import { IndianDateAdapter } from './core/date/indian-date-adapter';
+import { loadHomeEarly } from './core/home-code';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
 import { AppUpdateService } from './core/services/app-update.service';
@@ -47,6 +48,7 @@ registerLocaleData(localeEnIn);
     // meanwhile, and the route guards wait for the answer.
     provideAppInitializer(() => {
       void inject(AuthService).ensureLoaded();
+      loadHomeEarly();
     }),
 
     // R16 (design §11.1): service worker caches the app shell only (ngsw-config.json has no dataGroups → /api is
