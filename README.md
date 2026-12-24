@@ -16,7 +16,7 @@ and the **admin** manages accounts but never sees a group's money.
 | --- | --- |
 | **Sign-in** | Mobile number + PIN, Face ID / fingerprint (passkeys) or an email code. Forgot PIN by email. Separate admin sign-in. |
 | **Home** | Spending of the month, Safe to spend, own balance, tips, categories, trends, recent expenses. Cards can be moved or hidden; the eye hides all amounts. |
-| **Expenses** | Add one or several, search and filter, select many, CSV export, Undo, duplicate warning. Only the person who spent it can change an expense. |
+| **Expenses** | Add one or several, search and filter, select many or all, export to Excel, Undo, duplicate warning. Only the person who spent it can change an expense. |
 | **Upcoming** | Payments to come, with repeat, reminder and Mark done. |
 | **Budgets** | Monthly limits per person and amounts per category, with warnings. |
 | **Plan** | Salaries (hidden until PIN or Face ID), regular payments with due day and reminder, savings and goal, month notes. |

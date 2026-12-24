@@ -11,12 +11,12 @@ export interface NavItem {
 const DASHBOARD_ITEM: NavItem = { path: '/dashboard', label: 'Home', icon: 'home' };
 const EXPENSES_ITEM: NavItem = { path: '/expenses', label: 'Expenses', icon: 'receipt_long' };
 export const UPCOMING_ITEM: NavItem = { path: '/upcoming', label: 'Upcoming', icon: 'event_upcoming' };
-const PLAN_ITEM: NavItem = { path: '/plan', label: 'Plan', icon: 'payments' };
+export const PLAN_ITEM: NavItem = { path: '/plan', label: 'Plan', icon: 'payments' };
 
 /**
  * v5 (R10 v5, R21 AC3): Budgets left the phone bar (room for the centre Add button).
- * v8.2 (R10 AC1 v8.2): it's back, in Plan's place — budgets are checked daily, the plan ~monthly. Plan is now the
- * phone's secondary page (☰ drawer + Settings → Manage). The laptop side nav keeps both with the main pages.
+ * v8.2 (R10 AC1 v8.2): it's back, in Plan's place — budgets are checked daily, the plan ~monthly. v16.3 swapped them again;
+ * v18.8 (R96) puts Budgets back for good. The laptop side nav keeps both with the main pages.
  */
 export const BUDGETS_ITEM: NavItem = { path: '/budgets', label: 'Budgets', icon: 'savings' };
 
@@ -25,12 +25,12 @@ export const NAV_ITEMS: readonly NavItem[] = [DASHBOARD_ITEM, EXPENSES_ITEM, UPC
 
 /**
  * Phone bar (v5): 2 tabs · centre Add · 2 tabs. Split in halves so the template can put the Add button between
- * them. v16.3 (R68 AC1): Home · Expenses · + · Plan · More — More is a button (the bottom nav adds it) that opens
- * the More sheet with Upcoming, Budgets, Categories and Settings.
+ * them. **FIXED by the owner (v18.8, R96): Home · Expenses · + · Budgets · More. Don't change it without their OK.**
+ * More is a button (the bottom nav adds it) that opens the More sheet with Upcoming, Plan, Categories and Settings.
  */
 export const BOTTOM_NAV_ITEMS: { readonly start: readonly NavItem[]; readonly end: readonly NavItem[] } = {
   start: [DASHBOARD_ITEM, EXPENSES_ITEM],
-  end: [PLAN_ITEM],
+  end: [BUDGETS_ITEM],
 };
 
 /**

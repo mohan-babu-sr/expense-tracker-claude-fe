@@ -101,5 +101,11 @@
 
 :host:has(.bulk-bar:not(.bulk-bar--inline)) app-expense-card-list {
   display: block;
-  padding-bottom: 120px;
+  padding-bottom: 168px; // the bar with its "why" line (R95 AC4)
+}
+
+// R95 AC1: why Export is off, under its name in the phone's ⋮ menu.
+.menu-hint {
+  display: block;
+  font: var(--mat-sys-body-small);
 }

@@ -102,4 +102,9 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Home and its tips load faster',
     'The app also opens in browsers that block saved data',
   ],
+  '18.8': [
+    'Export gives a neat Excel file of what you select, filter or search',
+    'Select anyone’s expenses, or all of them at once',
+    'Phone: Budgets is back on the bottom bar; Plan is under More',
+  ],
 };

@@ -45,8 +45,11 @@ export class ExpenseTable {
   readonly dayTotals = input<Record<string, number>>({});
   /** R57 (v14.3): the expense open in the detail panel (highlighted); null = no panel. */
   readonly selectedId = input<string | null>(null);
-  /** R58 (v14.3): ticked rows (my own expenses only). */
+  /** R58 (v14.3): ticked rows; v18.8 (R95 AC4): anyone's. */
   readonly checkedIds = input<ReadonlySet<string>>(new Set());
+  /** The header checkbox: everything the filter matches is ticked / only some. */
+  readonly allChecked = input(false);
+  readonly someChecked = input(false);
 
   readonly page = output<PageEvent>();
   readonly edit = output<Expense>();
@@ -59,7 +62,7 @@ export class ExpenseTable {
   readonly closePanel = output<void>();
   /** R58 AC1: a row's checkbox — `range` = Shift was held (select everything from the last ticked row). */
   readonly toggleCheck = output<{ expense: Expense; range: boolean }>();
-  /** R58 AC1: the header checkbox — all my expenses on this page, or none. */
+  /** R58 AC1: the header checkbox — all expenses, also on the other pages (R95 AC3), or none. */
   readonly checkAll = output<boolean>();
 
   /** v11 (R41 AC2): what first (category + merchant), then who, how, how much. */
@@ -103,14 +106,6 @@ export class ExpenseTable {
     }
     return out;
   });
-
-  /** R58 AC2: the rows that can be ticked — mine (or a former member's, for the owner: R23 AC5). */
-  protected readonly checkable = computed(() => this.expenses().filter((e) => this.auth.canChange(e)));
-  protected readonly allChecked = computed(() => {
-    const ids = this.checkedIds();
-    return this.checkable().length > 0 && this.checkable().every((e) => ids.has(e.id));
-  });
-  protected readonly someChecked = computed(() => !this.allChecked() && this.checkable().some((e) => this.checkedIds().has(e.id)));
 
   /**
    * Shift held when the checkbox is pressed. Read on pointerdown: mat-checkbox emits (change) from inside the input's

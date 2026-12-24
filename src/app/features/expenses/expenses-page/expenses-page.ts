@@ -25,6 +25,7 @@ import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
 import { ExpenseDetailPanel } from '../expense-detail-panel/expense-detail-panel';
+import { ExpenseSelection, TICK_MAX } from '../expense-selection';
 import { ExpenseTable } from '../expense-table/expense-table';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { haptic } from '../../../shared/utils/motion';
@@ -33,9 +34,6 @@ import { CategoryService } from '../../../core/services/category.service';
 import { CategoryPickerService } from '../../../shared/components/category-picker/category-picker.service';
 import { BatchSalaryDialog } from '../add-several/batch-salary-dialog/batch-salary-dialog';
 import { BulkDateDialog } from '../bulk-date-dialog/bulk-date-dialog';
-
-/** R58 AC5: at most this many at once (the server's limit too). */
-const BULK_MAX = 100;
 
 /** Mobile "Load more" fetches this many at a time. */
 const MOBILE_PAGE_SIZE: PageSize = 25;
@@ -52,7 +50,7 @@ const MOBILE_PAGE_SIZE: PageSize = 25;
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.scss',
   // R59 (v14.3): table edits — one per page, so the cells share the category list and reload this page.
-  providers: [InlineExpenseEdit],
+  providers: [InlineExpenseEdit, ExpenseSelection],
 })
 export class ExpensesPage {
   private readonly expenseService = inject(ExpenseService);
@@ -232,7 +230,7 @@ export class ExpensesPage {
   protected onPage(event: PageEvent): void {
     this.pageIndex.set(event.pageIndex);
     this.pageSize.set(event.pageSize as PageSize);
-    this.load(false);
+    this.load(false, true); // R95 AC4: the ticks stay
   }
 
   protected onLoadMore(): void {
@@ -244,7 +242,7 @@ export class ExpensesPage {
    * Fetch one page. `append` = mobile "Load more" (keep existing cards); otherwise replace.
    * The previous request is cancelled so a slow response can never overwrite newer data.
    */
-  private load(append: boolean): void {
+  private load(append: boolean, keepTicks = append): void {
     this.request?.unsubscribe();
     const size = this.isMobile() ? MOBILE_PAGE_SIZE : this.pageSize();
     this.loadingMore.set(append);
@@ -252,7 +250,8 @@ export class ExpensesPage {
     this.request = this.expenseService.list(requested, this.pageIndex() + 1, size).subscribe({
       next: (res) => {
         this.items.set(append ? [...this.items(), ...res.items] : res.items);
-        if (!append) this.clearChecked(); // R58: the selection is of the rows on screen
+        if (!keepTicks) this.selection.clear(); // the list may be another one now
+        this.selection.shown.set({ items: this.items(), total: res.total, amount: Math.round((res.totalAmount + (res.notCountedAmount ?? 0)) * 100) / 100 });
         // R34: whole-day totals; "Load more" adds the new page's days to the ones already known.
         this.dayTotals.set(append ? { ...this.dayTotals(), ...res.dayTotals } : (res.dayTotals ?? {}));
         this.total.set(res.total);
@@ -296,18 +295,25 @@ export class ExpensesPage {
 
   protected readonly exporting = signal(false);
 
-  /** R9: download the CURRENTLY FILTERED expenses as CSV (server builds it, with BOM for Excel). */
-  protected exportCsv(): void {
-    if (this.exporting()) return;
+  /** R95 AC1: something is ticked, or a filter / search is on (another month or a range is one too). */
+  protected readonly canExport = computed(
+    () => !this.exporting() && this.total() > 0 && (this.selection.count() > 0 || this.activeFilterCount() > 0),
+  );
+  protected readonly exportHint = computed(() =>
+    this.total() > 0 && !this.exporting() && !this.canExport() ? 'Select, filter or search first' : '',
+  );
+
+  /** R95 AC2: the ticked expenses, else everything the filter matches, as an Excel file made by the server. */
+  protected exportExcel(): void {
+    if (!this.canExport()) return; // the button stays focusable while off, so it can say why
     this.exporting.set(true);
-    this.expenseService.export(this.filter()).subscribe({
-      next: (response) => {
-        const name = saveBlobResponse(response, 'expenses.csv');
-        this.notification.success(`Downloaded ${name}`);
-        this.exporting.set(false);
-      },
-      error: () => this.exporting.set(false), // error snackbar shown by the interceptor
-    });
+    this.expenseService
+      .export(this.filter(), this.selection.forExport())
+      .pipe(finalize(() => this.exporting.set(false)))
+      .subscribe({
+        next: (response) => this.notification.success(`Downloaded ${saveBlobResponse(response, 'expenses.xlsx')}`),
+        error: () => undefined, // error snackbar shown by the interceptor
+      });
   }
 
   /** Empty-state "Add expense" button (R2 AC4) — salary first, like the header button (R17 AC3). */
@@ -338,15 +344,12 @@ export class ExpensesPage {
       });
   }
 
-  /** My expenses on screen (Select needs one to start with). */
-  protected readonly firstMine = computed(() => this.items().find((e) => this.auth.canChange(e)) ?? null);
-
   /**
    * v17.1 (R76 AC2): the header's Select — the keyboard / screen-reader way into selection now that the rows have no
-   * ⋮. Starts with my newest expense on screen ticked; taps add or remove rows, the bar's ✕ ends it.
+   * ⋮. Starts with my newest expense on screen ticked (else the newest); taps add or remove rows, the bar's ✕ ends it.
    */
   protected startSelect(): void {
-    const e = this.firstMine();
+    const e = this.items().find((x) => this.auth.canChange(x)) ?? this.items()[0];
     if (e) this.toggleCheck(e);
   }
 
@@ -354,50 +357,14 @@ export class ExpensesPage {
 
   private readonly categoryPicker = inject(CategoryPickerService);
   private readonly categoryList = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
-  /** Ticked expenses (mine only), in the order they were ticked. Cleared when the list reloads. */
-  protected readonly checked = signal<ReadonlyMap<string, Expense>>(new Map());
-  protected readonly checkedIds = computed<ReadonlySet<string>>(() => new Set(this.checked().keys()));
-  protected readonly checkedTotal = computed(() => Math.round([...this.checked().values()].reduce((s, e) => s + e.amount * 100, 0)) / 100);
+  /** Ticked expenses, everyone's (R95 AC4). Changing and deleting still need all of them to be mine (R23). */
+  protected readonly selection = inject(ExpenseSelection);
   protected readonly bulkBusy = signal(false);
-  /** Where a Shift+click range starts. */
-  private lastChecked: string | null = null;
 
   /** Tick / untick one (table checkbox, long-press, a tap while selecting); `range` = Shift (table). */
   protected toggleCheck(e: Expense, range = false): void {
-    if (!this.auth.canChange(e)) {
-      this.notification.error(this.auth.lockText(e)); // R58 AC2: only my own
-      return;
-    }
-    const next = new Map(this.checked());
-    const items = this.items();
-    if (range && this.lastChecked && this.lastChecked !== e.id) {
-      const [a, b] = [items.findIndex((x) => x.id === this.lastChecked), items.indexOf(e)].sort((x, y) => x - y);
-      for (const x of items.slice(Math.max(a, 0), b + 1)) {
-        if (this.auth.canChange(x) && next.size < BULK_MAX) next.set(x.id, x);
-      }
-    } else if (next.has(e.id)) {
-      next.delete(e.id);
-    } else {
-      if (next.size >= BULK_MAX) {
-        this.notification.error(`${BULK_MAX} expenses at most at once`);
-        return;
-      }
-      if (next.size === 0 && this.isMobile()) haptic(); // R38 AC4: selection mode starts
-      next.set(e.id, e);
-    }
-    this.lastChecked = e.id;
-    this.checked.set(next);
-  }
-
-  /** Header checkbox: my expenses on this page (R58 AC5: "Select all" = this page). */
-  protected checkAll(on: boolean): void {
-    this.checked.set(on ? new Map(this.items().filter((e) => this.auth.canChange(e)).slice(0, BULK_MAX).map((e) => [e.id, e])) : new Map());
-    this.lastChecked = null;
-  }
-
-  protected clearChecked(): void {
-    this.checked.set(new Map());
-    this.lastChecked = null;
+    if (this.selection.count() === 0 && this.isMobile()) haptic(); // R38 AC4: selection mode starts
+    if (!this.selection.toggle(e, range)) this.notification.error(`${TICK_MAX} at most one by one. Select all has no limit.`);
   }
 
   protected bulkCategory(origin: ElementRef<HTMLElement>): void {
@@ -412,7 +379,7 @@ export class ExpensesPage {
   }
 
   protected bulkDate(): void {
-    BulkDateDialog.open(this.dialog, { count: this.checked().size })
+    BulkDateDialog.open(this.dialog, { count: this.selection.count() })
       .pipe(filter((d): d is string => !!d))
       .subscribe((date) => this.runBulk({ action: 'update', changes: { date } }));
   }
@@ -426,8 +393,8 @@ export class ExpensesPage {
    * month), then do it all at once, then "3 expenses changed · Undo" (5 s). Delete always confirms.
    */
   private runBulk(base: Pick<ExpenseBulkInput, 'action' | 'changes'>): void {
-    const ids = [...this.checked().keys()];
-    if (!ids.length || this.bulkBusy()) return;
+    const ids = (this.selection.rows() ?? []).map((e) => e.id);
+    if (!ids.length || this.selection.exportOnly() || this.bulkBusy()) return;
     this.bulkBusy.set(true);
     this.expenseService
       .bulk({ ...base, ids, dryRun: true })
@@ -457,7 +424,7 @@ export class ExpensesPage {
     if (action !== 'delete' && !lines.length) return of(true);
     return ConfirmDialog.open(this.dialog, {
       title: action === 'delete' ? `Delete ${what}?` : `Change ${what}?`,
-      message: [`${what} · ${inrExact(this.checkedTotal())}`, ...lines].join('\n\n'),
+      message: [`${what} · ${inrExact(this.selection.amount())}`, ...lines].join('\n\n'),
       confirmText: action === 'delete' ? 'Delete' : 'Change',
     }).pipe(map(Boolean));
   }
@@ -471,7 +438,7 @@ export class ExpensesPage {
       this.router.navigate([], { relativeTo: this.route, queryParams: { expense: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
     this.fetched.set(null);
-    this.clearChecked();
+    this.selection.clear();
     this.load(false);
     // Undo (R58 AC5): a change puts back the earlier values; a delete brings them all back. Undo never asks.
     this.notification

@@ -1,13 +1,13 @@
 import { HttpResponse } from '@angular/common/http';
 
-/** `attachment; filename="expenses_2026-11-01_2026-11-30.csv"` → `expenses_2026-11-01_2026-11-30.csv` */
+/** `attachment; filename="expenses-2026-11.xlsx"` → `expenses-2026-11.xlsx` */
 export function fileNameFromDisposition(header: string | null, fallback: string): string {
   const match = header?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
   return match ? decodeURIComponent(match[1]) : fallback;
 }
 
 /**
- * Saves a Blob response as a file (design §4 "CSV"): create an object URL, click a temporary
+ * Saves a Blob response as a file: create an object URL, click a temporary
  * <a download>, then release the URL. Works the same on laptop and phone browsers.
  */
 export function saveBlobResponse(response: HttpResponse<Blob>, fallbackName: string): string {

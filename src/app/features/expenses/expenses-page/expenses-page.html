@@ -23,13 +23,13 @@
     <!-- v18.1 (R88 AC5): keeps the line's place, so the list doesn't move down when it comes -->
     <p headerLine class="header-line header-line--wait"><app-skeleton variant="line" /></p>
   }
-  <!-- R9: exports exactly what the current filters show. R55: Add several — a header button from the tablet up;
+  <!-- R95 (v18.8): Export works once something is ticked, filtered or searched; it says so while it is off. R55: Add several — a header button from the tablet up;
        on the phone both live in the ⋯ menu to keep the header short. -->
   <!-- v16.7 (R72 AC5): the phone's ⋮ sits on the title row ([headerIcon]); a block with ONE root is projected by
        its selector, so the menu itself stays outside the @if (it draws nothing until opened). -->
   <mat-menu #moreMenu="matMenu" xPosition="before">
     <!-- v17.1 (R76 AC2): rows have no ⋮ → Select lives here (keyboard / screen reader; touch can press and hold) -->
-    <button mat-menu-item type="button" (click)="startSelect()" [disabled]="!firstMine() || checked().size > 0">
+    <button mat-menu-item type="button" (click)="startSelect()" [disabled]="!items().length || selection.count() > 0">
       <mat-icon>checklist</mat-icon>
       <span>Select</span>
     </button>
@@ -37,9 +37,12 @@
       <mat-icon>playlist_add</mat-icon>
       <span>Add several</span>
     </a>
-    <button mat-menu-item type="button" (click)="exportCsv()" [disabled]="exporting() || total() === 0">
+    <button mat-menu-item type="button" (click)="exportExcel()" [disabled]="!canExport()">
       <mat-icon>download</mat-icon>
-      <span>{{ exporting() ? 'Exporting…' : 'Export CSV' }}</span>
+      <span>{{ exporting() ? 'Exporting…' : 'Export to Excel' }}</span>
+      @if (exportHint()) {
+        <span class="menu-hint">{{ exportHint() }}</span>
+      }
     </button>
   </mat-menu>
   @if (isPhone()) {
@@ -53,7 +56,7 @@
         mat-icon-button
         type="button"
         (click)="startSelect()"
-        [disabled]="!firstMine() || checked().size > 0"
+        [disabled]="!items().length || selection.count() > 0"
         aria-label="Select expenses"
         matTooltip="Select expenses"
       >
@@ -62,17 +65,18 @@
       <button
         mat-icon-button
         type="button"
-        (click)="exportCsv()"
-        [disabled]="exporting() || total() === 0"
-        aria-label="Export to CSV"
-        matTooltip="Export to CSV"
+        (click)="exportExcel()"
+        [disabled]="!canExport()"
+        disabledInteractive
+        aria-label="Export to Excel"
+        [matTooltip]="exportHint() || 'Export to Excel'"
       >
         <mat-icon>download</mat-icon>
       </button>
     } @else {
-      <button mat-stroked-button type="button" (click)="exportCsv()" [disabled]="exporting() || total() === 0">
+      <button mat-stroked-button type="button" (click)="exportExcel()" [disabled]="!canExport()" disabledInteractive [matTooltip]="exportHint()">
         <mat-icon>download</mat-icon>
-        {{ exporting() ? 'Exporting…' : 'Export CSV' }}
+        {{ exporting() ? 'Exporting…' : 'Export' }}
       </button>
     }
     <a mat-stroked-button routerLink="add-several">
@@ -130,19 +134,25 @@
     } @else if (loaded()) {
       @if (total() > 0) {
         <!-- R58 (v14.3): what to do with the ticked expenses — above the table on the laptop, floating on phone / tablet -->
-        @if (checked().size) {
+        @if (selection.count()) {
           <app-bulk-actions-bar
             class="bulk-bar"
             [class.bulk-bar--inline]="!isMobile()"
-            [count]="checked().size"
-            [total]="checkedTotal()"
+            [count]="selection.count()"
+            [total]="selection.amount()"
+            [selectAll]="isMobile() && !selection.allSelected() ? total() : 0"
+            [exportOnly]="selection.exportOnly()"
+            [canKeepMine]="selection.canKeepMine()"
             [floating]="isMobile()"
-            [busy]="bulkBusy()"
+            [busy]="bulkBusy() || exporting()"
             (changeCategory)="bulkCategory($event)"
             (changePayment)="bulkPayment($event)"
             (changeDate)="bulkDate()"
             (delete)="bulkDelete()"
-            (clear)="clearChecked()"
+            (export)="exportExcel()"
+            (allSelected)="selection.selectAll()"
+            (keepMine)="selection.keepMine()"
+            (clear)="selection.clear()"
           />
         }
         @if (isMobile()) {
@@ -156,7 +166,7 @@
             (edit)="onEdit($event)"
             (delete)="onDelete($event)"
             (addAgain)="onAddAgain($event)"
-            [selectedIds]="checkedIds()"
+            [selectedIds]="selection.ids()"
             (toggleSelect)="toggleCheck($event)"
           />
         } @else {
@@ -168,9 +178,11 @@
             [pageIndex]="pageIndex()"
             [pageSize]="pageSize()"
             [selectedId]="panelExpense()?.id ?? null"
-            [checkedIds]="checkedIds()"
+            [checkedIds]="selection.ids()"
+            [allChecked]="selection.allSelected()"
+            [someChecked]="selection.count() > 0 && !selection.allSelected()"
             (toggleCheck)="toggleCheck($event.expense, $event.range)"
-            (checkAll)="checkAll($event)"
+            (checkAll)="$event ? selection.selectAll() : selection.clear()"
             (page)="onPage($event)"
             (edit)="openPanel($event, true)"
             (open)="openPanel($event)"

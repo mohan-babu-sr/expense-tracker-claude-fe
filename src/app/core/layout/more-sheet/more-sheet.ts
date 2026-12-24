@@ -7,7 +7,7 @@ import { NotificationService } from '../../services/notification.service';
 import { SettingsService } from '../../services/settings.service';
 import { APP_VERSION } from '../../app-version';
 import { memberColorIndex, memberColorKey } from '../../../shared/utils/member-color';
-import { BUDGETS_ITEM, CATEGORIES_ITEM, NavItem, SETTINGS_ITEM, UPCOMING_ITEM } from '../nav-items';
+import { CATEGORIES_ITEM, NavItem, PLAN_ITEM, SETTINGS_ITEM, UPCOMING_ITEM } from '../nav-items';
 
 interface MoreRow extends NavItem {
   sub: string;
@@ -55,7 +55,7 @@ export class MoreSheet {
     this.userMe()
       ? [
           { ...UPCOMING_ITEM, sub: 'Bills and payments due' },
-          { ...BUDGETS_ITEM, sub: 'Limits per person and category' },
+          { ...PLAN_ITEM, sub: 'Salary, regular payments, savings' },
           { ...CATEGORIES_ITEM, sub: 'Names, icons and colours' },
           { ...SETTINGS_ITEM, sub: 'Profile, alerts, appearance' },
         ]

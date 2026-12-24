@@ -111,12 +111,13 @@ export class ExpenseService {
   }
 
   /**
-   * CSV of the filtered expenses (R9). Full response so the caller can read the file name
-   * from the Content-Disposition header.
+   * Excel file (R95): the ticked expenses (`ids`), or all the filter matches without `exceptIds`. Full response so the
+   * caller can read the file name from the Content-Disposition header. POST: many ids don't fit in an address.
    */
-  export(filter: ExpenseFilter): Observable<HttpResponse<Blob>> {
-    return this.http.get(`${this.url}/export`, {
-      params: toFilterParams(filter),
+  export(filter: ExpenseFilter, only: { ids?: string[]; exceptIds?: string[] } = {}): Observable<HttpResponse<Blob>> {
+    const params = toFilterParams(filter);
+    const fields = Object.fromEntries(params.keys().map((k) => [k, params.get(k)]));
+    return this.http.post(`${this.url}/export`, { ...fields, ...only }, {
       responseType: 'blob',
       observe: 'response',
     });

@@ -63,8 +63,6 @@ export class ExpenseListItem {
   private readonly isMobile = inject(LayoutService).isMobile;
   /** R58 AC1: no swiping while selecting. */
   protected readonly canSwipe = computed(() => this.showActions() && this.editable() && this.isMobile() && !this.selecting());
-  /** R58: only my own can be selected (R23); long-press is the way in on touch screens. */
-  protected readonly canSelect = computed(() => this.showActions() && this.editable());
 
   protected onTap(): void {
     if (this.selecting()) this.toggleSelect.emit(this.expense());

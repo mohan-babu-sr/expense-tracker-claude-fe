@@ -5,7 +5,7 @@ import { PaymentMethod } from '../../models';
 /**
  * Select many — the actions bar (v14.3, R58 AC3, design §25.11): "3 selected · ₹1,250" and Change category /
  * payment method / date, Delete, ✕ to stop selecting. Above the table on the laptop; fixed at the bottom on phone /
- * tablet (`floating`). Purely presentational: the page does the work.
+ * tablet (`floating`). v18.8 (R95): Export, Select all (phone / tablet), and why the changes are off. Purely presentational: the page does the work.
  */
 @Component({
   selector: 'app-bulk-actions-bar',
@@ -21,12 +21,20 @@ export class BulkActionsBar {
   /** Phone / tablet: fixed at the bottom of the screen, icons over short labels. */
   readonly floating = input(false);
   readonly busy = input(false);
+  /** Phone / tablet: "Select all 37" (the laptop has the table's header checkbox); 0 = not shown. */
+  readonly selectAll = input(0);
+  /** Why only Export works (R95 AC4); '' = everything works. */
+  readonly exportOnly = input('');
+  readonly canKeepMine = input(false);
 
   /** The Category button (the picker opens next to it on the laptop). */
   readonly changeCategory = output<ElementRef<HTMLElement>>();
   readonly changePayment = output<PaymentMethod | null>();
   readonly changeDate = output<void>();
   readonly delete = output<void>();
+  readonly export = output<void>();
+  readonly allSelected = output<void>();
+  readonly keepMine = output<void>();
   readonly clear = output<void>();
 
   protected readonly paymentMethods = PAYMENT_METHODS;

@@ -11,19 +11,17 @@
   [class.expense-item--compact]="compact()"
   [class.expense-item--not-counted]="notCounted()"
   [class.expense-item--selected]="selected()"
-  [class.expense-item--locked]="selecting() && !canSelect()"
   [appSwipeActions]="canSwipe()"
   (swipeLeft)="delete.emit(expense())"
   (swipeRight)="edit.emit(expense())"
   [appLongPress]="showActions() && !selecting()"
   (longPress)="toggleSelect.emit(expense())"
 >
-  <!-- R58: while selecting, a tap selects (aria-pressed says whether it is); others' rows can't be (R23 AC2). -->
+  <!-- R58: while selecting, a tap selects (aria-pressed says whether it is); v18.8 (R95 AC4): others' rows too. -->
   <button
     type="button"
     class="expense-item__main"
     [attr.aria-pressed]="selecting() ? selected() : null"
-    [attr.aria-disabled]="selecting() && !canSelect() ? 'true' : null"
     (click)="onTap()"
   >
     <!-- v13.2 (NFR5, WCAG 2.5.3): no aria-label — the button is named by what it shows (title · who · category ·
@@ -33,7 +31,7 @@
       @if (selecting()) {
         <!-- R58: the badge turns into the selection mark -->
         <span class="expense-item__check" [class.expense-item__check--on]="selected()">
-          <mat-icon>{{ selected() ? 'check' : canSelect() ? '' : 'lock' }}</mat-icon>
+          <mat-icon>{{ selected() ? 'check' : '' }}</mat-icon>
         </span>
       } @else {
         <app-category-chip [category]="expense().category" mode="avatar" />
@@ -66,7 +64,7 @@
       }
     </span>
     <span class="cdk-visually-hidden">{{
-      selecting() ? (canSelect() ? ', select' : ', ' + lockText()) : editable() ? ', edit' : ', view'
+      selecting() ? ', select' : editable() ? ', edit' : ', view'
     }}</span>
   </button>
 

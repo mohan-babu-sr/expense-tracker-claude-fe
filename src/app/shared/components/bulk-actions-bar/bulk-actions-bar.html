@@ -6,12 +6,23 @@
   <p class="bar__count" aria-live="polite" data-testid="bulk-count">
     {{ count() }} selected · <span class="bar__total">{{ total() | inrCurrency }}</span>
   </p>
+  @if (selectAll()) {
+    <button mat-button type="button" class="bar__all" (click)="allSelected.emit()">Select all {{ selectAll() }}</button>
+  }
+  @if (exportOnly()) {
+    <p class="bar__why" role="status" data-testid="bulk-why">
+      {{ exportOnly() }}
+      @if (canKeepMine()) {
+        <button mat-button type="button" (click)="keepMine.emit()">Keep only mine</button>
+      }
+    </p>
+  }
   <div class="bar__actions">
-    <button #category mat-button type="button" class="bar__action" [disabled]="busy()" (click)="changeCategory.emit(categoryButton())">
+    <button #category mat-button type="button" class="bar__action" [disabled]="busy() || !!exportOnly()" (click)="changeCategory.emit(categoryButton())">
       <mat-icon>category</mat-icon>
       <span>Category</span>
     </button>
-    <button mat-button type="button" class="bar__action" [disabled]="busy()" [matMenuTriggerFor]="paymentMenu" aria-label="Payment method">
+    <button mat-button type="button" class="bar__action" [disabled]="busy() || !!exportOnly()" [matMenuTriggerFor]="paymentMenu" aria-label="Payment method">
       <mat-icon>payments</mat-icon>
       <span>Payment</span>
     </button>
@@ -21,11 +32,15 @@
       }
       <button mat-menu-item type="button" (click)="changePayment.emit(null)">None</button>
     </mat-menu>
-    <button mat-button type="button" class="bar__action" [disabled]="busy()" (click)="changeDate.emit()">
+    <button mat-button type="button" class="bar__action" [disabled]="busy() || !!exportOnly()" (click)="changeDate.emit()">
       <mat-icon>event</mat-icon>
       <span>Date</span>
     </button>
-    <button mat-button type="button" class="bar__action bar__action--delete" [disabled]="busy()" (click)="delete.emit()">
+    <button mat-button type="button" class="bar__action" [disabled]="busy()" (click)="export.emit()">
+      <mat-icon>download</mat-icon>
+      <span>Export</span>
+    </button>
+    <button mat-button type="button" class="bar__action bar__action--delete" [disabled]="busy() || !!exportOnly()" (click)="delete.emit()">
       <mat-icon>delete</mat-icon>
       <span>Delete</span>
     </button>

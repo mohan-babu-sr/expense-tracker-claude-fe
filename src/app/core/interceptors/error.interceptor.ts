@@ -8,7 +8,7 @@ import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR } from './http-context.tokens';
 
 /** Turns any HTTP error into a short, user-friendly sentence. */
 export function errorMessage(error: HttpErrorResponse): string {
-  // Our API always answers `{ message, errors? }` (design §2). A Blob body (CSV export) has none.
+  // Our API always answers `{ message, errors? }` (design §2). A Blob body (Excel export) has none.
   const serverMessage = typeof error.error?.message === 'string' ? error.error.message : null;
   if (serverMessage && error.status < 500) return serverMessage;
 

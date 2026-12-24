@@ -4,8 +4,8 @@ import { AdminBadgeService } from '../../services/admin-badge.service';
 import { ADMIN_NAV_ITEMS, BOTTOM_NAV_ITEMS, NavItem } from '../nav-items';
 
 /**
- * Phone navigation (R10, v5 R21 AC3, design §13.3): a floating rounded bar. v16.3 (R68 AC1): Home · Expenses · (+) ·
- * Plan · More. The centre (+) is the phone's only "Add expense" (it replaced the FAB) and works from every page;
+ * Phone navigation (R10, v5 R21 AC3, design §13.3): a floating rounded bar. Home · Expenses · (+) ·
+ * Budgets · More (fixed, v18.8 R96). The centre (+) is the phone's only "Add expense" (it replaced the FAB) and works from every page;
  * More opens the More sheet (it replaced the ☰ drawer).
  */
 @Component({

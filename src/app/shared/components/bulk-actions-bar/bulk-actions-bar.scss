@@ -29,8 +29,22 @@
   gap: v.$space-1;
 }
 
-.bar__action--delete {
-  color: var(--mat-sys-error);
+.bar__action--delete:not(:disabled) {
+  color: var(--mat-sys-error); // off = grey, as the others
+}
+
+// Why only Export works, with the way out beside it (R95 AC4).
+.bar__why {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  order: 1; // under the count and the actions on the laptop
+  align-items: center;
+  gap: 0 v.$space-2;
+  margin: 0;
+  padding: 0 v.$space-3 v.$space-1;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
 }
 
 // Phone / tablet: fixed above the bottom bar (phone) or the screen edge (tablet); icons over short labels.
@@ -53,15 +67,22 @@
     box-shadow: v.$shadow-raised;
   }
 
+  .bar__why {
+    order: 0; // between the count and the actions
+  }
+
   .bar__actions {
     flex: 1 1 100%;
+    flex-wrap: nowrap; // five in one row, also at 360 px
     justify-content: space-around;
   }
 
   .bar__action {
+    flex: 1 1 0;
     flex-direction: column;
+    min-width: 0;
     height: auto;
-    padding-block: v.$space-1;
+    padding: v.$space-1 0;
     font: var(--mat-sys-label-small);
 
     mat-icon {
