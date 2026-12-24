@@ -436,6 +436,22 @@ canvas {
 }
 
 // ---------------------------------------------------------------------------
+// v18.9 (R97, design §56): the bell's side panel on tablet and laptop. Opened by open-notifications-panel.ts.
+// ---------------------------------------------------------------------------
+.notifications-panel {
+  @include mat.dialog-overrides(
+    (
+      container-shape: 28px,
+      container-color: var(--app-bg),
+    )
+  );
+
+  .mat-mdc-dialog-surface {
+    overflow: hidden; // the list inside scrolls
+  }
+}
+
+// ---------------------------------------------------------------------------
 // v14.2 (R54, design §25.7): the category grid's laptop panel — a raised card under the field (CDK overlay pane,
 // so global). The grid scrolls inside it; the sheet on phone / tablet is Material's own.
 // ---------------------------------------------------------------------------
@@ -597,6 +613,21 @@ canvas {
   .slide-up-dialog .mat-mdc-dialog-surface {
     animation: slide-up 320ms v.$motion-easing backwards;
   }
+
+  .notifications-panel .mat-mdc-dialog-surface {
+    animation: slide-from-right 240ms v.$motion-easing backwards;
+  }
+
+  .notifications-panel .mdc-dialog--closing {
+    .mat-mdc-dialog-inner-container {
+      opacity: 1;
+      transition: none;
+    }
+
+    .mat-mdc-dialog-surface {
+      animation: slide-to-right 180ms v.$motion-easing forwards;
+    }
+  }
 }
 
 @keyframes row-new {
@@ -614,6 +645,18 @@ canvas {
 
   100% {
     background-color: transparent;
+  }
+}
+
+@keyframes slide-from-right {
+  from {
+    transform: translateX(calc(100% + 12px));
+  }
+}
+
+@keyframes slide-to-right {
+  to {
+    transform: translateX(calc(100% + 12px));
   }
 }
 

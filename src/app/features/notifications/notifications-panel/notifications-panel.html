@@ -1,0 +1,34 @@
+<!-- v18.9 (R97, design §56; approved design "V18 Design/I9 - Notifications side panel.html") -->
+<header class="panel__head">
+  <div class="panel__top">
+    <div>
+      <h2 class="panel__title" id="notifications-panel-title">Notifications</h2>
+      <p class="panel__sub">{{ feed.subtitle() }}</p>
+    </div>
+    <button mat-icon-button type="button" class="panel__close" aria-label="Close" (click)="close()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+  <app-notification-filters class="panel__filters" />
+</header>
+
+<div class="panel__body">
+  <app-notification-rows [compact]="true" (opened)="close()" />
+</div>
+
+@if (feed.unread() || feed.days().length) {
+  <footer class="panel__foot">
+    @if (feed.unread()) {
+      <button mat-button type="button" [disabled]="feed.busy()" (click)="feed.markAllRead()">
+        <mat-icon>done_all</mat-icon>
+        Mark all read
+      </button>
+    }
+    @if (feed.days().length) {
+      <button mat-button type="button" class="panel__clear" [disabled]="feed.busy()" (click)="feed.clearAll()">
+        <mat-icon>delete_sweep</mat-icon>
+        Clear all
+      </button>
+    }
+  </footer>
+}

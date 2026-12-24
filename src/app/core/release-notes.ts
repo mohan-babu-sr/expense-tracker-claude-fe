@@ -107,4 +107,8 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Select anyone’s expenses, or all of them at once',
     'Phone: Budgets is back on the bottom bar; Plan is under More',
   ],
+  '18.9': [
+    'Laptop and tablet: the bell opens a side panel, so you stay on your page',
+    'Mark all read and Clear all are always in view at its foot',
+  ],
 };

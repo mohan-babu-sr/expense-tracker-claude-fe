@@ -13,10 +13,13 @@
   place-items: center;
   width: v.$touch-target;
   height: v.$touch-target;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: v.$surface-muted;
   color: var(--mat-sys-on-surface-variant);
   text-decoration: none;
+  cursor: pointer;
   @include m.motion(background-color);
 
   &:hover {

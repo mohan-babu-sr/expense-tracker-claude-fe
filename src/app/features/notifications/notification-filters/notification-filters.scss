@@ -1,0 +1,25 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use 'choice-chips' as chips;
+
+.ntf-filters {
+  display: block;
+  @include chips.choice-chips;
+
+  // Phone: one row that scrolls sideways to the screen edges (padding keeps the chips' shadow).
+  @include m.phone {
+    margin-inline: -(v.$space-4);
+
+    ::ng-deep .mdc-evolution-chip-set__chips {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin: 0;
+      padding: 2px v.$space-3 v.$space-2;
+      @include m.no-scrollbar;
+    }
+
+    ::ng-deep .mat-mdc-chip-option {
+      flex: none;
+    }
+  }
+}

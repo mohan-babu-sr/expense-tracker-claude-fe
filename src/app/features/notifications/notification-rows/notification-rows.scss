@@ -1,0 +1,163 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.ntf-day {
+  margin: 20px v.$space-1 v.$space-2;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ntf-list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border-radius: v.$radius-lg;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+
+  > li + li {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.ntf-row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 64px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  color: inherit;
+  text-decoration: none;
+
+  @include m.tablet-up {
+    padding: v.$space-3 18px;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--app-accent) 4%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -2px;
+  }
+}
+
+// Unread: a light tint + dot + bolder title (and the word for screen readers) — never the colour alone (NFR5).
+.ntf-row--unread {
+  background: color-mix(in srgb, var(--app-accent-soft) 45%, transparent);
+
+  .ntf-row__title {
+    font-weight: 700;
+  }
+}
+
+.ntf-sq {
+  @include m.icon-avatar(40px, 22px);
+  border-radius: 14px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.ntf-sq--warn {
+  background: var(--app-warn-soft);
+  color: var(--app-warn);
+}
+
+.ntf-sq--over {
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+.ntf-row__mid {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ntf-row__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.ntf-row__body {
+  color: var(--app-muted);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ntf-row__end {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.ntf-row__time {
+  color: var(--app-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ntf-row__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+
+// Laptop and tablet only (approved design): the phone row needs the width for its words.
+.ntf-row__go {
+  flex: none;
+  color: var(--app-muted);
+
+  @include m.phone {
+    display: none;
+  }
+}
+
+.ntf-more {
+  display: flex;
+  justify-content: center;
+  margin-top: v.$space-4;
+}
+
+.ntf-hint {
+  margin: 14px 0 0;
+  color: var(--app-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+// v18.9 (R97): in the side panel.
+:host(.compact) {
+  .ntf-day {
+    margin-top: v.$space-4;
+  }
+
+  .ntf-row {
+    padding: 10px 14px;
+  }
+
+  .ntf-row__title {
+    font-size: 15px;
+  }
+
+  .ntf-row__go {
+    display: none;
+  }
+}

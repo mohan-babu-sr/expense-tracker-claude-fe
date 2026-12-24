@@ -1,0 +1,61 @@
+@if (feed.loaded()) {
+  @for (day of feed.days(); track day.key) {
+    <h2 class="ntf-day" [id]="'day-' + day.key">{{ day.label }}</h2>
+    <ul class="ntf-list" [attr.aria-labelledby]="'day-' + day.key">
+      @for (r of day.rows; track r.item.id) {
+        <li>
+          <a class="ntf-row" [class.ntf-row--unread]="!r.item.readAt" [routerLink]="r.link" (click)="open(r.item, $event)">
+            <span class="ntf-sq" [class]="'ntf-sq ntf-sq--' + r.tone" aria-hidden="true"
+              ><mat-icon>{{ r.icon }}</mat-icon></span
+            >
+            <span class="ntf-row__mid">
+              <span class="ntf-row__title">{{ r.item.title }}</span>
+              <span class="ntf-row__body">{{ r.item.body }}</span>
+            </span>
+            <span class="ntf-row__end">
+              <span class="ntf-row__time">{{ r.time }}</span>
+              @if (!r.item.readAt) {
+                <span class="ntf-row__dot" aria-hidden="true"></span>
+                <span class="cdk-visually-hidden">Unread</span>
+              }
+            </span>
+            <mat-icon class="ntf-row__go" aria-hidden="true">chevron_right</mat-icon>
+          </a>
+        </li>
+      }
+    </ul>
+  } @empty {
+    @if (feed.filter() !== 'all') {
+      <app-empty-state icon="notifications" title="Nothing here" message="No notifications of this kind in the last 90 days." />
+    } @else if (feed.canTurnOn()) {
+      <app-empty-state
+        icon="notifications"
+        title="Nothing yet"
+        message="Payment reminders, budget warnings and your month recap show up here once phone notifications are on."
+        actionLabel="Turn on phone notifications"
+        actionIcon="notifications_active"
+        (action)="turnOn()"
+      />
+    } @else {
+      <app-empty-state
+        icon="notifications"
+        title="Nothing yet"
+        message="Payment reminders, budget warnings and your month recap show up here when your phone gets them."
+      />
+    }
+  }
+
+  @if (feed.more()) {
+    <div class="ntf-more">
+      <button mat-stroked-button type="button" (click)="feed.loadMore()" [disabled]="feed.loadingMore()">
+        {{ feed.loadingMore() ? 'Loading…' : 'Load more' }}
+      </button>
+    </div>
+  }
+  @if (feed.days().length) {
+    <ng-content />
+    <p class="ntf-hint">{{ feed.isPhone() ? 'Tap' : 'Click' }} one to open it · kept 90 days</p>
+  }
+} @else {
+  <app-skeleton page="notifications" />
+}

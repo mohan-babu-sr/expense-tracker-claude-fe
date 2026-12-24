@@ -1,0 +1,11 @@
+<mat-chip-listbox
+  class="ntf-filters"
+  aria-label="Show"
+  [value]="feed.filter()"
+  [hideSingleSelectionIndicator]="true"
+  (change)="feed.setFilter($event)"
+>
+  @for (f of feed.filters; track f.value) {
+    <mat-chip-option [value]="f.value">{{ f.label }}</mat-chip-option>
+  }
+</mat-chip-listbox>

@@ -1,95 +1,27 @@
 <!-- v17.9 (R84 AC3–AC5, design §44.4; approved design "V18 Design/I1 - Notification history.html") -->
 <ng-template #clear>
-  <button mat-button type="button" class="ntf-clear" [disabled]="busy()" (click)="clearAll()">
+  <button mat-button type="button" class="ntf-clear" [disabled]="feed.busy()" (click)="feed.clearAll()">
     <mat-icon>delete_sweep</mat-icon>
     Clear all
   </button>
 </ng-template>
 
-<app-page-header title="Notifications" [subtitle]="subtitle()">
-  @if (unread()) {
-    <button mat-button type="button" [disabled]="busy()" (click)="markAllRead()">
+<app-page-header title="Notifications" [subtitle]="feed.subtitle()">
+  @if (feed.unread()) {
+    <button mat-button type="button" [disabled]="feed.busy()" (click)="feed.markAllRead()">
       <mat-icon>done_all</mat-icon>
       Mark all read
     </button>
   }
-  @if (!isPhone() && days().length) {
+  @if (!feed.isPhone() && feed.days().length) {
     <ng-container [ngTemplateOutlet]="clear" />
   }
 </app-page-header>
 
-<mat-chip-listbox
-  class="ntf-filters"
-  aria-label="Show"
-  [value]="filter()"
-  [hideSingleSelectionIndicator]="true"
-  (change)="setFilter($event)"
->
-  @for (f of filters; track f.value) {
-    <mat-chip-option [value]="f.value">{{ f.label }}</mat-chip-option>
-  }
-</mat-chip-listbox>
+<app-notification-filters />
 
-@if (loaded()) {
-  @for (day of days(); track day.key) {
-    <h2 class="ntf-day" [id]="'day-' + day.key">{{ day.label }}</h2>
-    <ul class="ntf-list" [attr.aria-labelledby]="'day-' + day.key">
-      @for (r of day.rows; track r.item.id) {
-        <li>
-          <a class="ntf-row" [class.ntf-row--unread]="!r.item.readAt" [routerLink]="r.link" (click)="open(r.item)">
-            <span class="ntf-sq" [class]="'ntf-sq ntf-sq--' + r.tone" aria-hidden="true"
-              ><mat-icon>{{ r.icon }}</mat-icon></span
-            >
-            <span class="ntf-row__mid">
-              <span class="ntf-row__title">{{ r.item.title }}</span>
-              <span class="ntf-row__body">{{ r.item.body }}</span>
-            </span>
-            <span class="ntf-row__end">
-              <span class="ntf-row__time">{{ r.time }}</span>
-              @if (!r.item.readAt) {
-                <span class="ntf-row__dot" aria-hidden="true"></span>
-                <span class="cdk-visually-hidden">Unread</span>
-              }
-            </span>
-            <mat-icon class="ntf-row__go" aria-hidden="true">chevron_right</mat-icon>
-          </a>
-        </li>
-      }
-    </ul>
-  } @empty {
-    @if (filter() !== 'all') {
-      <app-empty-state icon="notifications" title="Nothing here" message="No notifications of this kind in the last 90 days." />
-    } @else if (canTurnOn()) {
-      <app-empty-state
-        icon="notifications"
-        title="Nothing yet"
-        message="Payment reminders, budget warnings and your month recap show up here once phone notifications are on."
-        actionLabel="Turn on phone notifications"
-        actionIcon="notifications_active"
-        (action)="turnOn()"
-      />
-    } @else {
-      <app-empty-state
-        icon="notifications"
-        title="Nothing yet"
-        message="Payment reminders, budget warnings and your month recap show up here when your phone gets them."
-      />
-    }
+<app-notification-rows>
+  @if (feed.isPhone()) {
+    <div class="ntf-foot"><ng-container [ngTemplateOutlet]="clear" /></div>
   }
-
-  @if (more()) {
-    <div class="ntf-more">
-      <button mat-stroked-button type="button" (click)="loadMore()" [disabled]="loadingMore()">
-        {{ loadingMore() ? 'Loading…' : 'Load more' }}
-      </button>
-    </div>
-  }
-  @if (days().length) {
-    @if (isPhone()) {
-      <div class="ntf-more"><ng-container [ngTemplateOutlet]="clear" /></div>
-    }
-    <p class="ntf-hint">{{ isPhone() ? 'Tap' : 'Click' }} one to open it · kept 90 days</p>
-  }
-} @else {
-  <app-skeleton page="notifications" />
-}
+</app-notification-rows>
