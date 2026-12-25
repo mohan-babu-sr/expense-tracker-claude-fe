@@ -20,3 +20,6 @@ export const MONEY_MASK = '₹ ••••';
 export function maskedMoney(format: () => string, whenHidden = MONEY_MASK): string {
   return amountsHidden() ? whenHidden : format();
 }
+
+/** v19.6 (R104 AC10): a ready-made sentence from the server, with its amounts covered while they are hidden. */
+export const maskAmounts = (text: string): string => (amountsHidden() ? text.replace(/₹[\d,]+(\.\d+)?/g, MONEY_MASK) : text);

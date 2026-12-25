@@ -11,18 +11,24 @@ export interface BudgetStatus {
   /** null = overall monthly budget (v3: sum of member limits, R15 AC3). */
   category: Category | null;
   budget: number;
+  /** v19.6 (R104 AC3): the next month's amount, when `budget` is only for this month; null = none after this month. */
+  normal: number | null;
   spent: number;
   percent: number;
   status: BudgetLevel;
 }
 
-/** One active member's monthly limit vs. their spending (design §10.2, R15 AC2). Nulls = no limit. */
+/** One member's monthly limit vs. their spending (design §10.2, R15 AC2). Nulls = no limit. */
 export interface MemberBudget {
   user: { id: string; name: string; role: UserRole };
   /** With the month's transfers (v19.0, R98); 0 or less when they gave it all away. */
   limit: number | null;
-  /** The limit the owner set, the same every month. */
+  /** The limit the owner set for this month. */
   baseLimit: number | null;
+  /** v19.6 (R104 AC3): the next month's, when `baseLimit` is only for this month. */
+  normal: number | null;
+  /** v19.6 (R104 AC5): no longer in the group, but had a limit in this month. `on` = the day they left (YYYY-MM-DD). */
+  left?: { on: string | null };
   /** Got from (+) or gave to (−) each other member this month. */
   transfers: { user: { id: string; name: string }; amount: number }[];
   spent: number;
@@ -61,13 +67,19 @@ export interface TransferInput {
   note: string | null;
 }
 
-/** Body for PUT /budgets (upsert a category budget). */
+/** v19.6 (R104 AC1): `on` = the month and every later one; `only` = that month. */
+export type LimitMonths = 'on' | 'only';
+
+/** Body for PUT /budgets: set or change a category budget; amount null = no budget. */
 export interface BudgetInput {
   categoryId: string;
-  amount: number;
+  amount: number | null;
+  /** `YYYY-MM`. */
+  month: string;
+  months: LimitMonths;
 }
 
-/** Response of PUT /budgets. */
+/** Response of PUT /budgets; null when the budget was removed. */
 export interface Budget {
   id: string;
   categoryId: string | null;

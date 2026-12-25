@@ -86,3 +86,25 @@
     display: none;
   }
 }
+
+// The same round 44 px button as the bell beside it.
+.page-header__changes {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: v.$touch-target;
+  height: v.$touch-target;
+  border-radius: 50%;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  @include m.motion(background-color);
+
+  &:hover {
+    background: var(--app-accent-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}

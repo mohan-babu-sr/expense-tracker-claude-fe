@@ -10,7 +10,8 @@ import { SKIP_AUTH_REDIRECT, SKIP_ERROR_SNACKBAR } from './http-context.tokens';
 export function errorMessage(error: HttpErrorResponse): string {
   // Our API always answers `{ message, errors? }` (design §2). A Blob body (Excel export) has none.
   const serverMessage = typeof error.error?.message === 'string' ? error.error.message : null;
-  if (serverMessage && error.status < 500) return serverMessage;
+  // A 503 with a text comes from our API ("We can't send emails right now", R102 AC2); one from Render or Vercel has none.
+  if (serverMessage && (error.status < 500 || error.status === 503)) return serverMessage;
 
   if (error.status === 0 && navigator.onLine === false) return "You're offline. Check your connection and try again.";
   if (error.status === 0 || error.status === 502 || error.status === 503 || error.status === 504) {

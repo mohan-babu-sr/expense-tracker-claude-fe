@@ -1,0 +1,20 @@
+<div class="details">
+  <h2 class="details__title" id="change-details-title">{{ title }}</h2>
+  <dl class="details__list">
+    @for (r of rows(); track $index) {
+      <div class="details__row">
+        <dt>{{ r.label }}</dt>
+        <dd>{{ r.value }}</dd>
+      </div>
+    }
+  </dl>
+  @if (deleted) {
+    <p class="details__note">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>It can't be brought back from here. To have it again, add it again.</span>
+    </p>
+  }
+  <div class="details__actions">
+    <button matButton="tonal" type="button" (click)="close()">Close</button>
+  </div>
+</div>

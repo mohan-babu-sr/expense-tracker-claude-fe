@@ -1,3 +1,10 @@
+<!-- v19.6 (R104 AC12, design §63.2) -->
+<ng-template #clock>
+  <a class="page-header__changes" routerLink="/changes" [queryParams]="{ show: changes() }" aria-label="Changes" matTooltip="Changes">
+    <mat-icon aria-hidden="true">history</mat-icon>
+  </a>
+</ng-template>
+
 <header class="page-header">
   <div class="page-header__main">
     <div class="page-header__text">
@@ -6,6 +13,9 @@
         <h1 class="page-header__title">{{ title() }}</h1>
         @if (bar()) {
           <div class="page-header__icons">
+            @if (changes()) {
+              <ng-container [ngTemplateOutlet]="clock" />
+            }
             <app-notification-bell />
             <app-privacy-toggle />
             <ng-content select="[headerIcon]" />
@@ -25,6 +35,9 @@
   <!-- v17.9 (R84 AC2): outside the part that wraps, so the bell stays at the right end of the title row even when the
        page's buttons go to a second line (tablet). On the phone it is on the title row, before the eye. -->
   @if (!bar()) {
+    @if (changes()) {
+      <ng-container [ngTemplateOutlet]="clock" />
+    }
     <app-notification-bell />
   }
 </header>

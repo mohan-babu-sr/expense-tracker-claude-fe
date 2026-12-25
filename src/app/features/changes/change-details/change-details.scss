@@ -1,0 +1,73 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.details {
+  @include m.popup;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+
+  @include m.phone {
+    max-height: calc(92dvh - 32px); // the sheet (styles.scss) without its grabber and padding
+  }
+}
+
+.details__title {
+  @include m.popup-title;
+  overflow-wrap: anywhere;
+}
+
+// Up to 100 expenses changed at once: the list scrolls, the title and Close stay in view.
+.details__list {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+}
+
+.details__row {
+  @include m.amount;
+  display: flex;
+  justify-content: space-between;
+  gap: v.$space-3;
+  padding: 11px 14px;
+  font-size: 15px;
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+
+  dt {
+    color: var(--app-muted);
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    min-width: 40%;
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}
+
+.details__note {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.details__actions {
+  @include m.popup-actions;
+}

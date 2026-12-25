@@ -11,6 +11,7 @@ import {
   SavingsGoalInput,
   WithdrawalInput,
 } from '../../shared/models';
+import { onceHeaders } from '../../shared/utils/request-id';
 import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
@@ -87,8 +88,9 @@ export class PlanService {
     return this.http.get<RegularItem[]>(this.itemsUrl);
   }
 
-  createItem(input: RegularItemInput, context?: HttpContext): Observable<RegularItem> {
-    return this.http.post<RegularItem>(this.itemsUrl, input, { context });
+  /** `requestId`: the same for every try, so a repeat makes no second one (R103). */
+  createItem(input: RegularItemInput, requestId: string, context?: HttpContext): Observable<RegularItem> {
+    return this.http.post<RegularItem>(this.itemsUrl, input, { context, headers: onceHeaders(requestId) });
   }
 
   updateItem(id: string, input: RegularItemInput, context?: HttpContext): Observable<RegularItem> {
@@ -104,8 +106,8 @@ export class PlanService {
   }
 
   /** Record a withdrawal; returns the updated savings. 409 NOT_ENOUGH_SAVINGS when it's more than saved. */
-  withdraw(input: WithdrawalInput, context?: HttpContext): Observable<Savings> {
-    return this.http.post<Savings>(`${this.savingsUrl}/withdrawals`, input, { context });
+  withdraw(input: WithdrawalInput, requestId: string, context?: HttpContext): Observable<Savings> {
+    return this.http.post<Savings>(`${this.savingsUrl}/withdrawals`, input, { context, headers: onceHeaders(requestId) });
   }
 
   deleteWithdrawal(id: string): Observable<void> {
@@ -113,8 +115,8 @@ export class PlanService {
   }
 
   /** Record extra income (R20); returns the updated savings. 400 on `date` when it's before the plan start. */
-  addExtraIncome(input: ExtraIncomeInput, context?: HttpContext): Observable<Savings> {
-    return this.http.post<Savings>(`${this.savingsUrl}/extra-income`, input, { context });
+  addExtraIncome(input: ExtraIncomeInput, requestId: string, context?: HttpContext): Observable<Savings> {
+    return this.http.post<Savings>(`${this.savingsUrl}/extra-income`, input, { context, headers: onceHeaders(requestId) });
   }
 
   deleteExtraIncome(id: string): Observable<void> {

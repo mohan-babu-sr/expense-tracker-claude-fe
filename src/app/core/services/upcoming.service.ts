@@ -2,6 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, Subject, tap } from 'rxjs';
 import { Upcoming, UpcomingDoneInput, UpcomingDoneResult, UpcomingInput } from '../../shared/models';
+import { onceHeaders } from '../../shared/utils/request-id';
 import { API_URL } from './api-url';
 
 /** /api/upcoming (R14, design §9.2). */
@@ -18,8 +19,9 @@ export class UpcomingService {
     return this.http.get<Upcoming[]>(this.url, { params: { status }, context });
   }
 
-  create(input: UpcomingInput, context?: HttpContext): Observable<Upcoming> {
-    return this.announce(this.http.post<Upcoming>(this.url, input, { context }));
+  /** `requestId`: the same for every try, so a repeat makes no second one (R103). */
+  create(input: UpcomingInput, requestId: string, context?: HttpContext): Observable<Upcoming> {
+    return this.announce(this.http.post<Upcoming>(this.url, input, { context, headers: onceHeaders(requestId) }));
   }
 
   update(id: string, input: UpcomingInput, context?: HttpContext): Observable<Upcoming> {

@@ -39,6 +39,17 @@
         </a>
       </li>
       <li>
+        <!-- v19.6 (R104 AC12) -->
+        <a class="list-row" routerLink="/changes">
+          <span class="list-row__icon" aria-hidden="true"><mat-icon>history</mat-icon></span>
+          <span class="list-row__text">
+            <span class="hub-label">Changes</span>
+            <span class="hub-hint">Who changed what</span>
+          </span>
+          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+      <li>
         <!-- R74 AC8: straight to its sheet (one tap) -->
         <button type="button" class="list-row" (click)="openNotCounted()">
           <span class="list-row__icon" aria-hidden="true"><mat-icon>money_off</mat-icon></span>

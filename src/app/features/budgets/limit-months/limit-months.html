@@ -1,0 +1,22 @@
+@if (finished()) {
+  <p class="tip">
+    <mat-icon aria-hidden="true">info</mat-icon>
+    <span>Only {{ name() }} changes. It is a finished month, so the app asks before saving.</span>
+  </p>
+} @else {
+  <div class="field">
+    <span class="field__label" id="limit-months-label">For</span>
+    <div class="way" role="group" aria-labelledby="limit-months-label">
+      <button type="button" class="way__option" [attr.aria-pressed]="!only()" (click)="only.set(false)">From {{ name() }} on</button>
+      <button type="button" class="way__option" [attr.aria-pressed]="only()" (click)="only.set(true)">Only {{ name() }}</button>
+    </div>
+  </div>
+  <ul class="effect" aria-label="What each month gets">
+    @for (e of effect(); track $index) {
+      <li class="effect__row">
+        <span class="effect__month">{{ e.month }}</span>
+        <span class="effect__value" [class.effect__value--same]="e.same">{{ e.value }}</span>
+      </li>
+    }
+  </ul>
+}

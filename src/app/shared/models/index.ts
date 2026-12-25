@@ -3,6 +3,7 @@ export * from './admin.model';
 export * from './auth.model';
 export * from './budget.model';
 export * from './category.model';
+export * from './change.model';
 export * from './dashboard.model';
 export * from './expense-filter.model';
 export * from './expense.model';

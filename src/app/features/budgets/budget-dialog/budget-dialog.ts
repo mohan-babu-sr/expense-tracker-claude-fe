@@ -1,27 +1,24 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { BudgetService } from '../../../core/services/budget.service';
-import { NotificationService } from '../../../core/services/notification.service';
-import { BudgetInput, BudgetStatus, Category } from '../../../shared/models';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
+import { Budget, BudgetStatus, Category } from '../../../shared/models';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
+import { LimitForm, LimitFormData, LimitFormResult, limitAmountError } from '../limit-form';
 
-export interface BudgetDialogData {
+export interface BudgetDialogData extends LimitFormData {
   /** Editing this budget; absent = adding a new one. */
   existing?: BudgetStatus;
   categories: Category[];
-  /** Categories that already have a budget — not offered again when adding. */
+  /** Categories that have a budget in this month: not offered again when adding. */
   budgetedCategoryIds: string[];
 }
 
-/** v17.2 (R77 AC4): a removal hands back what was there, so the page can offer Undo. */
-export type BudgetDialogResult = 'saved' | { removed: { previous: BudgetInput } };
-
 /**
- * Set / change / remove a monthly category budget (R8 AC1). Owner only (R15 AC5).
- * A budget has no month: it applies to every month until changed.
- * v3: no "Overall" option — the overall budget is the sum of the member limits (R15 AC3).
+ * Set / change / remove a category budget, from the month on or for that month only (R8 AC1, v19.6 R104 AC1). Owner only (R15 AC5).
+ * v3: no "Overall" option: the overall budget is the sum of the member limits (R15 AC3).
  */
 @Component({
   selector: 'app-budget-dialog',
@@ -29,67 +26,59 @@ export type BudgetDialogResult = 'saved' | { removed: { previous: BudgetInput } 
   templateUrl: './budget-dialog.html',
   styleUrl: './budget-dialog.scss',
 })
-export class BudgetDialog {
-  protected readonly data = inject<BudgetDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<BudgetDialog, BudgetDialogResult>>(MatDialogRef);
+export class BudgetDialog extends LimitForm<BudgetDialogData> {
   private readonly budgetService = inject(BudgetService);
-  private readonly notification = inject(NotificationService);
 
-  protected readonly isEdit = !!this.data.existing;
-  protected readonly busy = signal(false);
+  protected readonly existing = this.data.existing;
+  /** What the later months have; undefined for a new one: the category may still have a budget from next month on. */
+  protected readonly later = this.existing?.normal;
+  protected readonly title = BudgetDialog.titleOf(this.data);
+  protected readonly canRemove = !this.finished && !!this.existing;
 
-  private readonly existingTarget = this.data.existing?.category?.id ?? '';
+  private readonly existingTarget = this.existing?.category?.id ?? '';
 
   protected readonly form = inject(FormBuilder).group({
-    // Target can't be changed while editing — remove and add instead.
-    target: [{ value: this.existingTarget, disabled: this.isEdit }, Validators.required],
-    amount: [this.data.existing?.budget ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
+    // Target can't be changed while editing: remove and add instead.
+    target: [{ value: this.existingTarget, disabled: !!this.existing }, Validators.required],
+    amount: [this.existing?.budget ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
   });
+  private readonly value = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });
+  protected readonly amount = computed(() => Number(this.value().amount) || 0);
 
-  /** Categories without a budget yet (+ the one being edited). */
-  protected readonly categoryOptions = computed(() =>
-    this.data.categories.filter(
-      (c) => !this.data.budgetedCategoryIds.includes(c.id) || c.id === this.existingTarget,
-    ),
-  );
+  protected readonly categoryOptions = this.data.categories.filter((c) => !this.data.budgetedCategoryIds.includes(c.id));
+  protected readonly nothingLeft = !this.existing && this.categoryOptions.length === 0;
 
-  protected readonly nothingLeft = !this.isEdit && this.categoryOptions().length === 0;
+  private static titleOf({ existing }: BudgetDialogData): string {
+    return existing ? `Budget for ${existing.category!.name}` : 'Set budget';
+  }
+
+  static open(popups: ResponsiveDialogService, data: BudgetDialogData): Observable<LimitFormResult | undefined> {
+    return popups.open<BudgetDialog, BudgetDialogData, LimitFormResult>(BudgetDialog, {
+      data,
+      label: this.titleOf(data),
+      labelledBy: 'budget-form-title',
+      autoFocus: data.existing ? 'input' : 'first-tabbable',
+      sheetAutoFocus: 'dialog',
+    });
+  }
 
   protected amountError(): string {
-    const e = this.form.controls.amount.errors;
-    if (e?.['required']) return 'Amount is required';
-    if (e?.['min']) return 'Budget must be greater than 0';
-    if (e?.['decimals']) return 'Use at most 2 decimals (paise)';
-    if (e?.['tooLarge']) return 'Amount is too large (max ₹100 crore)';
-    return 'Enter a valid amount';
+    return limitAmountError(this.form.controls.amount.errors, 'Budget');
   }
 
   protected save(): void {
     if (this.form.invalid || this.busy()) return;
-    const { target, amount } = this.form.getRawValue();
-    this.run(
-      this.budgetService.save({ categoryId: target!, amount: Number(amount) }),
-      this.isEdit ? 'Budget updated' : 'Budget set',
-      'saved',
-    );
+    const id = this.form.getRawValue().target!;
+    const name = this.data.categories.find((c) => c.id === id)?.name ?? this.existing?.category?.name ?? 'this category';
+    this.saveAmount(name, this.amount(), () => this.put(id, this.amount()));
   }
 
-  /** The page shows "Budget removed · Undo" (R77 AC4), so no snackbar here. */
   protected remove(): void {
-    const existing = this.data.existing;
-    if (!existing?.category || this.busy()) return;
-    const previous: BudgetInput = { categoryId: existing.category.id, amount: existing.budget };
-    this.run(this.budgetService.delete(existing.id), null, { removed: { previous } });
+    if (!this.existing || this.busy()) return;
+    this.removeAmount(this.existing.budget, this.existing.normal, this.put(this.existingTarget, null));
   }
 
-  private run(request: Observable<unknown>, message: string | null, result: BudgetDialogResult): void {
-    this.busy.set(true);
-    request.subscribe({
-      next: () => {
-        if (message) this.notification.success(message);
-        this.dialogRef.close(result);
-      },
-      error: () => this.busy.set(false), // snackbar shown by the error interceptor
-    });
+  private put(categoryId: string, amount: number | null): Observable<Budget | null> {
+    return this.budgetService.save({ categoryId, amount, month: this.month, months: this.months() });
   }
 }

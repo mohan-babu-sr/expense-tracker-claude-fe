@@ -18,9 +18,10 @@ and the **admin** manages accounts but never sees a group's money.
 | **Home** | Spending of the month, Safe to spend, own balance, tips, categories, trends, recent expenses. Cards can be moved or hidden; the eye hides all amounts. |
 | **Expenses** | Add one or several, search and filter, select many or all, export to Excel, Undo, duplicate warning. Only the person who spent it can change an expense. |
 | **Upcoming** | Payments to come, with repeat, reminder and Mark done. |
-| **Budgets** | Monthly limits per person and amounts per category, with warnings. |
+| **Budgets** | Limits per person and amounts per category, kept for each month, with warnings. |
 | **Plan** | Salaries (hidden until PIN or Face ID), regular payments with due day and reminder, savings and goal, month notes. |
 | **Categories** | Name, icon, colour, and one category that is left out of the totals. |
+| **Changes** | Who changed or deleted what in the group, with the values before and after. |
 | **Notifications** | The bell lists the last 90 days; phone notifications through Web Push. |
 | **Settings** | Profile and sign-in, members and invites, alerts, appearance (light / dark, three colours), export, delete my account, help. |
 | **Admin** | Users, groups, feedback, activity (backups, daily runs, errors). |
@@ -65,7 +66,7 @@ src/app/
   shared/      Reused: components, directives, pipes, models, utils, styles/ (variables, mixins, theme colours);
                SharedModule exports Angular Material; rich-text/ is a module of its own (only Plan loads it)
   features/    One lazy-loaded module per area: dashboard, expenses, upcoming, budgets, plan, categories,
-               notifications, settings, admin, auth, legal
+               notifications, changes, settings, admin, auth, legal
 public/        Web app manifest, icons, self-hosted fonts, theme-init.js
 scripts/       Builds the two fonts
 ngsw-config.json   Service worker: which files stay on the device

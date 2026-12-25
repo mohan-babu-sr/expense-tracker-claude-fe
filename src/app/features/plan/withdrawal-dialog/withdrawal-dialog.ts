@@ -9,6 +9,8 @@ import { NotificationService } from '../../../core/services/notification.service
 import { PlanService } from '../../../core/services/plan.service';
 import { Savings } from '../../../shared/models';
 import { toIsoDate } from '../../../shared/utils/date.utils';
+import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
+import { saveOnce } from '../../../shared/utils/save-once';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
@@ -35,6 +37,8 @@ export class WithdrawalDialog {
   private readonly notification = inject(NotificationService);
 
   protected readonly busy = signal(false);
+  private readonly lock = lockWhileSaving(this.busy);
+  private readonly once = saveOnce();
   protected readonly today = new Date();
 
   protected readonly form = inject(FormBuilder).group({
@@ -84,7 +88,7 @@ export class WithdrawalDialog {
     const v = this.form.getRawValue();
     this.busy.set(true);
     this.planService
-      .withdraw({ amount: Number(v.amount), date: toIsoDate(v.date!), reason: v.reason!.trim() }, skipErrorSnackbar())
+      .withdraw({ amount: Number(v.amount), date: toIsoDate(v.date!), reason: v.reason!.trim() }, this.once.id, skipErrorSnackbar())
       .subscribe({
         next: (savings) => {
           this.notification.success('Withdrawal recorded');
@@ -93,6 +97,7 @@ export class WithdrawalDialog {
         error: (err: HttpErrorResponse) => {
           this.busy.set(false);
           if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
+          this.once.failed(err);
         },
       });
   }

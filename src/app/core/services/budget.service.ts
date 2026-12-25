@@ -1,7 +1,7 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Budget, BudgetInput, BudgetSummary, MemberBudget, Transfer, TransferInput } from '../../shared/models';
+import { Budget, BudgetInput, BudgetSummary, LimitMonths, MemberBudget, Transfer, TransferInput } from '../../shared/models';
 import { API_URL } from './api-url';
 
 /** /api/budgets (R8, R15). Budgets and limits are written by the owner only, a transfer by one of its two people (R98). */
@@ -15,18 +15,14 @@ export class BudgetService {
     return this.http.get<BudgetSummary>(this.url, { params: month ? { month } : {} });
   }
 
-  /** Create or update a category budget. */
-  save(input: BudgetInput): Observable<Budget> {
-    return this.http.put<Budget>(this.url, input);
+  /** Set, change or (amount null) remove a category budget. */
+  save(input: BudgetInput): Observable<Budget | null> {
+    return this.http.put<Budget | null>(this.url, input);
   }
 
-  /** Set (or clear with null) a member's monthly limit; returns their row for `month` (R15 AC1). */
-  setMemberLimit(userId: string, limit: number | null, month?: string): Observable<MemberBudget> {
-    return this.http.put<MemberBudget>(`${this.url}/members/${userId}`, { limit }, { params: month ? { month } : {} });
-  }
-
-  delete(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.url}/${id}`);
+  /** Set (or clear with null) a member's limit from `month` on or for that month only (R104 AC1); returns their row for it. */
+  setMemberLimit(userId: string, limit: number | null, month: string, months: LimitMonths): Observable<MemberBudget> {
+    return this.http.put<MemberBudget>(`${this.url}/members/${userId}`, { limit, months }, { params: { month } });
   }
 
   addTransfer(input: TransferInput, context?: HttpContext): Observable<Transfer> {

@@ -14,6 +14,7 @@ import { currentMonth } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
+import { saveOnce } from '../../../shared/utils/save-once';
 
 export interface RegularItemDialogData {
   /** Present = edit; absent = add. */
@@ -49,6 +50,7 @@ export class RegularItemDialog {
   protected readonly isEdit = !!this.data.item;
   protected readonly saving = signal(false);
   private readonly lock = lockWhileSaving(this.saving);
+  private readonly once = saveOnce();
   protected readonly everyOptions = REGULAR_EVERY_OPTIONS;
   protected readonly remindOptions = REMIND_OPTIONS;
   protected readonly days = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -133,7 +135,7 @@ export class RegularItemDialog {
     this.saving.set(true);
     const request = this.data.item
       ? this.planService.updateItem(this.data.item.id, input, skipErrorSnackbar())
-      : this.planService.createItem(input, skipErrorSnackbar());
+      : this.planService.createItem(input, this.once.id, skipErrorSnackbar());
     request.subscribe({
       next: (item) => {
         this.notification.success(this.isEdit ? 'Regular item updated' : 'Regular item added');
@@ -142,6 +144,7 @@ export class RegularItemDialog {
       error: (err: HttpErrorResponse) => {
         this.saving.set(false);
         if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
+        this.once.failed(err);
       },
     });
   }

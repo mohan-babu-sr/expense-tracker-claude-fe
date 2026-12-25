@@ -17,10 +17,10 @@ export const LEGAL = {
    * leave group — the version stays 1 (owner 2026-12-18); v17.7 (R82 AC10): feedback, Export my data, feedback kept
    * 12 months — version still 1 (assumed); v17.8 (R83 AC6): backups weekly instead of monthly — version still 1;
    * v17.9 (R84 AC9): the Notifications list, kept 90 days — version still 1; v18.4 (R91): emails about a join request and a
-   * deleted account, how changes are announced — version still 1.
+   * deleted account, how changes are announced — version still 1; v19.4 (R102): visit counts, transfers; v19.6 (R104): the list of changes, kept 12 months — version still 1 (owner 2026-12-25: not live yet).
    * Set to the release date.
    */
-  updated: '2026-12-24',
+  updated: '2026-12-25',
   operator: 'Mohan Babu S R',
   email: 'writeto.mohanbabu@gmail.com', // owner 2026-12-17: changes it before production
   region: 'AWS, Mumbai (ap-south-1)', // owner 2026-12-17

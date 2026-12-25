@@ -1,0 +1,105 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+// The same track as "I got money / I gave money" (transfer-sheet).
+.way {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  padding: 4px;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+.way__option {
+  @include m.motion(background-color, color, box-shadow);
+  min-height: 44px;
+  padding: 0 v.$space-1;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: v.$surface-card;
+    box-shadow: v.$shadow-card;
+    color: var(--mat-sys-on-surface);
+    font-weight: 700;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+}
+
+.effect {
+  margin: 0;
+  padding: 0 v.$space-3;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  list-style: none;
+}
+
+.effect__row {
+  @include m.amount;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-3;
+  min-height: 44px;
+  font: var(--mat-sys-body-medium);
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.effect__month {
+  font-weight: 600;
+}
+
+.effect__value {
+  font-weight: 700;
+  text-align: right;
+}
+
+.effect__value--same {
+  color: var(--mat-sys-on-surface-variant);
+  font-weight: 400;
+}
+
+.tip {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}

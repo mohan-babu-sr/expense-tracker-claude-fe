@@ -43,10 +43,6 @@
   gap: v.$space-2;
   padding: v.$space-4 0;
 
-  app-budget-progress {
-    flex: 1;
-    min-width: 0;
-  }
 }
 
 .budget-card__main {
@@ -270,6 +266,50 @@
 
 .summary-row--danger mat-icon {
   color: v.$budget-danger;
+}
+
+// v19.6 (R104 AC4): a finished month.
+.own-limits {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-4;
+  padding: v.$space-3 14px;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--app-accent);
+  }
+
+  b {
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+// v19.6 (R104 AC3): "Only December · normally ₹9,000".
+.once {
+  @include m.amount;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: v.$space-2 0 0;
+  color: var(--app-accent);
+  font: var(--mat-sys-body-small);
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
 }
 
 // R15 AC5 — members see the page read-only; icon + words (NFR5).

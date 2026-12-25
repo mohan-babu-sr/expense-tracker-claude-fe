@@ -10,6 +10,8 @@ import { PlanService } from '../../../core/services/plan.service';
 import { EXTRA_INCOME_SOURCES } from '../../../shared/constants';
 import { ExtraIncomeSource, Savings } from '../../../shared/models';
 import { monthToDate, toIsoDate } from '../../../shared/utils/date.utils';
+import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
+import { saveOnce } from '../../../shared/utils/save-once';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
@@ -36,6 +38,8 @@ export class ExtraIncomeDialog {
 
   protected readonly sources = EXTRA_INCOME_SOURCES;
   protected readonly busy = signal(false);
+  private readonly lock = lockWhileSaving(this.busy);
+  private readonly once = saveOnce();
   protected readonly today = new Date();
   protected readonly minDate = monthToDate(this.data.planStartMonth);
 
@@ -92,6 +96,7 @@ export class ExtraIncomeDialog {
     this.planService
       .addExtraIncome(
         { amount: Number(v.amount), date: toIsoDate(v.date!), source: v.source!, note: v.note?.trim() || null },
+        this.once.id,
         skipErrorSnackbar(),
       )
       .subscribe({
@@ -102,6 +107,7 @@ export class ExtraIncomeDialog {
         error: (err: HttpErrorResponse) => {
           this.busy.set(false);
           if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
+          this.once.failed(err);
         },
       });
   }

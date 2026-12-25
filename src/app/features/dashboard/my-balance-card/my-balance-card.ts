@@ -62,7 +62,7 @@ export class MyBalanceCard {
       ? { perDay: Math.floor(left / days), days, dueNote: `After setting aside ${dueText} due before month end` }
       : { perDay: 0, days, dueNote: `${dueText} due before month end — more than your balance` };
   });
-  protected readonly others = computed(() => this.members().filter((m) => m.user.id !== this.myId()));
+  protected readonly others = computed(() => this.members().filter((m) => m.user.id !== this.myId() && !m.left));
 
   /** The API sends one decimal (24.3); the chip shows whole percent. */
   protected pct(m: MemberBudget): number {

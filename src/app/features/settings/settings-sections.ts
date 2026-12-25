@@ -108,6 +108,8 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { label: 'Group name', keywords: ['group', 'family', 'rename', 'name'], section: 'members', open: 'group-name', show: (c) => !!c.isOwner },
   { label: 'Group name', keywords: ['group', 'family'], section: 'members', show: (c) => !c.isOwner },
   { label: 'New invite code', keywords: ['new code', 'change code', 'reset code'], section: 'members', open: 'group-code', show: (c) => !!c.isOwner },
+  // v19.6 (R104 AC12)
+  { label: 'Changes', keywords: ['who changed', 'history', 'log', 'deleted', 'edited'], section: 'members', link: { path: '/changes' } },
   { label: 'Not-counted category', keywords: ['not counted', 'exclude', 'totals', 'leave out'], section: 'members', open: 'not-counted' },
   { label: 'Leave group', keywords: ['leave', 'quit', 'exit'], section: 'members', open: 'leave-group' },
   { label: 'Safe to spend', keywords: ['upcoming', 'daily', 'balance', 'due'], section: 'money', open: 'safe-to-spend' },

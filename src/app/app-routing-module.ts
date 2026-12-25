@@ -55,6 +55,13 @@ const routes: Routes = [
     canMatch: [memberGuard],
     loadChildren: () => import('./features/notifications/notifications-module').then((m) => m.NotificationsModule),
   },
+  // v19.6 (R104, design §63.2): opened from Budgets, Plan and Settings › Group — not in the menus.
+  {
+    path: 'changes',
+    title: 'Changes · ExpenseTracker',
+    canMatch: [memberGuard],
+    loadChildren: () => import('./features/changes/changes-module').then((m) => m.ChangesModule),
+  },
   {
     path: 'settings',
     title: 'Settings · ExpenseTracker',

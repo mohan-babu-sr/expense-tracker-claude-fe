@@ -1,17 +1,18 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
-import { Observable, Subscription, filter, map, switchMap } from 'rxjs';
+import { Observable, Subscription, concat, filter, last, map, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { BudgetService } from '../../../core/services/budget.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { BudgetLevel, BudgetStatus, BudgetSummary, Category, MemberBudget, Transfer } from '../../../shared/models';
+import { BudgetLevel, BudgetStatus, BudgetSummary, Category, LimitMonths, MemberBudget, Transfer } from '../../../shared/models';
 import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
-import { BudgetDialog, BudgetDialogData, BudgetDialogResult } from '../budget-dialog/budget-dialog';
-import { MemberLimitDialog, MemberLimitDialogData, MemberLimitDialogResult } from '../member-limit-dialog/member-limit-dialog';
+import { inrExact } from '../../../shared/utils/money';
+import { BudgetDialog } from '../budget-dialog/budget-dialog';
+import { LimitFormResult, RemovedAmount } from '../limit-form';
+import { MemberLimitDialog } from '../member-limit-dialog/member-limit-dialog';
 import { categorySummary, overSubject } from '../category-summary';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
@@ -24,7 +25,7 @@ import { TransferSheet } from '../transfer-sheet/transfer-sheet';
  *  - People · limits: the group total (sum of the member limits, R15 AC3) in the head, then each member's limit,
  *    spent and balance — visible to everyone, "You" first (R15 AC2, AC4),
  *  - Transfers in <month>: money between members, which moves their limits in that month only (v19.0, R98).
- * Limits and budgets have no month — the month only decides which spending and transfers they're compared with.
+ * Every month keeps its own limits and budgets, also of people who have left since (v19.6, R104).
  * Only the owner sees add / edit buttons (R15 AC5); the API enforces it anyway.
  */
 @Component({
@@ -37,7 +38,6 @@ export class BudgetsPage {
   private readonly budgetService = inject(BudgetService);
   private readonly categoryService = inject(CategoryService);
   private readonly auth = inject(AuthService);
-  private readonly dialog = inject(MatDialog);
   private readonly popups = inject(ResponsiveDialogService);
   private readonly notification = inject(NotificationService);
 
@@ -84,10 +84,11 @@ export class BudgetsPage {
 
   protected readonly transfers = computed(() => this.summary()?.transfers ?? []);
   protected readonly monthName = computed(() => new Intl.DateTimeFormat('en-IN', { month: 'long' }).format(monthToDate(this.month())));
+  protected readonly finished = computed(() => this.month() < currentMonth());
   /** R98 AC4: I have a limit and so has somebody else. */
   protected readonly canTransfer = computed(() => {
     const [me, ...others] = this.members();
-    return me?.user.id === this.myId() && me.baseLimit !== null && others.some((m) => m.baseLimit !== null);
+    return me?.user.id === this.myId() && me.baseLimit !== null && others.some((m) => m.baseLimit !== null && !m.left);
   });
 
   constructor() {
@@ -146,60 +147,53 @@ export class BudgetsPage {
     TransferSheet.open(this.popups, { month: this.month(), summary: this.summary()!, transfer }).subscribe(() => this.load());
   }
 
+  /** v19.6 (R104 AC3): "Only December · normally ₹9,000"; null while the later months have the same amount. */
+  protected onlyText(amount: number | null, normal: number | null, nothing: string): string | null {
+    if (this.finished() || amount === normal) return null;
+    return `Only ${this.monthName()} · ${normal === null ? `${nothing} after that` : `normally ${inrExact(normal)}`}`;
+  }
+
   /** Add or edit a category budget (owner only). */
   protected openDialog(existing?: BudgetStatus): void {
-    const data: BudgetDialogData = {
+    BudgetDialog.open(this.popups, {
+      month: this.month(),
       existing,
       // R42 AC3 (v12): the not-counted category can't have a budget (its spending is never tracked).
       categories: this.categories().filter((c) => !c.notCounted),
       budgetedCategoryIds: this.items().map((i) => i.category!.id),
-    };
-    this.dialog
-      .open<BudgetDialog, BudgetDialogData, BudgetDialogResult>(BudgetDialog, {
-        data,
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        autoFocus: existing ? 'input' : 'first-tabbable',
-      })
-      .afterClosed()
-      .pipe(filter(Boolean))
-      .subscribe((result) => {
-        this.load();
-        if (result !== 'saved') this.offerUndo('Budget', () => this.budgetService.save(result.removed.previous));
-      });
+    }).subscribe((result) =>
+      this.afterForm(result, 'Budget', (amount, month, months) => this.budgetService.save({ categoryId: existing!.category!.id, amount, month, months })),
+    );
   }
 
-  /** Set / change / remove a member's monthly limit (owner only). Reloads: the overall total changes too. */
+  /** Set / change / remove a member's limit (owner only). Reloads: the overall total changes too. */
   protected editLimit(member: MemberBudget): void {
-    this.dialog
-      .open<MemberLimitDialog, MemberLimitDialogData, MemberLimitDialogResult>(MemberLimitDialog, {
-        data: { member, isMe: member.user.id === this.myId() },
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        autoFocus: 'input',
-      })
-      .afterClosed()
-      .pipe(filter(Boolean))
-      .subscribe((result) => {
-        this.load();
-        if ('removed' in result) {
-          const previous = result.removed.previous;
-          this.offerUndo('Limit', () => this.budgetService.setMemberLimit(member.user.id, previous));
-        }
-      });
+    MemberLimitDialog.open(this.popups, { month: this.month(), member, isMe: member.user.id === this.myId() }).subscribe((result) =>
+      this.afterForm(result, 'Limit', (amount, month, months) => this.budgetService.setMemberLimit(member.user.id, amount, month, months)),
+    );
   }
 
-  /**
-   * v17.2 (R77 AC4): "Budget removed · Undo" (5 s, like an expense delete). Undo saves the same amount again —
-   * a budget or limit has no month, so putting it back is just setting it.
-   */
-  private offerUndo(what: 'Budget' | 'Limit', restore: () => Observable<unknown>): void {
+  private afterForm(result: LimitFormResult | undefined, what: 'Budget' | 'Limit', put: PutAmount): void {
+    if (!result) return;
+    this.load();
+    if (result === 'saved') return;
+    // v17.2 (R77 AC4): "Budget removed · Undo", like an expense delete.
     this.notification
       .undo(`${what} removed`)
-      .pipe(switchMap(restore))
+      .pipe(switchMap(() => putBack(result.removed, put)))
       .subscribe(() => {
         this.notification.success(`${what} restored`);
         this.load();
       });
   }
+}
+
+type PutAmount = (amount: number, month: string, months: LimitMonths) => Observable<unknown>;
+
+/** Undo of a removal: the later months first (that clears the month's own amount), then the month if it had its own. */
+function putBack({ month, months, previous, normal }: RemovedAmount, put: PutAmount): Observable<unknown> {
+  const steps: Observable<unknown>[] = [];
+  if (normal !== null && (months === 'on' || previous === normal)) steps.push(put(normal, month, 'on'));
+  if (previous !== normal) steps.push(put(previous, month, 'only'));
+  return concat(...steps).pipe(last());
 }

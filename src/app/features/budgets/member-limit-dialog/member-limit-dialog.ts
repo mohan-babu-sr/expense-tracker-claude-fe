@@ -1,24 +1,22 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Observable } from 'rxjs';
 import { BudgetService } from '../../../core/services/budget.service';
-import { NotificationService } from '../../../core/services/notification.service';
+import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 import { MemberBudget } from '../../../shared/models';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
+import { LimitForm, LimitFormData, LimitFormResult, limitAmountError } from '../limit-form';
 
-export interface MemberLimitDialogData {
+export interface MemberLimitDialogData extends LimitFormData {
   member: MemberBudget;
   /** True when the member is the signed-in owner (title says "your"). */
   isMe: boolean;
 }
 
-/** Saved → the member's new row; removed → the limit it had, so the page can offer Undo (v17.2, R77 AC4). */
-export type MemberLimitDialogResult = { saved: MemberBudget } | { removed: { previous: number } };
-
 /**
- * Set / change / remove one member's monthly limit (R15 AC1). Owner only — the page shows the button
- * only to the owner, and the API answers 403 to anyone else (R15 AC5).
- * Same layout as BudgetDialog so both budget dialogs feel the same. "Remove limit" = no limit (null).
+ * Set / change / remove one member's limit, from the month on or for that month only (R15 AC1, v19.6 R104 AC1). Owner only: the page
+ * shows the button only to the owner, and the API answers 403 to anyone else (R15 AC5).
  * It is always the limit the owner set, never the one with this month's transfers (v19.0, R98 AC4).
  */
 @Component({
@@ -27,49 +25,48 @@ export type MemberLimitDialogResult = { saved: MemberBudget } | { removed: { pre
   templateUrl: './member-limit-dialog.html',
   styleUrl: './member-limit-dialog.scss',
 })
-export class MemberLimitDialog {
-  protected readonly data = inject<MemberLimitDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<MemberLimitDialog, MemberLimitDialogResult>>(MatDialogRef);
+export class MemberLimitDialog extends LimitForm<MemberLimitDialogData> {
   private readonly budgetService = inject(BudgetService);
-  private readonly notification = inject(NotificationService);
 
-  protected readonly hasLimit = this.data.member.baseLimit !== null;
-  protected readonly busy = signal(false);
-  protected readonly title = this.data.isMe ? 'Your monthly limit' : `Monthly limit for ${this.data.member.user.name}`;
+  protected readonly title = MemberLimitDialog.titleOf(this.data);
+  protected readonly canRemove = !this.finished && this.data.member.baseLimit !== null;
 
   protected readonly form = inject(FormBuilder).group({
     limit: [this.data.member.baseLimit, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
   });
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly amount = computed(() => Number(this.value().limit) || 0);
+
+  private static titleOf({ isMe, member }: MemberLimitDialogData): string {
+    return isMe ? 'Your limit' : `Limit for ${member.user.name}`;
+  }
+
+  static open(popups: ResponsiveDialogService, data: MemberLimitDialogData): Observable<LimitFormResult | undefined> {
+    return popups.open<MemberLimitDialog, MemberLimitDialogData, LimitFormResult>(MemberLimitDialog, {
+      data,
+      label: this.titleOf(data),
+      labelledBy: 'limit-form-title',
+      autoFocus: 'input',
+      sheetAutoFocus: 'dialog',
+    });
+  }
 
   protected limitError(): string {
-    const e = this.form.controls.limit.errors;
-    if (e?.['required']) return 'Limit is required';
-    if (e?.['min']) return 'Limit must be greater than 0';
-    if (e?.['decimals']) return 'Use at most 2 decimals (paise)';
-    if (e?.['tooLarge']) return 'Amount is too large (max ₹100 crore)';
-    return 'Enter a valid amount';
+    return limitAmountError(this.form.controls.limit.errors, 'Limit');
   }
 
   protected save(): void {
     if (this.form.invalid || this.busy()) return;
-    this.send(Number(this.form.getRawValue().limit), this.hasLimit ? 'Limit updated' : 'Limit set');
+    this.saveAmount(this.data.member.user.name, this.amount(), () => this.put(this.amount()));
   }
 
-  /** The page shows "Limit removed · Undo" (R77 AC4), so no snackbar here. */
   protected remove(): void {
-    const previous = this.data.member.baseLimit;
-    if (previous === null || this.busy()) return;
-    this.send(null, null, previous);
+    const { baseLimit, normal } = this.data.member;
+    if (baseLimit === null || this.busy()) return;
+    this.removeAmount(baseLimit, normal, this.put(null));
   }
 
-  private send(limit: number | null, message: string | null, removed?: number): void {
-    this.busy.set(true);
-    this.budgetService.setMemberLimit(this.data.member.user.id, limit).subscribe({
-      next: (row) => {
-        if (message) this.notification.success(message);
-        this.dialogRef.close(removed === undefined ? { saved: row } : { removed: { previous: removed } });
-      },
-      error: () => this.busy.set(false), // snackbar shown by the error interceptor
-    });
+  private put(limit: number | null): Observable<MemberBudget> {
+    return this.budgetService.setMemberLimit(this.data.member.user.id, limit, this.month, this.months());
   }
 }

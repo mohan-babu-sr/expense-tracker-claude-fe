@@ -98,6 +98,24 @@ export const QUESTIONS: LegalText = {
       ],
     },
     {
+      id: 'limits-per-month',
+      title: 'Does a new limit change the earlier months?',
+      summary: 'No. Each month keeps its own limits and budgets.',
+      full: [
+        'When the owner changes one, the form asks for which months: from this month on, or only this month. After “Only December”, January has the normal amount again.',
+        'The owner can also correct a finished month: open it on Budgets with the arrows. The app asks first, and only that month changes.',
+      ],
+    },
+    {
+      id: 'changes',
+      title: 'Who changed or deleted something?',
+      summary: 'Settings › Changes, or the clock button on Budgets and Plan. Everyone in the group can see it.',
+      full: [
+        'It lists limits, budgets, transfers, savings, income, regular and upcoming payments, and expenses that were changed, deleted or added in someone else’s name. A deleted entry shows what it said.',
+        'Nobody can edit the list. Entries are kept for 12 months. Salaries appear without the amount.',
+      ],
+    },
+    {
       id: 'transfers',
       title: 'Someone in my group gave me money. Where do I put it?',
       summary: 'Budgets › Record transfer. Your limit goes up and theirs goes down by the amount, in that month only.',

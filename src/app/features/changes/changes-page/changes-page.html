@@ -1,0 +1,110 @@
+<!-- v19.6 (R104 AC8–AC12, design §63.2) -->
+@if (layout.isPhone()) {
+  <header class="head">
+    <div class="head__top">
+      <button mat-icon-button type="button" aria-label="Back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
+      <h1 class="head__title">Changes</h1>
+      <app-notification-bell />
+      <app-privacy-toggle />
+    </div>
+    <p class="head__sub">{{ subtitle() }}</p>
+  </header>
+} @else {
+  <app-page-header title="Changes" [subtitle]="subtitle()" />
+}
+
+<mat-chip-listbox class="filters" aria-label="Show" [value]="filter()" [hideSingleSelectionIndicator]="true" (change)="setFilter($event)">
+  @for (f of filters; track f.value) {
+    <mat-chip-option [value]="f.value">{{ f.label }}</mat-chip-option>
+  }
+</mat-chip-listbox>
+
+<div class="part">
+  @if (loaded()) {
+    @if (days().length) {
+      @if (layout.isMobile()) {
+        @for (day of days(); track day.key) {
+          <h2 class="day" [id]="'day-' + day.key">{{ day.label }}</h2>
+          <ul class="list" [attr.aria-labelledby]="'day-' + day.key">
+            @for (r of day.rows; track r.item.id) {
+              <li>
+                <button type="button" class="row" (click)="open(r.item)">
+                  <span class="sq" [class.sq--over]="r.over" aria-hidden="true"><mat-icon>{{ r.icon }}</mat-icon></span>
+                  <span class="row__mid">
+                    <span class="row__title">{{ r.item.who }} {{ r.item.what }}</span>
+                    @if (r.line) {
+                      <span class="row__line">{{ r.line }}</span>
+                    }
+                  </span>
+                  <span class="row__time">{{ r.time }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <table class="table">
+          <caption class="cdk-visually-hidden">
+            Changes, newest first
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="table__time">Time</th>
+              <th scope="col">Who</th>
+              <th scope="col">What</th>
+              <th scope="col">Before</th>
+              <th scope="col">After</th>
+              <th scope="col">More</th>
+              <th scope="col" class="table__go"><span class="cdk-visually-hidden">Open</span></th>
+            </tr>
+          </thead>
+          @for (day of days(); track day.key) {
+            <tbody>
+              <tr class="table__day">
+                <th scope="colgroup" colspan="7">{{ day.label }}</th>
+              </tr>
+              @for (r of day.rows; track r.item.id) {
+                <tr class="table__row" (click)="open(r.item)">
+                  <td class="table__time">{{ r.time }}</td>
+                  <td class="table__who">{{ r.item.who }}</td>
+                  <td>{{ r.item.what }}</td>
+                  <td class="table__muted">{{ r.before }}</td>
+                  <td class="table__after">{{ r.after }}</td>
+                  <td class="table__muted">{{ r.more }}</td>
+                  <td class="table__go">
+                    <!-- The keyboard way in; a click anywhere on the row does the same -->
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [attr.aria-label]="'Details: ' + r.item.who + ' ' + r.item.what + ', ' + day.label + ' ' + r.time"
+                      (click)="$event.stopPropagation(); open(r.item)"
+                    >
+                      <mat-icon>chevron_right</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          }
+        </table>
+      }
+      @if (next(); as before) {
+        <div class="more">
+          <button mat-stroked-button type="button" [disabled]="loadingMore()" (click)="load(before)">{{ loadingMore() ? 'Loading…' : 'Load more' }}</button>
+        </div>
+      }
+    } @else if (filter() === 'all') {
+      <app-empty-state
+        icon="history"
+        title="Nothing yet"
+        message="Changes to limits, budgets, savings, income, regular and upcoming payments, and expenses show up here."
+      />
+    } @else {
+      <app-empty-state icon="history" title="Nothing here" message="No changes of this kind in the last 12 months." />
+    }
+  } @else if (loadError()) {
+    <app-load-error title="Couldn't load the changes" (retry)="load()" />
+  } @else {
+    <app-skeleton page="changes" />
+  }
+</div>

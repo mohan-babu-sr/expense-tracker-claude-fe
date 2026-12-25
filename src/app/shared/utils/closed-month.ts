@@ -10,7 +10,7 @@ export interface MoneyAt {
 }
 
 /** "October" (this year) / "October 2025". */
-function closedMonthName(month: string, currentMonth: string): string {
+export function closedMonthName(month: string, currentMonth: string): string {
   const opts: Intl.DateTimeFormatOptions = month.startsWith(currentMonth.slice(0, 4)) ? { month: 'long' } : { month: 'long', year: 'numeric' };
   return new Intl.DateTimeFormat('en-IN', opts).format(monthToDate(month));
 }

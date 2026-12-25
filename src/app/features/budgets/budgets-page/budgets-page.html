@@ -1,7 +1,7 @@
-<app-page-header title="Budgets">
+<app-page-header title="Budgets" changes="limits">
   <!-- v17.2 (R77 AC1): the two words this page uses, explained once -->
   <p headerLine class="subtitle">
-    A <b>budget</b> is for a category, a <b>limit</b> is for a person. Both repeat every month until you change them.
+    A <b>budget</b> is for a category, a <b>limit</b> is for a person. Each month keeps its own.
   </p>
   <app-month-picker [(month)]="month" />
   @if (isOwner()) {
@@ -13,6 +13,14 @@
 </app-page-header>
 
 @if (summary()) {
+  <!-- v19.6 (R104 AC4) -->
+  @if (finished()) {
+    <p class="own-limits">
+      <mat-icon aria-hidden="true">lock</mat-icon>
+      <span><b>{{ monthName() }} has its own limits.</b> Changes in later months don't alter them.</span>
+    </p>
+  }
+
   <!-- R15 AC5: members see everything, read-only -->
   @if (!isOwner()) {
     <p class="read-only-hint">
@@ -114,9 +122,12 @@
       <ul class="budget-list">
         @for (b of items(); track b.id) {
           <li class="budget-card">
-            <app-budget-progress [spent]="b.spent" [budget]="b.budget" [percent]="b.percent" [status]="b.status" layout="stacked">
-              <app-category-chip [category]="b.category" [wrap]="true" />
-            </app-budget-progress>
+            <div class="budget-card__main">
+              <app-budget-progress [spent]="b.spent" [budget]="b.budget" [percent]="b.percent" [status]="b.status" layout="stacked">
+                <app-category-chip [category]="b.category" [wrap]="true" />
+              </app-budget-progress>
+              <ng-container *ngTemplateOutlet="onlyThisMonth; context: { $implicit: onlyText(b.budget, b.normal, 'no budget') }" />
+            </div>
             @if (isOwner()) {
               <button
                 mat-icon-button
@@ -191,14 +202,16 @@
                 <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
               </app-budget-progress>
               <app-limit-change [member]="m" />
+              <ng-container *ngTemplateOutlet="onlyThisMonth; context: { $implicit: onlyText(m.baseLimit, m.normal, 'no limit') }" />
             </div>
           } @else {
             <div class="no-limit">
               <ng-container *ngTemplateOutlet="person; context: { $implicit: m }" />
               <span class="no-limit__text">Spent {{ m.spent | inrCurrency }} · {{ m.balance | balance }}</span>
+              <ng-container *ngTemplateOutlet="onlyThisMonth; context: { $implicit: onlyText(m.baseLimit, m.normal, 'no limit') }" />
             </div>
           }
-          @if (isOwner()) {
+          @if (isOwner() && !m.left) {
             <!-- v17.2 (R77 AC1): words, not an icon; the spoken name starts with them (NFR5) -->
             <button
               matButton="tonal"
@@ -240,6 +253,13 @@
   <app-skeleton page="budgets" variant="budgets" [count]="3" />
 }
 
+<!-- v19.6 (R104 AC3) -->
+<ng-template #onlyThisMonth let-text>
+  @if (text) {
+    <p class="once"><mat-icon aria-hidden="true">calendar_month</mat-icon><span>{{ text }}</span></p>
+  }
+</ng-template>
+
 <!-- Member name (+ "You" chip) — used both with and without a limit -->
 <!-- v11 (R41 AC4): colour avatar + name, "You" / "Owner" as quiet text — the same height on every card -->
 <ng-template #person let-m>
@@ -247,7 +267,10 @@
     <app-member-avatar [userId]="m.user.id" [name]="m.user.name" size="lg" />
     <span class="person__text">
       <span class="person__name">{{ m.user.name }}</span>
-      @if (m.user.id === myId() || m.user.role === 'owner') {
+      @if (m.left; as left) {
+        <!-- v19.6 (R104 AC5) -->
+        <span class="person__tag">Left the group{{ left.on ? ' on ' + (left.on | date: 'd MMM') : '' }}</span>
+      } @else if (m.user.id === myId() || m.user.role === 'owner') {
         <span class="person__tag">
           {{ m.user.id === myId() ? 'You' : '' }}{{ m.user.id === myId() && m.user.role === 'owner' ? ' · ' : '' }}{{ m.user.role === 'owner' ? 'Owner' : '' }}
         </span>

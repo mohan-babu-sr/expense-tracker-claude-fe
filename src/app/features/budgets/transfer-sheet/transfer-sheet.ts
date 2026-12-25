@@ -94,7 +94,7 @@ export class TransferSheet {
   protected readonly people = computed<PersonChoice[]>(() => {
     const kept = this.existing && this.otherOf(this.existing);
     const list = this.data.summary.members
-      .filter((m) => m.user.id !== this.me.id)
+      .filter((m) => m.user.id !== this.me.id && !m.left)
       .map((m) => ({ id: m.user.id, name: m.user.name, disabled: m.baseLimit === null && m.user.id !== kept?.id }));
     return kept && !list.some((p) => p.id === kept.id) ? [...list, { ...kept, disabled: false }] : list;
   });

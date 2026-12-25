@@ -126,4 +126,23 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Check for update keeps your notifications on',
     'Export also has the monthly limits and regular payments by month',
   ],
+  '19.3': [
+    'Your PIN is safer against many guesses sent at once',
+    'Nothing changes for you: 5 wrong tries still lock for 15 minutes',
+  ],
+  '19.4': [
+    'Privacy policy: names the visit counts and transfers',
+    'When no more emails can be sent today, the app says so',
+    'Email codes are safer against many guesses sent at once',
+  ],
+  '19.5': [
+    'Lost connection while saving? Save again no longer adds it twice',
+    'Works for extra income, withdrawals, upcoming payments and regular items',
+  ],
+  '19.6': [
+    'Limits and budgets are kept for each month: a change leaves earlier months as they were',
+    'Set an amount from this month on, or only for this month',
+    'New page Changes: who changed or deleted what (clock button on Budgets and Plan)',
+    'Export has the limits by month and the list of changes',
+  ],
 };

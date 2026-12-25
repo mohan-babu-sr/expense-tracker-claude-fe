@@ -25,6 +25,8 @@ import { LayoutService } from '../../../core/services/layout.service';
 export class PageHeader {
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
+  /** v19.6 (R104 AC12): a clock button before the bell opens Changes with this filter. */
+  readonly changes = input<'limits' | 'savings'>();
 
   private readonly layout = inject(LayoutService);
   /** The phone's bar layout: the eye and the page's icon button sit on the title row. */

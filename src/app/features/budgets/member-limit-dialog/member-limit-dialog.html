@@ -1,29 +1,25 @@
-<form [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <h2 mat-dialog-title>{{ title }}</h2>
+<form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <h2 class="form__title" id="limit-form-title">{{ title }}</h2>
 
-  <mat-dialog-content class="limit-form">
-    <mat-form-field appearance="outline" floatLabel="always">
-      <mat-label>Monthly limit</mat-label>
-      <span matTextPrefix>₹&nbsp;</span>
-      <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="limit" autocomplete="off" />
-      <mat-hint>Every month starts fresh — no carry-over</mat-hint>
-      @if (form.controls.limit.invalid) {
-        <mat-error>{{ limitError() }}</mat-error>
-      }
-    </mat-form-field>
-  </mat-dialog-content>
+  <div class="form__fields">
+    <div class="field">
+      <label class="field__label" for="limit-amount">Monthly limit</label>
+      <mat-form-field appearance="outline" class="form__amount" subscriptSizing="dynamic">
+        <span matTextPrefix>₹&nbsp;</span>
+        <input matInput id="limit-amount" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="limit" autocomplete="off" />
+        @if (form.controls.limit.invalid) {
+          <mat-error>{{ limitError() }}</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <app-limit-months [month]="month" [(only)]="only" [amount]="amount()" [normal]="data.member.normal" nothing="no limit" />
+  </div>
 
-  <mat-dialog-actions class="limit-form__actions">
-    @if (hasLimit) {
-      <button mat-button type="button" class="limit-form__remove" (click)="remove()" [disabled]="busy()">
-        <mat-icon>delete</mat-icon>
-        Remove limit
-      </button>
+  <div class="form__actions">
+    @if (canRemove) {
+      <button matButton="tonal" type="button" class="form__remove" aria-label="Remove limit" [disabled]="busy()" (click)="remove()">Remove</button>
     }
-    <span class="spacer"></span>
-    <button mat-button type="button" mat-dialog-close>Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">
-      {{ busy() ? 'Saving…' : 'Save' }}
-    </button>
-  </mat-dialog-actions>
+    <button matButton="tonal" type="button" [disabled]="busy()" (click)="close()">Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+  </div>
 </form>

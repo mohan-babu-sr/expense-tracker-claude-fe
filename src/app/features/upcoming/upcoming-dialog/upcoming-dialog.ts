@@ -14,6 +14,7 @@ import { RemindDays, Repeat, Upcoming, UpcomingInput } from '../../../shared/mod
 import { fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
+import { saveOnce } from '../../../shared/utils/save-once';
 
 export interface UpcomingDialogData {
   /** Present = edit; absent = add. */
@@ -46,6 +47,7 @@ export class UpcomingDialog {
   protected readonly isEdit = !!this.data.item;
   protected readonly saving = signal(false);
   private readonly lock = lockWhileSaving(this.saving);
+  private readonly once = saveOnce();
   protected readonly repeatOptions = REPEAT_OPTIONS;
   protected readonly remindOptions = REMIND_OPTIONS;
   protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
@@ -124,7 +126,7 @@ export class UpcomingDialog {
     this.saving.set(true);
     const request = this.data.item
       ? this.upcomingService.update(this.data.item.id, input, skipErrorSnackbar())
-      : this.upcomingService.create(input, skipErrorSnackbar());
+      : this.upcomingService.create(input, this.once.id, skipErrorSnackbar());
 
     request.subscribe({
       next: (saved) => {
@@ -145,6 +147,7 @@ export class UpcomingDialog {
           }
         }
         if (!mapped) this.notification.error(errorMessage(err));
+        this.once.failed(err);
         if (err.error?.code === 'ALREADY_DONE') this.dialogRef.close('reload');
       },
     });
