@@ -41,6 +41,7 @@
       tabindex="-1"
       aria-hidden="true"
       [matDatepicker]="picker"
+      [min]="minDate"
       [max]="maxDate()"
       [value]="dateValue()"
       (dateChange)="picked($event.value)"

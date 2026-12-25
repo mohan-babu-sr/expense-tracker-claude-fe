@@ -6,6 +6,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { RouterModule } from '@angular/router';
 
+import { ConnectionBar } from './layout/connection-bar/connection-bar';
 import { BottomNav } from './layout/bottom-nav/bottom-nav';
 import { NavRail } from './layout/nav-rail/nav-rail';
 import { PrivacyToggleModule } from './layout/privacy-toggle/privacy-toggle-module';
@@ -26,7 +27,7 @@ import { AppLogoModule } from '../shared/components/app-logo/app-logo-module';
  */
 @NgModule({
   // v16.7 (R72 AC5): no phone toolbar any more — the page header carries the eye (PrivacyToggleModule, shared).
-  declarations: [Shell, SideNav, NavRail, BottomNav],
+  declarations: [Shell, SideNav, NavRail, BottomNav, ConnectionBar],
   imports: [
     CommonModule,
     RouterModule,

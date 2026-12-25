@@ -12,6 +12,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { InstallService } from '../../../../core/services/install.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { PasskeyService } from '../../../../core/services/passkey.service';
+import { hasAddSeveralDraft } from '../../../../shared/utils/add-several-drafts';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { EmailDialog } from '../../../../shared/components/email-dialog/email-dialog';
 import { PasskeySetupDialog } from '../../../../shared/components/passkey-setup-dialog/passkey-setup-dialog';
@@ -26,7 +27,7 @@ import { ResponsiveDialogService } from '../../../../core/services/responsive-di
  *   the saved name; Enter saves.
  * - Mobile + group: read-only rows with a Locked pill, one note under them.
  * - Sign-in: Face ID switch (where passkeys work), Change PIN, Email for PIN reset (Verified), then Sign out of all
- *   devices (danger, the existing confirm). The admin: Change password + Sign out of all devices.
+ *   devices (danger, the existing confirm). The admin: Password and admin name + Sign out of all devices.
  */
 @Component({
   selector: 'app-profile-section',
@@ -114,7 +115,9 @@ export class ProfileSection {
   protected signOutAll(): void {
     ConfirmDialog.open(this.dialog, {
       title: 'Sign out of all devices?',
-      message: 'You will be signed out everywhere, including this device, and will need to sign in again on each one.',
+      message:
+        'You will be signed out everywhere, including this device, and will need to sign in again on each one.' +
+        (hasAddSeveralDraft(this.auth.userMe()?.user.id ?? '') ? ' Your unsaved rows in Add several will be deleted.' : ''),
       confirmText: 'Sign out everywhere',
       destructive: true,
     })

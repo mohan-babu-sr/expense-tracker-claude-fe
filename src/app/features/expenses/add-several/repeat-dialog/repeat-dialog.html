@@ -3,11 +3,11 @@
   <div class="repeat__range">
     <label class="repeat__field">
       <span class="repeat__label">From</span>
-      <input class="repeat__date" type="date" [max]="today" [value]="from()" (change)="from.set($any($event.target).value)" />
+      <input class="repeat__date" type="date" [min]="earliest" [max]="today" [value]="from()" (change)="from.set($any($event.target).value)" />
     </label>
     <label class="repeat__field">
       <span class="repeat__label">To</span>
-      <input class="repeat__date" type="date" [max]="today" [value]="to()" (change)="to.set($any($event.target).value)" />
+      <input class="repeat__date" type="date" [min]="earliest" [max]="today" [value]="to()" (change)="to.set($any($event.target).value)" />
     </label>
   </div>
   @if (rangeError(); as e) {

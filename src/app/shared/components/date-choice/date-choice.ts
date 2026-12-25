@@ -4,7 +4,7 @@ import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import type { MatDatepicker } from '@angular/material/datepicker';
 import { DateSheet } from '../date-sheet/date-sheet';
 import { LayoutService } from '../../../core/services/layout.service';
-import { addDaysIso, fromIsoDate, toIsoDate, todayIso } from '../../utils/date.utils';
+import { EARLIEST_DATE, addDaysIso, fromIsoDate, toIsoDate, todayIso } from '../../utils/date.utils';
 
 /**
  * The one date control for adding / editing an expense (T205): **Today · Yesterday · 📅 pick** — the two common
@@ -36,6 +36,7 @@ export class DateChoice implements ControlValueAccessor {
   protected readonly yesterday = addDaysIso(this.today, -1);
   protected readonly value = signal('');
   protected readonly disabled = signal(false);
+  protected readonly minDate = fromIsoDate(EARLIEST_DATE);
   protected readonly maxDate = computed(() => fromIsoDate(this.max()));
   protected readonly dateValue = computed(() => (this.value() ? fromIsoDate(this.value()) : null));
   /** A day other than today / yesterday is chosen — the 📅 button shows it. */
@@ -67,7 +68,7 @@ export class DateChoice implements ControlValueAccessor {
   }
 
   protected choose(iso: string): void {
-    if (this.disabled() || iso > this.max()) return;
+    if (this.disabled() || iso > this.max() || iso < EARLIEST_DATE) return;
     this.value.set(iso);
     this.onChange(iso);
     this.onTouched();

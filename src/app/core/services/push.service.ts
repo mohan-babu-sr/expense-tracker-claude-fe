@@ -140,7 +140,7 @@ export class PushService {
   /** PUT /me/notify — account-wide choices (R28 AC2). */
   async savePrefs(prefs: NotifyPrefs): Promise<void> {
     const saved = await firstValueFrom(this.http.put<NotifyPrefs>(`${API_URL}/me/notify`, prefs));
-    this.auth.setNotify(saved);
+    this.auth.patchUser({ notify: saved });
   }
 
   /** This device's endpoint, for sign-out (the server then stops sending here, R28 AC7). */

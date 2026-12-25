@@ -58,7 +58,7 @@ export class QuickAdd {
 
   private readonly me = inject(AuthService).userMe()?.user.id ?? '';
   protected readonly today = new Date();
-  protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] as Category[] });
+  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] as Category[] });
   protected readonly excludedId = this.group.excludedCategoryId;
   protected readonly members = this.group.members;
 

@@ -30,7 +30,7 @@ export class FilterPanel {
   protected readonly paymentMethods = PAYMENT_METHODS;
   protected readonly members = this.group.members;
   protected readonly showCounted = computed(() => !!this.group.excludedCategoryId());
-  protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   protected readonly filter = toSignal(this.filters.filter$, { initialValue: defaultFilter() });
   protected readonly canClear = computed(() => {
     const f = this.filter();

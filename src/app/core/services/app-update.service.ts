@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { NavigationError, Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 import { filter } from 'rxjs';
+import { AuthService } from './auth.service';
 import { NotificationService } from './notification.service';
 
 /**
@@ -19,6 +20,7 @@ export class AppUpdateService {
   private readonly notification = inject(NotificationService);
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   private started = false;
   /** v16.9 (R74 AC12): a newer version is downloaded and waits for a reload — Help & about says so. */
   readonly updateReady = signal(false);
@@ -28,6 +30,7 @@ export class AppUpdateService {
     this.started = true;
     // v19.2 (design §59.3): a page's code could not be fetched (offline, or gone after a deploy) → said, never a dead tap.
     this.router.events.pipe(filter((e) => e instanceof NavigationError)).subscribe((e) => {
+      if (this.auth.unreachable()) return; // the guards refused every page: the no-connection page says why (R108)
       this.notification.prompt("This page couldn't load", 'Reload').subscribe(() => this.document.location.assign(e.url));
     });
     if (!this.swUpdate.isEnabled) return;

@@ -56,7 +56,7 @@ export class ExpenseFilters {
     { value: 'yes', label: 'Counted' },
     { value: 'no', label: 'Not counted' },
   ];
-  protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   protected readonly today = new Date();
   protected readonly maxMonth = currentMonth();
 

@@ -48,6 +48,8 @@ function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
       return { icon: 'person_add', tone: 'accent' };
     case 'transfer': // v19.0 (R98 AC5)
       return { icon: 'swap_horiz', tone: 'accent' };
+    case 'expense': // v19.7 (R105 AC4)
+      return { icon: 'receipt_long', tone: 'accent' };
     default:
       return { icon: 'verified_user', tone: 'accent' };
   }

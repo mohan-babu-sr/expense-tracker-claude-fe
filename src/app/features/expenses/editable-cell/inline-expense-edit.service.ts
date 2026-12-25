@@ -38,7 +38,7 @@ export class InlineExpenseEdit {
   private readonly layout = inject(LayoutService);
   private readonly notification = inject(NotificationService);
   /** The group's categories — the picker's list and names for the confirm. */
-  readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   /** Saved or undone → the page reloads the list and totals (R59 AC5). */
   readonly changed$ = new Subject<void>();
 

@@ -42,7 +42,7 @@ export class NotCountedSheet {
   protected readonly isOwner = inject(AuthService).isOwner;
   protected readonly excludeOn = this.groupService.excludeNotCounted;
   protected readonly saving = signal(false);
-  private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   /** null = none chosen; '' while the categories are still loading. */
   protected readonly name = computed(() => {
     const id = this.groupService.notCountedCategoryId();

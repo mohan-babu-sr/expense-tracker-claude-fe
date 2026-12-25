@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
+import { MatSelect } from '@angular/material/select';
 import { Observable } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
@@ -11,7 +12,7 @@ import { NotificationService } from '../../../core/services/notification.service
 import { UpcomingService } from '../../../core/services/upcoming.service';
 import { REMIND_OPTIONS, REPEAT_OPTIONS } from '../../../shared/constants';
 import { RemindDays, Repeat, Upcoming, UpcomingInput } from '../../../shared/models';
-import { fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
+import { EARLIEST_DATE, fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
 import { saveOnce } from '../../../shared/utils/save-once';
@@ -50,8 +51,9 @@ export class UpcomingDialog {
   private readonly once = saveOnce();
   protected readonly repeatOptions = REPEAT_OPTIONS;
   protected readonly remindOptions = REMIND_OPTIONS;
-  protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
 
+  protected readonly minDate = fromIsoDate(EARLIEST_DATE); // R106 AC7
   protected readonly form = inject(FormBuilder).group({
     title: [this.data.item?.title ?? '', [Validators.required, Validators.maxLength(60)]],
     categoryId: [this.data.item?.categoryId ?? '', Validators.required],
@@ -66,6 +68,18 @@ export class UpcomingDialog {
     initialValue: this.form.controls.categoryId.value,
   });
   protected readonly selectedCategory = computed(() => this.categories().find((c) => c.id === this.categoryIdValue()));
+
+  /** v19.9: Category tapped before the categories have loaded (an empty list does not open) → it opens when they are there. */
+  protected categoryWanted = false;
+  private readonly categorySelect = viewChild<MatSelect>('categorySelect');
+
+  constructor() {
+    afterRenderEffect(() => {
+      if (!this.categories().length || !this.categoryWanted) return;
+      this.categoryWanted = false;
+      this.categorySelect()?.open();
+    });
+  }
 
   /** Laptop / tablet: 520px dialog. Phone: full-screen (R14 AC4 → R1 AC4; R45 AC3). Emits the saved item, or 'delete'. */
   static open(dialog: MatDialog, fullScreen: boolean, data: UpcomingDialogData = {}): Observable<UpcomingDialogResult | undefined> {
@@ -94,6 +108,7 @@ export class UpcomingDialog {
         return 'Choose a category';
       case 'dueDate':
         if (e['matDatepickerParse']) return 'Enter a date as dd/mm/yyyy';
+        if (e['matDatepickerMin']) return 'Pick a date from the year 2000 on';
         return 'Due date is required';
       case 'note':
         return 'At most 200 characters';

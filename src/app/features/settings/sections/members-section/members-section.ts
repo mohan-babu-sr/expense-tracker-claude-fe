@@ -171,7 +171,7 @@ export class MembersSection {
   }
 
   // ---- Not-counted category (R74 AC8; R42 / R43 AC1) ----
-  private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   protected readonly notCountedValue = computed(() =>
     notCountedValue(this.groupService.excludeNotCounted(), this.groupService.notCountedCategoryId(), this.categories()),
   );

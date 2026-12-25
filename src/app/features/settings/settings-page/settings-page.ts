@@ -8,6 +8,7 @@ import { GroupService } from '../../../core/services/group.service';
 import { InstallService } from '../../../core/services/install.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { PasskeyService } from '../../../core/services/passkey.service';
+import { SignOutService } from '../../../core/services/sign-out.service';
 import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
 import { ChangePinDialog } from '../change-pin-dialog/change-pin-dialog';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
@@ -44,6 +45,7 @@ export class SettingsPage {
   private readonly route = inject(ActivatedRoute);
   private readonly popups = inject(ResponsiveDialogService);
   private readonly groupService = inject(GroupService);
+  private readonly signOuts = inject(SignOutService);
 
   /** Laptop = list + pane; phone and tablet (the rail leaves too little width) = hub + sub-pages (§34.5). */
   private readonly layout = inject(LayoutService);
@@ -90,7 +92,7 @@ export class SettingsPage {
   }
 
   protected signOut(): void {
-    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/welcome'));
+    this.signOuts.signOut();
   }
 
   /**

@@ -23,12 +23,15 @@ export interface Upcoming {
   doneAt: string | null;
   /** Missing on items marked done before v18.1. */
   outcome?: UpcomingOutcome;
-  /** The amount that was really paid, when it was added to Expenses. */
+  /** The amount that was really paid, when it was added to Expenses or differs from Plan › Regular. */
   paidAmount?: number;
   /** R87 AC6: 0 = Off; missing from an older server = 3. */
   remindDays?: RemindDays;
-  /** Open ones: the same bill in Plan › Regular that month (R89 AC11); `canTick` false = that month hasn't started. */
-  regular?: { name: string; canTick: boolean } | null;
+  /**
+   * Open ones: the same bill in Plan › Regular that month (R89 AC11); `canTick` false = that month hasn't started. v19.7 (R105 AC5; missing
+   * from an older server): the amount planned for `month`, and whether it is marked paid already.
+   */
+  regular?: { name: string; canTick: boolean; month?: string; amount?: number; paid?: boolean } | null;
   /** Done ones that I marked done a moment ago: Undo works until then (R90 AC1). */
   undoUntil?: string;
   createdAt: string;
@@ -41,6 +44,8 @@ export type UpcomingOutcome = 'added' | 'not_counted' | 'not_added' | 'skipped' 
 /** Body of POST /upcoming/:id/done; `expense` for `added` and `not_counted`. */
 export interface UpcomingDoneInput {
   outcome: UpcomingOutcome;
+  /** `regular` only: what was really paid (R105 AC5). */
+  regularAmount?: number;
   expense?: { amount: number; date: string; userId: string; allowDuplicate?: boolean };
 }
 

@@ -8,35 +8,46 @@ import { PushService } from '../../core/services/push.service';
 import { SetupReturnService } from '../../core/services/setup-return.service';
 import { AddExpenseFlow } from '../../shared/components/expense-form-dialog/add-expense-flow.service';
 import { SalaryDialog } from '../../shared/components/salary-dialog/salary-dialog';
-import { SetupStatus } from '../../shared/models';
+import { SetupStatus, SetupStepId, UserSetup } from '../../shared/models';
 import { currentMonth } from '../../shared/utils/date.utils';
 import { celebrateOnce } from '../../shared/utils/motion';
-import { readJson, readText, writeJson, writeText } from '../../shared/utils/storage';
+import { readJson, readText, removeKey, writeJson, writeText } from '../../shared/utils/storage';
 import { DashboardLayoutService } from './dashboard-layout.service';
 import { HomeMonth } from './home-month';
-import { SetupStep, SetupStepId } from './setup-card/setup-card';
+import { SetupStep } from './setup-card/setup-card';
 
 /**
- * v14.1 (R52 AC3): the checklist's state on this device, per group — 'open' (seen with steps left), 'done' (finished;
- * celebrated if it was seen open) or 'hidden' (Hide checklist). Missing = never shown here.
+ * The checklist's state (R52 AC3): 'open' (seen with steps left), 'done' (finished; celebrated if it was seen open) or 'hidden' (Hide
+ * checklist). null = never shown. v19.7 (R105, design §64): kept with the account, so a new device doesn't ask again.
  */
-type SetupState = 'open' | 'done' | 'hidden';
-const stateKey = (groupId: string) => `expense-tracker.setup.${groupId}`;
+type SetupState = UserSetup['state'];
+interface Kept {
+  state: SetupState | null;
+  skipped: SetupStepId[];
+}
 
-/** v16.8 (R73 AC6): the steps I skipped on this device (per group). */
+/** On the device: what was kept before v19.7, or what could not be saved yet. */
+const stateKey = (groupId: string) => `expense-tracker.setup.${groupId}`;
 const skipKey = (groupId: string) => `expense-tracker.setup-skip.${groupId}`;
 
-function readSkipped(groupId: string): SetupStepId[] {
-  const v = readJson(skipKey(groupId));
-  return Array.isArray(v) ? v.filter((x): x is SetupStepId => typeof x === 'string') : [];
-}
+const STEP_IDS: readonly string[] = ['salary', 'expense', 'limits', 'regular', 'goal', 'reminders'] satisfies SetupStepId[];
 
-function readState(groupId: string): SetupState | null {
+/** null = nothing on this device. */
+function readDevice(groupId: string): Kept | null {
   const v = readText(stateKey(groupId));
-  return v === 'open' || v === 'done' || v === 'hidden' ? v : null;
+  const state = v === 'open' || v === 'done' || v === 'hidden' ? v : null;
+  const steps = readJson(skipKey(groupId));
+  const skipped = Array.isArray(steps) ? steps.filter((x): x is SetupStepId => STEP_IDS.includes(x)) : [];
+  return state || skipped.length ? { state, skipped } : null;
 }
 
-/** Home's Get started checklist (R52): its steps, what each button does, and what this device remembers of it. */
+/** AC3: finished or hidden anywhere beats open; skips are added up. */
+function join(account: Kept | null, device: Kept): Kept {
+  const closed = [account?.state, device.state].find((s) => s === 'done' || s === 'hidden');
+  return { state: closed ?? account?.state ?? device.state, skipped: [...new Set([...(account?.skipped ?? []), ...device.skipped])] };
+}
+
+/** Home's Get started checklist (R52): its steps, what each button does, and how this member left it. */
 @Injectable()
 export class HomeSetup {
   private readonly dashboardService = inject(DashboardService);
@@ -53,6 +64,7 @@ export class HomeSetup {
   private readonly setupReturn = inject(SetupReturnService);
   private readonly status = signal<SetupStatus | null>(null);
   private request?: Subscription;
+  private saving?: Subscription;
   private readonly state = signal<SetupState | null>(null);
   private readonly skipped = signal<SetupStepId[]>([]);
   readonly celebrate = signal(false);
@@ -85,12 +97,17 @@ export class HomeSetup {
   readonly shown = computed(() => this.steps().length > 0 && !this.allDone() && this.state() !== 'hidden');
 
   constructor() {
-    // R52: the checklist's device state for this group, then its steps (not fetched once finished or hidden).
+    // R52: how the list was left for this group, then its steps (not fetched once finished or hidden).
     effect(() => {
       const group = this.groupId();
       untracked(() => {
-        this.state.set(group ? readState(group) : null);
-        this.skipped.set(group ? readSkipped(group) : []);
+        const mine = this.auth.userMe()?.user.setup;
+        const account = mine && mine.groupId === group ? mine : null;
+        const device = group ? readDevice(group) : null;
+        const kept = device ? join(account, device) : account;
+        this.state.set(kept?.state ?? null);
+        this.skipped.set(kept?.skipped ?? []);
+        if (device) this.save();
       });
     });
     effect(() => {
@@ -103,7 +120,7 @@ export class HomeSetup {
         this.request = this.dashboardService.setup().subscribe((st) => this.status.set(st));
       });
     });
-    // R52 AC3: finished → confetti once (only if this device saw it unfinished) and the card goes for good.
+    // R52 AC3: finished → confetti once (only if it was seen unfinished) and the card goes for good.
     effect(() => {
       const steps = this.steps();
       const state = untracked(() => this.state());
@@ -151,20 +168,36 @@ export class HomeSetup {
     }
   }
 
-  /** R73 AC6: Skip / Undo a step — kept on this device for this group. */
+  /** R73 AC6: Skip / Undo a step. */
   skip(step: SetupStepId, skip: boolean): void {
-    const next = skip ? [...new Set([...this.skipped(), step])] : this.skipped().filter((s) => s !== step);
-    this.skipped.set(next);
-    writeJson(skipKey(this.groupId()), next);
+    this.skipped.update((list) => (skip ? [...new Set([...list, step])] : list.filter((s) => s !== step)));
+    this.save();
   }
 
-  /** ⋯ → Hide checklist (R52 AC3): gone on this device. */
+  /** ⋯ → Hide checklist (R52 AC3): gone, on every device (R105 AC2). */
   hide(): void {
     this.saveState('hidden');
   }
 
   private saveState(state: SetupState): void {
     this.state.set(state);
-    writeText(stateKey(this.groupId()), state);
+    this.save();
+  }
+
+  /** To the account. The device has it until that worked: an offline Skip is tried again the next time Home opens. */
+  private save(): void {
+    const group = this.groupId();
+    const kept = { state: this.state() ?? 'open', skipped: this.skipped() };
+    writeText(stateKey(group), kept.state);
+    writeJson(skipKey(group), kept.skipped);
+    this.saving?.unsubscribe(); // only the latest counts
+    this.saving = this.dashboardService.saveSetup(kept).subscribe({
+      next: (setup) => {
+        this.auth.patchUser({ setup });
+        removeKey(stateKey(group));
+        removeKey(skipKey(group));
+      },
+      error: () => this.auth.patchUser({ setup: { groupId: group, ...kept } }), // for this visit
+    });
   }
 }

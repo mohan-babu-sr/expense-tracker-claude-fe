@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
-import { toIsoDate } from '../../../shared/utils/date.utils';
+import { EARLIEST_DATE, fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
 
 export interface BulkDateData {
   count: number;
@@ -19,6 +19,7 @@ export class BulkDateDialog {
   protected readonly data = inject<BulkDateData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<BulkDateDialog, string>>(MatDialogRef);
   protected readonly today = new Date();
+  protected readonly minDate = fromIsoDate(EARLIEST_DATE);
   protected readonly date = new FormControl<Date | null>(null, Validators.required);
 
   static open(dialog: MatDialog, data: BulkDateData): Observable<string | undefined> {

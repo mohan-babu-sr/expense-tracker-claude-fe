@@ -14,7 +14,7 @@
 
     <mat-form-field appearance="outline">
       <mat-label>Date</mat-label>
-      <input matInput [matDatepicker]="picker" [max]="today" formControlName="date" placeholder="dd/mm/yyyy" />
+      <input matInput [matDatepicker]="picker" [min]="minDate" [max]="today" formControlName="date" placeholder="dd/mm/yyyy" />
       <mat-datepicker-toggle matIconSuffix [for]="picker" />
       <mat-datepicker #picker />
       @if (form.controls.date.invalid) {

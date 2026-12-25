@@ -15,6 +15,7 @@ import {
   MAT_DATE_LOCALE,
   provideNativeDateAdapter,
 } from '@angular/material/core';
+import { MatIconModule } from '@angular/material/icon';
 import { BrowserModule } from '@angular/platform-browser';
 import { provideServiceWorker } from '@angular/service-worker';
 
@@ -25,17 +26,19 @@ import { IndianDateAdapter } from './core/date/indian-date-adapter';
 import { loadHomeEarly } from './core/home-code';
 import { errorInterceptor } from './core/interceptors/error.interceptor';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
+import { NoConnection } from './core/no-connection/no-connection';
 import { AppUpdateService } from './core/services/app-update.service';
 import { AuthService } from './core/services/auth.service';
 import { InstallService } from './core/services/install.service';
 import { NoteDraftSync } from './core/services/note-draft-sync.service';
 import { PushService } from './core/services/push.service';
+import { AppLogoModule } from './shared/components/app-logo/app-logo-module';
 // Indian number/date formats for pipes: 1,23,456.00 and dd/MM/yyyy (scope decision: INR only).
 registerLocaleData(localeEnIn);
 
 @NgModule({
-  declarations: [App],
-  imports: [BrowserModule, AppRoutingModule, CoreModule],
+  declarations: [App, NoConnection],
+  imports: [BrowserModule, AppRoutingModule, CoreModule, AppLogoModule, MatIconModule],
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),

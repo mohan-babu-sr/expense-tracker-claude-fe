@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
@@ -12,9 +12,11 @@ import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { ExpenseSaver } from '../../../shared/components/expense-form/expense-saver.service';
 import { Upcoming, UpcomingDoneInput, UpcomingDoneResult, UpcomingOutcome } from '../../../shared/models';
-import { todayIso } from '../../../shared/utils/date.utils';
+import { closedMonthName, closedMonthSavingsEffect } from '../../../shared/utils/closed-month';
+import { currentMonth, todayIso } from '../../../shared/utils/date.utils';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
@@ -24,7 +26,8 @@ export type MarkDoneResult = UpcomingDoneResult | 'reload';
 
 /**
  * "Mark done" (R87 AC2–AC3, design §47.4): Add to Expenses · Add, not counted · Don't add · Skip this time. v18.2 (R89
- * AC11): the same bill in Plan › Regular → "Already in Regular" first and chosen, or it would count twice. It stays open
+ * AC11): the same bill in Plan › Regular → "Already in Regular" first and chosen, or it would count twice; v19.7 (R105 AC5): with
+ * the amount paid, when it wasn't the planned one. It stays open
  * while saving, so the salary / possible-duplicate questions come on top and nothing typed is lost.
  * Bottom sheet on the phone, dialog elsewhere (the house opener).
  */
@@ -38,6 +41,7 @@ export class MarkDoneSheet {
   private readonly upcoming = inject(UpcomingService);
   private readonly saver = inject(ExpenseSaver);
   private readonly notification = inject(NotificationService);
+  private readonly dialog = inject(MatDialog);
   private readonly group = inject(GroupService);
   private readonly dialogRef = inject<MatDialogRef<MarkDoneSheet, MarkDoneResult>>(MatDialogRef, { optional: true });
   private readonly sheetRef = inject<MatBottomSheetRef<MarkDoneSheet, MarkDoneResult>>(MatBottomSheetRef, { optional: true });
@@ -49,7 +53,11 @@ export class MarkDoneSheet {
   protected readonly outcome = signal<UpcomingOutcome>(this.item.regular ? 'regular' : 'added');
   protected readonly adds = computed(() => this.outcome() === 'added' || this.outcome() === 'not_counted');
 
-  private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  /** R105 AC5: this month's row in Plan › Regular that gets the amount paid; null = nothing to ask. */
+  protected readonly planned = this.plannedRow();
+  protected readonly asksPlanned = computed(() => this.outcome() === 'regular' && !!this.planned);
+
+  private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
 
   /** "Add, not counted" only while the group leaves a category out of totals (R42, R43 AC1) and this isn't in it already. */
   protected readonly options = computed<{ value: UpcomingOutcome; label: string; sub: string }[]>(() => {
@@ -85,7 +93,18 @@ export class MarkDoneSheet {
     });
   }
 
-  private regularSub({ name, canTick }: NonNullable<Upcoming['regular']>): string {
+  private plannedRow(): { name: string; amount: number; month: string; monthName: string } | null {
+    const r = this.item.regular;
+    if (!r?.canTick || r.paid || r.amount === undefined || !r.month) return null;
+    return { name: r.name, amount: r.amount, month: r.month, monthName: closedMonthName(r.month, currentMonth()) };
+  }
+
+  protected usePlanned(): void {
+    this.form.controls.amount.setValue(this.planned!.amount);
+  }
+
+  private regularSub({ name, canTick, paid }: NonNullable<Upcoming['regular']>): string {
+    if (paid) return `Not added to Expenses. ${name} is marked paid in Plan already`;
     return canTick
       ? `Marks ${name} paid in Plan. Not added to Expenses, so it isn't counted twice`
       : `Not added to Expenses. Mark ${name} paid in Plan when that month starts`;
@@ -99,16 +118,28 @@ export class MarkDoneSheet {
     return e['decimals'] ? 'Use at most 2 decimals' : 'More than 0';
   }
 
-  protected save(): void {
+  /** @param confirmed true once the person said "Save anyway" for a closed month (R31). */
+  protected save(confirmed = false): void {
     if (this.saving()) return;
     const outcome = this.outcome();
-    if (this.adds() && this.form.invalid) {
+    const planned = this.asksPlanned() ? this.planned : null;
+    if (this.adds() ? this.form.invalid : planned && this.form.controls.amount.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const { amount, date, userId } = this.form.getRawValue();
+    // R31: another amount in a month that is over changes its savings → ask first.
+    const effect = planned && closedMonthSavingsEffect(planned.month, planned.amount - Number(amount), currentMonth());
+    if (effect && !confirmed) {
+      ConfirmDialog.open(this.dialog, { title: 'Change a closed month?', message: effect, confirmText: 'Save anyway', destructive: false })
+        .subscribe((ok) => ok && this.save(true));
+      return;
+    }
+    const input: UpcomingDoneInput = this.adds()
+      ? { outcome, expense: { amount: Number(amount), date, userId } }
+      : { outcome, ...(planned && { regularAmount: Number(amount) }) };
     this.busy(true);
-    this.send(this.adds() ? { outcome, expense: { amount: Number(amount), date, userId } } : { outcome }).subscribe({
+    this.send(input).subscribe({
       next: (result) => {
         this.busy(false);
         if (result) this.close(result);
@@ -138,7 +169,7 @@ export class MarkDoneSheet {
   /** The API's names are nested ("expense.amount"); the form's aren't. */
   private unprefixed(err: HttpErrorResponse): HttpErrorResponse {
     const errors = Object.fromEntries(
-      Object.entries((err.error?.errors ?? {}) as Record<string, string>).map(([k, v]) => [k.replace(/^expense\./, ''), v]),
+      Object.entries((err.error?.errors ?? {}) as Record<string, string>).map(([k, v]) => [k.replace(/^expense\.|^regularA/, (m) => (m === 'regularA' ? 'a' : '')), v]),
     );
     return new HttpErrorResponse({ error: { ...err.error, errors }, status: err.status });
   }

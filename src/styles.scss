@@ -126,8 +126,6 @@ html {
   --app-ink: #{pair(v.$neutrals, ink)};
   --app-muted: #{pair(v.$neutrals, muted)};
   --app-line: #{pair(v.$neutrals, line)};
-  --app-off: #{pair(v.$neutrals, off)};
-  --app-nav: #{pair(v.$neutrals, nav)};
   // Status (DESIGN.md §2.3) — fixed in every colour theme; always with a word or an icon (NFR5).
   @each $name, $c in v.$status {
     --app-#{$name}: light-dark(#{list.nth($c, 1)}, #{list.nth($c, 3)});
@@ -696,12 +694,6 @@ canvas {
   display: inline-flex;
   margin-left: auto;
   color: var(--mat-sys-primary);
-}
-
-.filter-menu__member {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-2;
 }
 
 // v16.6 (R71 AC1, DESIGN.md §6.5): every bottom sheet shows the 40×4 grabber; top corners 28, bottom 0.

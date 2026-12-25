@@ -173,7 +173,7 @@ export class UpcomingPage {
   protected undo(item: Upcoming): void {
     this.upcomingService.undoDone(item.id).subscribe({
       next: () => {
-        if (item.paidAmount !== undefined) this.expenseEvents.notifyChanged();
+        if (item.outcome !== 'regular' && item.paidAmount !== undefined) this.expenseEvents.notifyChanged();
         this.notification.success('Undone: the payment is open again');
         this.load();
       },

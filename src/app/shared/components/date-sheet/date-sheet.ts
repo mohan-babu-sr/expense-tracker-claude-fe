@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { Observable } from 'rxjs';
-import { fromIsoDate, toIsoDate } from '../../utils/date.utils';
+import { EARLIEST_DATE, fromIsoDate, toIsoDate } from '../../utils/date.utils';
 
 export interface DateSheetData {
   /** The chosen day now (ISO), if any — the calendar opens on it. */
@@ -25,6 +25,7 @@ export class DateSheet {
   private readonly ref = inject(MatBottomSheetRef<DateSheet, string>);
   private readonly data = inject<DateSheetData>(MAT_BOTTOM_SHEET_DATA);
 
+  protected readonly minDate = fromIsoDate(EARLIEST_DATE);
   protected readonly maxDate = fromIsoDate(this.data.max);
   protected readonly selected = signal<Date | null>(this.data.value ? fromIsoDate(this.data.value) : null);
   protected readonly startAt = this.selected() ?? this.maxDate;

@@ -56,6 +56,8 @@ export interface Transfer {
   /** `YYYY-MM-DD`. */
   date: string;
   note?: string;
+  /** v19.8 (R106 AC8): neither of them is active in the group any more → the owner may delete it. */
+  bothLeft?: boolean;
 }
 
 /** Body of POST / PUT /budgets/transfers; one of the two is the signed-in member. */

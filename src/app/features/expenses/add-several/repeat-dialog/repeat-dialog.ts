@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
-import { fromIsoDate, todayIso } from '../../../../shared/utils/date.utils';
+import { EARLIEST_DATE, fromIsoDate, todayIso } from '../../../../shared/utils/date.utils';
 import { RepeatMode, daysBetween, repeatDates } from '../repeat-rows';
 
 export interface RepeatDialogData {
@@ -34,6 +34,7 @@ export class RepeatDialog {
   protected readonly data = inject<RepeatDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject<MatDialogRef<RepeatDialog, string[]>>(MatDialogRef);
   protected readonly today = todayIso();
+  protected readonly earliest = EARLIEST_DATE;
   protected readonly modes = MODES;
 
   protected readonly from = signal(this.data.from);
@@ -49,6 +50,7 @@ export class RepeatDialog {
   protected readonly fits = computed(() => this.extra() <= this.data.room);
   protected readonly rangeError = computed(() => {
     if (!this.from() || !this.to()) return 'Choose both dates';
+    if (this.from() < EARLIEST_DATE) return 'Pick dates from the year 2000 on';
     if (this.to() > this.today) return 'The last day can’t be in the future';
     if (this.to() < this.from()) return 'The last day is before the first';
     if (this.rangeDays().length > 92) return 'At most 3 months at a time';

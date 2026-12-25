@@ -1,5 +1,5 @@
 /** The member's Notifications list — the bell (v17.9, R84, design §44.2). */
-export type NotificationKind = 'upcoming' | 'regular' | 'budget' | 'limit' | 'recap' | 'join' | 'owner' | 'transfer';
+export type NotificationKind = 'upcoming' | 'regular' | 'budget' | 'limit' | 'recap' | 'join' | 'owner' | 'transfer' | 'expense';
 
 export interface AppNotification {
   id: string;

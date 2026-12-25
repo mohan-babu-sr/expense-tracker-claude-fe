@@ -1,10 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { GroupService } from '../../services/group.service';
 import { NotificationService } from '../../services/notification.service';
 import { SettingsService } from '../../services/settings.service';
+import { SignOutService } from '../../services/sign-out.service';
 import { APP_VERSION } from '../../app-version';
 import { memberColorIndex, memberColorKey } from '../../../shared/utils/member-color';
 import { CATEGORIES_ITEM, NavItem, PLAN_ITEM, SETTINGS_ITEM, UPCOMING_ITEM } from '../nav-items';
@@ -26,7 +26,7 @@ interface MoreRow extends NavItem {
 export class MoreSheet {
   private readonly ref = inject(MatBottomSheetRef<MoreSheet>);
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
+  private readonly signOuts = inject(SignOutService);
   private readonly settings = inject(SettingsService);
   private readonly notify = inject(NotificationService);
   private readonly group = inject(GroupService);
@@ -73,6 +73,6 @@ export class MoreSheet {
 
   protected signOut(): void {
     this.ref.dismiss();
-    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/welcome'));
+    this.signOuts.signOut();
   }
 }

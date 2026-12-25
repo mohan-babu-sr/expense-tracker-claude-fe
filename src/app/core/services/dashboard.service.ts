@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
-import { Dashboard, Insight, MonthRecap, RunningTotals, SetupStatus } from '../../shared/models';
+import { Dashboard, Insight, MonthRecap, RunningTotals, SetupStatus, UserSetup } from '../../shared/models';
 import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
@@ -43,5 +43,10 @@ export class DashboardService {
 
   setup(): Observable<SetupStatus | null> {
     return this.http.get<SetupStatus>(`${API_URL}/me/setup`, { context: quietContext() }).pipe(catchError(() => of(null)));
+  }
+
+  /** v19.7 (R105 AC1): how I left Get started; quiet, the caller keeps it on the device when this fails. */
+  saveSetup(setup: Pick<UserSetup, 'state' | 'skipped'>): Observable<UserSetup> {
+    return this.http.put<UserSetup>(`${API_URL}/me/setup`, setup, { context: quietContext() });
   }
 }

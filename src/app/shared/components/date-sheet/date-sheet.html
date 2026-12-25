@@ -9,6 +9,7 @@
     class="date-sheet__calendar"
     [startAt]="startAt"
     [selected]="selected()"
+    [minDate]="minDate"
     [maxDate]="maxDate"
     (selectedChange)="selected.set($event)"
   />

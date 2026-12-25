@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, catchError, of } from 'rxjs';
 import { Category, CategoryInput } from '../../shared/models';
 import { API_URL } from './api-url';
 
@@ -13,6 +13,14 @@ export class CategoryService {
   /** All categories (A–Z, "Other" last), each with `expenseCount`. */
   getAll(): Observable<Category[]> {
     return this.http.get<Category[]>(this.url);
+  }
+
+  /**
+   * For pickers and filters: could not load → none, never an error (v20.0; `toSignal` would throw it again on every redraw of the
+   * form). The error message is still shown by the interceptor.
+   */
+  getChoices(): Observable<Category[]> {
+    return this.getAll().pipe(catchError(() => of([])));
   }
 
   /** `context`: e.g. skipErrorSnackbar() when the form shows the 409 "name exists" error inline. */

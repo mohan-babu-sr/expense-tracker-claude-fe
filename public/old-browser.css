@@ -1,0 +1,80 @@
+/* v19.9 (R107, design §66): only for browsers that can't show the theme, so its colours (light-dark()) can't be used here. */
+.old-browser-on app-root {
+  display: none;
+}
+
+.old-browser {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 99999;
+  overflow: auto;
+  padding: 24px 16px;
+  outline: none;
+  background: #f2f4f7;
+  color: #0d1117;
+  font: 400 1rem/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.old-browser__card {
+  box-sizing: border-box;
+  max-width: 440px;
+  margin: 8vh auto 0;
+  padding: 28px 24px;
+  border-radius: 24px;
+  background: #fff;
+}
+
+.old-browser img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+}
+
+.old-browser h1 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.old-browser p,
+.old-browser ol {
+  margin: 0 0 16px;
+}
+
+.old-browser ol {
+  padding-left: 24px;
+}
+
+.old-browser li {
+  margin-bottom: 8px;
+}
+
+.old-browser .old-browser__safe {
+  margin: 0;
+  font-weight: 600;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) .old-browser {
+    background: #090b0f;
+    color: #f2f4f7;
+  }
+
+  html:not([data-theme='light']) .old-browser__card {
+    background: #161a21;
+  }
+}
+
+html[data-theme='dark'] .old-browser {
+  background: #090b0f;
+  color: #f2f4f7;
+}
+
+html[data-theme='dark'] .old-browser__card {
+  background: #161a21;
+}

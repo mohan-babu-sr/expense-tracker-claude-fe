@@ -34,6 +34,11 @@ export class AdminService {
     return this.http.put<void>(`${this.url}/password`, { currentPassword, newPassword }, { context });
   }
 
+  /** v19.8 (R106 AC3): the name the admin signs in with; other sessions stay. */
+  changeUsername(username: string, currentPassword: string, context?: HttpContext): Observable<void> {
+    return this.http.put<void>(`${this.url}/username`, { username, currentPassword }, { context });
+  }
+
   // ---- groups ----
 
   listGroups(): Observable<AdminGroup[]> {

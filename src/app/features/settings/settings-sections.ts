@@ -98,7 +98,7 @@ export const SETTINGS_INDEX: readonly SettingsEntry[] = [
   { label: 'Mobile number', keywords: ['phone', 'number'], section: 'profile', show: user },
   { label: 'Face ID', keywords: ['fingerprint', 'passkey', 'face', 'biometric', 'sign in'], section: 'profile', open: 'face-id', show: (c) => c.isUser && c.passkeys },
   { label: 'Change PIN', keywords: ['pin', 'code', 'password'], section: 'profile', open: 'pin', show: user },
-  { label: 'Change password', keywords: ['password'], section: 'profile', show: (c) => !c.isUser },
+  { label: 'Password and admin name', keywords: ['password', 'change password', 'username'], section: 'profile', show: (c) => !c.isUser },
   { label: 'Email for PIN reset', keywords: ['email', 'mail', 'forgot pin', 'reset'], section: 'profile', open: 'email', show: user },
   { label: 'Sign out of all devices', keywords: ['sign out', 'log out', 'logout', 'lost phone'], section: 'profile' },
   { label: 'Invite code', keywords: ['invite', 'share', 'join', 'code'], section: 'members' },

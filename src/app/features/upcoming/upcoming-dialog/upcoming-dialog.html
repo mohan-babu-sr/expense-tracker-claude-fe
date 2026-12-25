@@ -28,7 +28,7 @@
 
     <mat-form-field appearance="outline">
       <mat-label>Category</mat-label>
-      <mat-select formControlName="categoryId">
+      <mat-select #categorySelect formControlName="categoryId" (click)="categoryWanted = !categories().length">
         <mat-select-trigger>
           <app-category-chip [category]="selectedCategory()" />
         </mat-select-trigger>
@@ -44,7 +44,7 @@
     <!-- Any date: past dates show as overdue (R14 AC1) -->
     <mat-form-field appearance="outline">
       <mat-label>Due date</mat-label>
-      <input matInput [matDatepicker]="picker" formControlName="dueDate" placeholder="dd/mm/yyyy" />
+      <input matInput [matDatepicker]="picker" [min]="minDate" formControlName="dueDate" placeholder="dd/mm/yyyy" />
       <mat-datepicker-toggle matIconSuffix [for]="picker" />
       <mat-datepicker #picker />
       @if (form.controls.dueDate.invalid) {

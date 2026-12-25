@@ -17,6 +17,9 @@ export function fromIsoDate(value: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** v19.8 (R106 AC7): the first day an entry can have; the server says the same. Earlier years are typing mistakes. */
+export const EARLIEST_DATE = '2000-01-01';
+
 /** Today as `YYYY-MM-DD`. */
 export function todayIso(): string {
   return toIsoDate(new Date());

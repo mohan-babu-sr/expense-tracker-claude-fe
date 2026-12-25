@@ -83,9 +83,10 @@ export class AddSeveralPage implements LeaveCheck {
   protected readonly layout = inject(LayoutService);
   protected readonly group = inject(GroupService);
 
-  private readonly me = inject(AuthService).userMe()?.user.id ?? '';
+  private readonly auth = inject(AuthService);
+  private readonly me = this.auth.userMe()?.user.id ?? '';
   protected readonly today = todayIso();
-  protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] as Category[] });
+  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] as Category[] });
   protected readonly recentIds = signal<string[]>([]);
   protected readonly paymentMethods = PAYMENT_METHODS;
   protected readonly maxRows = MAX_ROWS;
@@ -582,7 +583,7 @@ export class AddSeveralPage implements LeaveCheck {
       return false;
     }
     const n = this.filled().length;
-    if (this.done || !n) return true;
+    if (this.done || !n || !this.auth.userMe()) return true; // signed out: Sign out asked already (R106 AC4)
     return ConfirmDialog.open(this.dialog, {
       title: `Discard ${n} ${n === 1 ? 'row' : 'rows'}?`,
       message: 'You are leaving Add several without saving.',

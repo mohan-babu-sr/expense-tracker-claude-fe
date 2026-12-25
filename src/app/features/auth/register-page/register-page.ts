@@ -162,6 +162,9 @@ export class RegisterPage {
     this.sendCode();
   }
 
+  /** Belongs to the code sent last (R106 AC1). Memory only: a reload starts the sign-up over anyway. */
+  private token = '';
+
   private sendCode(onSent?: () => void): void {
     this.submitting.set(true);
     this.formError.set(null);
@@ -169,9 +172,10 @@ export class RegisterPage {
     this.slowFlag.start();
 
     this.auth.registerStart(this.input()).subscribe({
-      next: ({ email }) => {
+      next: ({ email, signUpToken }) => {
         this.slowFlag.stop();
         this.submitting.set(false);
+        this.token = signUpToken;
         this.sentTo.set(email);
         this.sentAt.set(Date.now());
         onSent?.();
@@ -179,11 +183,11 @@ export class RegisterPage {
       error: (err: HttpErrorResponse) => {
         this.slowFlag.stop();
         this.submitting.set(false);
-        // "Wait a moment": a code went to this address less than a minute ago → it is still good, go and enter it.
+        // "Wait a moment": a code went to this address less than a minute ago → if this page asked for it (R106 AC1), it is
+        // still good: go and enter it.
         const retryAfter =
           err.status === 429 ? Number(err.error?.retryAfter) : NaN;
-        if (retryAfter > 0) {
-          this.sentTo.set(this.input().email.toLowerCase());
+        if (retryAfter > 0 && this.token && this.sentTo() === this.input().email.toLowerCase()) {
           this.sentAt.set(
             Date.now() - (RESEND_GAP_SECONDS - retryAfter) * 1000,
           );
@@ -202,7 +206,7 @@ export class RegisterPage {
     this.formError.set(null);
     this.codeError.set(null);
 
-    this.auth.registerVerify(this.sentTo(), code).subscribe({
+    this.auth.registerVerify(this.sentTo(), code, this.token).subscribe({
       next: (me) => {
         // R67 AC1: a new group → Home shows "How a month works" once. Joiners wait for approval instead.
         if (this.mode() === 'create' && me.kind === 'user') markFirstRun(me.user.id);

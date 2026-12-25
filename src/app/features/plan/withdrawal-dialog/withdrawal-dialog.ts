@@ -8,7 +8,7 @@ import { skipErrorSnackbar } from '../../../core/interceptors/http-context.token
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { Savings } from '../../../shared/models';
-import { toIsoDate } from '../../../shared/utils/date.utils';
+import { EARLIEST_DATE, fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
 import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
 import { saveOnce } from '../../../shared/utils/save-once';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
@@ -40,6 +40,7 @@ export class WithdrawalDialog {
   private readonly lock = lockWhileSaving(this.busy);
   private readonly once = saveOnce();
   protected readonly today = new Date();
+  protected readonly minDate = fromIsoDate(EARLIEST_DATE);
 
   protected readonly form = inject(FormBuilder).group({
     amount: [null as number | null, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
@@ -71,6 +72,7 @@ export class WithdrawalDialog {
         return 'Enter a valid amount';
       case 'date':
         if (e['matDatepickerMax']) return 'Date cannot be in the future';
+        if (e['matDatepickerMin']) return 'Pick a date from the year 2000 on';
         if (e['matDatepickerParse']) return 'Enter a date as dd/mm/yyyy';
         return 'Date is required';
       case 'reason':

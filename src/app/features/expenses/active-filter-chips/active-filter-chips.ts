@@ -31,7 +31,7 @@ const dayFmt = fmt({ day: 'numeric', month: 'short', year: 'numeric' });
 export class ActiveFilterChips {
   private readonly filters = inject(ExpenseFilterService);
   private readonly filter = toSignal(this.filters.filter$, { initialValue: defaultFilter() });
-  private readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   private readonly members = inject(GroupService).members;
   private readonly auth = inject(AuthService);
 

@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute } from '@angular/router';
 import { Observable, Subscription, concat, filter, last, map, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -8,8 +9,10 @@ import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { BudgetLevel, BudgetStatus, BudgetSummary, Category, LimitMonths, MemberBudget, Transfer } from '../../../shared/models';
+import { closedMonthTransferEffect } from '../../../shared/utils/closed-month';
 import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
 import { inrExact } from '../../../shared/utils/money';
+import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { BudgetDialog } from '../budget-dialog/budget-dialog';
 import { LimitFormResult, RemovedAmount } from '../limit-form';
 import { MemberLimitDialog } from '../member-limit-dialog/member-limit-dialog';
@@ -39,12 +42,14 @@ export class BudgetsPage {
   private readonly categoryService = inject(CategoryService);
   private readonly auth = inject(AuthService);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
 
   protected readonly month = signal(currentMonth());
   protected readonly summary = signal<BudgetSummary | null>(null);
   private readonly categories = signal<Category[]>([]);
   private request?: Subscription;
+  private waiting?: Subscription;
 
   protected readonly isOwner = this.auth.isOwner;
   protected readonly myId = computed(() => this.auth.userMe()?.user.id ?? null);
@@ -147,6 +152,24 @@ export class BudgetsPage {
     TransferSheet.open(this.popups, { month: this.month(), summary: this.summary()!, transfer }).subscribe(() => this.load());
   }
 
+  /** v19.8 (R106 AC8): both have left, so nobody else can take a wrong one away. Only deleting, no changing. */
+  protected deleteLeftTransfer(t: Transfer): void {
+    const [from, to] = [t.from.name, t.to.name];
+    const closed = closedMonthTransferEffect(t, null, currentMonth(), (id) => (id === t.from.id ? from : to));
+    ConfirmDialog.open(this.dialog, {
+      title: 'Delete this transfer?',
+      message: [`${inrExact(t.amount)} from ${from} to ${to}. Both have left the group.`, ...closed].join(' '),
+    })
+      .pipe(filter(Boolean), switchMap(() => this.budgetService.deleteTransfer(t.id)))
+      .subscribe({
+        next: () => {
+          this.notification.success('Transfer deleted');
+          this.load();
+        },
+        error: () => this.load(), // message shown by the interceptor
+      });
+  }
+
   /** v19.6 (R104 AC3): "Only December · normally ₹9,000"; null while the later months have the same amount. */
   protected onlyText(amount: number | null, normal: number | null, nothing: string): string | null {
     if (this.finished() || amount === normal) return null;
@@ -155,6 +178,16 @@ export class BudgetsPage {
 
   /** Add or edit a category budget (owner only). */
   protected openDialog(existing?: BudgetStatus): void {
+    // Tapped before the categories arrived: wait for them, or the form would say that every category has a budget.
+    if (existing || this.categories().length) return this.showDialog(existing);
+    this.waiting?.unsubscribe(); // tapped twice → one form
+    this.waiting = this.categoryService.getAll().subscribe((list) => {
+      this.categories.set(list);
+      this.showDialog();
+    });
+  }
+
+  private showDialog(existing?: BudgetStatus): void {
     BudgetDialog.open(this.popups, {
       month: this.month(),
       existing,

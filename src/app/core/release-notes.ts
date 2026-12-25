@@ -145,4 +145,25 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'New page Changes: who changed or deleted what (clock button on Budgets and Plan)',
     'Export has the limits by month and the list of changes',
   ],
+  '19.7': [
+    'Get started is kept in your account: skipped or hidden once, it stays so on every device',
+    'A notification when someone adds an expense in your name',
+    'Already in Regular asks for the amount paid, when the bill was different this month',
+    'Safe to spend no longer counts a bill twice that is in Upcoming and in Regular',
+  ],
+  '19.8': [
+    'Safer sign-up: the emailed code works only where you asked for it',
+    'Unsaved rows in Add several leave the device when you sign out; the app asks first',
+    'Dates before 2000 are refused, so typing mistakes no longer disappear',
+    'A transfer moved to another month: the notification names both limits',
+  ],
+  '19.9': [
+    'A phone or browser that is too old now says how to update',
+    'Newer versions of the parts the app is built with',
+  ],
+  '20.0': [
+    'No internet and server down now have their own page, with Try again',
+    'When the server is down, the app tries again by itself',
+    'A bar tells you when you lose the connection, before you type for nothing',
+  ],
 };

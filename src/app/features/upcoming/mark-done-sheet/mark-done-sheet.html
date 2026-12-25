@@ -14,16 +14,35 @@
     }
   </mat-radio-group>
 
+  <ng-template #amountField>
+    <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
+      <mat-label>Amount paid</mat-label>
+      <span matTextPrefix>₹&nbsp;</span>
+      <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
+      @if (form.controls.amount.invalid) {
+        <mat-error>{{ amountError() }}</mat-error>
+      }
+    </mat-form-field>
+  </ng-template>
+
+  @if (asksPlanned() && planned; as p) {
+    <div class="done__planned">
+      <ng-container [ngTemplateOutlet]="amountField" />
+      <!-- R105 AC5: Regular has another amount → which one is right? -->
+      <div class="done__other" aria-live="polite">
+        @if (form.controls.amount.valid && +(form.controls.amount.value ?? 0) !== p.amount) {
+          <p class="done__hint">
+            Regular has {{ p.amount | inrCurrency }} for {{ p.monthName }}. Only {{ p.monthName }} gets the amount above.
+          </p>
+          <button matButton="tonal" type="button" (click)="usePlanned()">Use {{ p.amount | inrCurrency }}</button>
+        }
+      </div>
+    </div>
+  }
+
   @if (adds()) {
     <div class="done__fields">
-      <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
-        <mat-label>Amount paid</mat-label>
-        <span matTextPrefix>₹&nbsp;</span>
-        <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
-        @if (form.controls.amount.invalid) {
-          <mat-error>{{ amountError() }}</mat-error>
-        }
-      </mat-form-field>
+      <ng-container [ngTemplateOutlet]="amountField" />
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Paid by</mat-label>
         <mat-select formControlName="userId">

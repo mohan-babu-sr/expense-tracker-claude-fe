@@ -19,7 +19,7 @@ function notDefault(control: AbstractControl): ValidationErrors | null {
 
 /**
  * Admin password (R13 AC5). Forced on first sign-in — every other admin page redirects here
- * until it's done — and reachable later from Settings for a voluntary change.
+ * until it's done — and reachable later from Settings for a voluntary change. v19.8 (R106 AC3): then with the admin name.
  */
 @Component({
   selector: 'app-change-password-page',
@@ -36,6 +36,11 @@ export class ChangePasswordPage {
   protected readonly forced = computed(() => {
     const me = this.auth.me();
     return me?.kind === 'admin' && me.mustChangePassword;
+  });
+
+  protected readonly username = computed(() => {
+    const me = this.auth.me();
+    return me?.kind === 'admin' ? me.username : '';
   });
 
   protected readonly form = inject(FormBuilder).nonNullable.group({

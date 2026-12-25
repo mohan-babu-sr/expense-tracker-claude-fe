@@ -4,7 +4,7 @@ import { InlineExpenseEdit } from '../editable-cell/inline-expense-edit.service'
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { PageEvent } from '@angular/material/paginator';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EMPTY, Observable, Subscription, catchError, filter, finalize, map, of, switchMap, tap } from 'rxjs';
@@ -146,7 +146,8 @@ export class ExpensesPage {
       );
     });
     this.filterService.followCurrentMonth(); // R6 AC1 v13.4: before the first load
-    this.applyDashboardLink();
+    // The first one is read right here. v19.7: a later one too — the laptop's notifications panel opens a month over this very page.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.applyLink(q));
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
@@ -184,12 +185,11 @@ export class ExpensesPage {
   /**
    * R36 AC2 / AC4 (design §19.5): `/expenses?category=…&month=YYYY-MM` or `?date=YYYY-MM-DD` from the dashboard;
    * R56: `?add=1` from the app shortcut.
+   * v19.7 (R105 AC4): also from the notification about an expense in my name.
    * Read ONCE, handed to the filter service, then removed from the URL (replaceUrl) — so a reload or Back
    * doesn't re-apply it over filters changed since. Runs before the first load, so only one fetch happens.
    */
-  private applyDashboardLink(): void {
-    const route = inject(ActivatedRoute);
-    const q = route.snapshot.queryParamMap;
+  private applyLink(q: ParamMap): void {
     const month = q.get('month') ?? undefined;
     const date = q.get('date') ?? undefined;
     const categoryId = q.get('category') ?? undefined;
@@ -197,7 +197,7 @@ export class ExpensesPage {
     // R56 AC1 (v14.2): the home-screen shortcut "Add expense" is `/expenses?add=1` — open Add once, as the button does.
     const add = q.get('add') === '1';
     if (!month && !date && !categoryId && !counted && !add) return;
-    if (add) afterNextRender(() => this.onAdd());
+    if (add) afterNextRender(() => this.onAdd(), { injector: this.injector });
     if (month || date || categoryId || counted) {
       this.filterService.applyLink({
         month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
@@ -207,7 +207,7 @@ export class ExpensesPage {
       });
     }
     // Keep `?expense=` (R57: a reload reopens the panel) — only the one-time links go.
-    inject(Router).navigate([], { relativeTo: route, queryParams: { expense: q.get('expense') }, replaceUrl: true });
+    this.router.navigate([], { relativeTo: this.route, queryParams: { expense: q.get('expense') }, replaceUrl: true });
   }
 
   /**
@@ -358,7 +358,7 @@ export class ExpensesPage {
   // ---- R58 (v14.3): select many ------------------------------------------------------------------------------------
 
   private readonly categoryPicker = inject(CategoryPickerService);
-  private readonly categoryList = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  private readonly categoryList = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   /** Ticked expenses, everyone's (R95 AC4). Changing and deleting still need all of them to be mine (R23). */
   protected readonly selection = inject(ExpenseSelection);
   protected readonly bulkBusy = signal(false);

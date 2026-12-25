@@ -3,6 +3,7 @@ import { SharedModule } from '../../shared/shared-module';
 
 import { AdminRoutingModule } from './admin-routing-module';
 import { ChangePasswordPage } from './change-password-page/change-password-page';
+import { AdminNameCard } from './admin-name-card/admin-name-card';
 import { AdminUsersPage } from './admin-users-page/admin-users-page';
 import { AdminGroupsPage } from './admin-groups-page/admin-groups-page';
 import { AdminUserDialog } from './admin-user-dialog/admin-user-dialog';
@@ -18,6 +19,7 @@ import { ActivityDetails } from './activity-details/activity-details';
 @NgModule({
   declarations: [
     ChangePasswordPage,
+    AdminNameCard,
     AdminUsersPage,
     AdminGroupsPage,
     AdminUserDialog,

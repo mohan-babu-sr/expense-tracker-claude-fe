@@ -113,7 +113,7 @@ export class ExpenseFormComponent implements OnInit {
   protected lockText = '';
   protected readonly saving = signal(false);
   protected readonly paymentMethods = PAYMENT_METHODS;
-  protected readonly categories = toSignal(inject(CategoryService).getAll(), { initialValue: [] });
+  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
 
   /**
    * "Paid by" choices (R13 AC9, R1 AC6): the group's active members. When editing an expense of someone who

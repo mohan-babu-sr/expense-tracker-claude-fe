@@ -38,6 +38,7 @@
       [class.shell__content--bare]="bare()"
       [class.shell__content--reading]="bare() && reading()"
     >
+      <app-connection-bar />
       <!-- v16.2 (R67 AC2): after a Get started step left Home — in the page, never floating over the bar -->
       @if (setupReturn.show() && !bare()) {
         <a class="shell__back-setup" routerLink="/dashboard">

@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 
-export type SetupStepId = 'salary' | 'expense' | 'limits' | 'regular' | 'goal' | 'reminders';
+import { SetupStepId } from '../../../shared/models';
 
 export interface SetupStep {
   id: SetupStepId;
@@ -8,7 +8,7 @@ export interface SetupStep {
   /** The button that takes me there. */
   action: string;
   done: boolean;
-  /** v16.8 (R73 AC6): skipped on this device — counts as finished, can be undone. */
+  /** v16.8 (R73 AC6): skipped (v19.7: in the account) — counts as finished, can be undone. */
   skipped: boolean;
 }
 

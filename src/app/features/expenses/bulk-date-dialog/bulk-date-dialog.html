@@ -3,11 +3,13 @@
   <mat-dialog-content>
     <mat-form-field appearance="outline" class="bulk-date__field">
       <mat-label>New date</mat-label>
-      <input matInput [matDatepicker]="picker" [max]="today" [formControl]="date" placeholder="dd/mm/yyyy" />
+      <input matInput [matDatepicker]="picker" [min]="minDate" [max]="today" [formControl]="date" placeholder="dd/mm/yyyy" />
       <mat-datepicker-toggle matIconSuffix [for]="picker" />
       <mat-datepicker #picker />
       @if (date.hasError('matDatepickerMax')) {
         <mat-error>Date cannot be in the future</mat-error>
+      } @else if (date.hasError('matDatepickerMin')) {
+        <mat-error>Pick a date from the year 2000 on</mat-error>
       } @else if (date.invalid) {
         <mat-error>Choose a date</mat-error>
       }

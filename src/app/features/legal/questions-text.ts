@@ -94,7 +94,7 @@ export const QUESTIONS: LegalText = {
       summary: 'On Home: what you have left this month, divided by the days left (today included).',
       full: [
         'You see it once the owner has set a monthly limit for you (Budgets).',
-        'Choose how upcoming payments change it in Settings › Money & alerts › Safe to spend. It is only for you — others choose their own. Payments in the not-counted category are left out.',
+        'Choose how upcoming payments change it in Settings › Money & alerts › Safe to spend. It is only for you — others choose their own. Payments in the not-counted category are left out, and bills that are in Plan › Regular too: those are set aside already.',
       ],
     },
     {
@@ -141,7 +141,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'old-notifications',
       title: 'Where do I see old notifications?',
-      summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days; join requests and transfers are there even without phone notifications.',
+      summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days; join requests, transfers and expenses added in your name are there even without phone notifications.',
       full: [
         'A notification stays unread until you tap it, or tap Mark all read. The list fills once phone notifications are on: Settings › Money & alerts › Notifications.',
       ],

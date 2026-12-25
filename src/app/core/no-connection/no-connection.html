@@ -1,0 +1,27 @@
+<!-- R108 (design I12). Plain button: MatButton stays out of the first bundle. -->
+<app-logo [size]="56" />
+<section>
+  <div role="alert">
+    <mat-icon class="big" aria-hidden="true">{{ online() ? 'cloud_off' : 'wifi_off' }}</mat-icon>
+    @if (online()) {
+      <h1>The server isn't answering</h1>
+      <p>This is usually on our side and passes soon. Everything you saved is safe.</p>
+      @if (failures() > 1) {
+        <p>If other websites don't open either, check your internet.</p>
+      }
+    } @else {
+      <h1>You're offline</h1>
+      <p>Check your Wi-Fi or mobile data. Everything you saved is safe.</p>
+    }
+  </div>
+  <!-- aria-disabled, not disabled: the keyboard focus stays on it -->
+  <button type="button" [attr.aria-disabled]="trying()" (click)="tryAgain(true)">
+    <mat-icon aria-hidden="true">refresh</mat-icon>
+    {{ trying() ? 'Trying…' : 'Try again' }}
+  </button>
+  <!-- the countdown is for the eyes only: read out, it would talk every second -->
+  <p [attr.aria-hidden]="online()">
+    {{ !online() ? "The app opens by itself when you're back online." : trying() ? 'This can take up to a minute' : 'Trying again in ' + secondsLeft() + ' s' }}
+  </p>
+  <span class="cdk-visually-hidden" role="status">{{ result() }}</span>
+</section>

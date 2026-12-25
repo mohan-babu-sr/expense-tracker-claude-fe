@@ -1,15 +1,16 @@
 import { HttpClient, HttpContext, HttpErrorResponse, HttpResponse } from '@angular/common/http';
-import { Injectable, Injector, computed, inject, signal } from '@angular/core';
+import { Injectable, Injector, computed, effect, inject, signal } from '@angular/core';
 import { Observable, catchError, firstValueFrom, from, map, mergeMap, of, retry, tap, throwError, timer } from 'rxjs';
 import {
   CodeSent,
   DeleteConfirm,
   DeletePreview,
   Me,
-  NotifyPrefs,
+  AppUser,
   RegisterGroup,
   RegisterInput,
   SafeToSpendMode,
+  SignUpCodeSent,
   UserMe,
   UserPrefs,
 } from '../../shared/models';
@@ -18,6 +19,7 @@ import { APP_VERSION } from '../app-version';
 import { LEGAL } from '../legal';
 import { API_URL } from './api-url';
 import { PushService } from './push.service';
+import { clearAddSeveralDrafts } from '../../shared/utils/add-several-drafts';
 import { clearNoteDrafts } from '../../shared/utils/note-drafts';
 import { clearShapes } from '../../shared/utils/page-shape';
 
@@ -92,16 +94,34 @@ export class AuthService {
   /** R43 AC2 (v12): how Safe to spend treats upcoming payments — personal; missing (older server) = 'ignore'. */
   readonly safeToSpend = computed<SafeToSpendMode>(() => this.userMe()?.user.prefs?.safeToSpend ?? 'ignore');
 
+  constructor() {
+    // R106 AC4: a session that only ended keeps its rows for the same person; somebody else signs in → they go.
+    effect(() => {
+      const id = this.userMe()?.user.id;
+      if (id) clearAddSeveralDrafts(id);
+    });
+  }
+
   /**
    * Loads `Me` once (started at app start; guards await it). Retries while the server wakes up — unless the
    * device itself says it's offline, then there's nothing to wait for. Still no answer → `unreachable`;
    * any other failure (401) counts as "signed out".
    */
   ensureLoaded(): Promise<void> {
+    return (this.loading ??= this.whoAmI(6));
+  }
+
+  /** v20.0 (R108 AC3): one more start-up check, without a page reload. True = the server answered (signed in or not). */
+  async tryAgain(): Promise<boolean> {
+    await (this.loading = this.whoAmI(0));
+    return !this.unreachable();
+  }
+
+  private whoAmI(retries: number): Promise<void> {
     const deviceOnline = () => navigator.onLine !== false;
-    this.loading ??= firstValueFrom(
+    return firstValueFrom(
       this.fetchMe().pipe(
-        retry({ count: 6, delay: (err) => (isWakingUp(err) && deviceOnline() ? timer(5000) : throwError(() => err)) }),
+        retry({ count: retries, delay: (err) => (isWakingUp(err) && deviceOnline() ? timer(5000) : throwError(() => err)) }),
         map((me): { me: Me | null; unreachable: boolean; signedOut: boolean } => ({ me, unreachable: false, signedOut: false })),
         catchError((err: unknown) =>
           of({ me: null, unreachable: isWakingUp(err), signedOut: isSignedOut(err) }),
@@ -115,7 +135,6 @@ export class AuthService {
       this.unreachableState.set(unreachable);
       this.loadedState.set(true);
     });
-    return this.loading;
   }
 
   /** Re-reads `Me` (e.g. "Check again" on the pending page). */
@@ -148,14 +167,14 @@ export class AuthService {
   }
 
   /** Create account step 1 (R61 AC4): all checks, then the server emails a code. No account exists yet. */
-  registerStart(input: RegisterInput): Observable<CodeSent> {
-    return this.http.post<CodeSent>(`${API_URL}/auth/register/start`, input, { context: authFormContext() });
+  registerStart(input: RegisterInput): Observable<SignUpCodeSent> {
+    return this.http.post<SignUpCodeSent>(`${API_URL}/auth/register/start`, input, { context: authFormContext() });
   }
 
-  /** Create account step 2: the right code creates the account and signs in (same cookie as a PIN sign-in). */
-  registerVerify(email: string, code: string): Observable<Me> {
+  /** Create account step 2: the right code, with the token of the request that asked for it (R106 AC1), creates the account and signs in (same cookie as a PIN sign-in). */
+  registerVerify(email: string, code: string, signUpToken: string): Observable<Me> {
     return this.http
-      .post<Me>(`${API_URL}/auth/register/verify`, { email, code }, { context: authFormContext() })
+      .post<Me>(`${API_URL}/auth/register/verify`, { email, code, signUpToken }, { context: authFormContext() })
       .pipe(tap((me) => this.state.set(me)));
   }
 
@@ -208,6 +227,7 @@ export class AuthService {
       catchError(() => of(null)),
       tap(() => {
         this.clear();
+        clearAddSeveralDrafts();
         void push.forgetLocally();
       }),
     );
@@ -222,25 +242,21 @@ export class AuthService {
     return this.http.post(`${API_URL}/auth/logout-all`, null).pipe(
       tap(() => {
         this.clear();
+        clearAddSeveralDrafts();
         void this.push().forgetLocally();
       }),
     );
   }
 
-  /** Keeps `me.user.notify` right after saving notification choices (no extra request, R28 AC2). */
-  setNotify(notify: NotifyPrefs): void {
+  /** Keeps `me.user` right after something of it was saved (no extra request). */
+  patchUser(saved: Partial<Pick<AppUser, 'notify' | 'prefs' | 'setup'>>): void {
     const me = this.state();
-    if (me?.kind === 'user') this.state.set({ ...me, user: { ...me.user, notify } });
+    if (me?.kind === 'user') this.state.set({ ...me, user: { ...me.user, ...saved } });
   }
 
   /** PUT /me/prefs (R43 AC2), then keeps `me.user.prefs` in step — no extra /me request. */
   updatePrefs(prefs: UserPrefs): Observable<UserPrefs> {
-    return this.http.put<UserPrefs>(`${API_URL}/me/prefs`, prefs).pipe(
-      tap((saved) => {
-        const me = this.state();
-        if (me?.kind === 'user') this.state.set({ ...me, user: { ...me.user, prefs: saved } });
-      }),
-    );
+    return this.http.put<UserPrefs>(`${API_URL}/me/prefs`, prefs).pipe(tap((saved) => this.patchUser({ prefs: saved })));
   }
 
   /**
@@ -302,6 +318,7 @@ export class AuthService {
     return this.http.post<void>(`${API_URL}/me/delete`, confirm, { context: skipErrorSnackbar() }).pipe(
       tap(() => {
         this.clear();
+        clearAddSeveralDrafts();
         void this.push().forgetLocally();
       }),
     );

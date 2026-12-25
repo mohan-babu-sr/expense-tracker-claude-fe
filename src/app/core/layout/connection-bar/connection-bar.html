@@ -1,0 +1,14 @@
+<!-- R108 AC4: the region is always there, so a screen reader hears the text when it comes. -->
+<div role="status">
+  @if (state() === 'offline') {
+    <p class="bar">
+      <mat-icon aria-hidden="true">wifi_off</mat-icon>
+      <span><b>You're offline.</b> Nothing can be saved until you're back.</span>
+    </p>
+  } @else if (state() === 'back') {
+    <p class="bar bar--back">
+      <mat-icon aria-hidden="true">check</mat-icon>
+      <b>Back online.</b>
+    </p>
+  }
+</div>

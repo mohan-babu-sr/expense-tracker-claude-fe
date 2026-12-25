@@ -1,0 +1,29 @@
+<section class="card" aria-labelledby="admin-name-title">
+  <h2 class="card__title" id="admin-name-title">Admin name</h2>
+  <p class="card__text">You sign in as <strong>{{ name() }}</strong>.</p>
+  @if (name() === 'admin') {
+    <p class="card__notice">
+      <mat-icon aria-hidden="true">warning</mat-icon>
+      <span>Everybody tries this name first. Choose one that is hard to guess.</span>
+    </p>
+  }
+
+  <form class="card__form" [formGroup]="form" #directive="ngForm" (ngSubmit)="save(directive)" novalidate>
+    <mat-form-field appearance="outline">
+      <mat-label>New admin name</mat-label>
+      <input matInput formControlName="username" maxlength="50" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <mat-hint>Write it down. It can't be emailed to you</mat-hint>
+      <mat-error>{{ nameError() }}</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Current password</mat-label>
+      <input matInput type="password" autocomplete="current-password" formControlName="currentPassword" />
+      <mat-error>{{ form.controls.currentPassword.getError('server') ?? 'Enter the current password' }}</mat-error>
+    </mat-form-field>
+
+    <div class="card__actions">
+      <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Change name' }}</button>
+    </div>
+  </form>
+</section>

@@ -239,6 +239,10 @@
               <button type="button" class="transfer-row transfer-row--mine" (click)="openTransfer(t)">
                 <ng-container *ngTemplateOutlet="transferRow; context: { $implicit: t }" />
               </button>
+            } @else if (t.bothLeft && isOwner()) {
+              <button type="button" class="transfer-row transfer-row--mine" (click)="deleteLeftTransfer(t)">
+                <ng-container *ngTemplateOutlet="transferRow; context: { $implicit: t }" />
+              </button>
             } @else {
               <div class="transfer-row"><ng-container *ngTemplateOutlet="transferRow; context: { $implicit: t }" /></div>
             }

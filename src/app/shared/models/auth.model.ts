@@ -18,6 +18,15 @@ export interface UserPrefs {
   safeToSpend: SafeToSpendMode;
 }
 
+/** Get started's steps, in the order of the list (R52). */
+export type SetupStepId = 'salary' | 'expense' | 'limits' | 'regular' | 'goal' | 'reminders';
+/** v19.7 (R105 AC1): how this member left Get started, for the group it names — PUT /me/setup. */
+export interface UserSetup {
+  groupId: string;
+  state: 'open' | 'done' | 'hidden';
+  skipped: SetupStepId[];
+}
+
 export interface AppUser {
   id: string;
   name: string;
@@ -30,6 +39,8 @@ export interface AppUser {
   notify: NotifyPrefs;
   /** v12 (R43 AC2); missing from an older server → treat as defaults. */
   prefs?: UserPrefs;
+  /** Missing = the list was never shown, or an older server. */
+  setup?: UserSetup | null;
   /** Verified email for "Forgot PIN" (R61); null = none yet. Missing from an older server → treat as null. */
   email?: string | null;
   /** The Terms / Privacy version they agreed to; null = an account from before v17.3. */
@@ -103,6 +114,11 @@ export interface RegisterInput {
 /** 202 answer of the requests that email a code (R61): the address it went to, as the server saved it. */
 export interface CodeSent {
   email: string;
+}
+
+/** v19.8 (R106 AC1): the emailed sign-up code works only together with this token. */
+export interface SignUpCodeSent extends CodeSent {
+  signUpToken: string;
 }
 
 /** GET /me/delete-preview (v17.5, R80 AC1, design §40.1) — what deleting my account will do. */
