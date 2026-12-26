@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
@@ -60,12 +60,15 @@ export class RegularChecklist {
 
   constructor() {
     // R92 AC4: a reminder opens the month of its payment (the 1st's rent is announced in the month before).
-    inject(ActivatedRoute)
-      .queryParamMap.pipe(takeUntilDestroyed())
-      .subscribe((q) => {
-        const month = q.get('month');
-        if (month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= this.maxMonth) this.month.set(month);
-      });
+    // v20.4 (R112 AC3): then the month leaves the address, so the same link works again after the arrows were used.
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
+      const month = q.get('month');
+      if (!month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > this.maxMonth) return;
+      this.month.set(month);
+      void router.navigate([], { relativeTo: route, queryParams: { month: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    });
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load());

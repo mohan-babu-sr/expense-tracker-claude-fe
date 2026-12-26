@@ -6,27 +6,31 @@ import { BudgetStatus } from '../../shared/models';
  * Pure function (no Angular) so it's easy to read and reason about; only the Budgets page uses it.
  */
 export interface CategorySummary {
-  /** A — Σ category budgets, Σ spent in them, and the difference (negative = over). */
+  /**
+   * A — Σ category budgets, everything counted this month, and the difference (negative = over). v20.4 (R112 AC7): spending in
+   * categories without a budget (Other) is in it, so this total and Home's agree. The not-counted category never is.
+   */
   budgetTotal: number;
   spentTotal: number;
   left: number;
   /** A — categories over budget: names (for the sentence) and Σ (spent − budget). */
   over: { names: string[]; amount: number };
-  /** A — Σ (budget − spent) of the categories NOT over: the money that "covers" the overspend. */
+  /** A — Σ (budget − spent) of the categories NOT over: the money that "covers" the overspend and what has no budget. */
   unused: number;
+  covered: boolean;
   /** B — Σ category budgets vs. the family total (sum of member limits). null when no limits are set. */
   check: 'equal' | 'short' | 'more' | null;
   /** B — |Σ budgets − family total|. */
   diff: number;
-  /** B — family spent − Σ category spent: spending in categories without a budget. null when no limits. */
-  unbudgetedSpent: number | null;
+  /** B — everything spent − Σ spent in the categories with a budget. */
+  unbudgetedSpent: number;
 }
 
 /** Work in paise so ₹0.1 + ₹0.2 style float noise never shows up as "₹0 over". */
 const paise = (rupees: number) => Math.round(rupees * 100);
 const rupees = (p: number) => p / 100;
 
-export function categorySummary(items: BudgetStatus[], overall: BudgetStatus | null): CategorySummary {
+export function categorySummary(items: BudgetStatus[], overall: BudgetStatus | null, totalSpent = overall?.spent): CategorySummary {
   let budget = 0;
   let spent = 0;
   let over = 0;
@@ -48,24 +52,23 @@ export function categorySummary(items: BudgetStatus[], overall: BudgetStatus | n
 
   let check: CategorySummary['check'] = null;
   let diff = 0;
-  let unbudgetedSpent: number | null = null;
+  const unbudgeted = totalSpent === undefined ? 0 : Math.max(0, paise(totalSpent) - spent);
   if (overall) {
     const family = paise(overall.budget);
     check = budget === family ? 'equal' : budget < family ? 'short' : 'more';
     diff = Math.abs(budget - family);
-    // Family spent counts every expense; category rows only budgeted categories. Never below 0.
-    unbudgetedSpent = rupees(Math.max(0, paise(overall.spent) - spent));
   }
 
   return {
     budgetTotal: rupees(budget),
-    spentTotal: rupees(spent),
-    left: rupees(budget - spent),
+    spentTotal: rupees(spent + unbudgeted),
+    left: rupees(budget - spent - unbudgeted),
     over: { names: overNames, amount: rupees(over) },
     unused: rupees(unused),
+    covered: unused >= over + unbudgeted,
     check,
     diff: rupees(diff),
-    unbudgetedSpent,
+    unbudgetedSpent: rupees(unbudgeted),
   };
 }
 

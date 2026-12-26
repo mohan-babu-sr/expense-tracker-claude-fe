@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription, concat, filter, last, map, switchMap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { BudgetService } from '../../../core/services/budget.service';
@@ -62,7 +62,7 @@ export class BudgetsPage {
 
   /** R8 AC6 (v8.4): words for "Overall has money left but Food is over" — null when there are no category budgets. */
   protected readonly catSummary = computed(() =>
-    this.items().length ? categorySummary(this.items(), this.overall()) : null,
+    this.items().length ? categorySummary(this.items(), this.overall(), this.summary()?.totalSpent) : null,
   );
   protected readonly overSubject = overSubject;
 
@@ -97,14 +97,20 @@ export class BudgetsPage {
   });
 
   constructor() {
-    // v19.0 (R98): a transfer's notification opens its month. A subscription: the tap can come while the page is open.
-    inject(ActivatedRoute)
+    // v19.0 (R98): a notification opens its month. A subscription: the tap can come while the page is open.
+    // v20.4 (R112 AC3): then the month leaves the address, so the same link works again after the arrows were used.
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    route
       .queryParamMap.pipe(
         map((q) => q.get('month')),
         filter((m) => !!m && /^\d{4}-(0[1-9]|1[0-2])$/.test(m) && m <= currentMonth()),
         takeUntilDestroyed(),
       )
-      .subscribe((m) => this.month.set(m!));
+      .subscribe((m) => {
+        this.month.set(m!);
+        void router.navigate([], { relativeTo: route, queryParams: { month: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())

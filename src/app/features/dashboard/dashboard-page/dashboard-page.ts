@@ -101,11 +101,11 @@ export class DashboardPage {
     return this.isMobile() ? `Hi ${first}` : `Hi ${first} · ${this.monthLabel()}`;
   });
 
-  /** R8 AC4 + R15 AC6: "Over budget: Food (110%), Overall (104%), Abhinaya (over by ₹200)". */
+  /** R8 AC4 + R15 AC6: "Over budget: Food (110%), Group limits (104%), Abhinaya (over by ₹200)". */
   protected readonly overBudgetText = computed(() => {
     const d = this.data();
     if (!d) return '';
-    const budgets = d.overBudget.map((b) => `${b.category?.name ?? 'Overall'} (${b.percent}%)`);
+    const budgets = d.overBudget.map((b) => `${b.category?.name ?? 'Group limits'} (${b.percent}%)`);
     const members = d.overMembers.map((m) => `${m.user.name} (${this.balance.transform(m.balance).toLowerCase()})`);
     return [...budgets, ...members].join(', ');
   });

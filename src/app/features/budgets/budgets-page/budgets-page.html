@@ -45,6 +45,8 @@
         {{ s.spentTotal | inrCurrency }} spent · {{ items().length }} {{ items().length === 1 ? 'budget' : 'budgets' }} ·
         @if (overCount()) {
           <span class="hero__over">{{ overCount() }} over</span>
+        } @else if (s.left < 0) {
+          <span class="hero__over">over in total</span>
         } @else if (nearCount()) {
           <span class="hero__near">{{ nearCount() }} near limit</span>
         } @else {
@@ -69,11 +71,16 @@
       <div class="summary-card" role="group" aria-label="Category budgets summary">
         <!-- A: who is over and whether the rest covers it -->
         @if (s.over.amount > 0) {
-          <p class="summary-row" [class.summary-row--danger]="s.unused < s.over.amount">
-            <mat-icon aria-hidden="true">{{ s.unused >= s.over.amount ? 'info' : 'error' }}</mat-icon>
+          <p class="summary-row" [class.summary-row--danger]="!s.covered">
+            <mat-icon aria-hidden="true">{{ s.covered ? 'info' : 'error' }}</mat-icon>
             <span>
-              {{ overSubject(s.over.names) }} <strong>{{ s.over.amount | inrCurrency }}</strong> over —
-              @if (s.unused >= s.over.amount) {
+              {{ overSubject(s.over.names) }} <strong>{{ s.over.amount | inrCurrency }}</strong> over
+              @if (s.unbudgetedSpent) {
+                and <strong>{{ s.unbudgetedSpent | inrCurrency }}</strong> went to categories without a budget — together
+              } @else {
+                —
+              }
+              @if (s.covered) {
                 covered by <strong>{{ s.unused | inrCurrency }}</strong> unused in the other categories.
               } @else {
                 more than the <strong>{{ s.unused | inrCurrency }}</strong> unused in the other categories.
@@ -111,7 +118,7 @@
         @if (s.unbudgetedSpent) {
           <p class="summary-row">
             <mat-icon aria-hidden="true">info</mat-icon>
-            <span><strong>{{ s.unbudgetedSpent | inrCurrency }}</strong> was spent in categories without a budget.</span>
+            <span><strong>{{ s.unbudgetedSpent | inrCurrency }}</strong> was spent in categories without a budget, such as Other. It counts in the total above.</span>
           </p>
         }
       </div>

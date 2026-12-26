@@ -26,7 +26,7 @@ export class MonthRecapDialog {
 
   /** "↑ 15% vs Oct" / "↓ 8% vs Oct" / "Same as Oct" — arrow + words, never colour alone (NFR5). */
   protected readonly change = changeText(this.recap);
-  /** "Food budget, Overall budget, Abhinaya" — empty when nothing ended over. */
+  /** "Food budget, Group limits, Abhinaya" — empty when nothing ended over. */
   protected readonly overText = [...this.recap.overBudget, ...this.recap.overMembers].join(', ');
 
   static open(dialog: MatDialog, recap: MonthRecap, phone: boolean): Observable<'see' | undefined> {

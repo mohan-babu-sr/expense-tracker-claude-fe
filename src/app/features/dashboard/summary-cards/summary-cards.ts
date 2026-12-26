@@ -12,11 +12,12 @@ function compareToLabel(month: string, toDay: number | null, fmt: Intl.DateTimeF
 
 type PaceStatus = 'on' | 'ahead' | 'over' | 'under';
 
+// The bar compares with everybody's limits, so the words say limits, not budget (R112 AC6).
 const PACE: Record<PaceStatus, { label: string; icon: string }> = {
   on: { label: 'On pace', icon: 'check_circle' },
   ahead: { label: 'Ahead of pace', icon: 'speed' },
-  over: { label: 'Over budget', icon: 'error' },
-  under: { label: 'Within budget', icon: 'check_circle' },
+  over: { label: 'Over limits', icon: 'error' },
+  under: { label: 'Within limits', icon: 'check_circle' },
 };
 
 /** "Ahead of pace" only when spending runs this many percentage points ahead of the month (avoids day-1 noise). */

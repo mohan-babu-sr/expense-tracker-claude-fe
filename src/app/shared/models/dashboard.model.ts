@@ -32,7 +32,7 @@ export interface MonthRecap {
   /** Actual savings; negative = short; null before the plan start. */
   saved: number | null;
   topCategory: { name: string; amount: number } | null;
-  /** e.g. "Food budget", "Overall budget". */
+  /** e.g. "Food budget", "Group limits". */
   overBudget: string[];
   /** Member names whose balance ended below zero. */
   overMembers: string[];

@@ -43,6 +43,8 @@ export interface BudgetSummary {
   overall: BudgetStatus | null;
   members: MemberBudget[];
   items: BudgetStatus[];
+  /** Everything counted this month, also in categories without a budget (R112 AC7). Missing from a server before v20.4. */
+  totalSpent?: number;
   /** The month's transfers, newest first. */
   transfers: Transfer[];
 }

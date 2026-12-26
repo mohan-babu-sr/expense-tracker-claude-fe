@@ -39,7 +39,7 @@ function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
     case 'regular': // v18.5 (R92 AC4)
       return /overdue/i.test(title) ? { icon: 'event_busy', tone: 'over' } : { icon: 'event_repeat', tone: 'accent' };
     case 'budget':
-      return { icon: 'savings', tone: /exceeded/i.test(title) ? 'over' : 'warn' };
+      return { icon: 'savings', tone: /exceeded|over its/i.test(title) ? 'over' : 'warn' };
     case 'limit':
       return { icon: 'account_balance_wallet', tone: /over your/i.test(title) ? 'over' : 'accent' };
     case 'recap':
@@ -54,6 +54,10 @@ function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
       return { icon: 'verified_user', tone: 'accent' };
   }
 }
+
+/** Budget and limit warnings from before v20.4 have no month: the one they were sent in (R112 AC2). */
+const urlOf = ({ kind, url, at }: AppNotification): string =>
+  (kind === 'budget' || kind === 'limit') && url === '/budgets' ? `${url}?month=${dayKey(at).slice(0, 7)}` : url;
 
 /**
  * The Notifications list: what is shown and what can be done with it (v17.9, R84 AC3–AC5, design §44.4; v18.9: moved out of the
@@ -102,7 +106,7 @@ export class NotificationFeed {
         group = { key, label: dayLabel(item.at, now), rows: [] };
         groups.push(group);
       }
-      group.rows.push({ item, ...look(item), time: timeOf(item.at), link: this.router.parseUrl(item.url) });
+      group.rows.push({ item, ...look(item), time: timeOf(item.at), link: this.router.parseUrl(urlOf(item)) });
     }
     return groups;
   });

@@ -76,14 +76,8 @@ export class SettingsHub {
     () => SAFE_TO_SPEND_OPTIONS.find((o) => o.value === this.auth.safeToSpend())?.short ?? '',
   );
 
-  /** "Off" while this device gets none; else how many kinds are on of the two that can be switched (R84 AC6: the others are always on; v18.1 R87 AC6: reminders are per payment). */
-  protected readonly notifications = computed(() => {
-    const me = this.userMe();
-    const notify = me?.user.notify;
-    if (this.push.state() !== 'on' || !notify) return 'Off';
-    const kinds = [notify.budget, notify.recap];
-    return `${kinds.filter(Boolean).length} of ${kinds.length} on`;
-  });
+  /** This device, as the switch at the top of the popup (v20.4, R112 AC4). */
+  protected readonly notifications = computed(() => (this.push.state() === 'on' ? 'On' : 'Off'));
 
   protected readonly look = computed(() => `${THEME_LABEL[this.settings().theme]} · ${COLOUR_LABEL[this.settings().palette]}`);
   protected readonly version = APP_VERSION;

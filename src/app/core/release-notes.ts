@@ -169,4 +169,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
   '20.1': ['The app is built with the newest Angular; everything looks and works as before', 'A little less to download'],
   '20.2': ['Phone notifications are sent with a newer, maintained library', 'Safer code checks behind the scenes'],
   '20.3': ['Each screen redraws only when its own data changes', 'Everything looks and works as before'],
+  '20.4': [
+    'A budget or limit warning opens the month it is about',
+    'Payment reminders count everything overdue or coming up, not only the new ones',
+    'Home and notifications say "limits" for your limits together, "budget" for a category',
+    'The total in Budgets includes categories without a budget, such as Other, as Home does',
+  ],
 };
