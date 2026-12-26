@@ -1,7 +1,7 @@
 # Expense Tracker — Client
 
 A family expense tracker for phone and laptop browsers. It can be installed on a phone as an app (PWA).
-Built with **Angular 21** (NgModules, signals, strict TypeScript), **Angular Material 21**, SCSS, Chart.js and Tiptap (notes).
+Built with **Angular 22** (NgModules, signals, strict TypeScript), **Angular Material 22**, SCSS, Chart.js and Tiptap (notes).
 
 - Live: <https://expense-tracker-claude-fe.vercel.app>
 - API: the Express server in the `expense-tracker-be` repo. The client only calls `/api/...` on its own address.
@@ -29,7 +29,7 @@ and the **admin** manages accounts but never sees a group's money.
 
 ## Getting started
 
-Requires Node 22.12 or newer (20.19 or newer in the 20 line also works).
+Requires Node 24.15 or newer (`nvm use 24.24.0`). Vercel reads the same version from `engines` in `package.json`.
 
 ```bash
 npm install

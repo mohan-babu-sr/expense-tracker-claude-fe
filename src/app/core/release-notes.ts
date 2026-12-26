@@ -166,4 +166,7 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'When the server is down, the app tries again by itself',
     'A bar tells you when you lose the connection, before you type for nothing',
   ],
+  '20.1': ['The app is built with the newest Angular; everything looks and works as before', 'A little less to download'],
+  '20.2': ['Phone notifications are sent with a newer, maintained library', 'Safer code checks behind the scenes'],
+  '20.3': ['Each screen redraws only when its own data changes', 'Everything looks and works as before'],
 };

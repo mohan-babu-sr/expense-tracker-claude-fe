@@ -137,7 +137,7 @@ export class CategoryGrid {
     const index = tiles.findIndex((t) => t.key === key);
     if (index < 0) return;
     const columns = this.columns(event.target as HTMLElement);
-    let next: number | null = null;
+    let next: number | null;
     switch (event.key) {
       case 'ArrowRight':
         next = index + 1;

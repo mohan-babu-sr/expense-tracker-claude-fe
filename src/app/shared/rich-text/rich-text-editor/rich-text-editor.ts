@@ -10,7 +10,7 @@ import {
   input,
   output,
   signal,
-  viewChild,
+  viewChild
 } from '@angular/core';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';

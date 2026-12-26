@@ -690,6 +690,11 @@ canvas {
   }
 }
 
+// v20.1 (R109, design §68.3): Material 22 doubled the space above and below every chip in a set; `html` beats its own rule.
+html .mat-mdc-chip-set .mdc-evolution-chip {
+  margin-block: v.$space-1;
+}
+
 .filter-menu__check {
   display: inline-flex;
   margin-left: auto;

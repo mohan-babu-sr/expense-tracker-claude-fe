@@ -6,7 +6,7 @@ import {
   computed,
   inject,
   input,
-  signal,
+  signal
 } from '@angular/core';
 import { ControlValueAccessor, FormGroupDirective, NgControl, NgForm, Validators } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
@@ -56,9 +56,10 @@ export class CategorySelect implements ControlValueAccessor, MatFormFieldControl
   /** The label is tied to the button with aria-labelledby (a `<label for>` can't name a custom element). */
   readonly disableAutomaticLabeling = true;
   focused = false;
-  errorState = false;
-  disabled = false;
-  protected describedBy: string | null = null;
+  // Shown in the template: signals, so a change redraws the field (v20.3, R111). Material reads the plain getters.
+  protected readonly invalid = signal(false);
+  protected readonly off = signal(false);
+  protected readonly describedBy = signal<string | null>(null);
   private opened = false;
 
   private readonly valueId = signal<string | null>(null);
@@ -78,6 +79,13 @@ export class CategorySelect implements ControlValueAccessor, MatFormFieldControl
 
   constructor() {
     if (this.ngControl) this.ngControl.valueAccessor = this;
+  }
+
+  get errorState(): boolean {
+    return this.invalid();
+  }
+  get disabled(): boolean {
+    return this.off();
   }
 
   get value(): string | null {
@@ -105,7 +113,7 @@ export class CategorySelect implements ControlValueAccessor, MatFormFieldControl
     const control = this.ngControl?.control ?? null;
     const state = this.errorMatcher.isErrorState(control, this.parentFormGroup ?? this.parentForm);
     if (state !== this.errorState) {
-      this.errorState = state;
+      this.invalid.set(state);
       this.stateChanges.next();
     }
   }
@@ -115,7 +123,7 @@ export class CategorySelect implements ControlValueAccessor, MatFormFieldControl
   }
 
   setDescribedByIds(ids: string[]): void {
-    this.describedBy = ids.length ? ids.join(' ') : null;
+    this.describedBy.set(ids.length ? ids.join(' ') : null);
   }
 
   onContainerClick(): void {
@@ -135,7 +143,7 @@ export class CategorySelect implements ControlValueAccessor, MatFormFieldControl
   }
 
   setDisabledState(disabled: boolean): void {
-    this.disabled = disabled;
+    this.off.set(disabled);
     this.stateChanges.next();
   }
 

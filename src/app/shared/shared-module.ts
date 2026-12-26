@@ -65,6 +65,7 @@ import { SavingsPipe } from './pipes/savings.pipe';
 import { SwipeActionsDirective } from './directives/swipe-actions.directive';
 import { CountUpDirective } from './directives/count-up.directive';
 import { LongPressDirective } from './directives/long-press.directive';
+import { FormRedrawDirective } from './directives/form-redraw.directive';
 import { BulkActionsBar } from './components/bulk-actions-bar/bulk-actions-bar';
 import { PlanSummary } from './components/plan-summary/plan-summary';
 import { SalaryDialog } from './components/salary-dialog/salary-dialog';
@@ -155,6 +156,7 @@ const DECLARATIONS = [
   SwipeActionsDirective, // v10.1 (R35 AC2): swipe a phone row to edit / delete
   CountUpDirective, // v10.3 (R38 AC1): dashboard numbers count up
   LongPressDirective, // v14.3 (R58 AC1): long-press a phone row to select
+  FormRedrawDirective, // v20.3 (R111 AC3): a form's change redraws its component (OnPush)
   BulkActionsBar, // v14.3 (R58 AC3)
   Skeleton, // v10.2 (R36 AC1): loading placeholders
   Celebrate, // v10.3 (R38 AC3): a short confetti burst

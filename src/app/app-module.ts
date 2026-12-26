@@ -1,5 +1,5 @@
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import localeEnIn from '@angular/common/locales/en-IN';
 import {
   LOCALE_ID,
@@ -45,7 +45,7 @@ registerLocaleData(localeEnIn);
 
     // HTTP + functional interceptors. Order matters: loading wraps error, so the progress bar
     // stops even when a request fails.
-    provideHttpClient(withInterceptors([loadingInterceptor, errorInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([loadingInterceptor, errorInterceptor])),
 
     // Start the "who am I?" check right away (R13, design §8.5). Not awaited: the app renders its splash
     // meanwhile, and the route guards wait for the answer.

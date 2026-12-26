@@ -8,7 +8,7 @@ import {
   inject,
   Injector,
   signal,
-  viewChild,
+  viewChild
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
