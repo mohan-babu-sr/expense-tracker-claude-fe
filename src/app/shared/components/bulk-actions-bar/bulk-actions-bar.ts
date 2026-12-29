@@ -26,11 +26,14 @@ export class BulkActionsBar {
   /** Why only Export works (R95 AC4); '' = everything works. */
   readonly exportOnly = input('');
   readonly canKeepMine = input(false);
+  /** v22.0 (R114 AC7): off only when some are on pages not loaded here, or too many. */
+  readonly canLabel = input(false);
 
   /** The Category button (the picker opens next to it on the laptop). */
   readonly changeCategory = output<ElementRef<HTMLElement>>();
   readonly changePayment = output<PaymentMethod | null>();
   readonly changeDate = output<void>();
+  readonly changeLabels = output<void>();
   readonly delete = output<void>();
   readonly export = output<void>();
   readonly allSelected = output<void>();

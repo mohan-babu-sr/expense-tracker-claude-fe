@@ -54,6 +54,9 @@ import { ExpenseFormComponent } from './components/expense-form/expense-form';
 import { CategoryGrid } from './components/category-picker/category-grid';
 import { CategoryPickerSheet } from './components/category-picker/category-picker.service';
 import { CategorySelect } from './components/category-picker/category-select';
+import { LabelField } from './components/label-picker/label-field';
+import { LabelForm } from './components/label-form/label-form';
+import { LabelPicker } from './components/label-picker/label-picker';
 import { DateChoice } from './components/date-choice/date-choice';
 import { DateSheet } from './components/date-sheet/date-sheet';
 import { AmountPad } from './components/amount-pad/amount-pad';
@@ -169,6 +172,9 @@ const DECLARATIONS = [
   CategoryGrid, // v14.2 (R54): category tiles — sheet / panel
   CategoryPickerSheet,
   CategorySelect, // v14.2 (R54): the expense's Category field (formControlName)
+  LabelField, // v22.0 (R114)
+  LabelPicker,
+  LabelForm,
   DateChoice, // T205: Today · Yesterday · 📅 — every expense date field
   DateSheet, // v16.7 (R72 AC1): the phone's calendar sheet
   AmountPad, // v14.2 (R53): Quick Add's number pad

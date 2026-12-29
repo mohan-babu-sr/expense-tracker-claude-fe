@@ -22,6 +22,7 @@ import { PushService } from './push.service';
 import { clearAddSeveralDrafts } from '../../shared/utils/add-several-drafts';
 import { clearNoteDrafts } from '../../shared/utils/note-drafts';
 import { clearShapes } from '../../shared/utils/page-shape';
+import { clearSignedIn, markSignedIn } from '../../shared/utils/signed-in-mark';
 
 /** The expense's member left the group (or the account is gone) — R23 AC5. */
 function isFormerPayer(item: { user?: { active?: boolean } | null }): boolean {
@@ -95,6 +96,9 @@ export class AuthService {
   readonly safeToSpend = computed<SafeToSpendMode>(() => this.userMe()?.user.prefs?.safeToSpend ?? 'ignore');
 
   constructor() {
+    effect(() => {
+      if (this.state()) markSignedIn(); // R113 AC3
+    });
     // R106 AC4: a session that only ended keeps its rows for the same person; somebody else signs in → they go.
     effect(() => {
       const id = this.userMe()?.user.id;
@@ -465,10 +469,11 @@ export class AuthService {
     return (homeUrl(me) === '/dashboard' && url) || homeUrl(me);
   }
 
-  /** What must not outlive the session on this device: unsaved, maybe private note text (R44); the pages' last shapes (R88). */
+  /** What must not outlive the session on this device: unsaved, maybe private note text (R44); the pages' last shapes (R88); the sign-in mark (R113). */
   private forgetOnDevice(): void {
     clearNoteDrafts();
     clearShapes();
+    clearSignedIn();
   }
 
   private fetchMe(): Observable<Me> {

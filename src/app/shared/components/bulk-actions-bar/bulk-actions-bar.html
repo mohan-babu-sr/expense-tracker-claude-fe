@@ -36,6 +36,11 @@
       <mat-icon>event</mat-icon>
       <span>Date</span>
     </button>
+    <!-- v22.0 (R114 AC7): everybody's expenses -->
+    <button mat-button type="button" class="bar__action" [disabled]="busy() || !canLabel()" (click)="changeLabels.emit()">
+      <mat-icon>label</mat-icon>
+      <span>Label</span>
+    </button>
     <button mat-button type="button" class="bar__action" [disabled]="busy()" (click)="export.emit()">
       <mat-icon>download</mat-icon>
       <span>Export</span>

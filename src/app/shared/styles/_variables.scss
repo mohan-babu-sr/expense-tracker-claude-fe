@@ -97,3 +97,16 @@ $brand-from: #22c996;
 $brand-to: #0a7f5e;
 $brand-gold: #ffd166;
 $brand-on: #ffffff; // the ring
+
+// v21.0 (R113 AC6, design §72.4): the landing page: (light, dark), the same in every colour theme. Emitted as --landing-* on that
+// page only (landing-page.scss), so the app's first load stays as small as it was. The gold is $brand-gold.
+$landing-colors: (
+  deep: (#063f31, #052c23),
+  deep-2: (#0a5441, #093a2e),
+  on-deep: (#ffffff, #ffffff),
+  soft: (#cfe6de, #cfe6de), // text on the green
+  bar: (#7fb8a6, #7fb8a6), // regular payments, outlines
+  frame: (#05100d, #05100d), // the phone's edge
+  on-gold: (#0d1117, #0d1117),
+  alt: (#f2f4f7, #0e1116), // every second part of the page
+);

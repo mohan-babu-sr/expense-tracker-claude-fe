@@ -1,0 +1,100 @@
+<!-- v22.0 (R114 AC10, design §73.7) -->
+<header class="head">
+  <button mat-icon-button type="button" class="head__button" aria-label="Back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
+  <div class="head__text">
+    <h1 class="head__title">{{ trip()?.name ?? 'Trip' }}</h1>
+    @if (when(); as text) {
+      <p class="head__sub">{{ text }}</p>
+    }
+  </div>
+  @if (trip()) {
+    @if (phone()) {
+      <button mat-icon-button type="button" class="head__button" aria-label="Edit trip" (click)="edit()"><mat-icon>edit</mat-icon></button>
+    } @else {
+      <button matButton="tonal" type="button" (click)="edit()">
+        <mat-icon>edit</mat-icon>
+        Edit trip
+      </button>
+    }
+  }
+  <app-add-expense-button />
+</header>
+
+@if (trip(); as t) {
+  <div class="trip">
+    <section class="trip__hero" aria-labelledby="trip-hero">
+      <h2 class="trip__eyebrow" id="trip-hero">{{ hero().title }}</h2>
+      <p class="trip__number">{{ hero().amount | inrCurrency }}</p>
+      @if (budget(); as b) {
+        <p class="trip__line">
+          of {{ b | inrCurrency }}
+          @if (hero().aDay; as day) {
+            · about {{ day | inrCurrency }} a day
+          }
+          @if (hero().rest; as rest) {
+            · {{ rest.amount | inrCurrency }} {{ rest.word }}
+          }
+        </p>
+        <app-budget-progress [spent]="t.total" [budget]="b" [percent]="percent()" [status]="t.trip!.status!" [compact]="true" />
+        <p class="trip__line trip__line--ends">
+          <span>{{ t.total | inrCurrency }} spent · {{ count() }}</span>
+          <span class="trip__status" [class]="'trip__status--' + t.trip!.status"><mat-icon aria-hidden="true">{{ status().icon }}</mat-icon>{{ status().label }}</span>
+        </p>
+      } @else {
+        <p class="trip__line">{{ count() }}</p>
+      }
+    </section>
+
+    @if (t.byCategory.length) {
+      <section class="trip__categories" aria-labelledby="trip-categories">
+        <h2 class="trip__title" id="trip-categories">By category</h2>
+        <ul class="bars">
+          @for (c of t.byCategory; track c.category?.id) {
+            <li class="bars__row">
+              <span class="bars__top">
+                <span class="bars__name">{{ c.category?.name ?? 'Uncategorised' }}</span>
+                <span class="bars__amount">{{ c.amount | inrCurrency }}</span>
+                <span class="bars__percent">{{ share(c.amount) }}%</span>
+              </span>
+              <span class="bars__track" aria-hidden="true">
+                <span class="bars__fill" [style.width.%]="(c.amount / t.byCategory[0].amount) * 100" [style.background]="c.category?.color"></span>
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (t.byPerson.length) {
+      <section class="trip__people" aria-labelledby="trip-people">
+        <h2 class="trip__title" id="trip-people">Who paid</h2>
+        <ul class="people">
+          @for (p of t.byPerson; track $index) {
+            <li class="people__row">
+              <app-member-avatar [userId]="p.user.id" [name]="p.user.name" />
+              <span class="people__name">{{ p.user.id === myId() ? 'You' : p.user.name }}</span>
+              <span class="people__amount">{{ p.amount | inrCurrency }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <div class="trip__more">
+      @if (t.expenseCount) {
+        <a class="all" routerLink="/expenses" [queryParams]="{ label: t.id }">
+          <span class="all__icon"><mat-icon aria-hidden="true">receipt_long</mat-icon></span>
+          <span class="all__text">{{ t.expenseCount === 1 ? 'The expense' : 'All ' + t.expenseCount + ' expenses' }}</span>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </a>
+        <p class="trip__note">This money is also in the month’s budgets and limits, as always. The trip only shows it a second way.</p>
+      } @else {
+        <p class="trip__note">Nothing yet. Put the label {{ t.name }} on an expense, and it is added up here.</p>
+      }
+    </div>
+  </div>
+} @else if (loadError()) {
+  <app-load-error title="Couldn't load the trip" (retry)="load()" />
+} @else {
+  <app-skeleton page="trip" variant="hero-list" [count]="4" />
+}

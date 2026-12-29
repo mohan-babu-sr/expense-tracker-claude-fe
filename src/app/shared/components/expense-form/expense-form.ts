@@ -4,16 +4,18 @@ import { Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { Observable, catchError, debounceTime, distinctUntilChanged, filter, of, startWith, switchMap } from 'rxjs';
+import { Observable, catchError, debounceTime, distinctUntilChanged, filter, finalize, of, startWith, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseService } from '../../../core/services/expense.service';
 import { GroupService } from '../../../core/services/group.service';
+import { LabelService } from '../../../core/services/label.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { PAYMENT_METHODS } from '../../constants';
-import { Expense, ExpenseInput, ExpenseUser, PaymentMethod } from '../../models';
+import { Category, Expense, ExpenseInput, ExpenseUser, PaymentMethod } from '../../models';
+import { LabelSaver } from '../label-picker/label-saver.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
 import { currentMonth, monthToDate, todayIso } from '../../utils/date.utils';
 import { maxAmount, twoDecimals } from '../../utils/validators';
@@ -42,6 +44,8 @@ export interface ExpenseFormData {
   salaryMonth?: string;
   /** Add only (R14 AC7 v10, design §18.4): starting values, e.g. from an Upcoming item just marked done. */
   prefill?: ExpensePrefill;
+  /** v21.1 (R53 AC3): already loaded by Quick Add, so the chosen category shows at once; none → the form loads them. */
+  categories?: Category[];
 }
 
 
@@ -60,6 +64,8 @@ export interface ExpensePrefill {
   date?: string;
   /** Paid by; default me. */
   userId?: string;
+  /** v22.0 (R114 AC4). */
+  labelIds?: string[];
 }
 
 /** R33 AC3: the phone's quick amounts under the number. */
@@ -113,7 +119,8 @@ export class ExpenseFormComponent implements OnInit {
   protected lockText = '';
   protected readonly saving = signal(false);
   protected readonly paymentMethods = PAYMENT_METHODS;
-  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
+  private readonly categoryService = inject(CategoryService);
+  protected readonly categories = signal<Category[]>([]);
 
   /**
    * "Paid by" choices (R13 AC9, R1 AC6): the group's active members. When editing an expense of someone who
@@ -144,6 +151,7 @@ export class ExpenseFormComponent implements OnInit {
     paymentMethod: [null as PaymentMethod | null],
     // Required; same name as the API field, so 400 field errors map onto it directly.
     userId: [this.defaultUserId, Validators.required],
+    labelIds: [[] as string[]],
     // R17 AC3 v10: my salary for `data.salaryMonth`. Validators only while the section shows (effect below).
     salary: [null as number | null],
   });
@@ -196,7 +204,9 @@ export class ExpenseFormComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const { expense, prefill: given } = this.data();
+    const { expense, prefill: given, categories } = this.data();
+    if (categories?.length) this.categories.set(categories);
+    else this.categoryService.getChoices().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => this.categories.set(list));
     const prefill = expense ? undefined : given; // R14 AC7 v10: pre-filled values only for a new expense
     this.isEdit = !!expense;
     this.readOnly = !!expense && !this.auth.canChange(expense);
@@ -210,6 +220,7 @@ export class ExpenseFormComponent implements OnInit {
       note: expense?.note ?? prefill?.note?.slice(0, 200) ?? '',
       paymentMethod: expense?.paymentMethod ?? prefill?.paymentMethod ?? null,
       userId: expense?.userId ?? prefill?.userId ?? this.defaultUserId,
+      labelIds: expense?.labelIds ?? prefill?.labelIds ?? [],
       salary: null,
     });
     if (this.readOnly) this.form.disable();
@@ -223,6 +234,34 @@ export class ExpenseFormComponent implements OnInit {
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((amount) => this.previousSalary.set(amount));
     }
+  }
+
+  // ---- Labels (v22.0, R114) --------------------------------------------------------------------------------
+  private readonly labelService = inject(LabelService);
+  private readonly labelSaver = inject(LabelSaver);
+  protected readonly labelIds = toSignal(this.form.controls.labelIds.valueChanges, { initialValue: [] as string[] | null });
+  protected readonly savingLabels = signal(false);
+
+  protected setLabels(ids: string[]): void {
+    const control = this.form.controls.labelIds;
+    if (this.readOnly) return this.saveLabels(control.value ?? [], ids);
+    control.setValue(ids);
+    control.markAsDirty();
+  }
+
+  /** AC16: somebody else's expense has no Save here, so a change is stored at once, with Undo. */
+  private saveLabels(before: string[], after: string[]): void {
+    const add = after.filter((x) => !before.includes(x));
+    const remove = before.filter((x) => !after.includes(x));
+    if (!add.length && !remove.length) return;
+    this.savingLabels.set(true);
+    this.labelSaver
+      .save({ ids: [this.data().expense!.id], add, remove }, () => 'Labels saved')
+      .pipe(
+        tap(() => this.savingLabels.set(false)),
+        finalize(() => this.savingLabels.set(false)),
+      )
+      .subscribe((what) => this.form.controls.labelIds.setValue(what === 'saved' ? after : before));
   }
 
   // ---- Quick amounts (R33 AC3): phone, Add only --------------------------------------------------------------
@@ -380,7 +419,7 @@ export class ExpenseFormComponent implements OnInit {
     takeUntilDestroyed(this.destroyRef),
   );
 
-  protected error(field: keyof typeof this.form.controls): string {
+  protected error(field: Exclude<keyof typeof this.form.controls, 'labelIds'>): string {
     const e = this.form.controls[field].errors;
     if (!e) return '';
     if (field !== 'salary') return expenseErrorMessage(field, e); // v14.2: the same words as Add several
@@ -408,6 +447,8 @@ export class ExpenseFormComponent implements OnInit {
       note: v.note?.trim() || null,
       paymentMethod: v.paymentMethod || null,
       userId: v.userId!,
+      // Only what was changed here: somebody may have put a label on it meanwhile.
+      ...((this.isEdit ? this.form.controls.labelIds.dirty : v.labelIds?.length) && { labelIds: v.labelIds! }),
     };
 
     // R31 (design §18.6): an edit that changes the amount or month of a closed month asks first — v13.3 also a
@@ -461,6 +502,13 @@ export class ExpenseFormComponent implements OnInit {
   /** Server validation (400) → each message under its field (NFR3); otherwise a snackbar. */
   private showServerErrors(fieldErrors: Record<string, string>, message: string): void {
     let mapped = false;
+    // A label was deleted meanwhile: take it off here, the next Save works.
+    if (fieldErrors['labelIds']) {
+      const control = this.form.controls.labelIds;
+      this.labelService.refresh().subscribe({ next: () => control.setValue(this.labelService.of(control.value ?? []).map((l) => l.id)), error: () => undefined });
+      this.notification.error(fieldErrors['labelIds']);
+      return;
+    }
     for (const [field, text] of Object.entries(fieldErrors)) {
       const control = this.form.get(field);
       if (control) {

@@ -21,16 +21,19 @@ export class MonthPicker {
   readonly max = input(currentMonth());
   readonly min = input<string | null | undefined>(null);
 
-  protected readonly date = computed(() => monthToDate(this.month()));
+  /** v22.0 (R114 AC6): shown for month '' = no month chosen; ‹ then starts at `max`. */
+  readonly emptyText = input('');
+
+  protected readonly date = computed(() => monthToDate(this.month() || this.max()));
   // 'YYYY-MM' strings compare correctly as text.
-  protected readonly canGoNext = computed(() => this.month() < this.max());
+  protected readonly canGoNext = computed(() => !!this.month() && this.month() < this.max());
   protected readonly canGoPrevious = computed(() => {
     const min = this.min();
-    return !min || this.month() > min;
+    return !min || !this.month() || this.month() > min;
   });
 
   protected previous(): void {
-    if (this.canGoPrevious()) this.month.set(addMonths(this.month(), -1));
+    if (this.canGoPrevious()) this.month.set(this.month() ? addMonths(this.month(), -1) : this.max());
   }
 
   protected next(): void {

@@ -1,0 +1,23 @@
+<!-- v22.0 (R114 AC9): the whole card opens the trip's page -->
+<a class="trip-card" [routerLink]="['/budgets/trips', label().id]">
+  @if (trip().budget; as budget) {
+    <app-budget-progress [spent]="label().total" [budget]="budget" [percent]="percent()" [status]="trip().status!" layout="stacked">
+      <ng-container [ngTemplateOutlet]="head" />
+    </app-budget-progress>
+  } @else {
+    <span class="trip-card__row">
+      <ng-container [ngTemplateOutlet]="head" />
+      <span class="trip-card__spent">{{ label().total | inrCurrency }} spent</span>
+    </span>
+  }
+</a>
+
+<ng-template #head>
+  <span class="trip-card__head">
+    <span class="trip-card__icon"><mat-icon aria-hidden="true">flight</mat-icon></span>
+    <span class="trip-card__text">
+      <span class="trip-card__name">{{ label().name }}</span>
+      <span class="trip-card__when">{{ dates() }} · {{ when() }}</span>
+    </span>
+  </span>
+</ng-template>

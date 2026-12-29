@@ -23,6 +23,8 @@ export interface Expense {
   merchant?: string;
   note?: string;
   paymentMethod?: PaymentMethod;
+  /** v22.0 (R114): names come from LabelService. */
+  labelIds?: string[];
   /** Member who spent it (R13 AC9). */
   userId: string;
   /** Populated member; null only if that account was deleted. */
@@ -41,6 +43,8 @@ export interface ExpenseInput {
   paymentMethod?: PaymentMethod | null;
   /** Must be an active member of the group; missing → the signed-in user (server). */
   userId: string;
+  /** v22.0 (R114 AC15): left out = the expense's labels stay as they are. */
+  labelIds?: string[];
   /** POST only (R30): "Add anyway" after the possible-duplicate warning. */
   allowDuplicate?: boolean;
 }

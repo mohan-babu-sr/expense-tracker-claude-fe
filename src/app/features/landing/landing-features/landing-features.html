@@ -1,0 +1,80 @@
+<div class="wrap">
+  <div class="top"><h2>Made for homes where more than one person spends</h2></div>
+  <div class="grid">
+    <div class="feature">
+      <h3>Everyone adds, everyone sees</h3>
+      <p>Start a group and share its code. A member approves each new person before they can see anything.</p>
+      <div class="card">
+        @for (p of people; track p.name) {
+          <div class="row">
+            <span class="tile" [class]="'tile--' + p.member" aria-hidden="true">{{ p.name[0] }}</span>
+            <span class="text"><b>{{ p.name }}</b><small>{{ p.count }} expenses this month</small></span>
+            <span class="money">{{ rupees(p.spent) }}</span>
+          </div>
+        }
+        <div class="row">
+          <span class="tile" aria-hidden="true"><mat-icon>hourglass_top</mat-icon></span>
+          <span class="text"><b>Meera wants to join</b><small>Waiting for a member</small></span>
+          <span class="pill">Approve</span>
+        </div>
+        <div class="row">
+          <span class="tile" aria-hidden="true"><mat-icon>group</mat-icon></span>
+          <span class="text"><b>Group code</b><small>HOME-2026</small></span>
+          <span class="pill">Share</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="feature">
+      <h3>Budgets that warn you early</h3>
+      <p>Set a limit for each person and each category. You get a notice at 80%, not when it's too late.</p>
+      <div class="card">
+        @for (b of budgets; track b.name) {
+          <div class="budget" [class]="'budget--' + b.status">
+            <div class="budget__line"><b>{{ b.name }}</b><b>{{ rupees(b.limit - b.spent) }} left</b></div>
+            <div class="bar" aria-hidden="true"><i [style.width.%]="b.percent"></i></div>
+            <div class="budget__line budget__line--small">
+              <span>{{ rupees(b.spent) }} of {{ rupees(b.limit) }}</span>
+              <span class="status"><mat-icon aria-hidden="true">{{ b.icon }}</mat-icon>{{ b.word }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="feature">
+      <h3>Bills you won't forget</h3>
+      <p>Rent, school fees, insurance: get a reminder before the day, then tick it off.</p>
+      <div class="card">
+        @for (b of bills; track b.name) {
+          @let ticked = done().has(b.name);
+          <div class="row row--tall" [class.row--done]="ticked">
+            <span class="text"><b>{{ b.name }}</b><small>{{ ticked ? 'Done' : b.due }}</small></span>
+            <span class="money">{{ rupees(b.amount) }}</span>
+            <button type="button" class="tick" [attr.aria-pressed]="ticked" [attr.aria-label]="'Mark ' + b.name + ' done'" (click)="tick(b.name)">
+              <mat-icon aria-hidden="true">check</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="feature">
+      <h3>Savings you can follow</h3>
+      <p>Compare what you planned to save with what you did save, and watch your goal get closer.</p>
+      <div class="card">
+        <span class="small">Family trip goal</span>
+        <div class="goal">
+          <span class="goal__amount">{{ rupees(150000) }}</span><span class="small">of {{ rupees(200000) }}</span>
+        </div>
+        <div class="bar bar--big" aria-hidden="true"><i [style.width.%]="75"></i></div>
+        @for (m of months; track m.name) {
+          <div class="row">
+            <span class="text"><b>{{ m.name }}</b><small>Planned {{ rupees(m.planned) }}</small></span>
+            <span class="money">Saved {{ rupees(m.saved) }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

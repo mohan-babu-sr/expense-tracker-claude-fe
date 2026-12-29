@@ -1,0 +1,59 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.trip-card {
+  @include m.card-surface;
+  display: block;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.trip-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-3;
+}
+
+.trip-card__head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+}
+
+.trip-card__icon {
+  @include m.icon-avatar;
+  border-radius: v.$radius-md;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.trip-card__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.trip-card__name {
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.trip-card__when {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.trip-card__spent {
+  @include m.amount;
+  flex: none;
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}

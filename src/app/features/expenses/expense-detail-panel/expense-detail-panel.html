@@ -32,6 +32,15 @@
         <dt>Note</dt>
         <dd class="panel__note">{{ e.note || '—' }}</dd>
       </div>
+      <!-- v22.0 (R114 AC16): labels also on somebody else's expense, stored at once -->
+      <div class="panel__fact">
+        <dt>Labels</dt>
+        @if (canChange()) {
+          <dd>{{ labelNames() || '—' }}</dd>
+        } @else {
+          <dd class="panel__labels"><app-label-field [ids]="e.labelIds ?? []" [disabled]="savingLabels()" (changed)="saveLabels($event)" /></dd>
+        }
+      </div>
       <div class="panel__fact">
         <dt>Payment</dt>
         <dd>{{ (e.paymentMethod | paymentMethodLabel) || '—' }}</dd>

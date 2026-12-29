@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
+import { LabelService } from '../../../core/services/label.service';
 import { PAYMENT_METHOD_MAP } from '../../../shared/constants';
 import { currentMonth, fromIsoDate, monthToDate } from '../../../shared/utils/date.utils';
 import { ExpenseFilterService, defaultFilter } from '../expense-filter.service';
@@ -34,6 +35,7 @@ export class ActiveFilterChips {
   private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
   private readonly members = inject(GroupService).members;
   private readonly auth = inject(AuthService);
+  private readonly labels = inject(LabelService);
 
   protected readonly chips = computed<FilterChip[]>(() => {
     const f = this.filter();
@@ -43,9 +45,14 @@ export class ActiveFilterChips {
     if (f.from || f.to) {
       const from = f.from ? dayFmt.format(fromIsoDate(f.from)) : '…';
       const to = f.to ? dayFmt.format(fromIsoDate(f.to)) : '…';
-      chips.push({ key: 'range', icon: 'date_range', label: `${from} – ${to}`, remove: () => s.setMonth(currentMonth()) });
-    } else if (f.month && f.month !== currentMonth()) {
-      chips.push({ key: 'month', icon: 'calendar_month', label: monthFmt.format(monthToDate(f.month)), remove: () => s.setMonth(currentMonth()) });
+      chips.push({ key: 'range', icon: 'date_range', label: `${from} – ${to}`, remove: () => s.resetPeriod() });
+    } else if (f.month && (f.labelId || f.month !== currentMonth())) {
+      chips.push({ key: 'month', icon: 'calendar_month', label: monthFmt.format(monthToDate(f.month)), remove: () => s.resetPeriod() });
+    }
+
+    if (f.labelId) {
+      const label = this.labels.of([f.labelId])[0];
+      chips.push({ key: 'label', icon: label?.trip ? 'flight' : 'label', label: label?.name ?? 'Label', remove: () => s.setLabel(undefined) });
     }
 
     for (const id of f.categoryIds ?? []) {

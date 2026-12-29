@@ -1,0 +1,147 @@
+// v21.0 (R113, design §72.4): what the four parts of the landing page share. Mixins only: nothing is emitted by @use.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+/// One column below this width (design I14).
+$two-col-min: 861px;
+
+@mixin two-col {
+  @media (min-width: $two-col-min) {
+    @content;
+  }
+}
+
+/// A part of the page: air above and below, room for the header when a link scrolls to it.
+@mixin section {
+  display: block;
+  padding: 68px 0;
+  scroll-margin-top: 56px;
+  outline: none; // focused by the header links; the heading in view says where you are
+
+  @include two-col {
+    padding: 96px 0;
+  }
+}
+
+@mixin wrap {
+  width: min(#{v.$content-max-width}, 100%);
+  margin: 0 auto;
+  padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+}
+
+@mixin deep {
+  background: var(--landing-deep);
+  color: var(--landing-on-deep);
+}
+
+@mixin h2 {
+  margin: 0;
+  font-size: clamp(1.875rem, 4.2vw, 2.875rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+@mixin h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+/// Heading and sentence above a part.
+@mixin top {
+  max-width: 760px;
+  margin-bottom: 32px;
+
+  @include two-col {
+    margin-bottom: 44px;
+  }
+
+  h2 {
+    @include h2;
+  }
+
+  p {
+    margin: 16px 0 0;
+    color: var(--app-muted);
+    font-size: 1.1875rem;
+  }
+}
+
+/// White card with example rows inside a tinted panel.
+@mixin card {
+  padding: v.$space-4;
+  border-radius: v.$radius-lg;
+  background: var(--app-card);
+  box-shadow: v.$shadow-card;
+}
+
+@mixin amount {
+  @include m.amount;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+@mixin row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 54px;
+  padding: 8px 0; // text over several lines keeps off the lines between rows
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+@mixin row-text {
+  flex: 1;
+  min-width: 0;
+
+  b {
+    display: block;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  small {
+    display: block;
+    color: var(--app-muted);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+}
+
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-2;
+  min-height: 54px;
+  padding: v.$space-2 28px;
+  border: 0;
+  border-radius: v.$radius-pill;
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+}
+
+@mixin focus-ring($color) {
+  &:focus-visible {
+    outline: 3px solid $color;
+    outline-offset: 3px;
+  }
+}

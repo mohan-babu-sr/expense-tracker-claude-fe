@@ -3,6 +3,15 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
+.tabs {
+  display: block;
+  margin-bottom: v.$space-4;
+
+  @include m.laptop {
+    max-width: 760px;
+  }
+}
+
 // v16.4 (R69 AC4, board 3.x): one list card, rows split by a hairline (was one card per category).
 .category-grid {
   @include m.list-card;

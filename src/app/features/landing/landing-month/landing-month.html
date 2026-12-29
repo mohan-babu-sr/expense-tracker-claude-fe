@@ -1,0 +1,46 @@
+<div class="wrap">
+  <div class="top">
+    <h2>Your whole month in one simple sum</h2>
+    <p>Salaries, minus regular payments, minus what you spend, is what you save. Move the sliders to try your own month.</p>
+  </div>
+  <div class="calc">
+    <div class="in">
+      @for (s of sliders; track s.key) {
+        <div>
+          <div class="label">
+            <label [for]="'landing-' + s.key">{{ s.label }}</label>
+            <output class="amount" [attr.for]="'landing-' + s.key">{{ rupees(values()[s.key]) }}</output>
+          </div>
+          <input
+            type="range"
+            step="1000"
+            [id]="'landing-' + s.key"
+            [min]="s.min"
+            [max]="s.max"
+            [value]="values()[s.key]"
+            [attr.aria-valuetext]="rupees(values()[s.key])"
+            (input)="change(s.key, $event)"
+          />
+        </div>
+      }
+    </div>
+    <div class="out">
+      <div aria-live="polite" aria-atomic="true">
+        <p>{{ result().title }}</p>
+        <div class="amount amount--big">{{ result().amount }}</div>
+        <p>{{ result().hint }}</p>
+      </div>
+      <div class="stack" aria-hidden="true">
+        @for (bar of result().bars; track bar.part) {
+          <i [class]="bar.part" [style.width.%]="bar.percent"></i>
+        }
+      </div>
+      <div class="key" aria-hidden="true">
+        <span><i class="regular"></i>Regular payments</span>
+        <span><i class="spending"></i>Spending</span>
+        <span><i class="saved"></i>Saved</span>
+      </div>
+    </div>
+  </div>
+  <p class="note">Example amounts. Nothing you try here is saved or sent.</p>
+</div>

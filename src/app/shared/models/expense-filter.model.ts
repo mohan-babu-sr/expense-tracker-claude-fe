@@ -13,6 +13,8 @@ export interface ExpenseFilter {
   to?: string;
   categoryIds?: string[];
   paymentMethod?: PaymentMethod;
+  /** v22.0 (R114 AC6): with a label and no month or range, all dates. */
+  labelId?: string;
   /** Member id (R12 v2 / R13 AC9). */
   userId?: string;
   /** Search text in note or merchant. */

@@ -63,6 +63,7 @@ export class AddExpenseFlow {
         isMoreDetails(result)
           ? ExpenseFormDialog.open(this.dialog, true, {
               prefill: result.details,
+              categories: result.categories,
               salaryMonth: result.salarySaved ? undefined : salaryMonth,
             })
           : of(result),

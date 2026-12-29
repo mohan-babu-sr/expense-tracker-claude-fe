@@ -1,0 +1,107 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../landing' as l;
+
+.wrap {
+  @include l.wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+
+  @include l.two-col {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 56px;
+  }
+}
+
+h2 {
+  @include l.h2;
+}
+
+ul {
+  display: grid;
+  gap: 20px;
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 14px;
+  color: var(--landing-soft);
+
+  b {
+    display: block;
+    color: var(--landing-on-deep);
+  }
+
+  mat-icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    color: var(--app-brand-gold);
+    font-size: 26px;
+  }
+}
+
+.try {
+  padding: 24px 20px;
+  border-radius: v.$radius-xl;
+  background: var(--app-card);
+  color: var(--app-ink);
+
+  @include m.tablet-up {
+    padding: 28px;
+    border-radius: 32px;
+  }
+
+  p {
+    margin: 0 0 10px;
+    color: var(--app-muted);
+  }
+}
+
+.try__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2 v.$space-3;
+  margin-bottom: 14px;
+
+  h3 {
+    @include l.h3;
+  }
+}
+
+button {
+  @include l.button;
+  min-height: 46px;
+  padding: 0 18px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 0.9375rem;
+
+  @include l.focus-ring(var(--app-accent));
+}
+
+.row {
+  @include l.row;
+  min-height: 66px;
+}
+
+.text {
+  @include l.row-text;
+
+  b {
+    font-size: 1.0625rem;
+  }
+}
+
+.amount {
+  @include l.amount;
+  font-size: 1.5rem;
+  white-space: nowrap;
+}

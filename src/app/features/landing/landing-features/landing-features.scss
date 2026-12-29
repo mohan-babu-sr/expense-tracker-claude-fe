@@ -1,0 +1,218 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../landing' as l;
+
+.wrap {
+  @include l.wrap;
+}
+
+.top {
+  @include l.top;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+
+  @include l.two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.feature {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 20px;
+  border-radius: v.$radius-xl;
+  background: var(--landing-alt);
+
+  @include m.tablet-up {
+    padding: 32px;
+    border-radius: 32px;
+  }
+
+  h3 {
+    @include l.h3;
+  }
+
+  > p {
+    max-width: 34em;
+    margin: 0 0 14px;
+    color: var(--app-muted);
+  }
+}
+
+.card {
+  @include l.card;
+  margin-top: auto;
+}
+
+.row {
+  @include l.row;
+}
+
+.row--tall {
+  min-height: 64px;
+}
+
+.row--done b {
+  color: var(--app-muted);
+  text-decoration: line-through;
+}
+
+.text {
+  @include l.row-text;
+}
+
+.money {
+  @include m.amount;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: v.$radius-sm;
+  background: var(--app-card-muted);
+  color: var(--app-muted);
+  font-weight: 800;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+@each $i in (1, 5) {
+  .tile--#{$i} {
+    background: var(--member-#{$i});
+    color: var(--on-member-#{$i});
+  }
+}
+
+.pill {
+  padding: 4px 10px;
+  border-radius: v.$radius-pill;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: v.$radius-pill;
+  background: var(--app-card-muted);
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--status, var(--app-accent));
+  }
+}
+
+.bar--big {
+  height: 14px;
+  margin: 12px 0 18px;
+}
+
+.budget {
+  padding: 12px 0;
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.budget--ok {
+  --status: var(--app-accent);
+}
+
+.budget--warn {
+  --status: var(--app-warn);
+}
+
+.budget--over {
+  --status: var(--app-over);
+}
+
+.budget__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 10px;
+  margin-bottom: 8px;
+  font-size: 1rem;
+}
+
+.budget__line--small {
+  margin: 7px 0 0;
+  color: var(--app-muted);
+  font-size: 0.875rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--status);
+  font-weight: 700;
+
+  mat-icon {
+    width: 17px;
+    height: 17px;
+    font-size: 17px;
+  }
+}
+
+.tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: v.$touch-target;
+  height: v.$touch-target;
+  padding: 0;
+  border: 2px solid var(--app-muted);
+  border-radius: 50%;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+
+  @include l.focus-ring(var(--app-accent));
+
+  &[aria-pressed='true'] {
+    border-color: var(--app-accent);
+    background: var(--app-accent);
+    color: var(--app-on-accent);
+  }
+}
+
+.small {
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.goal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 10px;
+}
+
+.goal__amount {
+  @include l.amount;
+  font-size: min(2.125rem, 12vw);
+}

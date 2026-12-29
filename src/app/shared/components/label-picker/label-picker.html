@@ -1,0 +1,73 @@
+<!-- v22.0 (R114 AC3, AC7, design §73.5) -->
+<div class="label-picker">
+  <div>
+    <h2 class="label-picker__title" id="label-picker-title">Labels</h2>
+    <p class="label-picker__text">Up to {{ max }} on an expense. Everyone in the group sees them.</p>
+  </div>
+
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input
+      matInput
+      type="search"
+      aria-label="Find or make a label"
+      placeholder="Find or make a label"
+      maxlength="30"
+      autocomplete="off"
+      enterkeyhint="done"
+      [value]="query()"
+      (input)="search($any($event.target).value)"
+      (keydown.enter)="$event.preventDefault(); enter()"
+    />
+  </mat-form-field>
+
+  <div class="label-picker__list" tabindex="-1">
+    @for (l of shown(); track l.id) {
+      <mat-checkbox
+        class="label-picker__row"
+        [checked]="stateOf(l.id) === 'on'"
+        [indeterminate]="stateOf(l.id) === 'some'"
+        [disabled]="saving() || (full() && stateOf(l.id) !== 'on')"
+        (change)="toggle(l.id)"
+      >
+        <span class="label-picker__label">
+          <span class="label-picker__words">
+            <span class="label-picker__name">{{ l.name }}</span>
+            @if (l.trip; as t) {
+              <span class="label-picker__dates">Trip · {{ dates(t) }}</span>
+            } @else if (stateOf(l.id) === 'some') {
+              <span class="label-picker__dates">On some of them</span>
+            }
+          </span>
+          @if (l.trip) {
+            <mat-icon aria-hidden="true">flight</mat-icon>
+          }
+        </span>
+      </mat-checkbox>
+    } @empty {
+      @if (failed()) {
+        <p class="label-picker__empty" role="alert">The labels couldn’t be loaded. <button mat-button type="button" (click)="load()">Try again</button></p>
+      } @else if (loaded() && !newName()) {
+        <p class="label-picker__empty">No labels yet. Type a name to make one, like “Birthday”.</p>
+      }
+    }
+    @if (newName(); as name) {
+      <button mat-button type="button" class="label-picker__make" [disabled]="saving() || full()" (click)="make()">
+        <mat-icon>add</mat-icon>
+        Make “{{ name }}”
+      </button>
+    }
+  </div>
+
+  <div aria-live="polite">
+    @if (error()) {
+      <p class="label-picker__note label-picker__note--error">{{ error() }}</p>
+    } @else if (full()) {
+      <p class="label-picker__note">That’s {{ max }}. Untick one to choose another.</p>
+    }
+  </div>
+
+  <div class="label-picker__actions">
+    <button mat-flat-button type="button" [disabled]="saving()" (click)="done()">Done</button>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+<!-- v22.0 (R114 AC3, design §73.5): the expense's labels as chips, and the way to the picker. -->
+<div class="label-field" role="group" aria-label="Labels">
+  @for (l of chosen(); track l.id) {
+    <span class="label-field__chip">
+      <mat-icon class="label-field__icon" aria-hidden="true" [fontIcon]="l.trip ? 'flight' : 'label'" />
+      <span class="label-field__name">{{ l.name }}</span>
+      <button type="button" class="label-field__remove" [attr.aria-label]="'Remove label ' + l.name" [disabled]="disabled()" (click)="remove(l.id)">
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </span>
+  }
+  <button type="button" class="label-field__add" [disabled]="disabled()" (click)="pick()">
+    <mat-icon aria-hidden="true">add</mat-icon>
+    Add label
+  </button>
+</div>

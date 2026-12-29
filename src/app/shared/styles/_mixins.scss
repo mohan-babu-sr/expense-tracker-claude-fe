@@ -241,3 +241,21 @@
     grid-auto-flow: column;
   }
 }
+
+/// v22.0 (R114 AC5): an expense's labels under its second line, a small icon and the names, cut at one line.
+@mixin label-line {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-width: 0;
+  color: var(--app-accent);
+  font: var(--mat-sys-body-small);
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+}

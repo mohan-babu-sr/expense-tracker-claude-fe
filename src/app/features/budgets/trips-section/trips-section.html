@@ -1,0 +1,33 @@
+<!-- v22.0 (R114 AC9, design §73.7) -->
+<section class="trips" aria-labelledby="trips-title">
+  <h2 class="trips__title" id="trips-title">Trips and events</h2>
+  @if (failed()) {
+    <p class="trips__failed">The trips couldn’t be loaded. <button mat-button type="button" (click)="load()">Try again</button></p>
+  }
+  @if (shown().length) {
+    <ul class="trips__list">
+      @for (l of shown(); track l.id) {
+        <li><app-trip-card [label]="l" /></li>
+      }
+    </ul>
+  }
+  <div class="trips__actions">
+    <button matButton="tonal" type="button" (click)="add()">
+      <mat-icon>add</mat-icon>
+      New trip or event
+    </button>
+    @if (finished().length; as n) {
+      <button mat-button type="button" class="trips__more" [attr.aria-expanded]="open()" aria-controls="trips-finished" (click)="open.set(!open())">
+        {{ n }} finished
+        <mat-icon iconPositionEnd>{{ open() ? 'expand_less' : 'chevron_right' }}</mat-icon>
+      </button>
+    }
+  </div>
+  <ul class="trips__list trips__list--finished" id="trips-finished" [hidden]="!open() || !finished().length">
+    @if (open()) {
+      @for (l of finished(); track l.id) {
+        <li><app-trip-card [label]="l" /></li>
+      }
+    }
+  </ul>
+</section>

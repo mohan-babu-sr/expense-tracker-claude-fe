@@ -1,0 +1,127 @@
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.label-picker {
+  @include m.popup;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+
+  @include m.phone {
+    max-height: calc(80vh - 32px); // the sheet without its grabber and padding: Done stays in view
+  }
+
+  mat-form-field {
+    flex: none;
+    width: 100%;
+    border-radius: v.$radius-md;
+    background: v.$surface-muted;
+
+    @include mat.form-field-overrides(
+      (
+        outlined-outline-color: transparent,
+        outlined-hover-outline-color: transparent,
+        outlined-focus-outline-color: var(--app-accent),
+        outlined-container-shape: v.$radius-md,
+      )
+    );
+  }
+}
+
+.label-picker__title {
+  @include m.popup-title;
+}
+
+.label-picker__text {
+  margin: v.$space-1 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.label-picker__list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-inline: -11px; // room for the ticks' halo
+  padding-inline: 11px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.label-picker__row {
+  flex: none;
+  margin-left: -11px; // Material's checkbox has an 11px touch margin
+  border-bottom: 1px solid var(--app-line);
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+
+  // The words take the row's width, so the trip icon stands at its end.
+  ::ng-deep .mdc-form-field {
+    width: 100%;
+  }
+
+  ::ng-deep .mdc-label {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.label-picker__label {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 56px;
+  font: var(--mat-sys-body-large);
+
+  mat-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-left: auto;
+    font-size: 20px;
+  }
+}
+
+.label-picker__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label-picker__name {
+  overflow-wrap: anywhere;
+}
+
+.label-picker__dates {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.label-picker__make {
+  flex: none;
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: 48px;
+}
+
+.label-picker__empty,
+.label-picker__note {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.label-picker__note--error {
+  color: var(--mat-sys-error);
+}
+
+.label-picker > div:empty {
+  margin-top: -(v.$space-4); // no message: no gap of its own
+}
+
+.label-picker__actions {
+  @include m.popup-actions;
+}

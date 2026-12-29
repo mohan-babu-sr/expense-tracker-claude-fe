@@ -12,7 +12,12 @@
     </mat-button-toggle-group>
 
     @if (mode() === 'month') {
-      <app-month-picker [month]="month()" (monthChange)="onMonthChange($event)" [max]="maxMonth" />
+      <app-month-picker [month]="month()" (monthChange)="onMonthChange($event)" [max]="maxMonth" emptyText="All dates" />
+      @if (label.value && month()) {
+        <button mat-icon-button type="button" (click)="allDates()" aria-label="Show all dates" matTooltip="Show all dates">
+          <mat-icon>event_busy</mat-icon>
+        </button>
+      }
     } @else {
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__range">
         <mat-label>Date range</mat-label>
@@ -117,6 +122,19 @@
         }
       </mat-select>
     </mat-form-field>
+
+    <!-- v22.0 (R114 AC6) -->
+    @if (labels().length) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field">
+        <mat-label>Label</mat-label>
+        <mat-select [formControl]="label" (selectionChange)="onLabelChange($event.value)">
+          <mat-option [value]="null">Any</mat-option>
+          @for (l of labels(); track l.id) {
+            <mat-option [value]="l.id">{{ l.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filters__field">
       <mat-label>Payment</mat-label>

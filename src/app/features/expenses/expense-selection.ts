@@ -54,10 +54,12 @@ export class ExpenseSelection {
   /** Why Category, Payment, Date and Delete are off (R95 AC4); '' = they work. */
   readonly exportOnly = computed(() => {
     const rows = this.rows();
-    if (rows?.some((e) => !this.auth.canChange(e))) return "Others' expenses can only be exported";
+    if (rows?.some((e) => !this.auth.canChange(e))) return rows.length > EDIT_MAX ? `More than ${EDIT_MAX} can only be exported` : "Others' expenses: only Label and Export";
     if (!rows) return 'Expenses on other pages can only be exported';
     return rows.length > EDIT_MAX ? `More than ${EDIT_MAX} can only be exported` : '';
   });
+  /** Label works on everybody's expenses (v22.0, R114 AC7). */
+  readonly canLabel = computed(() => (this.rows()?.length ?? Infinity) <= EDIT_MAX);
   private readonly mine = computed(() => {
     const ids = this.ids();
     const rows = this.all() ? this.shown().items.filter((e) => ids.has(e.id)) : [...this.picked().values()];

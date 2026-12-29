@@ -1,7 +1,7 @@
 import { Component, ElementRef, Signal, afterNextRender, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
-import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { BAR_HIDE_AFTER_PX, BAR_SHOW_AFTER_PX } from '../../../shared/utils/layout-constants';
 import { haptic } from '../../../shared/utils/motion';
@@ -11,22 +11,11 @@ import { SetupReturnService } from '../../services/setup-return.service';
 import { LayoutService } from '../../services/layout.service';
 import { LoadingService } from '../../services/loading.service';
 import { RefreshService } from '../../services/refresh.service';
+import { RouteFlag, routeFlag } from '../route-flag';
 
 /** R35 AC1: pull (damped px) that triggers a refresh, and the most the indicator moves. */
 const PULL_THRESHOLD = 72;
 const PULL_MAX = 110;
-
-type RouteFlag = 'bare' | 'focus' | 'reading';
-
-/** True when the current route (or any parent) has `data: { [key]: true }` — `bare`: the auth pages (design §8.5);
- *  `focus` (v16.7, R72 AC3): a task page (Add several) — no bottom bar on the phone, its own footer is docked;
- *  `reading` (v17.3, design §38.2): a bare page with a wider column for long text (Terms, Privacy). */
-function routeFlag(snapshot: ActivatedRouteSnapshot | null, key: RouteFlag): boolean {
-  for (let r = snapshot; r; r = r.firstChild) {
-    if (r.data[key]) return true;
-  }
-  return false;
-}
 
 /**
  * App shell (R10, design §5; v14.0 R45 / design §25.1 — by `LayoutService.navMode`).
@@ -159,6 +148,8 @@ export class Shell {
   protected readonly focus = this.routeSignal('focus', false);
   /** v17.3 (design §38.2): Terms / Privacy — the bare column widens to 720px on tablet and laptop. */
   protected readonly reading = this.routeSignal('reading', false);
+  /** v21.0 (design §72.2): the landing page — whole width, no padding, no loading or connection bar. */
+  protected readonly full = this.routeSignal('full', false);
 
   /**
    * The current page's flag, read again after every page change. v19.1 (R99, design §58): the shell is drawn only after

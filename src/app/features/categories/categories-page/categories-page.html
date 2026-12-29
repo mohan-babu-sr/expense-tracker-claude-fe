@@ -1,11 +1,24 @@
 <app-page-header title="Categories" [subtitle]="subtitle()">
-  <button mat-flat-button type="button" (click)="openDialog()">
-    <mat-icon>add</mat-icon>
-    Add category
-  </button>
+  @if (tab() === 'labels') {
+    <button mat-flat-button type="button" (click)="labelsTab()?.add()">
+      <mat-icon>add</mat-icon>
+      Add label
+    </button>
+  } @else {
+    <button mat-flat-button type="button" (click)="openDialog()">
+      <mat-icon>add</mat-icon>
+      Add category
+    </button>
+  }
 </app-page-header>
 
-@if (loaded()) {
+<!-- v22.0 (R114 AC13) -->
+<app-tab-bar class="tabs" idPrefix="categories" label="Categories and labels" [tabs]="tabs" [selected]="tab()" (selectedChange)="select($event)" />
+
+<div id="categories-panel" role="tabpanel" [attr.aria-labelledby]="'categories-tab-' + tab()">
+@if (tab() === 'labels') {
+  <app-labels-tab />
+} @else if (loaded()) {
   @if (categories().length) {
     <!-- v16.4 (R69 AC4): one list card, a row per category (the ⋮ menu stays) -->
     <ul class="category-grid" aria-label="Categories">
@@ -65,3 +78,4 @@
 } @else {
   <app-skeleton page="categories" />
 }
+</div>

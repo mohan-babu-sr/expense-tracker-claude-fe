@@ -1,5 +1,6 @@
 import { DOCUMENT, Location } from '@angular/common';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { LabelService } from '../../../core/services/label.service';
 import { InlineExpenseEdit } from '../editable-cell/inline-expense-edit.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheet } from '@angular/material/bottom-sheet';
@@ -19,7 +20,7 @@ import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialo
 import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
 import { Expense, ExpenseBulkInput, ExpenseBulkResult, MissingSalary, PageSize, PaymentMethod } from '../../../shared/models';
 import { closedMonthEffects, closedMonthLines } from '../../../shared/utils/closed-month';
-import { currentMonth, fromIsoDate, monthLabel, monthToDate } from '../../../shared/utils/date.utils';
+import { currentMonth, fromIsoDate, monthLabel, monthToDate, todayIso } from '../../../shared/utils/date.utils';
 import { saveBlobResponse } from '../../../shared/utils/download.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
@@ -32,6 +33,8 @@ import { haptic } from '../../../shared/utils/motion';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { CategoryService } from '../../../core/services/category.service';
 import { CategoryPickerService } from '../../../shared/components/category-picker/category-picker.service';
+import { LabelPickerService } from '../../../shared/components/label-picker/label-picker.service';
+import { LabelSaver } from '../../../shared/components/label-picker/label-saver.service';
 import { BatchSalaryDialog } from '../add-several/batch-salary-dialog/batch-salary-dialog';
 import { BulkDateDialog } from '../bulk-date-dialog/bulk-date-dialog';
 
@@ -66,6 +69,9 @@ export class ExpensesPage {
 
   private readonly filterService = inject(ExpenseFilterService);
   private readonly addFlow = inject(AddExpenseFlow);
+  private readonly labels = inject(LabelService);
+  private readonly labelPicker = inject(LabelPickerService);
+  private readonly labelSaver = inject(LabelSaver);
   private readonly bottomSheet = inject(MatBottomSheet);
   protected readonly filter = toSignal(this.filterService.filter$, { initialValue: defaultFilter() });
   protected readonly activeFilterCount = computed(() => countActiveFilters(this.filter()));
@@ -98,7 +104,7 @@ export class ExpensesPage {
       const to = f.to ? fmt(day, fromIsoDate(f.to)) : '…';
       return `${from} – ${to}`;
     }
-    return f.month ? fmt({ month: 'long', year: 'numeric' }, monthToDate(f.month)) : '';
+    return f.month ? fmt({ month: 'long', year: 'numeric' }, monthToDate(f.month)) : 'All dates'; // R114 AC6
   });
 
   private request?: Subscription;
@@ -145,6 +151,9 @@ export class ExpensesPage {
           .subscribe((e) => (e ? this.fetched.set(e) : this.closePanel())),
       );
     });
+    // Its label was deleted on another page.
+    const label = this.filterService.value.labelId;
+    if (label && this.labels.loaded() && !this.labels.of([label]).length) this.filterService.setLabel(undefined);
     this.filterService.followCurrentMonth(); // R6 AC1 v13.4: before the first load
     // The first one is read right here. v19.7: a later one too — the laptop's notifications panel opens a month over this very page.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => this.applyLink(q));
@@ -160,7 +169,11 @@ export class ExpensesPage {
       this.sayWhereItWent(e);
     });
     // v14.2: Add several's Undo removed a whole batch.
-    events.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
+    // v22.0: labels put on or taken off; the page stays where it is.
+    events.changed$.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.fetched.set(null);
+      this.afterBulk();
+    });
     // R59: a value edited (or its edit undone) in the table.
     inject(InlineExpenseEdit).changed$.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
     // Reload from page 1 when the filters change (R6) or the layout switches (table ↔ cards page differently).
@@ -194,15 +207,17 @@ export class ExpensesPage {
     const date = q.get('date') ?? undefined;
     const categoryId = q.get('category') ?? undefined;
     const counted = q.get('counted') ?? undefined; // R42 AC8 (v12): `?counted=no` from the dashboard
+    const labelId = q.get('label') ?? undefined; // R114 AC6 (v22.0): from a trip or the Labels tab
     // R56 AC1 (v14.2): the home-screen shortcut "Add expense" is `/expenses?add=1` — open Add once, as the button does.
     const add = q.get('add') === '1';
-    if (!month && !date && !categoryId && !counted && !add) return;
+    if (!month && !date && !categoryId && !counted && !labelId && !add) return;
     if (add) afterNextRender(() => this.onAdd(), { injector: this.injector });
-    if (month || date || categoryId || counted) {
+    if (month || date || categoryId || counted || labelId) {
       this.filterService.applyLink({
         month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
         date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
         categoryId: categoryId && /^[a-f\d]{24}$/i.test(categoryId) ? categoryId : undefined,
+        labelId: labelId && /^[a-f\d]{24}$/i.test(labelId) ? labelId : undefined,
         counted: counted === 'yes' || counted === 'no' ? counted : undefined,
       });
     }
@@ -250,6 +265,7 @@ export class ExpensesPage {
       next: (res) => {
         // v19.2 (R100 AC2): everything on the last page was deleted → the page before it, never an empty table.
         if (!append && index > 0 && !res.items.length && res.total) return this.load(false, keepTicks, Math.ceil(res.total / size) - 1);
+        this.labels.ensure(res.items.flatMap((e) => e.labelIds ?? [])); // names, also of a label somebody just made
         this.pageIndex.set(index); // only now: a failed "Load more" asks for the same page again
         this.items.set(append ? [...this.items(), ...res.items] : res.items);
         if (!keepTicks) this.selection.clear(); // the list may be another one now
@@ -332,6 +348,7 @@ export class ExpensesPage {
       merchant: e.merchant,
       note: e.note,
       paymentMethod: e.paymentMethod,
+      labelIds: this.labels.of(e.labelIds).filter((l) => !l.trip || l.trip.to >= todayIso()).map((l) => l.id), // AC4: not a finished trip
     }).subscribe();
   }
 
@@ -384,6 +401,27 @@ export class ExpensesPage {
     BulkDateDialog.open(this.dialog, { count: this.selection.count() })
       .pipe(filter((d): d is string => !!d))
       .subscribe((date) => this.runBulk({ action: 'update', changes: { date } }));
+  }
+
+  /** v22.0 (R114 AC7): labels on all ticked ones, also others'. A label only some of them have stays as it is unless it is tapped. */
+  protected bulkLabels(): void {
+    const rows = this.selection.rows();
+    if (!rows?.length || this.bulkBusy()) return;
+    const used = [...new Set(rows.flatMap((e) => e.labelIds ?? []))];
+    const all = used.filter((id) => rows.every((e) => e.labelIds?.includes(id)));
+    this.labelPicker.open({ all, some: used.filter((id) => !all.includes(id)) }).subscribe(({ on, some }) => {
+      const add = on.filter((id) => !all.includes(id));
+      const remove = used.filter((id) => !on.includes(id) && !some.includes(id));
+      if (!add.length && !remove.length) return;
+      this.bulkBusy.set(true);
+      this.labelSaver
+        .save({ ids: rows.map((e) => e.id), add, remove }, (n) => `${n} ${n === 1 ? 'expense' : 'expenses'} changed`)
+        .pipe(finalize(() => this.bulkBusy.set(false)))
+        .subscribe(() => {
+          this.bulkBusy.set(false);
+          this.selection.clear();
+        });
+    });
   }
 
   protected bulkDelete(): void {

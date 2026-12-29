@@ -17,7 +17,8 @@ export function isDefaultFilter(f: ExpenseFilter): boolean {
 export function countActiveFilters(f: ExpenseFilter): number {
   let n = 0;
   if (f.from || f.to) n++;
-  else if (f.month && f.month !== currentMonth()) n++;
+  else if (f.month && (f.labelId || f.month !== currentMonth())) n++; // with a label, all dates is the start
+  if (f.labelId) n++;
   if (f.categoryIds?.length) n++;
   if (f.paymentMethod) n++;
   if (f.userId) n++;
@@ -32,9 +33,10 @@ function normalize(f: ExpenseFilter): ExpenseFilter {
   if (f.from || f.to) {
     if (f.from) out.from = f.from;
     if (f.to) out.to = f.to;
-  } else {
-    out.month = f.month ?? currentMonth();
+  } else if (f.month || !f.labelId) {
+    out.month = f.month ?? currentMonth(); // v22.0 (R114 AC6): a label alone = all dates
   }
+  if (f.labelId) out.labelId = f.labelId;
   if (f.categoryIds?.length) out.categoryIds = [...f.categoryIds];
   if (f.paymentMethod) out.paymentMethod = f.paymentMethod;
   if (f.userId) out.userId = f.userId;
@@ -114,6 +116,19 @@ export class ExpenseFilterService {
     this.set({ ...rest, from, to });
   }
 
+  /** v22.0 (R114 AC6): a label shows all dates; a month chosen after that narrows it. */
+  setLabel(labelId: string | undefined): void {
+    if (labelId === this.value.labelId) return;
+    const { month, from, to, ...rest } = this.value;
+    this.set(labelId ? { ...rest, labelId } : { ...this.value, labelId });
+  }
+
+  /** Back to where the list starts: all dates with a label, else the current month. */
+  resetPeriod(): void {
+    const { month, from, to, ...rest } = this.value;
+    this.set(rest);
+  }
+
   setCategories(categoryIds: string[]): void {
     this.set({ ...this.value, categoryIds });
   }
@@ -139,9 +154,10 @@ export class ExpenseFilterService {
    * R36 AC2 / AC4: a link from the dashboard ("Food in Dec", "3 Dec") shows exactly that — any older filters
    * (search, member…) are dropped so they can't hide the rows, and it's ONE emit, so ONE fetch.
    */
-  applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter }): void {
+  applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter; labelId?: string }): void {
     this.monthChosen = true;
-    const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : { month: link.month ?? currentMonth() };
+    const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : { month: link.month ?? (link.labelId ? undefined : currentMonth()) };
+    if (link.labelId) f.labelId = link.labelId;
     if (link.categoryId) f.categoryIds = [link.categoryId];
     if (link.counted) f.counted = link.counted; // R42 AC8: the hero's "+ ₹X not counted" link
     this.set(f);
@@ -149,7 +165,7 @@ export class ExpenseFilterService {
 
   /** v18.0 (R85 AC5): "Clear these" in the laptop's panel — one emit, so one fetch. */
   clearPanel(withCategories: boolean): void {
-    const { paymentMethod, userId, counted, categoryIds, ...rest } = this.value;
+    const { paymentMethod, userId, counted, categoryIds, labelId, ...rest } = this.value;
     this.set(withCategories ? rest : { ...rest, categoryIds });
   }
 
@@ -183,6 +199,7 @@ export class ExpenseFilterService {
     if (f.categoryIds?.length && !f.categoryIds.includes(e.categoryId)) return false;
     if (f.paymentMethod && e.paymentMethod !== f.paymentMethod) return false;
     if (f.userId && e.userId !== f.userId) return false;
+    if (f.labelId && !e.labelIds?.includes(f.labelId)) return false;
     const q = f.q?.trim().toLowerCase();
     if (q && !`${e.note ?? ''} ${e.merchant ?? ''}`.toLowerCase().includes(q)) return false;
     const notCounted = e.categoryId === this.excludedId();

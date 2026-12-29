@@ -1,0 +1,45 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+  margin-bottom: v.$space-5;
+}
+
+.trips__title {
+  margin: 0 0 v.$space-2;
+  font: var(--mat-sys-title-medium);
+}
+
+.trips__list {
+  display: grid;
+  gap: v.$space-3;
+  margin: 0 0 v.$space-3;
+  padding: 0;
+  list-style: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.trips__list--finished {
+  margin: v.$space-3 0 0;
+}
+
+.trips__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+
+  button {
+    min-height: 44px;
+  }
+}
+
+.trips__failed {
+  margin: 0 0 v.$space-2;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}

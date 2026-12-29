@@ -54,6 +54,13 @@
       @if (meta()) {
         <span class="expense-item__meta">{{ meta() }}</span>
       }
+      <!-- v22.0 (R114 AC5) -->
+      @if (labels()) {
+        <span class="expense-item__labels">
+          <mat-icon aria-hidden="true">label</mat-icon>
+          <span class="expense-item__label-names">{{ labels() }}</span>
+        </span>
+      }
     </span>
 
     <!-- R42 AC5 (v12): a not-counted row is muted and says so in words under the amount -->

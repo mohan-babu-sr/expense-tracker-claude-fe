@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, LOCALE_ID, output, untracked } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
+import { LabelService } from '../../../core/services/label.service';
 import { GroupService } from '../../../core/services/group.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { Expense } from '../../models';
@@ -63,6 +64,16 @@ export class ExpenseListItem {
   private readonly isMobile = inject(LayoutService).isMobile;
   /** R58 AC1: no swiping while selecting. */
   protected readonly canSwipe = computed(() => this.showActions() && this.editable() && this.isMobile() && !this.selecting());
+
+  private readonly labelService = inject(LabelService);
+  protected readonly labels = computed(() => this.labelService.of(this.expense().labelIds).map((l) => l.name).join(', '));
+
+  constructor() {
+    effect(() => {
+      const ids = this.expense().labelIds;
+      if (ids?.length) untracked(() => this.labelService.ensure(ids));
+    });
+  }
 
   protected onTap(): void {
     if (this.selecting()) this.toggleSelect.emit(this.expense());

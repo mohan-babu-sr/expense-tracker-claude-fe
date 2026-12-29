@@ -1,0 +1,138 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../landing' as l;
+
+.wrap {
+  @include l.wrap;
+}
+
+.top {
+  @include l.top;
+}
+
+.calc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: v.$radius-xl;
+  background: var(--app-card);
+  box-shadow: v.$shadow-raised;
+
+  @include l.two-col {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    border-radius: 32px;
+  }
+}
+
+.in,
+.out {
+  padding: 24px 20px;
+
+  @include m.tablet-up {
+    padding: 36px;
+  }
+}
+
+.in {
+  display: grid;
+  align-content: center;
+  gap: 26px;
+}
+
+.label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 v.$space-3;
+  font-size: 1.0625rem;
+  font-weight: 600;
+
+  .amount {
+    font-size: 1.375rem;
+  }
+}
+
+.amount {
+  @include l.amount;
+}
+
+input {
+  display: block;
+  width: 100%;
+  height: v.$touch-target;
+  margin: 0;
+  border-radius: v.$radius-sm;
+  accent-color: var(--app-accent);
+  cursor: pointer;
+  touch-action: pan-y; // a finger along the slider moves it, up and down scrolls the page
+
+  @include l.focus-ring(var(--app-accent));
+}
+
+.out {
+  @include l.deep;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  p {
+    margin: 0;
+    color: var(--landing-soft);
+  }
+}
+
+.amount--big {
+  margin: 4px 0 6px;
+  font-size: clamp(2.5rem, 6.4vw, 4.75rem);
+}
+
+.stack {
+  display: flex;
+  gap: 4px;
+  height: 64px;
+  margin: 28px 0 16px;
+
+  i {
+    border-radius: v.$radius-sm;
+
+    @include m.motion(width);
+  }
+}
+
+.regular {
+  background: var(--landing-bar);
+}
+
+.spending {
+  background: var(--landing-on-deep);
+}
+
+.saved {
+  background: var(--app-brand-gold);
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2 20px;
+  font-size: 0.9375rem;
+
+  span {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+  }
+
+  i {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+  }
+}
+
+.note {
+  margin: 16px 0 0;
+  color: var(--app-muted);
+  font-size: 0.9375rem;
+}

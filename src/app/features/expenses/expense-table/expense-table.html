@@ -64,6 +64,10 @@
                   <app-editable-cell class="description__note-text" [expense]="e" field="note">{{ e.note }}</app-editable-cell>
                 }
               </span>
+              @if (labelNames(e); as names) {
+                <!-- v22.0 (R114 AC5) -->
+                <span class="description__labels"><mat-icon aria-hidden="true">label</mat-icon><span class="description__label-names">{{ names }}</span></span>
+              }
             </span>
           </span>
         </td>

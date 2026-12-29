@@ -69,11 +69,22 @@
           }
         }
       </p>
-      @if (!useKeyboard()) {
-        <button mat-button type="button" class="quick-add__keyboard" (click)="keyboard()">
-          <mat-icon>keyboard</mat-icon>
-          Use keyboard
-        </button>
+      <!-- v22.0 (R114 AC4): a running trip, one tap; on the same line, so the page gets no taller -->
+      @if (!useKeyboard() || trip()) {
+        <div class="quick-add__extras">
+          @if (!useKeyboard()) {
+            <button mat-button type="button" class="quick-add__keyboard" (click)="keyboard()">
+              <mat-icon>keyboard</mat-icon>
+              Use keyboard
+            </button>
+          }
+          @if (trip(); as t) {
+            <button type="button" class="quick-add__trip" [attr.aria-pressed]="tripOn()" [attr.aria-label]="'Label ' + t.name" (click)="tripOn.set(!tripOn())">
+              <mat-icon aria-hidden="true" [fontIcon]="tripOn() ? 'check' : 'flight'" />
+              <span class="quick-add__trip-name">{{ t.name }}</span>
+            </button>
+          }
+        </div>
       }
     </div>
 

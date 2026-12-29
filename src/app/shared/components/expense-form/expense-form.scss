@@ -262,6 +262,11 @@
   font: var(--mat-sys-body-small);
 }
 
+// v22.0: the field below has its own gap for its floating label.
+.expense-form__labels {
+  margin-block-end: v.$space-4;
+}
+
 // ---- Action bar ----------------------------------------------------------------------------------------------
 .expense-form__actions {
   justify-content: flex-end;
@@ -516,6 +521,10 @@
 
   .expense-form__actions {
     border-top: 0;
+  }
+
+  .expense-form__labels {
+    margin-block-end: 0;
   }
 
   .expense-form__several {

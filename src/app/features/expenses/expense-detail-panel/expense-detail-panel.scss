@@ -74,6 +74,10 @@
   white-space: pre-line;
 }
 
+.panel__fact .panel__labels {
+  margin-top: v.$space-1;
+}
+
 .panel__payer {
   display: flex;
   align-items: center;

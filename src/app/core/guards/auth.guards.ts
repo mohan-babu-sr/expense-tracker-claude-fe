@@ -1,7 +1,9 @@
 import { inject } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
 import { Me } from '../../shared/models';
+import { maybeSignedIn } from '../../shared/utils/signed-in-mark';
 import { AuthService, homeUrl, mustAgree } from '../services/auth.service';
+import { InstallService } from '../services/install.service';
 
 /**
  * Route guards (design §8.5, R13). Used as `canMatch` on lazy routes, so a signed-out visitor never even
@@ -66,3 +68,22 @@ export const adminPasswordChangedGuard: Guard = async () => {
 
 /** Welcome / sign-in / register: only when signed out. */
 export const guestGuard = guard((me) => !me);
+
+/**
+ * v21.0 (R113, design §72.2): the landing page, for signed-out visitors in a browser. False in the installed app: the router
+ * goes on to the short Welcome page. Nobody signed in on this device → no waiting for the server; the page itself opens
+ * Home if the answer says otherwise.
+ */
+export const landingGuard: Guard = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (inject(InstallService).isStandalone()) return false;
+  const answered = auth.loaded() && !auth.unreachable();
+  if (!answered && !maybeSignedIn()) return true;
+  await auth.ensureLoaded();
+  if (auth.unreachable()) return false;
+  return !auth.me() || router.parseUrl(homeUrl(auth.me()));
+};
+
+/** What "/" opens: the landing page at once for a visitor in a browser, else Home (and its guard decides). */
+export const startPage = (): string => (maybeSignedIn() || inject(InstallService).isStandalone() ? 'dashboard' : 'welcome');

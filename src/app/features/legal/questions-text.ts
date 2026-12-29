@@ -111,7 +111,7 @@ export const QUESTIONS: LegalText = {
       title: 'Who changed or deleted something?',
       summary: 'Settings › Changes, or the clock button on Budgets and Plan. Everyone in the group can see it.',
       full: [
-        'It lists limits, budgets, transfers, savings, income, regular and upcoming payments, and expenses that were changed, deleted or added in someone else’s name. A deleted entry shows what it said.',
+        'It lists limits, budgets, transfers, savings, income, trips, regular and upcoming payments, and expenses that were changed, deleted or added in someone else’s name. A deleted entry shows what it said.',
         'Nobody can edit the list. Entries are kept for 12 months. Salaries appear without the amount.',
       ],
     },
@@ -122,6 +122,15 @@ export const QUESTIONS: LegalText = {
       full: [
         'Don’t add it as an expense: nothing was spent, so the group’s total stays the same. Gave it back? Record a transfer the other way.',
         'You both need a monthly limit. Only the two of you can change or delete it, and the other person gets a notification each time.',
+      ],
+    },
+    {
+      id: 'trips',
+      title: 'What did our trip cost?',
+      summary: 'Budgets › New trip or event. Give it a name and its days, then put its label on the expenses. Its page adds them up.',
+      full: [
+        'While the trip runs, Add expense on the phone offers its label with one tap. Tickets you bought earlier can get it too, and so can expenses somebody else paid: open one, or tick several on Expenses and choose Label.',
+        'The budget is optional. The same money still counts in the month’s budgets and limits, as always. For anything without days, like “Birthday”, a plain label is enough: Categories › Labels.',
       ],
     },
     {

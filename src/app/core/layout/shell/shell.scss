@@ -132,6 +132,12 @@
   max-width: v.$reading-content-width;
 }
 
+// v21.0 (design §72.2): the landing page has its own header, footer and widths.
+.shell__content--bare.shell__content--full {
+  max-width: none;
+  padding: 0;
+}
+
 // v16.2 (R67 AC2, design §31.9): "Back to Get started" — a pill link at the top of the page content.
 .shell__back-setup {
   display: inline-flex;

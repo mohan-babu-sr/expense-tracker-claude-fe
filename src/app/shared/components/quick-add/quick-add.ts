@@ -1,6 +1,6 @@
 import { Router } from '@angular/router';
 import { formatCurrency } from '@angular/common';
-import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
@@ -8,6 +8,7 @@ import { Observable, catchError, debounceTime, distinctUntilChanged, of, startWi
 import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseService } from '../../../core/services/expense.service';
+import { LabelService } from '../../../core/services/label.service';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
@@ -28,7 +29,7 @@ export interface QuickAddData {
 }
 
 /** How Quick Add closed: the saved expense, or "More details" with everything typed so far (R53 AC3). */
-export type QuickAddResult = Expense | { details: ExpensePrefill; salarySaved: boolean } | undefined;
+export type QuickAddResult = Expense | { details: ExpensePrefill; categories: Category[]; salarySaved: boolean } | undefined;
 
 /** R53 AC1: the category row holds this many before "More". */
 const CATEGORY_CHIPS = 4; // R69 AC1 (v16.4): 4 tiles + More fill one row
@@ -143,6 +144,15 @@ export class QuickAdd {
   protected readonly date = new FormControl(todayIso(), { nonNullable: true });
   private readonly dateValue = toSignal(this.date.valueChanges, { initialValue: this.date.value });
 
+  // ---- Running trip (v22.0, R114 AC4) ------------------------------------------------------------------------------
+  private readonly labels = inject(LabelService);
+  protected readonly trip = computed(() => this.labels.tripOn(this.dateValue()));
+  /** Never on by itself; another trip or no trip on the new date → off. */
+  protected readonly tripOn = linkedSignal({ source: () => this.trip()?.id, computation: () => false });
+  private labelIds(): string[] {
+    return this.tripOn() ? [this.trip()!.id] : [];
+  }
+
   protected readonly userId = signal(this.me);
   protected readonly payerLabel = computed(() =>
     this.userId() === this.me ? 'You' : (this.members().find((m) => m.id === this.userId())?.name ?? 'Someone'),
@@ -228,6 +238,7 @@ export class QuickAdd {
 
   constructor() {
     lockWhileSaving(this.saving);
+    this.labels.refresh().subscribe({ error: () => undefined }); // a trip somebody just made
     this.expenseService
       .hints()
       .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
@@ -269,6 +280,7 @@ export class QuickAdd {
           note: null,
           paymentMethod: this.paymentMethod(),
           userId: this.userId(),
+          ...(this.tripOn() && { labelIds: this.labelIds() }),
         },
         {
           salaryFirst: this.showSalary()
@@ -288,6 +300,7 @@ export class QuickAdd {
             this.salary.setErrors({ server: outcome.fieldErrors['salary'] });
             this.salary.markAsTouched();
           } else {
+            if (outcome.fieldErrors['labelIds']) this.labels.refresh().subscribe({ error: () => undefined }); // deleted meanwhile: the button goes
             // Few fields here (no note, no payment) — the first message says what's wrong.
             this.notification.error(Object.values(outcome.fieldErrors)[0] ?? outcome.message);
           }
@@ -310,7 +323,9 @@ export class QuickAdd {
         paymentMethod: this.paymentMethod(),
         date: this.date.value,
         userId: this.userId(),
+        labelIds: this.labelIds(),
       },
+      categories: this.categories(),
       salarySaved: this.salarySaved(),
     });
   }
@@ -336,6 +351,6 @@ export class QuickAdd {
 }
 
 /** Narrowing helper for AddExpenseFlow. */
-export function isMoreDetails(r: QuickAddResult): r is { details: ExpensePrefill; salarySaved: boolean } {
+export function isMoreDetails(r: QuickAddResult): r is Exclude<QuickAddResult, Expense | undefined> {
   return !!r && 'details' in r;
 }

@@ -93,6 +93,14 @@
   font-weight: 600;
 }
 
+.description__labels {
+  @include m.label-line;
+}
+
+.description__label-names {
+  @include m.truncate;
+}
+
 // R42 AC5 (v12): merchant + "Not counted" chip on one line; the merchant truncates first.
 .description__head {
   display: flex;
@@ -209,6 +217,11 @@
 // The expense shown in the panel stays marked while you look at it.
 .row--selected {
   background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+
+  // v22.0: the accent on this tint is too faint to read.
+  .description__labels {
+    color: var(--mat-sys-on-surface);
+  }
 
   .mat-mdc-cell:first-child {
     box-shadow: inset 3px 0 0 var(--mat-sys-primary);

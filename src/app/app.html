@@ -1,7 +1,7 @@
-@if (auth.loaded() && auth.unreachable()) {
+@if (auth.loaded() && auth.unreachable() && !landing()) {
   <!-- R16 AC4, R108: offline / server down at start-up. Not the Welcome page — the user may well still be signed in. -->
   <app-no-connection />
-} @else if (auth.loaded()) {
+} @else if (auth.loaded() || landing()) {
   <app-shell />
 } @else {
   <!-- Start-up splash (design §8.5). Plain HTML/CSS: Material isn't loaded in the root module. -->

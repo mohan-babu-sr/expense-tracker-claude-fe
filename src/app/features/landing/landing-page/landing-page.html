@@ -1,0 +1,102 @@
+<header class="header">
+  <div class="wrap">
+    <span class="brand"><app-logo [size]="36" />ExpenseTracker</span>
+    <nav class="header__nav" aria-label="On this page">
+      @for (l of links; track l.id) {
+        <a routerLink="/welcome" [fragment]="l.id" (click)="show(l.id)">{{ l.text }}</a>
+      }
+    </nav>
+    <a class="header__sign-in" routerLink="/sign-in">Sign in</a>
+    <a class="button button--gold header__create" routerLink="/register">Create account</a>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="hero__copy">
+      <h1>Know what's left, together.</h1>
+      <p class="hero__lead">Everyone at home adds what they spend. You all see what's planned, what's left and what you saved this month.</p>
+      <div class="actions">
+        <a class="button button--gold" routerLink="/register">Create account</a>
+        <a class="button button--ghost" routerLink="/welcome" fragment="month" (click)="show('month')">Try your month</a>
+      </div>
+      <p class="hero__fine">Free to use. Opens in your browser, on phone and laptop.</p>
+    </div>
+    <div class="stage">
+      <svg class="stage__ring" viewBox="0 0 640 640" aria-hidden="true" focusable="false">
+        <g fill="none" stroke-width="92" stroke-linecap="round">
+          <path class="stage__track" d="M370 82A244 244 0 1 1 82 370" />
+          <path class="stage__slice" d="M70 262A250 250 0 0 1 262 70" />
+        </g>
+      </svg>
+      <!-- A real picture of Home with example data: tools/qa/journeys/ui/landing-picture.e2e.ts takes it (design §72.5). -->
+      <div class="stage__phone">
+        <img
+          width="912"
+          height="1974"
+          fetchpriority="high"
+          [src]="picture()"
+          alt="Home in the app: ₹18,270 left to spend in December, of ₹50,000, and on pace"
+        />
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-landing-month id="month" class="section section--alt" tabindex="-1" />
+<app-landing-features id="features" class="section" tabindex="-1" />
+<app-landing-privacy id="privacy" class="section section--deep" tabindex="-1" />
+
+<section class="section">
+  <div class="wrap">
+    <div class="top"><h2>Start in three steps</h2></div>
+    <ol class="steps">
+      @for (s of steps; track s.icon) {
+        <li>
+          <mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+    <div class="install">
+      <mat-icon aria-hidden="true">install_mobile</mat-icon>
+      <p>
+        <b>Keep it on your Home Screen.</b> On iPhone, open it in Safari and choose Share, then Add to Home Screen. On Android and laptop,
+        choose Install app. No app store needed.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section id="questions" class="section section--alt" tabindex="-1">
+  <div class="wrap questions">
+    <h2>Questions</h2>
+    <div>
+      @for (item of questions; track item.q) {
+        <details [open]="$first">
+          <summary>{{ item.q }}<mat-icon aria-hidden="true">expand_more</mat-icon></summary>
+          <p>{{ item.a }}</p>
+        </details>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="section section--deep last">
+  <div class="wrap">
+    <h2>See what's left this month</h2>
+    <p>Create a group for your home and add your first expense today.</p>
+    <div class="actions">
+      <a class="button button--gold" routerLink="/register">Create account</a>
+      <a class="button button--ghost" routerLink="/sign-in">Sign in</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>ExpenseTracker</span>
+    <app-legal-links />
+  </div>
+</footer>

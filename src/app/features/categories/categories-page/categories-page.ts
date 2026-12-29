@@ -1,19 +1,23 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { filter, switchMap } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { filter, map, switchMap } from 'rxjs';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { GroupService } from '../../../core/services/group.service';
+import { LabelService } from '../../../core/services/label.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Category } from '../../../shared/models';
 import { CategoryDialog, CategoryDialogData } from '../category-dialog/category-dialog';
+import { LabelsTab } from '../labels-tab/labels-tab';
 import { DeleteCategoryDialog } from '../delete-category-dialog/delete-category-dialog';
 
 /**
  * Categories page (R5): list with expense counts, add / edit via dialog, delete with confirm; a used one asks where its
  * expenses go (v18.2, R89 AC12).
+ * v22.0 (R114 AC13): a second tab Labels, `?tab=labels`.
  * Server rules are the source of truth: a 409 on delete ("used by N expenses" / system category)
  * is shown by the global error snackbar with the server's message (R5 AC3).
  */
@@ -30,12 +34,32 @@ export class CategoriesPage {
   private readonly expenseEvents = inject(ExpenseEventsService);
   private readonly destroyRef = inject(DestroyRef);
 
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly tabs = [
+    { value: 'categories', label: 'Categories' },
+    { value: 'labels', label: 'Labels' },
+  ];
+  protected readonly tab = toSignal(this.route.queryParamMap.pipe(map((q) => (q.get('tab') === 'labels' ? 'labels' : 'categories'))), {
+    requireSync: true,
+  });
+  protected readonly labelsTab = viewChild(LabelsTab);
+  private readonly labels = inject(LabelService);
+
+  protected select(tab: string): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'labels' ? tab : null }, replaceUrl: true });
+  }
+
   /** R43 AC1: the "Not counted" badge only while the setting leaves it out. */
   protected readonly excludeOn = inject(GroupService).excludeNotCounted;
   protected readonly categories = signal<Category[]>([]);
   protected readonly loaded = signal(false);
   /** v6 header summary (R25 AC2): "10 categories · 2 custom". */
   protected readonly subtitle = computed(() => {
+    if (this.tab() === 'labels') {
+      const n = this.labels.labels().length;
+      return n ? `${n} ${n === 1 ? 'label' : 'labels'}` : 'Names for expenses that belong together';
+    }
     const list = this.categories();
     if (!this.loaded() || !list.length) return 'Organise your expenses your way';
     const custom = list.filter((c) => !c.isDefault).length;

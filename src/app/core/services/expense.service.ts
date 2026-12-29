@@ -28,6 +28,7 @@ export function toFilterParams(filter: ExpenseFilter): HttpParams {
   if (filter.categoryIds?.length) params = params.set('categoryIds', filter.categoryIds.join(','));
   if (filter.paymentMethod) params = params.set('paymentMethod', filter.paymentMethod);
   if (filter.userId) params = params.set('userId', filter.userId);
+  if (filter.labelId) params = params.set('labelId', filter.labelId); // R114 AC6
   if (filter.q?.trim()) params = params.set('q', filter.q.trim());
   if (filter.counted && filter.counted !== 'all') params = params.set('counted', filter.counted); // R42 AC6
   return params;

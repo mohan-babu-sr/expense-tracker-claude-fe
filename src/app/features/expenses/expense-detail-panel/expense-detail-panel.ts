@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, model, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, model, output, signal, viewChild } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
+import { finalize } from 'rxjs';
+import { LabelService } from '../../../core/services/label.service';
+import { LabelSaver } from '../../../shared/components/label-picker/label-saver.service';
 import { ExpenseFormComponent, ExpenseFormData } from '../../../shared/components/expense-form/expense-form';
 import { Expense } from '../../../shared/models';
 import { fromIsoDate } from '../../../shared/utils/date.utils';
@@ -47,6 +50,25 @@ export class ExpenseDetailPanel {
     const e = this.expense();
     return this.auth.isMine(e) ? 'You' : payerName(e.user); // v17.5 (R80 AC2)
   });
+
+  // ---- Labels (v22.0, R114) ----
+  private readonly labels = inject(LabelService);
+  private readonly labelSaver = inject(LabelSaver);
+  protected readonly labelNames = computed(() => this.labels.of(this.expense().labelIds).map((l) => l.name).join(', '));
+  protected readonly savingLabels = signal(false);
+
+  /** The page loads the list again (ExpenseEventsService), and with it this expense. */
+  protected saveLabels(after: string[]): void {
+    const { id, labelIds: before = [] } = this.expense();
+    const add = after.filter((x) => !before.includes(x));
+    const remove = before.filter((x) => !after.includes(x));
+    if (!add.length && !remove.length) return;
+    this.savingLabels.set(true);
+    this.labelSaver
+      .save({ ids: [id], add, remove }, () => 'Labels saved')
+      .pipe(finalize(() => this.savingLabels.set(false)))
+      .subscribe(() => this.savingLabels.set(false));
+  }
 
   hasUnsavedChanges(): boolean {
     return this.editing() && !!this.form()?.hasUnsavedChanges();

@@ -175,4 +175,19 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Home and notifications say "limits" for your limits together, "budget" for a category',
     'The total in Budgets includes categories without a budget, such as Other, as Home does',
   ],
+  '21.0': [
+    'New front page in the browser for people who are not signed in',
+    'It opens at once, also while the server is waking up',
+    'The installed app and everything after signing in stay as they are',
+  ],
+  '21.1': [
+    'Add expense on the phone: More details shows your category at once, also on a slow connection',
+    'New front page in the browser for people who are not signed in (21.0)',
+  ],
+  '22.0': [
+    'Labels: put a name like "Birthday" on expenses and see what they cost together',
+    'Trips and events in Budgets: days, a budget, what is left and who paid',
+    'While a trip runs, Add expense on the phone offers its label with one tap',
+    'Find by label over all dates; Select many can add labels, also to others\' expenses',
+  ],
 };

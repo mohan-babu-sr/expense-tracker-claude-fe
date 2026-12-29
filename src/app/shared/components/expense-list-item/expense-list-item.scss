@@ -118,6 +118,14 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.expense-item__labels {
+  @include m.label-line;
+}
+
+.expense-item__label-names {
+  @include m.truncate;
+}
+
 .expense-item__amount {
   @include m.amount; // digits line up in a column
   flex: none;

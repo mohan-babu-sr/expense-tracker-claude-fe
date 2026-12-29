@@ -1,0 +1,75 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.labels {
+  @include m.list-card;
+
+  @include m.laptop {
+    max-width: 760px;
+  }
+}
+
+.labels__row {
+  display: flex;
+  align-items: center;
+}
+
+.labels__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+  min-height: 64px;
+  padding: v.$space-2 v.$space-2 v.$space-2 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: -2px;
+    border-radius: v.$radius-lg;
+  }
+}
+
+.labels__icon {
+  @include m.icon-avatar;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.labels__icon--trip {
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+.labels__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.labels__name {
+  @include m.truncate;
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+}
+
+.labels__meta {
+  @include m.amount;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.labels__note {
+  margin: v.$space-3 v.$space-1 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}

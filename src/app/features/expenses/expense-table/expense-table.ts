@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input
 import { PageEvent } from '@angular/material/paginator';
 import { AuthService } from '../../../core/services/auth.service';
 import { LayoutService } from '../../../core/services/layout.service';
+import { LabelService } from '../../../core/services/label.service';
 import { GroupService } from '../../../core/services/group.service';
 import { Expense } from '../../../shared/models';
 import { addDaysIso, fromIsoDate, todayIso } from '../../../shared/utils/date.utils';
@@ -82,6 +83,9 @@ export class ExpenseTable {
   protected readonly payerName = payerName; // v17.5 (R80 AC2)
   /** R42 AC5 (v12): which rows are "not counted". */
   protected readonly group = inject(GroupService);
+  private readonly labels = inject(LabelService);
+  /** v22.0 (R114 AC5). */
+  protected readonly labelNames = (e: Expense): string => this.labels.of(e.labelIds).map((l) => l.name).join(', ');
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   /** Expenses arrive newest first, so a day header goes before the first row of each new date. */

@@ -1,6 +1,6 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
-import { adminGuard, memberGuard, signedInGuard } from './core/guards/auth.guards';
+import { adminGuard, landingGuard, memberGuard, signedInGuard, startPage } from './core/guards/auth.guards';
 import { loadHome } from './core/home-code';
 
 /**
@@ -11,7 +11,7 @@ import { loadHome } from './core/home-code';
  * open it; otherwise the guard redirects to their home (Welcome / pending / admin / dashboard).
  */
 const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  { path: '', pathMatch: 'full', redirectTo: startPage },
   {
     path: 'dashboard',
     title: 'Home · ExpenseTracker',
@@ -94,6 +94,14 @@ const routes: Routes = [
     title: 'Questions and answers · ExpenseTracker',
     data: { bare: true, reading: true, doc: 'questions' },
     loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
+  },
+  // v21.0 (R113, design §72.2): in a browser, before AuthModule's Welcome page. `full`: the whole width.
+  {
+    path: 'welcome',
+    title: 'Welcome · ExpenseTracker',
+    data: { bare: true, full: true },
+    canMatch: [landingGuard],
+    loadChildren: () => import('./features/landing/landing-module').then((m) => m.LandingModule),
   },
   // Welcome, sign-in, register, admin sign-in, pending (AuthModule decides the paths).
   // Last before '**' so the feature paths above match first. `bare`: no navigation around these pages.

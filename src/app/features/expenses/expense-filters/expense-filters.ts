@@ -5,6 +5,7 @@ import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
+import { LabelService } from '../../../core/services/label.service';
 import { PAYMENT_METHODS } from '../../../shared/constants';
 import { CountedFilter, PaymentMethod } from '../../../shared/models';
 import { currentMonth, fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
@@ -67,6 +68,10 @@ export class ExpenseFilters {
   protected readonly categoryIds = new FormControl<string[]>([], { nonNullable: true });
   protected readonly paymentMethod = new FormControl<PaymentMethod | null>(null);
   protected readonly user = new FormControl<string | null>(null);
+  protected readonly label = new FormControl<string | null>(null);
+  private readonly labelService = inject(LabelService);
+  protected readonly labels = this.labelService.labels;
+  private readonly selectedLabel = signal<string | null>(null);
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly canClear = signal(false);
 
@@ -89,6 +94,7 @@ export class ExpenseFilters {
     const counted = this.counted();
     return [
       ...(this.narrow() ? this.categoryNames() : []),
+      this.selectedLabel() && (this.labelService.of([this.selectedLabel()!])[0]?.name ?? 'Label'),
       payment && (this.paymentMethods.find((m) => m.value === payment)?.label ?? payment),
       user && (this.members().find((m) => m.id === user)?.name ?? 'Former member'),
       counted !== 'all' && this.countedOptions.find((o) => o.value === counted)?.label,
@@ -106,6 +112,7 @@ export class ExpenseFilters {
   ];
 
   constructor() {
+    this.labelService.refresh().subscribe({ error: () => undefined });
     // Category moved in or out: the open panel's pill and content changed.
     effect(() => {
       this.narrow();
@@ -131,7 +138,7 @@ export class ExpenseFilters {
         // Keep "range" mode while the user is still picking the two dates.
         const pickingRange = this.mode() === 'range' && !isDefaultFilter(f) && !this.rangeEnd.value;
         if (!pickingRange) this.mode.set('month');
-        this.month.set(f.month ?? currentMonth());
+        this.month.set(f.month ?? (f.labelId ? '' : currentMonth()));
         if (isDefaultFilter(f)) {
           this.rangeStart.setValue(null, { emitEvent: false });
           this.rangeEnd.setValue(null, { emitEvent: false });
@@ -143,6 +150,8 @@ export class ExpenseFilters {
       this.selectedPayment.set(f.paymentMethod ?? null);
       this.user.setValue(f.userId ?? null, { emitEvent: false });
       this.selectedUser.set(f.userId ?? null);
+      this.label.setValue(f.labelId ?? null, { emitEvent: false });
+      this.selectedLabel.set(f.labelId ?? null);
       this.counted.set(f.counted ?? 'all');
       if ((f.q ?? '') !== this.search.value.trim()) this.search.setValue(f.q ?? '', { emitEvent: false });
       this.canClear.set(!isDefaultFilter(f));
@@ -157,11 +166,21 @@ export class ExpenseFilters {
   protected onModeChange(mode: PeriodMode): void {
     this.mode.set(mode);
     // Back to month mode → current month. Range mode waits until both dates are picked.
-    if (mode === 'month') this.filters.setMonth(currentMonth());
+    if (mode === 'month') this.allDates();
   }
 
   protected onMonthChange(month: string): void {
     this.filters.setMonth(month);
+  }
+
+  /** With a label: all dates; else the current month. */
+  protected allDates(): void {
+    this.filters.resetPeriod();
+  }
+
+  protected onLabelChange(id: string | null): void {
+    this.mode.set('month');
+    this.filters.setLabel(id ?? undefined);
   }
 
   protected onRangeChange(): void {

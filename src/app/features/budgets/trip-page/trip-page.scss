@@ -1,0 +1,217 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  margin-bottom: v.$space-4;
+}
+
+.head__button {
+  flex: none;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+}
+
+.head__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.head__title {
+  margin: 0;
+  font: var(--mat-sys-headline-small);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.head__sub {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+// Phone, tablet: one under the other. Laptop: By category beside the rest.
+.trip {
+  display: grid;
+  gap: v.$space-5;
+
+  @include m.laptop {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+  }
+}
+
+.trip__categories {
+  @include m.laptop {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+  }
+}
+
+.trip__hero {
+  @include m.hero-surface;
+  display: grid;
+  gap: v.$space-2;
+}
+
+.trip__eyebrow {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.trip__number {
+  @include m.amount-xl;
+  margin: 0;
+}
+
+.trip__line {
+  @include m.amount;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.trip__line--ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: v.$space-1 v.$space-3;
+}
+
+.trip__status {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  color: v.$budget-ok;
+  font-weight: 600;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.trip__status--warning {
+  color: v.$budget-warning;
+}
+
+.trip__status--danger {
+  color: v.$budget-danger;
+}
+
+.trip__title {
+  margin: 0 0 v.$space-2;
+  font: var(--mat-sys-title-medium);
+}
+
+.bars {
+  @include m.card-surface;
+  display: grid;
+  gap: v.$space-3;
+  margin: 0;
+  list-style: none;
+}
+
+.bars__top {
+  display: flex;
+  align-items: baseline;
+  gap: v.$space-2;
+  font: var(--mat-sys-body-medium);
+}
+
+.bars__name {
+  @include m.truncate;
+  flex: 1;
+}
+
+.bars__amount {
+  @include m.amount;
+  font-weight: 700;
+}
+
+.bars__percent {
+  min-width: 36px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.bars__track {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+.bars__fill {
+  display: block;
+  min-width: 4px;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mat-sys-outline); // without a category
+}
+
+.people {
+  @include m.list-card;
+}
+
+.people__row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 60px;
+}
+
+.people__name {
+  @include m.truncate;
+  flex: 1;
+}
+
+.people__amount {
+  @include m.amount;
+  font-weight: 700;
+}
+
+.all {
+  @include m.card-surface;
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  padding-block: v.$space-3;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.all__icon {
+  @include m.icon-avatar;
+  border-radius: v.$radius-md;
+  background: v.$surface-muted;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.all__text {
+  flex: 1;
+}
+
+.trip__note {
+  margin: v.$space-3 v.$space-1 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+  overflow-wrap: anywhere;
+}

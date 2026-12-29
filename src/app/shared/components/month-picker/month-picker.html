@@ -9,7 +9,7 @@
   >
     <mat-icon>chevron_left</mat-icon>
   </button>
-  <span class="month-picker__label" aria-live="polite">{{ date() | date: 'MMM y' }}</span>
+  <span class="month-picker__label" aria-live="polite">{{ month() ? (date() | date: 'MMM y') : emptyText() }}</span>
   <button
     mat-icon-button
     type="button"

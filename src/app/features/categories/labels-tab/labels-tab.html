@@ -1,0 +1,57 @@
+<!-- v22.0 (R114 AC13) -->
+@if (labels.loaded()) {
+  @if (labels.labels().length) {
+    <ul class="labels" aria-label="Labels">
+      @for (l of labels.labels(); track l.id) {
+        <li class="labels__row">
+          <button type="button" class="labels__main" (click)="edit(l, !!l.trip)">
+            <span class="labels__icon" [class.labels__icon--trip]="l.trip" aria-hidden="true"><mat-icon>{{ l.trip ? 'flight' : 'label' }}</mat-icon></span>
+            <span class="labels__text">
+              <span class="labels__name">{{ l.name }}</span>
+              <span class="labels__meta">
+                @if (l.trip) {
+                  Trip ·
+                }
+                @if (l.expenseCount) {
+                  {{ l.expenseCount }} {{ l.expenseCount === 1 ? 'expense' : 'expenses' }} · {{ l.total | inrCurrency }}
+                } @else {
+                  No expenses yet
+                }
+              </span>
+            </span>
+            <span class="cdk-visually-hidden">, edit</span>
+          </button>
+          <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [attr.aria-label]="'More actions for ' + l.name">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            @if (l.trip) {
+              <a mat-menu-item [routerLink]="['/budgets/trips', l.id]"><mat-icon>flight</mat-icon><span>Open the trip</span></a>
+              <button mat-menu-item (click)="edit(l, true)"><mat-icon>edit</mat-icon><span>Edit</span></button>
+            } @else {
+              <button mat-menu-item (click)="edit(l, false)"><mat-icon>edit</mat-icon><span>Rename</span></button>
+              <button mat-menu-item (click)="edit(l, true)"><mat-icon>flight</mat-icon><span>Make it a trip</span></button>
+            }
+            @if (l.expenseCount) {
+              <a mat-menu-item routerLink="/expenses" [queryParams]="{ label: l.id }"><mat-icon>receipt_long</mat-icon><span>Show expenses</span></a>
+            }
+            <button mat-menu-item (click)="remove(l)"><mat-icon>delete</mat-icon><span>Delete</span></button>
+          </mat-menu>
+        </li>
+      }
+    </ul>
+    <p class="labels__note">Deleting a label takes it off the expenses. The expenses stay.</p>
+  } @else {
+    <app-empty-state
+      icon="label"
+      title="No labels yet"
+      message="Put a label like “Birthday” on expenses to see what they cost together. With dates and a budget it is a trip."
+      actionLabel="Add label"
+      (action)="add()"
+    />
+  }
+} @else if (failed()) {
+  <app-load-error title="Couldn't load the labels" (retry)="load()" />
+} @else {
+  <app-skeleton page="labels" />
+}

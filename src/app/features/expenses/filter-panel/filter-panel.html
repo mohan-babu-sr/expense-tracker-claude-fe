@@ -10,6 +10,17 @@
       </mat-chip-listbox>
     }
 
+    <!-- v22.0 (R114 AC6) -->
+    @if (labels().length) {
+      <h3 class="fpanel__head">Label</h3>
+      <mat-chip-listbox class="fpanel__chips" aria-label="Label" [value]="filter().labelId ?? ANY" (change)="setLabel($event)">
+        <mat-chip-option [value]="ANY">Any</mat-chip-option>
+        @for (l of labels(); track l.id) {
+          <mat-chip-option [value]="l.id">{{ l.name }}</mat-chip-option>
+        }
+      </mat-chip-listbox>
+    }
+
     <h3 class="fpanel__head">Payment</h3>
     <mat-chip-listbox class="fpanel__chips" aria-label="Payment" [value]="filter().paymentMethod ?? ANY" (change)="setPayment($event)">
       <mat-chip-option [value]="ANY">Any</mat-chip-option>
