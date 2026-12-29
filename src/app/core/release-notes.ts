@@ -190,4 +190,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'While a trip runs, Add expense on the phone offers its label with one tap',
     'Find by label over all dates; Select many can add labels, also to others\' expenses',
   ],
+  '23.0': [
+    'Add and Edit expense are one calm list: amount, shop, category, date, paid by, payment',
+    'Tablet and laptop: choices open inside their row, no window over the window',
+    'Shops show their category; choosing one fills both',
+    'Payment is needed now; it starts with the one you used last',
+  ],
 };

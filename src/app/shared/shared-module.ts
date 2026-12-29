@@ -60,7 +60,11 @@ import { LabelPicker } from './components/label-picker/label-picker';
 import { DateChoice } from './components/date-choice/date-choice';
 import { DateSheet } from './components/date-sheet/date-sheet';
 import { AmountPad } from './components/amount-pad/amount-pad';
-import { QuickAdd } from './components/quick-add/quick-add';
+import { ChoiceTiles } from './components/choice-tiles/choice-tiles';
+import { DatePanel } from './components/date-panel/date-panel';
+import { ExpenseRow } from './components/expense-form/expense-row';
+import { ShopRow } from './components/expense-form/shop-row';
+import { AboveKeyboardDirective } from './directives/above-keyboard.directive';
 import { ExpenseFormDialog } from './components/expense-form-dialog/expense-form-dialog';
 import { AddExpenseButton } from './components/add-expense-button/add-expense-button';
 import { UpcomingItem } from './components/upcoming-item/upcoming-item';
@@ -143,7 +147,7 @@ const DECLARATIONS = [
   MonthPicker,
   BudgetProgress,
   ExpenseListItem,
-  ExpenseFormComponent, // v14.2 (T192): the form itself — dialog, detail panel (R57), Quick Add (R53)
+  ExpenseFormComponent, // v14.2 (T192): the form itself, in ExpenseFormDialog
   ExpenseFormDialog,
   AddExpenseButton,
   InrCurrencyPipe,
@@ -177,8 +181,12 @@ const DECLARATIONS = [
   LabelForm,
   DateChoice, // T205: Today · Yesterday · 📅 — every expense date field
   DateSheet, // v16.7 (R72 AC1): the phone's calendar sheet
-  AmountPad, // v14.2 (R53): Quick Add's number pad
-  QuickAdd, // v14.2 (R53): phone Add — amount first
+  AmountPad, // v14.2 (R53): the phone's number pad
+  ChoiceTiles, // v23.0 (R115): the parts of the expense form
+  DatePanel,
+  ExpenseRow,
+  ShopRow,
+  AboveKeyboardDirective,
   FirstRunSheet, // v16.2 (R67 AC1): Home once after creating a group; v16.9 (R74 AC12): Settings › Help & about
   LegalLinks, // v17.3 (R78 AC2–AC3): Terms · Privacy · Contact — guest pages + Settings
 ];

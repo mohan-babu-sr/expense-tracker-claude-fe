@@ -1,0 +1,23 @@
+@if (sheet() && !calendar()) {
+  <app-choice-tiles label="Date" [tiles]="tiles()" [selectedId]="tileId()" (picked)="tile($event)" />
+} @else if (sheet()) {
+  <mat-calendar class="date-panel__calendar" [startAt]="chosen() ?? maxDate" [selected]="chosen()" [minDate]="minDate" [maxDate]="maxDate" (selectedChange)="chosen.set($event)" />
+  <div class="date-panel__actions">
+    <button matButton="tonal" type="button" (click)="calendar.set(false)">Back</button>
+    <button mat-flat-button type="button" [disabled]="!chosen()" (click)="use(chosen())">{{ useLabel() }}</button>
+  </div>
+} @else {
+  <div class="date-panel__row">
+    <div class="date-panel__days" role="group" aria-label="Usual days">
+      <button type="button" class="date-panel__day" [attr.aria-pressed]="value() === today" (click)="picked.emit(today)">
+        <mat-icon aria-hidden="true">today</mat-icon>
+        Today
+      </button>
+      <button type="button" class="date-panel__day" [attr.aria-pressed]="value() === yesterday" (click)="picked.emit(yesterday)">
+        <mat-icon aria-hidden="true">history</mat-icon>
+        Yesterday
+      </button>
+    </div>
+    <mat-calendar class="date-panel__calendar" [startAt]="chosen() ?? maxDate" [selected]="chosen()" [minDate]="minDate" [maxDate]="maxDate" (selectedChange)="use($event)" />
+  </div>
+}

@@ -25,7 +25,6 @@ import { saveBlobResponse } from '../../../shared/utils/download.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
-import { ExpenseDetailPanel } from '../expense-detail-panel/expense-detail-panel';
 import { ExpenseSelection, TICK_MAX } from '../expense-selection';
 import { ExpenseTable } from '../expense-table/expense-table';
 import { RefreshService } from '../../../core/services/refresh.service';
@@ -115,7 +114,6 @@ export class ExpensesPage {
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
   private readonly table = viewChild(ExpenseTable);
-  private readonly panel = viewChild(ExpenseDetailPanel);
   /** The id in the address. */
   private readonly panelId = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('expense'))), { initialValue: null });
   /** Fetched on its own when the open expense isn't on this page (a reload on page 2, or it moved month). */
@@ -126,7 +124,6 @@ export class ExpensesPage {
     if (!id || this.isMobile()) return null;
     return this.items().find((e) => e.id === id) ?? (this.fetched()?.id === id ? this.fetched() : null);
   });
-  protected readonly panelEditing = signal(false);
   /** This page pushed the `?expense=` entry → closing goes Back (no leftover history step). */
   private pushedPanel = false;
 
@@ -359,7 +356,11 @@ export class ExpensesPage {
       .subscribe((r) => {
         if ('addAgain' in r) this.onAddAgain(r.addAgain);
         else if ('delete' in r) this.onDelete(r.delete);
-        else this.reload();
+        else {
+          this.fetched.set(null); // R57: the open panel shows the saved values
+          if (this.panelId()) this.load(false);
+          else this.reload();
+        }
       });
   }
 
@@ -479,7 +480,6 @@ export class ExpensesPage {
     haptic(); // R38 AC4
     const what = `${result.count} ${result.count === 1 ? 'expense' : 'expenses'}`;
     if (action === 'delete' && this.panelId() && ids.includes(this.panelId()!)) {
-      this.panelEditing.set(false);
       this.pushedPanel = false;
       this.router.navigate([], { relativeTo: this.route, queryParams: { expense: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
@@ -501,78 +501,38 @@ export class ExpensesPage {
 
   // ---- R57 detail panel -------------------------------------------------------------------------------------------
 
-  /** Click / Enter / ↑ ↓ on a row (or its ✎ with `edit`) → that expense in the panel. Asks first over unsaved edits. */
-  protected openPanel(e: Expense, edit = false): void {
+  /** Click / Enter / ↑ ↓ on a row → that expense in the panel. */
+  protected openPanel(e: Expense): void {
     const current = this.panelExpense();
-    if (current?.id === e.id) {
-      if (edit) this.panelEditing.set(true);
-      return;
-    }
-    this.leavePanelEdit().subscribe((ok) => {
-      if (!ok) {
-        if (current) this.table()?.focusRow(current.id); // stay on the row being edited
-        return;
-      }
-      this.panelEditing.set(edit);
-      const replace = !!current; // moving between rows replaces; the first open adds one Back step
-      if (!replace) this.pushedPanel = true;
-      this.router
-        .navigate([], { relativeTo: this.route, queryParams: { expense: e.id }, queryParamsHandling: 'merge', replaceUrl: replace })
-        .then(() =>
-          // The open panel hides a column, which re-renders the cells: a clicked value (R59) loses the focus →
-          // put it on its row, so Esc / ↑ / ↓ keep working.
-          afterNextRender(
-            () => {
-              const doc = this.document;
-              if (!doc.activeElement || doc.activeElement === doc.body) this.table()?.focusRow(e.id);
-            },
-            { injector: this.injector },
-          ),
-        );
-    });
+    if (current?.id === e.id) return;
+    const replace = !!current; // moving between rows replaces; the first open adds one Back step
+    if (!replace) this.pushedPanel = true;
+    this.router
+      .navigate([], { relativeTo: this.route, queryParams: { expense: e.id }, queryParamsHandling: 'merge', replaceUrl: replace })
+      .then(() =>
+        // The open panel hides a column, which re-renders the cells: a clicked value (R59) loses the focus →
+        // put it on its row, so Esc / ↑ / ↓ keep working.
+        afterNextRender(
+          () => {
+            const doc = this.document;
+            if (!doc.activeElement || doc.activeElement === doc.body) this.table()?.focusRow(e.id);
+          },
+          { injector: this.injector },
+        ),
+      );
   }
 
   /** Esc / ✕ → close; the focus goes back to the row (R57 AC3). */
   protected closePanel(): void {
     const id = this.panelId();
     if (!id) return;
-    this.leavePanelEdit().subscribe((ok) => {
-      if (!ok) return;
-      this.panelEditing.set(false);
-      if (this.pushedPanel) {
-        this.pushedPanel = false;
-        this.location.back();
-      } else {
-        this.router.navigate([], { relativeTo: this.route, queryParams: { expense: null }, queryParamsHandling: 'merge', replaceUrl: true });
-      }
-      afterNextRender(() => this.table()?.focusRow(id), { injector: this.injector });
-    });
-  }
-
-  /** Cancel in the panel's form: back to the details (asking first when something was typed). */
-  protected cancelPanelEdit(): void {
-    this.leavePanelEdit().subscribe((ok) => {
-      if (!ok) return;
-      this.panelEditing.set(false);
-      afterNextRender(() => this.panel()?.focusHeading(), { injector: this.injector });
-    });
-  }
-
-  /** Saved in the panel: the list (and totals) reload; the panel shows the saved values. */
-  protected onPanelSaved(): void {
-    this.fetched.set(null);
-    this.load(false);
-  }
-
-  /** R57 AC3: "Discard changes?" when the panel's form has unsaved changes; true = go ahead. */
-  private leavePanelEdit(): Observable<boolean> {
-    if (!this.panel()?.hasUnsavedChanges()) return of(true);
-    return ConfirmDialog.open(this.dialog, {
-      title: 'Discard changes?',
-      message: 'What you changed in this expense is not saved.',
-      confirmText: 'Discard',
-      cancelText: 'Keep editing',
-    }).pipe(map(Boolean));
+    if (this.pushedPanel) {
+      this.pushedPanel = false;
+      this.location.back();
+    } else {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { expense: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+    afterNextRender(() => this.table()?.focusRow(id), { injector: this.injector });
   }
 
   /** R4: confirm → delete → "Expense deleted · UNDO" (5 s) → restore on Undo. */
@@ -594,7 +554,6 @@ export class ExpensesPage {
         tap(() => {
           haptic(); // R38 AC4
           if (this.panelId() === expense.id) {
-            this.panelEditing.set(false);
             this.pushedPanel = false;
             this.router.navigate([], { relativeTo: this.route, queryParams: { expense: null }, queryParamsHandling: 'merge', replaceUrl: true });
           }

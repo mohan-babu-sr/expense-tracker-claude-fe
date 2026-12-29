@@ -2,6 +2,7 @@ import { HttpClient, HttpContext, HttpParams, HttpResponse } from '@angular/comm
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  ShopSuggestion,
   ExpenseBulkInput,
   ExpenseBulkResult,
   Expense,
@@ -90,19 +91,19 @@ export class ExpenseService {
   }
 
   /**
-   * Merchant autocomplete (R1 AC1a). Silent: no progress bar (it fires while typing) and no
+   * Shops used before, with their category (R1 AC1a, R115 AC8). Silent: no progress bar (it fires while typing) and no
    * error snackbar (missing suggestions are not worth interrupting the user for).
    */
-  merchants(q: string): Observable<string[]> {
-    return this.http.get<string[]>(`${this.url}/merchants`, {
-      params: { q },
+  shops(q: string): Observable<ShopSuggestion[]> {
+    return this.http.get<ShopSuggestion[]>(`${this.url}/merchants`, {
+      params: { q, with: 'category' },
       context: quietContext(),
     });
   }
 
   /**
    * What the Add form can fill in (R33): the category last used with `merchant`, and my last payment method.
-   * Quiet like `merchants()` — a failure just means nothing is filled in.
+   * Quiet like `shops()` — a failure just means nothing is filled in.
    */
   hints(merchant?: string): Observable<ExpenseHints> {
     return this.http.get<ExpenseHints>(`${this.url}/hints`, {

@@ -1,8 +1,6 @@
 <!-- R57 (v14.3, design §25.10): beside the table, ≥ 960px only. -->
 <aside class="panel" aria-labelledby="expense-panel-title">
-  @if (editing() && canChange()) {
-    <app-expense-form class="panel__form expense-form--panel" [data]="formData()" (saved)="onSaved($event)" (cancelled)="cancelEdit.emit()" />
-  } @else {
+  <!-- v23.0 (R115, design §74.6): only to read; Edit opens the form's window. -->
     @let e = expense();
     <header class="panel__head">
       <h2 class="panel__title" id="expense-panel-title" tabindex="-1">{{ e.merchant || e.category?.name || 'Expense' }}</h2>
@@ -64,7 +62,7 @@
 
     <div class="panel__actions">
       @if (canChange()) {
-        <button mat-flat-button type="button" (click)="editing.set(true)">
+        <button mat-flat-button type="button" (click)="edit.emit(e)">
           <mat-icon>edit</mat-icon>
           Edit
         </button>
@@ -80,5 +78,4 @@
         </button>
       }
     </div>
-  }
 </aside>

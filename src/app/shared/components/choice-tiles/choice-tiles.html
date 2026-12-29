@@ -1,0 +1,45 @@
+@if (showSearch()) {
+  <label class="tiles__search">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <input
+      type="search"
+      autocomplete="off"
+      placeholder="Search"
+      [attr.aria-label]="'Search: ' + label()"
+      [value]="query()"
+      (input)="search($any($event.target).value)"
+      (keydown)="searchKey($event)"
+    />
+  </label>
+}
+<div class="tiles" role="listbox" [attr.aria-label]="label()">
+  @for (t of shown(); track t.id) {
+    <div
+      class="tiles__tile"
+      role="option"
+      [attr.data-id]="t.id"
+      [attr.aria-selected]="t.id === selectedId()"
+      [attr.tabindex]="t.id === activeId() ? 0 : -1"
+      (click)="picked.emit(t.id)"
+      (keydown)="key($event, $index)"
+    >
+      @if (t.userName) {
+        <app-member-avatar aria-hidden="true" [userId]="t.userId ?? null" [name]="t.userName" />
+      } @else {
+        <span class="tiles__icon" aria-hidden="true" [class.tiles__icon--color]="!!t.color" [style.--category-color]="t.color ?? null">
+          <mat-icon [fontIcon]="t.icon ?? 'category'" />
+        </span>
+      }
+      <span class="tiles__label">{{ breakable(t.label) }}</span>
+      @if (t.sub) {
+        <span class="tiles__sub">{{ t.sub }}</span>
+      }
+      @if (t.id === selectedId()) {
+        <mat-icon class="tiles__tick" aria-hidden="true">check</mat-icon>
+      }
+    </div>
+  }
+</div>
+@if (query().trim() && !shown().length) {
+  <p class="tiles__empty" role="status">Nothing matches “{{ query().trim() }}”.</p>
+}

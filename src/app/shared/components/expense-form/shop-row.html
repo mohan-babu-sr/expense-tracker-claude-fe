@@ -1,0 +1,50 @@
+<label class="shop">
+  <span class="shop__icon" aria-hidden="true"><mat-icon>storefront</mat-icon></span>
+  <span class="shop__label" aria-hidden="true">Shop</span>
+  <span class="shop__value">
+    <input
+      #field
+      id="expense-merchant"
+      class="shop__input"
+      type="text"
+      role="combobox"
+      aria-label="Shop"
+      aria-autocomplete="list"
+      autocomplete="off"
+      autocapitalize="words"
+      enterkeyhint="done"
+      maxlength="50"
+      [class.shop__input--error]="!!error()"
+      [placeholder]="error() || 'Type the shop'"
+      [formControl]="control()"
+      [attr.aria-expanded]="open() && !!shown().length"
+      [attr.aria-controls]="open() && shown().length ? listId : null"
+      [attr.aria-activedescendant]="open() && marked() >= 0 ? listId + '-' + marked() : null"
+      [attr.aria-invalid]="!!error()"
+      (focus)="opened.emit()"
+      (blur)="left()"
+      (keydown)="key($event)"
+    />
+    @if (error() && control().value?.trim()) {
+      <span class="shop__error">{{ error() }}</span>
+    }
+  </span>
+</label>
+@if (open() && shown().length) {
+  <!-- mousedown is stopped: the field keeps the focus (and the phone its keyboard) until the tap counts -->
+  <ul class="shop__list" role="listbox" aria-label="Shops used before" [id]="listId" (mousedown)="$event.preventDefault()">
+    @for (s of shown(); track s.shop.name) {
+      <li class="shop__item" role="option" tabindex="-1" [id]="listId + '-' + $index" [attr.aria-selected]="marked() === $index" (click)="pick(s.shop)" (keydown.enter)="pick(s.shop)">
+        <span class="shop__icon" aria-hidden="true" [class.shop__icon--color]="!!s.category" [style.--category-color]="s.category?.color ?? null">
+          <mat-icon [fontIcon]="s.category?.icon ?? 'storefront'" />
+        </span>
+        <span class="shop__words">
+          <span class="shop__name"><span class="shop__start">{{ s.shop.name.slice(0, start()) }}</span>{{ s.shop.name.slice(start()) }}</span>
+          @if (s.category) {
+            <span class="shop__category">{{ s.category.name }}</span>
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}

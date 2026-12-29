@@ -9,6 +9,7 @@
 
   @include m.phone {
     max-height: calc(80vh - 32px); // the sheet without its grabber and padding: Done stays in view
+    padding-bottom: var(--keyboard, 0); // v23.0: iOS lays its keyboard over the sheet
   }
 
   mat-form-field {
@@ -124,4 +125,31 @@
 
 .label-picker__actions {
   @include m.popup-actions;
+}
+
+// v23.0 (R115 AC7): on the left side of the expense form.
+:host(.label-picker--embedded) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  .label-picker {
+    gap: v.$space-2;
+    min-height: 0;
+    max-height: none;
+    padding: v.$space-3;
+    border-radius: 18px;
+    background: v.$surface-card;
+  }
+
+  .label-picker__label {
+    gap: v.$space-2;
+    min-height: 48px;
+    font: var(--mat-sys-body-medium);
+    font-weight: 600;
+  }
+
+  .label-picker > div:empty {
+    margin-top: -(v.$space-2);
+  }
 }

@@ -1,304 +1,295 @@
-<!-- v14.2 (T192): the form without its window — ExpenseFormDialog, the detail panel (R57) and Quick Add share it. -->
-<!-- R1 AC5 (v8.3, design §13.10): hero amount + 2-column grid; header and action bar stay put while fields scroll. -->
-<!-- v16.8 (R73 AC2–AC4, board "AddExpenseDialogLaptop"): tablet + laptop = expense-form--wide — left amount that takes a
-     sum, category tiles, labels above the fields, "Add several instead". The phone keeps the v16.7 look. -->
-<form class="expense-form" [class.expense-form--wide]="wide()" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <div class="expense-form__header" mat-dialog-title>
-    <span class="expense-form__title">{{ readOnly ? 'Expense details' : isEdit ? 'Edit expense' : 'Add expense' }}</span>
-    <button mat-icon-button type="button" [disabled]="saving()" (click)="cancelled.emit()" aria-label="Close" class="expense-form__close">
+<!-- v23.0 (R115, design §74): one list. Phone: amount, list, Label / Note, Save; choices in sheets, the number pad below.
+     Tablet, laptop: amount, Label / Note on the left, the list on the right; choices open inside their row. -->
+<form class="form" [class.form--phone]="phone()" [class.form--pad]="padOpen()" [class.form--shop]="phone() && open() === 'shop'" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <header class="form__head">
+    <h2 class="form__title" id="expense-form-title">{{ readOnly ? 'Expense details' : isEdit ? 'Edit expense' : 'Add expense' }}</h2>
+    <button mat-icon-button type="button" class="form__close" aria-label="Close" [disabled]="saving()" (click)="cancelled.emit()">
       <mat-icon>close</mat-icon>
     </button>
-  </div>
+    @if (phone() && !isEdit) {
+      <button mat-button type="button" class="form__several" [disabled]="saving()" (click)="addSeveral()">Add several</button>
+    }
+  </header>
 
-  <mat-dialog-content class="expense-form__content">
+  <div class="form__side">
     @if (readOnly) {
       <!-- R23 AC2 -->
-      <p class="expense-form__locked">
-        <mat-icon aria-hidden="true">lock</mat-icon>
-        <span>{{ lockText }}.</span>
-      </p>
+      <p class="form__locked"><mat-icon aria-hidden="true">lock</mat-icon><span>{{ lockText }}.</span></p>
     }
-
-    <!-- R17 AC3 v10 (design §18.3): my salary for this month is missing → ask for it here, saved before the
-         expense. "Same as last month" never shows the amount itself (R22) — only the field does, after the tap. -->
+    <!-- R17 AC3 v10: my salary for this month first, saved before the expense. Last month's amount shows only after
+         "Same as last month" (R22). -->
     @if (showSalary()) {
-      <section class="expense-form__salary" aria-labelledby="salary-title">
-        <div class="expense-form__salary-head">
-          <mat-icon aria-hidden="true">payments</mat-icon>
-          <div>
-            <h3 class="expense-form__salary-title" id="salary-title">Your salary for {{ salaryMonthLabel() }}</h3>
-            <p class="expense-form__salary-text">Needed once a month before adding expenses — the plan uses it.</p>
-          </div>
-        </div>
-        <div class="expense-form__salary-row">
-          <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
-            <mat-label>Salary for {{ salaryMonthLabel() }}</mat-label>
-            <span matTextPrefix>₹&nbsp;</span>
-            <input
-              matInput
-              type="number"
-              inputmode="decimal"
-              min="0"
-              step="0.01"
-              formControlName="salary"
-              autocomplete="off"
-              [attr.cdkFocusInitial]="layout.isMobile() ? null : ''"
-            />
-            <mat-hint>Enter 0 if there was no income</mat-hint>
-            @if (form.controls.salary.invalid) {
-              <mat-error>{{ error('salary') }}</mat-error>
-            }
-          </mat-form-field>
-          @if (previousSalary() !== null) {
-            <button mat-stroked-button type="button" class="expense-form__salary-same" (click)="useLastMonthSalary()">
-              <mat-icon>history</mat-icon>
-              Same as last month
-            </button>
-          }
-        </div>
+      <section class="salary" aria-labelledby="salary-title">
+        <h3 class="salary__title" id="salary-title">Your salary for {{ salaryMonthLabel() }}</h3>
+        <p class="salary__text" id="salary-text">Needed once a month, the plan uses it. Enter 0 if there was no income.</p>
+        <label class="salary__field" [class.salary__field--error]="!!error('salary')">
+          <span aria-hidden="true">₹</span>
+          <input
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            autocomplete="off"
+            formControlName="salary"
+            aria-describedby="salary-text"
+            [attr.aria-label]="'Salary for ' + salaryMonthLabel()"
+            [attr.aria-invalid]="!!error('salary')"
+          />
+        </label>
+        @if (error('salary'); as e) {
+          <p class="form__error" role="alert">{{ e }}</p>
+        }
+        @if (previousSalary() !== null) {
+          <button type="button" class="chip" (click)="useLastMonthSalary()"><mat-icon aria-hidden="true">history</mat-icon>Same as last month</button>
+        }
       </section>
     }
 
-    <!-- Amount "hero": big centred number on a tinted panel. Laptop focuses it first; the phone doesn't (no
-         keyboard popping over the form before the user has seen it — same as before v8.3). -->
-    <div class="expense-form__hero">
-      <label class="expense-form__hero-label" for="expense-amount">Amount</label>
-      <div class="expense-form__amount-row">
-        <mat-form-field appearance="outline" class="expense-form__amount amount-hero-field" subscriptSizing="dynamic">
-          <span matTextPrefix class="expense-form__rupee">₹&nbsp;</span>
-          <!-- R73 AC2: text, not number — it takes a sum like Quick add ("120+45"); the result is saved -->
-          <input
-            matInput
-            id="expense-amount"
-            type="text"
-            inputmode="decimal"
-            placeholder="0"
-            formControlName="amount"
-            autocomplete="off"
-            [style.--amount-ch]="amountChars()"
-            [attr.cdkFocusInitial]="layout.isMobile() || showSalary() ? null : ''"
-          />
-          @if (form.controls.amount.invalid) {
-            <mat-error>{{ error('amount') }}</mat-error>
-          }
-        </mat-form-field>
-        <span class="expense-form__sum" aria-live="polite">{{ sumText() }}</span>
-      </div>
-      @if (showQuickAmounts()) {
-        <ul class="expense-form__quick" aria-label="Quick amounts">
-          @for (q of quickAmounts; track q) {
-            <li>
-              <button
-                type="button"
-                class="expense-form__quick-btn"
-                [attr.aria-pressed]="amountNumber() === q"
-                (click)="setQuickAmount(q)"
-              >
-                ₹{{ q }}
-              </button>
-            </li>
-          }
-        </ul>
-      }
-    </div>
-
-    <!-- R73 AC3: tablet + laptop — one row of category tiles (my most used + More) instead of the Category field -->
-    @if (wide()) {
-      <div class="expense-form__cats-block">
-        <span class="expense-form__label" id="expense-cat-label">Category</span>
-        <div class="expense-form__cats" role="radiogroup" aria-labelledby="expense-cat-label">
-          @for (c of tiles(); track c.id; let i = $index) {
-            <button
-              type="button"
-              role="radio"
-              class="expense-form__cat"
-              [attr.aria-checked]="c.id === form.controls.categoryId.value"
-              [attr.tabindex]="c.id === tabTileId() ? 0 : -1"
-              [disabled]="form.controls.categoryId.disabled"
-              (click)="chooseCategory(c.id)"
-              (keydown)="tileKey($event, i)"
-            >
-              <app-category-chip [category]="c" mode="tile" />
-            </button>
-          }
-          <button
-            #moreBtn
-            type="button"
-            class="expense-form__cat expense-form__cat--more"
-            [disabled]="form.controls.categoryId.disabled"
-            (click)="moreCategories(moreBtn)"
-          >
-            <mat-icon aria-hidden="true">grid_view</mat-icon>
-            More
-            <span class="cdk-visually-hidden">categories</span>
-          </button>
-        </div>
-        @if (form.controls.categoryId.invalid && form.controls.categoryId.touched) {
-          <span class="expense-form__field-error" role="alert">{{ error('categoryId') }}</span>
-        } @else if (isNotCounted()) {
-          <span class="expense-form__tile-hint"><mat-icon aria-hidden="true">money_off</mat-icon>Not counted in totals</span>
-        } @else if (categoryHint()) {
-          <span class="expense-form__tile-hint"><mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ categoryHint() }}</span>
-        }
-      </div>
-    }
-
-    <div class="expense-form__grid">
-      <!-- Merchant with suggestions (R1 AC1a); required since T204 (2026-12-10), first so it is not missed -->
-      <div class="expense-form__field">
-      @if (wide()) {
-        <label class="expense-form__label" for="expense-merchant">Shop / merchant</label>
-      }
-      <mat-form-field appearance="outline">
-        @if (!wide()) {
-          <mat-label>Shop / Merchant</mat-label>
-        }
+    <div class="amount" [attr.data-size]="amountSize()">
+      <label class="amount__label" for="expense-amount">Amount</label>
+      <label class="amount__line">
+        <span class="amount__rupee" aria-hidden="true">₹</span>
+        <!-- The field is as wide as this copy of its text (iPhone Safari has no `field-sizing`). -->
+        <span class="amount__field">
+        <span class="amount__copy" aria-hidden="true">{{ amountShown() || '0' }}</span>
         <input
-          matInput
-          id="expense-merchant"
-          formControlName="merchant"
-          required
-          maxlength="50"
-          [matAutocomplete]="merchantAuto"
+          #amountInput
+          id="expense-amount"
+          class="amount__input"
+          type="text"
           autocomplete="off"
-          placeholder="e.g. Swiggy, Big Bazaar, Amazon"
-          (blur)="suggestCategory()"
+          placeholder="0"
+          aria-describedby="expense-amount-more"
+          [attr.inputmode]="phone() ? 'none' : 'decimal'"
+          [readOnly]="readOnly || saving()"
+          [attr.aria-invalid]="!!amountError()"
+          [value]="amountShown()"
+          (input)="typeAmount(amountInput.value, amountInput)"
+          (focus)="amountFocused(true)"
+          (blur)="amountFocused(false)"
+          (keydown.enter)="amountEnter($event)"
         />
-        <!-- R33 AC1: a known merchant fills an empty category -->
-        <mat-autocomplete #merchantAuto="matAutocomplete" autoActiveFirstOption="false" (optionSelected)="suggestCategory()">
-          @for (m of merchantOptions$ | async; track m) {
-            <mat-option [value]="m">{{ m }}</mat-option>
-          }
-        </mat-autocomplete>
-        @if (form.controls.merchant.invalid) {
-          <mat-error>{{ error('merchant') }}</mat-error>
+        </span>
+        @if (padOpen()) {
+          <span class="amount__caret" aria-hidden="true"></span>
         }
-      </mat-form-field>
-      </div>
-
-      <!-- Category (phone; tablet + laptop have the tiles above) -->
-      @if (!wide()) {
-      <mat-form-field appearance="outline">
-        <mat-label>Category</mat-label>
-        <!-- v14.2 (R54): a grid of tiles (sheet on phone / tablet, panel on laptop) instead of a long list -->
-        <app-category-select
-          formControlName="categoryId"
-          [categories]="categories()"
-          [recentIds]="recentCategoryIds()"
-          [excludedId]="excludedId()"
-        />
-        @if (form.controls.categoryId.invalid) {
-          <mat-error>{{ error('categoryId') }}</mat-error>
+      </label>
+      <p class="amount__more" id="expense-amount-more" aria-live="polite">
+        @if (amountError()) {
+          <span class="form__error">{{ amountError() }}</span>
+        } @else if (typing() && sumText()) {
+          <span class="amount__sum" data-testid="amount-sum">{{ sumText() }}</span>
+        } @else if (!phone() && !readOnly && hasHover()) {
+          <span class="amount__tip">You can type 120+330</span>
         }
-        @if (isNotCounted()) {
-          <mat-hint class="expense-form__auto-hint">
-            <mat-icon aria-hidden="true">money_off</mat-icon>Not counted in totals
-          </mat-hint>
-        } @else if (categoryHint()) {
-          <mat-hint class="expense-form__auto-hint">
-            <mat-icon aria-hidden="true">auto_awesome</mat-icon>{{ categoryHint() }}
-          </mat-hint>
-        }
-      </mat-form-field>
-      }
-
-      <!-- Date: Today · Yesterday · 📅 (T205); defaults to today, future dates blocked (R1 AC1) -->
-      <div class="expense-form__wide expense-form__date">
-        <span class="expense-form__field-label" aria-hidden="true">Date</span>
-        <app-date-choice formControlName="date" label="Date" />
-        @if (form.controls.date.invalid && form.controls.date.touched) {
-          <span class="expense-form__field-error" role="alert">{{ error('date') }}</span>
-        }
-      </div>
-
-      <!-- Who paid (R13 AC9): a group member, defaults to the signed-in member. R1 AC6 v13.4: "Paid by" everywhere -->
-      <div class="expense-form__field">
-      @if (wide()) {
-        <span class="expense-form__label" id="expense-paid-label">Paid by</span>
-      }
-      <mat-form-field appearance="outline">
-        @if (!wide()) {
-          <mat-label>Paid by</mat-label>
-        }
-        <mat-select formControlName="userId" [aria-labelledby]="wide() ? 'expense-paid-label' : ''">
-          @for (u of userOptions(); track u.id) {
-            <mat-option [value]="u.id">{{ u.name }}</mat-option>
-          }
-        </mat-select>
-        @if (form.controls.userId.invalid) {
-          <mat-error>{{ error('userId') }}</mat-error>
-        }
-      </mat-form-field>
-      </div>
-
-      <!-- Payment method (optional) -->
-      <div class="expense-form__field">
-      @if (wide()) {
-        <span class="expense-form__label" id="expense-pay-label">Payment method <span class="expense-form__opt">(optional)</span></span>
-      }
-      <mat-form-field appearance="outline">
-        @if (!wide()) {
-          <mat-label>Payment method (optional)</mat-label>
-        }
-        <mat-select formControlName="paymentMethod" [aria-labelledby]="wide() ? 'expense-pay-label' : ''" [placeholder]="wide() ? 'None' : ''">
-          <mat-option [value]="null">— None —</mat-option>
-          @for (p of paymentMethods; track p.value) {
-            <mat-option [value]="p.value">
-              <!-- fontIcon: no ligature text, so the closed select shows "UPI", not "qr_code_scannerUPI" -->
-              <mat-icon [fontIcon]="p.icon" />
-              {{ p.label }}
-            </mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      </div>
-
-      <!-- v22.0 (R114 AC3): somebody else's expense too (AC16), saved at once -->
-      <div class="expense-form__field expense-form__wide expense-form__labels">
-        <span class="expense-form__label" aria-hidden="true">Labels <span class="expense-form__opt">(optional)</span></span>
-        <app-label-field [ids]="labelIds() ?? []" [disabled]="saving() || savingLabels()" (changed)="setLabels($event)" />
-      </div>
-
-      <!-- Note -->
-      <div class="expense-form__field expense-form__wide">
-      @if (wide()) {
-        <label class="expense-form__label" for="expense-note">Note <span class="expense-form__opt">(optional)</span></label>
-      }
-      <mat-form-field appearance="outline">
-        @if (!wide()) {
-          <mat-label>Note (optional)</mat-label>
-        }
-        <textarea matInput id="expense-note" placeholder="{{ wide() ? 'Anything to remember' : '' }}" formControlName="note" maxlength="200" rows="2" cdkTextareaAutosize></textarea>
-        <mat-hint align="end">{{ form.controls.note.value?.length ?? 0 }} / 200</mat-hint>
-        @if (form.controls.note.invalid) {
-          <mat-error>{{ error('note') }}</mat-error>
-        }
-      </mat-form-field>
-      </div>
+      </p>
     </div>
-  </mat-dialog-content>
 
-  <mat-dialog-actions class="expense-form__actions">
-    <!-- v17.1 (R76 AC2): the opened expense keeps Add again + Delete (the phone / tablet rows have no ⋮) -->
-    @if (isEdit && data().openedActions && data().expense; as e) {
-      @if (!readOnly) {
-        <button mat-button type="button" class="expense-form__delete" [disabled]="saving()" (click)="deleteRequested.emit(e)">Delete</button>
-      }
-      <button matButton="tonal" type="button" class="expense-form__again" [disabled]="saving()" (click)="addAgain.emit(e)">Add again</button>
+    @if (!phone()) {
+      <ng-container [ngTemplateOutlet]="extras" />
     }
+  </div>
+
+  <div class="form__list">
     @if (readOnly) {
-      <button mat-flat-button type="button" (click)="cancelled.emit()" class="expense-form__primary">Close</button>
+      <app-expense-row label="Shop" icon="storefront" [value]="form.controls.merchant.value ?? ''" locked />
     } @else {
-      <!-- R73 AC4: Add on tablet / laptop — switch to the many-rows page -->
-      @if (wide() && !isEdit) {
-        <button mat-button type="button" class="expense-form__several" [disabled]="saving()" (click)="addSeveral()">Add several instead</button>
-      }
-      <!-- Phone: hidden — the header ✕ is Cancel, so Save can be a full-width thumb target. -->
-      <button mat-button type="button" [disabled]="saving()" (click)="cancelled.emit()" class="expense-form__cancel">Cancel</button>
-      <!-- Disabled until valid (R1 AC2) -->
-      <button mat-flat-button type="submit" class="expense-form__primary" [disabled]="form.invalid || saving()">
-        {{ saving() ? 'Saving…' : amountText() ? 'Save ' + amountText() : 'Save' }}
-      </button>
+      <app-shop-row
+        data-part="shop"
+        [control]="form.controls.merchant"
+        [categories]="categories()"
+        [error]="error('merchant')"
+        [open]="open() === 'shop'"
+        [phone]="phone()"
+        (opened)="open.set('shop'); padOpen.set(false)"
+        (closed)="shopClosed()"
+        (picked)="pickShop($event)"
+      />
     }
-  </mat-dialog-actions>
+    @if (!phone() || open() !== 'shop') {
+      <app-expense-row
+        data-part="category"
+        label="Category"
+        [icon]="category()?.icon ?? 'category'"
+        [color]="category()?.color ?? null"
+        [value]="category()?.name ?? ''"
+        [hint]="isNotCounted() ? 'Not counted in totals' : categoryHint()"
+        [hintIcon]="isNotCounted() ? 'money_off' : 'auto_awesome'"
+        [error]="error('categoryId')"
+        [open]="open() === 'category'"
+        [popup]="phone()"
+        [locked]="readOnly"
+        [disabled]="saving()"
+        (toggled)="toggle('category')"
+      >
+        @if (open() === 'category') {
+          <ng-container [ngTemplateOutlet]="categoryChoices" />
+        }
+      </app-expense-row>
+      <app-expense-row
+        data-part="date"
+        label="Date"
+        icon="calendar_month"
+        [value]="date()"
+        [error]="error('date')"
+        [open]="open() === 'date'"
+        [popup]="phone()"
+        [locked]="readOnly"
+        [disabled]="saving()"
+        (toggled)="toggle('date')"
+      >
+        @if (open() === 'date') {
+          <app-date-panel [value]="form.controls.date.value" (picked)="choose('date', $event)" />
+        }
+      </app-expense-row>
+      <app-expense-row
+        data-part="payer"
+        label="Paid by"
+        [userId]="payer()?.id ?? null"
+        [userName]="payer()?.name ?? ''"
+        icon="person"
+        [value]="payerName()"
+        [error]="error('userId')"
+        [open]="open() === 'payer'"
+        [popup]="phone()"
+        [locked]="readOnly"
+        [disabled]="saving()"
+        (toggled)="toggle('payer')"
+      >
+        @if (open() === 'payer') {
+          <ng-container [ngTemplateOutlet]="payerChoices" />
+        }
+      </app-expense-row>
+      <app-expense-row
+        data-part="payment"
+        label="Payment"
+        [icon]="payment()?.icon ?? 'credit_card'"
+        [value]="payment()?.label ?? ''"
+        [error]="error('paymentMethod')"
+        [open]="open() === 'payment'"
+        [popup]="phone()"
+        [locked]="readOnly"
+        [disabled]="saving()"
+        (toggled)="toggle('payment')"
+      >
+        @if (open() === 'payment') {
+          <ng-container [ngTemplateOutlet]="paymentChoices" />
+        }
+      </app-expense-row>
+    }
+  </div>
+
+  @if (phone() && open() !== 'shop') {
+    <ng-container [ngTemplateOutlet]="extras" />
+  }
+
+  @if (padOpen()) {
+    <div class="form__pad">
+      <app-amount-pad (pressed)="pad($event)" />
+      <button mat-flat-button type="button" class="form__primary" (click)="closePad()">Done</button>
+    </div>
+  } @else if (!(phone() && open() === 'shop')) {
+    <footer class="form__foot">
+      <!-- v17.1 (R76 AC2): the opened expense keeps Add again + Delete (the phone / tablet rows have no ⋮) -->
+      @if (isEdit && data().openedActions && data().expense; as e) {
+        @if (!readOnly) {
+          <button matButton="tonal" type="button" class="form__delete" [disabled]="saving()" (click)="deleteRequested.emit(e)">Delete</button>
+        }
+        <button matButton="tonal" type="button" [disabled]="saving()" (click)="addAgain.emit(e)">Add again</button>
+      } @else if (!phone() && !isEdit) {
+        <button mat-button type="button" class="form__link" [disabled]="saving()" (click)="addSeveral()">Add several</button>
+      }
+      @if (readOnly) {
+        <button mat-flat-button type="button" class="form__primary" (click)="cancelled.emit()">Close</button>
+      } @else {
+        <button mat-flat-button type="submit" class="form__primary" [disabled]="amountNumber() === null || saving()">
+          {{ saving() ? 'Saving…' : isEdit || !amountText() ? 'Save' : 'Save ' + amountText() }}
+        </button>
+      }
+    </footer>
+  }
+  <p class="cdk-visually-hidden" role="alert">{{ missing() }}</p>
 </form>
+
+<!-- Label and Note: buttons that show what they hold. Tablet, laptop: they open right here, under the amount. -->
+<ng-template #extras>
+  <div class="extras">
+    @if (!phone() && open() === 'labels') {
+      <app-label-picker embedded [ids]="labelIds() ?? []" (changed)="setLabels($event)" (keydown.escape)="close(); $event.stopPropagation()" />
+    } @else if (!phone() && open() === 'note') {
+      <ng-container [ngTemplateOutlet]="noteField" />
+    }
+    <div class="extras__chips">
+      @if (trip(); as t) {
+        <button type="button" class="chip" [class.chip--on]="tripOn()" [attr.aria-pressed]="tripOn()" [attr.aria-label]="'Label ' + t.name" (click)="toggleTrip()">
+          <mat-icon aria-hidden="true" [fontIcon]="tripOn() ? 'check' : 'flight'" />
+          <span class="chip__text">{{ t.name }}</span>
+        </button>
+      }
+      <button
+        type="button"
+        class="chip"
+        data-part="labels"
+        [class.chip--on]="!!labelText() || open() === 'labels'"
+        [attr.aria-label]="labelText() ? 'Labels: ' + labelText() : 'Add label'"
+        [attr.aria-expanded]="phone() ? null : open() === 'labels'"
+        [disabled]="saving() || savingLabels()"
+        (click)="toggle('labels')"
+      >
+        <mat-icon aria-hidden="true" [fontIcon]="labelText() ? (otherLabels()[0].trip ? 'flight' : 'label') : 'add'" />
+        <span class="chip__text">{{ labelText() || 'Label' }}</span>
+      </button>
+      @if (!readOnly || noteValue()) {
+        <button
+          type="button"
+          class="chip"
+          data-part="note"
+          [class.chip--on]="!!noteValue()?.trim() || open() === 'note'"
+          [attr.aria-label]="noteValue()?.trim() ? 'Note: ' + noteValue() : 'Add note'"
+          [attr.aria-expanded]="phone() ? null : open() === 'note'"
+          [disabled]="saving()"
+          (click)="toggle('note')"
+        >
+          <mat-icon aria-hidden="true" [fontIcon]="noteValue()?.trim() ? 'notes' : 'add'" />
+          <span class="chip__text">{{ noteValue()?.trim() || 'Note' }}</span>
+        </button>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<!-- The choices: the same in the phone's sheet and in the row. -->
+<ng-template #categoryChoices>
+  <app-choice-tiles label="Category" [columns]="phone() ? 4 : 5" [tiles]="categoryTiles()" [selectedId]="form.controls.categoryId.value" (picked)="chooseCategory($event)" />
+</ng-template>
+<ng-template #payerChoices>
+  <app-choice-tiles label="Paid by" [columns]="phone() ? 3 : 5" [tiles]="payerTiles()" [selectedId]="form.controls.userId.value" (picked)="choose('userId', $event)" />
+</ng-template>
+<ng-template #paymentChoices>
+  <app-choice-tiles label="Payment" [columns]="phone() ? 3 : 5" [tiles]="paymentTiles" [selectedId]="form.controls.paymentMethod.value" (picked)="choose('paymentMethod', $event)" />
+</ng-template>
+<ng-template #noteField>
+  <textarea
+    class="note"
+    aria-label="Note"
+    maxlength="200"
+    rows="4"
+    placeholder="Anything to remember"
+    [readOnly]="readOnly"
+    [value]="noteValue() ?? ''"
+    (input)="typeNote($any($event.target).value)"
+  ></textarea>
+  <p class="note__count">{{ noteValue()?.length ?? 0 }} / 200</p>
+</ng-template>
+
+<ng-template #categoryTpl><h2 class="sheet__title">Category</h2><ng-container [ngTemplateOutlet]="categoryChoices" /></ng-template>
+<ng-template #dateTpl><h2 class="sheet__title">Date</h2><app-date-panel sheet [value]="form.controls.date.value" (picked)="choose('date', $event)" /></ng-template>
+<ng-template #payerTpl><h2 class="sheet__title">Paid by</h2><ng-container [ngTemplateOutlet]="payerChoices" /></ng-template>
+<ng-template #paymentTpl><h2 class="sheet__title">Payment</h2><ng-container [ngTemplateOutlet]="paymentChoices" /></ng-template>
+<ng-template #noteTpl>
+  <div class="sheet__note" appAboveKeyboard>
+    <h2 class="sheet__title">Note</h2>
+    <ng-container [ngTemplateOutlet]="noteField" />
+    <button mat-flat-button type="button" class="form__primary" (click)="close()">Done</button>
+  </div>
+</ng-template>

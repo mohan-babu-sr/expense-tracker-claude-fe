@@ -186,7 +186,7 @@
             (toggleCheck)="toggleCheck($event.expense, $event.range)"
             (checkAll)="$event ? selection.selectAll() : selection.clear()"
             (page)="onPage($event)"
-            (edit)="openPanel($event, true)"
+            (edit)="onEdit($event)"
             (open)="openPanel($event)"
             (closePanel)="closePanel()"
             (delete)="onDelete($event)"
@@ -219,10 +219,8 @@
   @if (panelExpense(); as e) {
     <app-expense-detail-panel
       [expense]="e"
-      [(editing)]="panelEditing"
       (closed)="closePanel()"
-      (cancelEdit)="cancelPanelEdit()"
-      (saved)="onPanelSaved()"
+      (edit)="onEdit($event)"
       (addAgain)="onAddAgain($event)"
       (delete)="onDelete($event)"
     />

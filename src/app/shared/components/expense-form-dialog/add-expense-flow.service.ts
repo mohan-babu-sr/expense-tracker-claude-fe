@@ -7,7 +7,6 @@ import { PlanService } from '../../../core/services/plan.service';
 import { Expense } from '../../models';
 import { currentMonth } from '../../utils/date.utils';
 import { ExpensePrefill } from '../expense-form/expense-form';
-import { QuickAdd, isMoreDetails } from '../quick-add/quick-add';
 import { ExpenseFormDialog } from './expense-form-dialog';
 
 /**
@@ -21,8 +20,7 @@ import { ExpenseFormDialog } from './expense-form-dialog';
 @Injectable({ providedIn: 'root' })
 export class AddExpenseFlow {
   private readonly dialog = inject(MatDialog);
-  private readonly layout = inject(LayoutService);
-  private readonly fullScreen = this.layout.fullScreenForms; // R45 AC3
+  private readonly fullScreen = inject(LayoutService).fullScreenForms; // R45 AC3
   private readonly plan = inject(PlanService);
   private readonly auth = inject(AuthService);
 
@@ -50,24 +48,8 @@ export class AddExpenseFlow {
     );
   }
 
-  /**
-   * v14.2 (R53 AC1, AC4): on the phone a plain Add opens Quick Add; "More details" there continues in the full form
-   * with the values so far. Starting values (Add again, Record expense) and tablet / laptop → the full form.
-   */
+  /** v23.0 (R115 AC2): one form on every size. */
   private form(prefill?: ExpensePrefill, salaryMonth?: string): Observable<Expense | undefined> {
-    if (prefill || this.layout.navMode() !== 'bar') {
-      return ExpenseFormDialog.open(this.dialog, this.fullScreen(), { prefill, salaryMonth });
-    }
-    return QuickAdd.open(this.dialog, { salaryMonth }).pipe(
-      switchMap((result) =>
-        isMoreDetails(result)
-          ? ExpenseFormDialog.open(this.dialog, true, {
-              prefill: result.details,
-              categories: result.categories,
-              salaryMonth: result.salarySaved ? undefined : salaryMonth,
-            })
-          : of(result),
-      ),
-    );
+    return ExpenseFormDialog.open(this.dialog, this.fullScreen(), { prefill, salaryMonth });
   }
 }

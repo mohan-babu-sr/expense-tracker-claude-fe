@@ -50,6 +50,12 @@ export interface ExpenseInput {
 }
 
 /** GET /expenses/hints (R33 AC1–AC2): what the Add form may fill in. */
+/** v23.0 (R115 AC8): a shop used before and the category of its latest expense. */
+export interface ShopSuggestion {
+  name: string;
+  categoryId: string;
+}
+
 export interface ExpenseHints {
   /** Category of the group's latest expense with that merchant. */
   categoryId: string | null;

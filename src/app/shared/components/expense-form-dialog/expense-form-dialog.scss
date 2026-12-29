@@ -1,5 +1,27 @@
-// The form fills the dialog; ExpenseFormComponent lays out header, scrolling fields and action bar (T192).
-:host {
+app-expense-form-dialog {
   display: block;
   height: 100%;
+}
+
+// v23.0 (design §74.3): a fixed size, so opening a row never moves the window. Not in the global styles: only the lazy form needs it.
+.cdk-overlay-pane.expense-dialog.expense-dialog {
+  --mat-dialog-container-max-width: none;
+  width: 760px;
+  max-width: calc(100vw - 32px);
+  height: 720px;
+  max-height: calc(100dvh - 32px);
+
+  @media (min-width: 1240px) {
+    width: 980px;
+    height: 660px;
+  }
+
+  .mat-mdc-dialog-surface {
+    overflow: hidden;
+  }
+}
+
+// The Note sheet grows by the keyboard's height (appAboveKeyboard).
+.expense-sheet.mat-bottom-sheet-container {
+  max-height: 96dvh;
 }

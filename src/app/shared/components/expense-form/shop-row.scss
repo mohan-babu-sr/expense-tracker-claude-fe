@@ -1,0 +1,124 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use './row' as row;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+:host(.shop-row--open) {
+  @include row.open-block;
+
+  .shop {
+    flex: none;
+    height: 54px;
+  }
+}
+
+.shop {
+  @include row.line;
+  flex: 1 1 auto;
+  cursor: text;
+}
+
+.shop__icon {
+  @include row.icon;
+}
+
+.shop__icon--color {
+  background: var(--category-color);
+  color: var(--category-on-color);
+}
+
+.shop__label {
+  @include row.label;
+}
+
+.shop__value {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shop__input {
+  @include row.value;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--app-ink);
+  caret-color: var(--app-accent);
+  text-align: end;
+  text-overflow: ellipsis;
+  @include m.no-focus-zoom;
+
+  // Typed from the left, so the words stay where they are.
+  :host(.shop-row--typing) & {
+    text-align: start;
+  }
+
+  &::placeholder {
+    color: var(--app-muted);
+    font-weight: 600;
+    opacity: 1;
+  }
+}
+
+.shop__input--error::placeholder,
+.shop__error {
+  color: var(--app-over);
+}
+
+.shop__error {
+  font: var(--mat-sys-body-small);
+  text-align: end;
+}
+
+.shop__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.shop__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  border-top: 1px solid var(--app-line);
+  border-radius: v.$radius-xs;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-selected='true'] {
+    background: var(--app-accent-soft);
+  }
+}
+
+.shop__words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shop__name {
+  @include m.truncate;
+  @include row.value;
+}
+
+.shop__start {
+  color: var(--app-accent);
+}
+
+.shop__category {
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
@@ -30,8 +30,14 @@ const LABELS_PER_EXPENSE = 5;
   standalone: false,
   templateUrl: './label-picker.html',
   styleUrl: './label-picker.scss',
+  host: { '[class.label-picker--embedded]': 'embedded()' },
 })
 export class LabelPicker {
+  /** v23.0 (R115 AC7): inside the expense form, without a window around it: every tick counts at once (`changed`). */
+  readonly embedded = input(false, { transform: booleanAttribute });
+  readonly ids = input<string[]>([]);
+  readonly changed = output<string[]>();
+
   private readonly service = inject(LabelService);
   private readonly dialogRef = inject<MatDialogRef<LabelPicker, LabelPickerResult>>(MatDialogRef, { optional: true });
   private readonly sheetRef = inject<MatBottomSheetRef<LabelPicker, LabelPickerResult>>(MatBottomSheetRef, { optional: true });
@@ -44,7 +50,7 @@ export class LabelPicker {
   protected readonly saving = signal(false);
   protected readonly failed = signal(false);
   protected readonly error = signal('');
-  private readonly on = signal<ReadonlySet<string>>(new Set(this.data.all));
+  private readonly on = linkedSignal<ReadonlySet<string>>(() => new Set(this.embedded() ? this.ids() : this.data.all));
   private readonly some = signal<ReadonlySet<string>>(new Set(this.data.some));
   protected readonly full = computed(() => this.on().size >= LABELS_PER_EXPENSE);
 
@@ -91,6 +97,7 @@ export class LabelPicker {
     if (!on.delete(id)) on.add(id);
     this.on.set(on);
     this.some.update((some) => new Set([...some].filter((x) => x !== id)));
+    if (this.embedded()) this.changed.emit(this.known(on));
   }
 
   /** Enter: tick the one that was typed, or make it. */
@@ -123,15 +130,20 @@ export class LabelPicker {
   }
 
   protected done(): void {
-    const known = new Set(this.service.labels().map((l) => l.id));
-    const kept = (ids: ReadonlySet<string>) => [...ids].filter((id) => !this.loaded() || known.has(id));
-    const result = { on: kept(this.on()), some: kept(this.some()) };
+    const result = { on: this.known(this.on()), some: this.known(this.some()) };
     this.dialogRef?.close(result);
     this.sheetRef?.dismiss(result);
   }
 
+  /** Without labels deleted meanwhile. */
+  private known(ids: ReadonlySet<string>): string[] {
+    const known = new Set(this.service.labels().map((l) => l.id));
+    return [...ids].filter((id) => !this.loaded() || known.has(id));
+  }
+
   private busy(on: boolean): void {
     this.saving.set(on);
+    if (this.embedded()) return; // the window around it belongs to the form
     if (this.dialogRef) this.dialogRef.disableClose = on;
     if (this.sheetRef) this.sheetRef.disableClose = on;
   }

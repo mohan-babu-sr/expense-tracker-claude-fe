@@ -772,20 +772,6 @@ body:has(app-bottom-nav) .mat-mdc-snack-bar-container {
   margin-bottom: calc(#{v.$bottom-nav-height} + 2 * #{v.$bottom-nav-gap} + env(safe-area-inset-bottom));
 }
 
-// v16.7 (R72 AC2): the Edit / Add form's amount field is as wide as its number — Material gives the inner part a
-// fixed 180px basis; let it follow the input (whose width the form sets from the digits).
-.amount-hero-field .mat-mdc-form-field-infix {
-  width: auto;
-  min-width: 0;
-}
-
-// v16.8 (R73 AC4, DESIGN §6.2): the tablet / laptop expense form — labels above, so the fields are filled
-// (card-muted) with no resting outline; the component sets the outline tokens (transparent, accent ring on focus).
-.expense-form--wide .expense-form__grid .mat-mdc-text-field-wrapper {
-  border-radius: v.$radius-md;
-  background: var(--app-card-muted);
-}
-
 // v19.2: the rail scrolls on low windows, but a scrollbar would take a fifth of its 80px.
 .shell--rail .mat-drawer-inner-container {
   @include m.no-scrollbar;

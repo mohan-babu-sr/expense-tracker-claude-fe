@@ -1,10 +1,11 @@
 import { formatCurrency } from '@angular/common';
-import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, OnInit, TemplateRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
+import { MatBottomSheet, MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
-import { Observable, catchError, debounceTime, distinctUntilChanged, filter, finalize, of, startWith, switchMap, tap } from 'rxjs';
+import { catchError, filter, finalize, of, tap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseService } from '../../../core/services/expense.service';
@@ -13,16 +14,18 @@ import { LabelService } from '../../../core/services/label.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
-import { PAYMENT_METHODS } from '../../constants';
-import { Category, Expense, ExpenseInput, ExpenseUser, PaymentMethod } from '../../models';
+import { PAYMENT_METHODS, PAYMENT_METHOD_MAP } from '../../constants';
+import { Category, Expense, ExpenseInput, ExpenseUser, PaymentMethod, ShopSuggestion } from '../../models';
+import { PadKey } from '../amount-pad/amount-pad';
+import { ChoiceTile } from '../choice-tiles/choice-tiles';
+import { LabelPickerService } from '../label-picker/label-picker.service';
 import { LabelSaver } from '../label-picker/label-saver.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
-import { currentMonth, monthToDate, todayIso } from '../../utils/date.utils';
+import { addDaysIso, currentMonth, fromIsoDate, monthToDate, todayIso } from '../../utils/date.utils';
 import { maxAmount, twoDecimals } from '../../utils/validators';
 import { amountOf, amountSum, expenseErrorMessage, isoDateNotFuture } from '../../utils/expense-validators';
-import { evaluateAmount, normaliseExpression } from '../../utils/amount-expression';
-import { topCategories } from '../../utils/top-categories';
-import { CategoryPickerService } from '../category-picker/category-picker.service';
+import { applyKey, evaluateAmount, normaliseExpression } from '../../utils/amount-expression';
+import { orderCategories } from '../../utils/order-categories';
 import { closedMonthEffects } from '../../utils/closed-month';
 import { ExpenseSaver } from './expense-saver.service';
 
@@ -44,15 +47,11 @@ export interface ExpenseFormData {
   salaryMonth?: string;
   /** Add only (R14 AC7 v10, design §18.4): starting values, e.g. from an Upcoming item just marked done. */
   prefill?: ExpensePrefill;
-  /** v21.1 (R53 AC3): already loaded by Quick Add, so the chosen category shows at once; none → the form loads them. */
-  categories?: Category[];
 }
-
 
 /**
  * Starting values for a new expense — nothing is saved until the user presses Save.
  * Upcoming → Record expense (R14 AC7) and Add again (R33 AC4): date today, spender me (no `date` / `userId`).
- * Quick Add's "More details" (R53 AC3, v14.2) passes everything typed so far, date and Paid by included.
  */
 export interface ExpensePrefill {
   amount?: number;
@@ -68,19 +67,29 @@ export interface ExpensePrefill {
   labelIds?: string[];
 }
 
-/** R33 AC3: the phone's quick amounts under the number. */
-export const QUICK_AMOUNTS = [50, 100, 200, 500] as const;
+/** The list's rows, and the two optional ones. */
+export type FormPart = 'shop' | 'category' | 'date' | 'payer' | 'payment' | 'labels' | 'note';
 
-/** v16.8 (R73 AC3): category tiles on the tablet / laptop form — 5 + More fill one row of 6. */
-const CATEGORY_TILES = 5;
+const dayText = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayYearText = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
+
+/** "Today, 29 Dec", "Sun 27 Dec", another year "27 Dec 2025". */
+function dayLabel(iso: string): string {
+  const today = todayIso();
+  const d = fromIsoDate(iso);
+  if (iso === today) return `Today, ${shortDay.format(d)}`;
+  if (iso === addDaysIso(today, -1)) return `Yesterday, ${shortDay.format(d)}`;
+  return iso.slice(0, 4) === today.slice(0, 4) ? dayText.format(d).replace(',', '') : dayYearText.format(d);
+}
 
 /**
- * Add / edit expense form (R1, R3) — the form itself, without a window around it (v14.2, T192, design §25.10).
- * The dialog (ExpenseFormDialog) is a thin shell around it; the laptop detail panel (R57) and Quick Add's
- * "More details" (R53) use the same component, so the rules live in one place.
+ * Add / edit expense as one list (R1, R3; v23.0, R115, design §74) — the form itself; ExpenseFormDialog is its window.
+ * Everything needed is always in sight. A row's choices open in a sheet on the phone and inside the row elsewhere;
+ * both show the same template. One form for every way to add or edit, so the rules live in one place.
  *
  * `data` is read once, when the form starts (ngOnInit) — to show another expense, create a new form.
- * Emits `saved` with the stored expense, `cancelled` on ✕ / Cancel / Close.
+ * Emits `saved` with the stored expense, `cancelled` on ✕ / Close (the window asks first about unsaved changes).
  */
 @Component({
   selector: 'app-expense-form',
@@ -92,8 +101,6 @@ export class ExpenseFormComponent implements OnInit {
   readonly data = input<ExpenseFormData>({});
   readonly saved = output<Expense>();
   readonly cancelled = output<void>();
-  /** v19.2 (R100 AC3): saving right now — the window around it must not close. */
-  readonly busy = output<boolean>();
   /** v17.1 (R76 AC2): only with `data.openedActions`. */
   readonly addAgain = output<Expense>();
   readonly deleteRequested = output<Expense>();
@@ -103,12 +110,14 @@ export class ExpenseFormComponent implements OnInit {
   private readonly saver = inject(ExpenseSaver);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
-  /** Laptop vs phone — only decides which element gets the first focus (R1 AC5). */
-  protected readonly layout = inject(LayoutService);
-  /** v16.8 (R73 AC2–AC4): tablet + laptop get the board's form (tiles, labels above, sums, footer link). */
-  protected readonly wide = computed(() => !this.layout.isPhone());
+  private readonly sheets = inject(MatBottomSheet);
+  private readonly labelPicker = inject(LabelPickerService);
+  private readonly injector = inject(Injector);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly layout = inject(LayoutService);
+  protected readonly phone = this.layout.isPhone;
+  protected readonly hasHover = this.layout.hasHover;
   private readonly router = inject(Router);
-  private readonly picker = inject(CategoryPickerService);
 
   private readonly auth = inject(AuthService);
   // Set once in ngOnInit from `data` (inputs aren't there yet in the constructor).
@@ -117,8 +126,9 @@ export class ExpenseFormComponent implements OnInit {
   protected readOnly = false;
   /** R23 AC5 (v13.4): "Only Asha can …" or "Locked — Asha is no longer active". */
   protected lockText = '';
-  protected readonly saving = signal(false);
-  protected readonly paymentMethods = PAYMENT_METHODS;
+  readonly saving = signal(false);
+  /** Save was tapped: from now on the rows say what is missing (R115 AC9). */
+  private readonly tried = signal(false);
   private readonly categoryService = inject(CategoryService);
   protected readonly categories = signal<Category[]>([]);
 
@@ -148,7 +158,8 @@ export class ExpenseFormComponent implements OnInit {
     // T204: required — new expenses and edits alike (an old one without a shop needs one before saving).
     merchant: ['' as string | null, [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)]],
     note: ['' as string | null, Validators.maxLength(200)],
-    paymentMethod: [null as PaymentMethod | null],
+    // v23.0 (R115 AC3): required here; the server still takes expenses without one (Add several, older apps).
+    paymentMethod: [null as PaymentMethod | null, Validators.required],
     // Required; same name as the API field, so 400 field errors map onto it directly.
     userId: [this.defaultUserId, Validators.required],
     labelIds: [[] as string[]],
@@ -189,7 +200,6 @@ export class ExpenseFormComponent implements OnInit {
   });
 
   constructor() {
-    effect(() => this.busy.emit(this.saving()));
     // A hidden salary field must not block Save.
     effect(() => {
       const salary = this.form.controls.salary;
@@ -204,9 +214,8 @@ export class ExpenseFormComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const { expense, prefill: given, categories } = this.data();
-    if (categories?.length) this.categories.set(categories);
-    else this.categoryService.getChoices().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => this.categories.set(list));
+    const { expense, prefill: given } = this.data();
+    this.categoryService.getChoices().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((list) => this.categories.set(list));
     const prefill = expense ? undefined : given; // R14 AC7 v10: pre-filled values only for a new expense
     this.isEdit = !!expense;
     this.readOnly = !!expense && !this.auth.canChange(expense);
@@ -223,10 +232,11 @@ export class ExpenseFormComponent implements OnInit {
       labelIds: expense?.labelIds ?? prefill?.labelIds ?? [],
       salary: null,
     });
+    this.ownCategory = !!this.form.controls.categoryId.value;
     if (this.readOnly) this.form.disable();
-    // T204: an old expense saved without a shop says so at once (Save stays off until it has one).
-    else if (expense && !expense.merchant?.trim()) this.form.controls.merchant.markAsTouched();
-    if (!this.readOnly) this.loadHints();
+    else this.loadHints();
+    this.labelService.ensure(this.form.controls.labelIds.value ?? []);
+    if (!expense) this.labelService.refresh().subscribe({ error: () => undefined }); // a trip somebody just made
     const month = this.salaryMonth();
     if (month && this.defaultUserId) {
       this.planService
@@ -241,6 +251,38 @@ export class ExpenseFormComponent implements OnInit {
   private readonly labelSaver = inject(LabelSaver);
   protected readonly labelIds = toSignal(this.form.controls.labelIds.valueChanges, { initialValue: [] as string[] | null });
   protected readonly savingLabels = signal(false);
+
+  protected readonly chosenLabels = computed(() => this.labelService.of(this.labelIds() ?? []));
+  /** On the button: all names; the running trip has its own button beside it. */
+  protected readonly otherLabels = computed(() => this.chosenLabels().filter((l) => l.id !== this.trip()?.id));
+  protected readonly labelText = computed(() => this.otherLabels().map((l) => l.name).join(', '));
+  protected readonly noteValue = toSignal(this.form.controls.note.valueChanges, { initialValue: '' as string | null });
+
+  /** R114 AC4, R115 AC12: on Add, the trip the chosen day lies in, one tap away; never on by itself. */
+  protected readonly trip = computed(() => (this.data().expense ? null : this.labelService.tripOn(this.dateValue() ?? '')));
+  protected readonly tripOn = computed(() => !!this.trip() && !!this.labelIds()?.includes(this.trip()!.id));
+  /** Put on with that button: another day without this trip takes it off again. */
+  private tappedTrip: string | null = null;
+
+  protected toggleTrip(): void {
+    const id = this.trip()!.id;
+    const ids = this.knownLabels();
+    this.tappedTrip = this.tripOn() ? null : id;
+    if (!this.tripOn() && ids.length >= 5) return this.notification.error('That’s 5 labels. Take one off first.');
+    this.setLabels(this.tripOn() ? ids.filter((x) => x !== id) : [...ids, id]);
+  }
+
+  private dropTrip(): void {
+    if (!this.tappedTrip || this.trip()?.id === this.tappedTrip) return;
+    const ids = (this.labelIds() ?? []).filter((x) => x !== this.tappedTrip);
+    this.tappedTrip = null;
+    this.setLabels(ids);
+  }
+
+  /** Without labels deleted meanwhile; until the list is there, all of them. */
+  private knownLabels(): string[] {
+    return this.labelService.loaded() ? this.chosenLabels().map((l) => l.id) : (this.labelIds() ?? []);
+  }
 
   protected setLabels(ids: string[]): void {
     const control = this.form.controls.labelIds;
@@ -264,15 +306,10 @@ export class ExpenseFormComponent implements OnInit {
       .subscribe((what) => this.form.controls.labelIds.setValue(what === 'saved' ? after : before));
   }
 
-  // ---- Quick amounts (R33 AC3): phone, Add only --------------------------------------------------------------
-  protected readonly quickAmounts = QUICK_AMOUNTS;
-  protected readonly showQuickAmounts = computed(() => !this.data().expense && this.layout.navMode() === 'bar'); // R33 AC3: phone
+  // ---- Amount (R53 AC2, R115 AC5) ----------------------------------------------------------------------------
   protected readonly amountValue = toSignal(this.form.controls.amount.valueChanges, {
     initialValue: this.form.controls.amount.value,
   });
-
-  /** v16.7 (R72 AC2): characters in the amount (min 1, the "0" placeholder) — the field is exactly that wide. */
-  protected readonly amountChars = computed(() => String(this.amountValue() ?? '').length || 1);
 
   /** v16.8 (R73 AC2): the amount's value (null while it can't be read) and "₹165" for "= ₹165" / "Save ₹165". */
   protected readonly amountNumber = computed(() => amountOf(this.amountValue()));
@@ -288,11 +325,147 @@ export class ExpenseFormComponent implements OnInit {
   });
   protected readonly sumText = computed(() => (this.amountIsSum() ? `= ${this.amountText()}` : ''));
 
-  protected setQuickAmount(amount: number): void {
+  /** Being typed: the pad is up or the field has the focus. Else it reads "1,250", also after a sum. */
+  protected readonly padOpen = signal(false);
+  private readonly amountFocus = signal(false);
+  protected readonly typing = computed(() => this.padOpen() || this.amountFocus());
+  protected readonly amountShown = computed(() => {
+    const value = this.amountNumber();
+    if (this.typing() || value === null) return String(this.amountValue() ?? '');
+    return new Intl.NumberFormat('en-IN', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
+  });
+  /** Long amounts get smaller. */
+  protected readonly amountSize = computed(() => {
+    const digits = this.amountShown().replace(/[.,]/g, '').length;
+    return digits <= 5 ? 'l' : digits <= 8 ? 'm' : 's';
+  });
+  protected readonly amountError = computed(() => {
+    const value = this.amountValue();
+    const r = evaluateAmount(normaliseExpression(String(value ?? '')));
+    return this.serverAmount() || (r.kind === 'invalid' ? r.message : '');
+  });
+  private readonly serverAmount = signal('');
+
+  protected amountFocused(on: boolean): void {
+    this.amountFocus.set(on);
+    if (on && this.phone() && !this.readOnly) this.padOpen.set(true);
+    if (on) this.open.set(null);
+  }
+
+  protected typeAmount(text: string, field?: HTMLInputElement): void {
+    const clean = normaliseExpression(text);
     const control = this.form.controls.amount;
-    control.setValue(String(amount));
+    this.serverAmount.set('');
+    control.setValue(clean);
     control.markAsDirty();
-    control.markAsTouched();
+    if (field && field.value !== clean) field.value = clean;
+  }
+
+  protected pad(key: PadKey): void {
+    const now = String(this.form.controls.amount.value ?? '');
+    this.typeAmount(key === 'clear' ? '' : key === 'back' ? now.slice(0, -1) : applyKey(now, key));
+  }
+
+  protected closePad(): void {
+    this.padOpen.set(false);
+    this.host.nativeElement.querySelector<HTMLElement>('#expense-amount')?.blur();
+  }
+
+  protected amountEnter(event: Event): void {
+    event.preventDefault();
+    if (this.phone()) this.closePad();
+    else this.save();
+  }
+
+  // ---- The rows (R115 AC4, AC7) --------------------------------------------------------------------------------
+  /** Tablet, laptop: the one open row (or Label / Note on the left). Phone: only 'shop', while it is typed. */
+  protected readonly open = signal<FormPart | null>(null);
+  protected readonly date = computed(() => dayLabel(this.dateValue() || todayIso()));
+  protected readonly payer = computed(() => this.userOptions().find((u) => u.id === this.userIdValue()));
+  protected readonly payerName = computed(() => (this.userIdValue() === this.defaultUserId ? 'You' : (this.payer()?.name ?? '')));
+  protected readonly payerTiles = computed<ChoiceTile[]>(() =>
+    this.userOptions().map((u) => ({ id: u.id, label: u.id === this.defaultUserId ? 'You' : u.name, userId: u.id, userName: u.name })),
+  );
+  protected readonly paymentTiles: ChoiceTile[] = PAYMENT_METHODS.map((p) => ({ id: p.value, label: p.label, icon: p.icon }));
+  protected readonly paymentValue = toSignal(this.form.controls.paymentMethod.valueChanges, { initialValue: null });
+  protected readonly payment = computed(() => (this.paymentValue() ? PAYMENT_METHOD_MAP[this.paymentValue()!] : null));
+
+  private readonly categoryTpl = viewChild.required<TemplateRef<unknown>>('categoryTpl');
+  private readonly dateTpl = viewChild.required<TemplateRef<unknown>>('dateTpl');
+  private readonly payerTpl = viewChild.required<TemplateRef<unknown>>('payerTpl');
+  private readonly paymentTpl = viewChild.required<TemplateRef<unknown>>('paymentTpl');
+  private readonly noteTpl = viewChild.required<TemplateRef<unknown>>('noteTpl');
+  private sheet?: MatBottomSheetRef<unknown>;
+
+  protected toggle(part: FormPart): void {
+    if (this.saving() || this.savingLabels()) return;
+    this.padOpen.set(false);
+    if (this.phone()) this.openSheet(part);
+    else if (this.open() === part) this.close();
+    else {
+      this.open.set(part);
+      this.focusLater(
+        part === 'note'
+          ? 'textarea'
+          : part === 'labels'
+            ? this.hasHover()
+              ? 'app-label-picker input[type=search]'
+              : 'app-label-picker input[type=checkbox]'
+            : `[data-part="${part}"] .row__panel :is([role=option][tabindex="0"], .date-panel__day)`,
+      );
+    }
+  }
+
+  private openSheet(part: FormPart): void {
+    if (part === 'labels') {
+      this.labelPicker.open({ all: this.knownLabels() }).subscribe((r) => this.setLabels(r.on));
+      return;
+    }
+    const sheets = { category: this.categoryTpl, date: this.dateTpl, payer: this.payerTpl, payment: this.paymentTpl, note: this.noteTpl } as const;
+    const tpl = sheets[part as keyof typeof sheets]?.();
+    if (!tpl) return;
+    const names = { category: 'Category', date: 'Date', payer: 'Paid by', payment: 'Payment', note: 'Note' } as const;
+    this.sheet = this.sheets.open(tpl, {
+      ariaLabel: names[part as keyof typeof names],
+      autoFocus: part === 'note' ? 'textarea' : '[role=option][tabindex="0"]',
+      panelClass: 'expense-sheet',
+    });
+  }
+
+  /** Chosen, or Esc: the row (or the sheet) closes and its button has the focus again. */
+  protected close(): void {
+    if (this.sheet) {
+      this.sheet.dismiss();
+      this.sheet = undefined;
+      return;
+    }
+    const part = this.open();
+    this.open.set(null);
+    if (part && part !== 'shop') this.focusLater(`[data-part="${part}"] button`);
+  }
+
+  protected shopClosed(): void {
+    if (this.open() === 'shop') this.open.set(null);
+    this.suggestCategory();
+  }
+
+  private focusLater(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
+  }
+
+  /** Esc: first the open row, then (false) the window. */
+  escape(): boolean {
+    if (!this.open()) return false;
+    this.close();
+    return true;
+  }
+
+  protected choose(field: 'date' | 'userId' | 'paymentMethod', value: string): void {
+    const control = this.form.get(field)!;
+    control.setValue(value);
+    control.markAsDirty();
+    if (field === 'date') this.dropTrip();
+    this.close();
   }
 
   // ---- Smart fill on Add (R33 AC1–AC2, design §19.2) --------------------------------------------------------
@@ -304,6 +477,8 @@ export class ExpenseFormComponent implements OnInit {
     return h && h.categoryId === this.categoryIdValue() ? `From your last ${h.merchant} expense` : '';
   });
   private lastHintMerchant = '';
+  /** I chose the category (or it came with the form): never replaced. One the app filled in is (design §74.4). */
+  private ownCategory = false;
 
   /** v14.2 (R54 AC1): the picker's Recent row — my most used categories. */
   protected readonly recentCategoryIds = signal<string[]>([]);
@@ -326,18 +501,31 @@ export class ExpenseFormComponent implements OnInit {
   /** Merchant picked from the list or typed and left: fill the category if it's still empty (Add only). */
   protected suggestCategory(): void {
     const merchant = (this.form.controls.merchant.value ?? '').trim();
-    if (this.isEdit || this.readOnly || !merchant || this.form.controls.categoryId.value) return;
+    if (this.isEdit || this.readOnly || !merchant || this.ownCategory) return;
     if (merchant.toLowerCase() === this.lastHintMerchant) return; // same name again (blur after picking)
     this.lastHintMerchant = merchant.toLowerCase();
     this.expenseService
       .hints(merchant)
       .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef))
       .subscribe((h) => {
-        const category = this.form.controls.categoryId;
-        if (!h?.categoryId || category.value || !this.categories().some((c) => c.id === h.categoryId)) return;
-        category.setValue(h.categoryId);
-        this.hinted.set({ categoryId: h.categoryId, merchant });
+        // Typed on meanwhile, or no such shop yet: leave it.
+        if (h?.categoryId && merchant === (this.form.controls.merchant.value ?? '').trim()) this.fillCategory(h.categoryId, merchant);
       });
+  }
+
+  /** A suggested shop brings its category along (R115 AC8). */
+  protected pickShop(shop: ShopSuggestion): void {
+    const control = this.form.controls.merchant;
+    control.setValue(shop.name);
+    control.markAsDirty();
+    this.lastHintMerchant = shop.name.toLowerCase();
+    if (!this.isEdit) this.fillCategory(shop.categoryId, shop.name);
+  }
+
+  private fillCategory(categoryId: string, merchant: string): void {
+    if (this.ownCategory || !this.categories().some((c) => c.id === categoryId)) return;
+    this.form.controls.categoryId.setValue(categoryId);
+    this.hinted.set({ categoryId, merchant });
   }
 
   /** "Same as last month": fills the field (the amount appears only now — R22 privacy). */
@@ -354,74 +542,42 @@ export class ExpenseFormComponent implements OnInit {
   });
   protected readonly isNotCounted = computed(() => !!this.excludedId() && this.categoryIdValue() === this.excludedId());
 
-  // ---- v16.8 (R73 AC3): category tiles (tablet + laptop) ------------------------------------------------------
-  protected readonly tiles = computed(() =>
-    topCategories(this.categories(), this.categoryIdValue(), this.recentCategoryIds(), this.excludedId(), CATEGORY_TILES),
+  protected readonly category = computed(() => this.categories().find((c) => c.id === this.categoryIdValue()) ?? this.data().expense?.category ?? null);
+  protected readonly categoryTiles = computed<ChoiceTile[]>(() =>
+    orderCategories(this.categories(), this.recentCategoryIds(), this.excludedId()).map((c) => ({ id: c.id, label: c.name, icon: c.icon, color: c.color })),
   );
-  /** Roving tabindex: the chosen tile (or the first) is the one Tab stops on. */
-  protected readonly tabTileId = computed(() => {
-    const chosen = this.categoryIdValue();
-    return this.tiles().some((c) => c.id === chosen) ? chosen : (this.tiles()[0]?.id ?? '');
-  });
 
   protected chooseCategory(id: string): void {
     const control = this.form.controls.categoryId;
-    if (control.disabled) return;
+    this.ownCategory = true;
     control.setValue(id);
     control.markAsDirty();
-    control.markAsTouched();
+    this.close();
   }
 
-  /** Radio-group keys: ← → ↑ ↓ move and choose (WAI-ARIA radio pattern); Home / End jump. */
-  protected tileKey(event: KeyboardEvent, index: number): void {
-    const n = this.tiles().length;
-    const step: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-    let next: number;
-    if (event.key in step) next = (index + step[event.key] + n) % n;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = n - 1;
-    else return;
-    event.preventDefault();
-    const group = (event.currentTarget as HTMLElement).parentElement;
-    group?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
-  }
-
-  /** "More": the category grid (sheet on tablet, panel on laptop — R54). */
-  protected moreCategories(origin: HTMLElement): void {
-    this.picker
-      .open(
-        {
-          categories: this.categories,
-          selectedId: this.categoryIdValue(),
-          recentIds: this.recentCategoryIds,
-          excludedId: this.excludedId(),
-        },
-        new ElementRef(origin),
-      )
-      .subscribe((id) => id && this.chooseCategory(id));
-  }
-
-  /** R73 AC4: "Add several instead" — the dialog closes on the way. */
+  /** R55 AC1: "Add several" — the dialog closes on the way. */
   protected addSeveral(): void {
     this.cancelled.emit();
     void this.router.navigate(['/expenses/add-several']);
   }
 
-  /**
-   * Merchant suggestions (R1 AC1a): wait 300ms after typing stops, skip repeats, and
-   * switchMap cancels the previous request if the user keeps typing.
-   */
-  protected readonly merchantOptions$: Observable<string[]> = this.form.controls.merchant.valueChanges.pipe(
-    startWith(this.form.controls.merchant.value ?? ''),
-    debounceTime(300),
-    distinctUntilChanged(),
-    switchMap((q) => this.expenseService.merchants((q ?? '').trim()).pipe(catchError(() => of([])))),
-    takeUntilDestroyed(this.destroyRef),
-  );
+  /** For screen readers: what Save is waiting for. */
+  protected missing(): string {
+    const names = { salary: 'Salary', merchant: 'Shop', categoryId: 'Category', date: 'Date', userId: 'Paid by', paymentMethod: 'Payment' } as const;
+    const list = (Object.keys(names) as (keyof typeof names)[]).filter((k) => this.error(k)).map((k) => names[k]);
+    return list.length ? `Not saved yet. Please check: ${list.join(', ')}.` : '';
+  }
 
+  protected typeNote(text: string): void {
+    this.form.controls.note.setValue(text);
+    this.form.controls.note.markAsDirty();
+  }
+
+  /** Only after a tap on Save, or when the server says so. */
   protected error(field: Exclude<keyof typeof this.form.controls, 'labelIds'>): string {
     const e = this.form.controls[field].errors;
-    if (!e) return '';
+    if (!e || (!this.tried() && !e['server'])) return '';
+    if (e['required'] && (field === 'categoryId' || field === 'paymentMethod')) return 'Choose one';
     if (field !== 'salary') return expenseErrorMessage(field, e); // v14.2: the same words as Add several
     if (e['server']) return e['server'];
     if (e['required']) return 'Salary is required — enter 0 if there was no income';
@@ -434,8 +590,13 @@ export class ExpenseFormComponent implements OnInit {
   /** @param closedMonthConfirmed true once the user said "Save anyway" (R31) — don't ask twice. */
   protected save(closedMonthConfirmed = false): void {
     if (this.readOnly) return;
-    if (this.form.invalid || this.saving()) {
+    if (this.saving() || this.amountNumber() === null) return;
+    this.open.set(null);
+    this.padOpen.set(false);
+    if (this.form.invalid) {
+      this.tried.set(true);
       this.form.markAllAsTouched();
+      this.focusFirstMissing();
       return;
     }
     const v = this.form.getRawValue();
@@ -499,6 +660,24 @@ export class ExpenseFormComponent implements OnInit {
       });
   }
 
+  /** The first row that needs something gets the focus; nothing opens by itself (R115 AC6, design §74.5). */
+  private focusFirstMissing(): void {
+    const c = this.form.controls;
+    const first = (
+      [
+        ['salary', '.salary input'],
+        ['merchant', '#expense-merchant'],
+        ['categoryId', '[data-part="category"] button'],
+        ['date', '[data-part="date"] button'],
+        ['userId', '[data-part="payer"] button'],
+        ['paymentMethod', '[data-part="payment"] button'],
+        ['note', '[data-part="note"] button'],
+      ] as const
+    ).find(([name]) => c[name].invalid);
+    // On the phone the shop's field would bring up the keyboard and hide the other red rows: only the row is shown.
+    if (first && !(this.phone() && first[0] === 'merchant')) this.focusLater(first[1]);
+  }
+
   /** Server validation (400) → each message under its field (NFR3); otherwise a snackbar. */
   private showServerErrors(fieldErrors: Record<string, string>, message: string): void {
     let mapped = false;
@@ -510,6 +689,8 @@ export class ExpenseFormComponent implements OnInit {
       return;
     }
     for (const [field, text] of Object.entries(fieldErrors)) {
+      if (field === 'amount') this.serverAmount.set(text);
+      if (field === 'note') continue; // no row of its own: a message
       const control = this.form.get(field);
       if (control) {
         control.setErrors({ server: text });
@@ -517,6 +698,6 @@ export class ExpenseFormComponent implements OnInit {
         mapped = true;
       }
     }
-    if (!mapped) this.notification.error(message);
+    if (!mapped) this.notification.error(fieldErrors['note'] ?? message);
   }
 }

@@ -129,7 +129,7 @@ export const QUESTIONS: LegalText = {
       title: 'What did our trip cost?',
       summary: 'Budgets › New trip or event. Give it a name and its days, then put its label on the expenses. Its page adds them up.',
       full: [
-        'While the trip runs, Add expense on the phone offers its label with one tap. Tickets you bought earlier can get it too, and so can expenses somebody else paid: open one, or tick several on Expenses and choose Label.',
+        'While the trip runs, Add expense offers its label with one tap. Tickets you bought earlier can get it too, and so can expenses somebody else paid: open one, or tick several on Expenses and choose Label.',
         'The budget is optional. The same money still counts in the month’s budgets and limits, as always. For anything without days, like “Birthday”, a plain label is enough: Categories › Labels.',
       ],
     },

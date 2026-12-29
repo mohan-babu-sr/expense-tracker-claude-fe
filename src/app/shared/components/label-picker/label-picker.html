@@ -1,9 +1,11 @@
 <!-- v22.0 (R114 AC3, AC7, design §73.5) -->
-<div class="label-picker">
+<div class="label-picker" appAboveKeyboard>
+  @if (!embedded()) {
   <div>
     <h2 class="label-picker__title" id="label-picker-title">Labels</h2>
     <p class="label-picker__text">Up to {{ max }} on an expense. Everyone in the group sees them.</p>
   </div>
+  }
 
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-icon matPrefix aria-hidden="true">search</mat-icon>
@@ -11,7 +13,7 @@
       matInput
       type="search"
       aria-label="Find or make a label"
-      placeholder="Find or make a label"
+      [placeholder]="embedded() ? 'Find or make' : 'Find or make a label'"
       maxlength="30"
       autocomplete="off"
       enterkeyhint="done"
@@ -67,7 +69,9 @@
     }
   </div>
 
+  @if (!embedded()) {
   <div class="label-picker__actions">
     <button mat-flat-button type="button" [disabled]="saving()" (click)="done()">Done</button>
   </div>
+  }
 </div>
