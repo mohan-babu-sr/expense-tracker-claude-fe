@@ -218,4 +218,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Filters say how many expenses they show',
     'Pull a sheet down to close it; the app asks before anything you typed is lost',
   ],
+  '24.1': [
+    'New colours over the whole page: Mint, Lake (was Ocean) and Plum (was Violet)',
+    'Settings: seven pages in three groups; Notifications has its own page',
+    'Trend: tap or point at a month to see its details',
+    'Pages and tabs glide, and the title stays in a slim bar on top. On the laptop: keys N, / and ?',
+  ],
 };

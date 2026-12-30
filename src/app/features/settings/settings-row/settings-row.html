@@ -1,0 +1,41 @@
+<ng-template #inside>
+  @if (icon()) {
+    <span class="row__icon" aria-hidden="true"><mat-icon>{{ icon() }}</mat-icon></span>
+  }
+  <ng-content />
+  <span class="row__text">
+    <span class="row__label" [id]="id">{{ label() }}</span>
+    @if (value()) {
+      <span class="row__value">{{ value() }}</span>
+    }
+    @if (hint()) {
+      <span class="row__hint" [id]="id + '-hint'" [attr.data-testid]="testId() ? testId() + '-sub' : null">{{ hint() }}</span>
+    }
+  </span>
+  <ng-content select="[slot=end]" />
+</ng-template>
+<ng-template #arrow>
+  @if (!danger() && go()) {
+    <mat-icon class="row__go" aria-hidden="true">{{ go() }}</mat-icon>
+  }
+</ng-template>
+
+@if (link()) {
+  <a class="row" [class.row--danger]="danger()" [routerLink]="link()" [queryParams]="query()" [attr.data-testid]="testId()" (click)="press.emit()">
+    <ng-container [ngTemplateOutlet]="inside" /><ng-container [ngTemplateOutlet]="arrow" />
+  </a>
+} @else if (href()) {
+  <a class="row" [href]="href()"><ng-container [ngTemplateOutlet]="inside" /><ng-container [ngTemplateOutlet]="arrow" /></a>
+} @else if (switchOn() !== undefined) {
+  <div class="row">
+    <ng-container [ngTemplateOutlet]="inside" />
+    <mat-slide-toggle [attr.data-testid]="testId()" [aria-labelledby]="id" [aria-describedby]="hint() ? id + '-hint' : ''" [checked]="switchOn()!" [disabled]="disabled()"
+      (change)="change($event)" />
+  </div>
+} @else if (static()) {
+  <div class="row"><ng-container [ngTemplateOutlet]="inside" /></div>
+} @else {
+  <button type="button" class="row" [class.row--danger]="danger()" [disabled]="disabled()" [attr.data-testid]="testId()" (click)="press.emit()">
+    <ng-container [ngTemplateOutlet]="inside" /><ng-container [ngTemplateOutlet]="arrow" />
+  </button>
+}

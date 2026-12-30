@@ -1,5 +1,5 @@
 <!-- v22.0 (R114 AC9): the whole card opens the trip's page -->
-<a class="trip-card" [routerLink]="['/budgets/trips', label().id]">
+<a class="trip-card" [id]="'trip-' + label().id" [class.trip-card--moving]="moving() === label().id" [routerLink]="['/budgets/trips', label().id]">
   @if (trip().budget; as budget) {
     <app-budget-progress [spent]="label().total" [budget]="budget" [percent]="percent()" [status]="trip().status!" layout="stacked">
       <ng-container [ngTemplateOutlet]="head" />

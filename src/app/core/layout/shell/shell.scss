@@ -47,6 +47,11 @@
   --shell-sticky-top: env(safe-area-inset-top, 0px);
 }
 
+// v24.1 (R120 AC15): they stop under the slim bar.
+.shell__body--slim {
+  --shell-sticky-top: #{v.$slim-bar-height};
+}
+
 // Pull-to-refresh indicator: a round chip that slides down with the finger (--ptr-y from the template) and turns
 // with the pull (--ptr-turn); primary when far enough to refresh; spins while refreshing.
 .ptr {
@@ -91,6 +96,7 @@
 // Mobile-first content padding. Phone: extra bottom space so the floating bar (plus its raised Add button) never
 // covers the last item of a list. Tablet (rail): a little more air. Laptop: centred column.
 .shell__content {
+  overflow-x: clip; // a tab's content slides in from the side (R120 AC16)
   padding: v.$space-4;
 
   @include m.tablet-up {

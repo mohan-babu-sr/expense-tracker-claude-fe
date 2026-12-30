@@ -11,6 +11,7 @@ import { BottomNav } from './layout/bottom-nav/bottom-nav';
 import { NavRail } from './layout/nav-rail/nav-rail';
 import { PrivacyToggleModule } from './layout/privacy-toggle/privacy-toggle-module';
 import { Shell } from './layout/shell/shell';
+import { SlimBar } from './layout/slim-bar/slim-bar';
 import { SideNav } from './layout/side-nav/side-nav';
 import { AppLogoModule } from '../shared/components/app-logo/app-logo-module';
 
@@ -27,7 +28,7 @@ import { AppLogoModule } from '../shared/components/app-logo/app-logo-module';
  */
 @NgModule({
   // v16.7 (R72 AC5): no phone toolbar any more — the page header carries the eye (PrivacyToggleModule, shared).
-  declarations: [Shell, SideNav, NavRail, BottomNav, ConnectionBar],
+  declarations: [Shell, SideNav, NavRail, BottomNav, ConnectionBar, SlimBar],
   imports: [
     CommonModule,
     RouterModule,

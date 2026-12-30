@@ -15,12 +15,12 @@ import { PASSKEY_FAILED } from '../confirm-identity/confirm-identity';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
- * Settings › Privacy & data › Delete my account (v17.5, R80 AC1, design §40.3) — v17.6 (design §41.7) in shared/ so
+ * Settings › Your account › Delete my account (v17.5, R80 AC1, design §40.3) — v17.6 (design §41.7) in shared/ so
  * the "no group yet" page opens it too; with no group the preview has no group name and the group lines go. Says what will happen BEFORE anything
  * happens — the words come from GET /me/delete-preview, the same rule the server deletes by — in three versions:
  * a member, an owner with others (who takes over), the last member (a red box: the group and everything in it go).
  * Confirm with the PIN, or Face ID / fingerprint where this device has a passkey. Done → signed out → Welcome.
- * A bottom sheet on the phone, a 440px dialog elsewhere (the house opener, like NotificationsDialog).
+ * A bottom sheet on the phone, a 440px dialog elsewhere (the house opener).
  * v17.7 (R82 AC3, design §42.5): the Face ID / PIN block is the shared `app-confirm-identity`; a member of a group gets
  * **Export my data first** — the sheet closes with `'export'` and the opener (Settings) opens the export sheet.
  */

@@ -1,17 +1,6 @@
-// Settings › Members & invites (R74 AC7–AC8, AC16; design §34.8, §34.10; board "NewMembers").
+// Settings › Members & group (R74 AC7–AC8, AC16; design §34.8, §34.10; board "NewMembers").
 @use 'variables' as v;
 @use 'mixins' as m;
-
-:host {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-4;
-}
-
-.block {
-  display: flex;
-  flex-direction: column;
-}
 
 // "Members  2" — the count at the right end of the section header.
 .count-head {
@@ -97,7 +86,6 @@
   }
 }
 
-// ---- Rows: words wrap, never "…" (R74 AC16); a value stays on one line ----
 .row-label {
   font: var(--mat-sys-body-large);
   font-weight: 600;
@@ -105,34 +93,8 @@
 }
 
 .row-hint {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-muted);
   font: var(--mat-sys-body-small);
-}
-
-.row-value {
-  flex: none;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-  white-space: nowrap;
-}
-
-// v17.6: a long group name may wrap rather than push the row wider (it is the owner's own text).
-.row-value--name {
-  flex: 0 1 auto;
-  max-width: 50%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  text-align: right;
-}
-
-// v17.6 (R81 AC5): Leave group — the R80 "Your account" danger row (privacy-section.scss).
-.danger-row .row-label {
-  color: var(--app-over);
-}
-
-.danger-row .list-row__icon {
-  background: var(--app-over-soft);
-  color: var(--app-over);
 }
 
 // DESIGN.md §6.4 chips. Owner: amber word (not colour alone — NFR5).
@@ -150,24 +112,4 @@
 .pill--owner {
   background: color-mix(in srgb, v.$budget-warning 14%, transparent);
   color: v.$budget-warning;
-}
-
-// DESIGN.md §6.3 info note: icon + text, card-muted fill, radius 16.
-.note {
-  display: flex;
-  align-items: flex-start;
-  gap: v.$space-2;
-  margin: 0;
-  padding: v.$space-3 v.$space-4;
-  border-radius: v.$radius-md;
-  background: v.$surface-muted;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-
-  mat-icon {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
 }

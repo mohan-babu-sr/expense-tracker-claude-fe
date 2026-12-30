@@ -98,7 +98,7 @@ const PRIVACY: LegalText = {
       title: 'How long',
       summary: 'Until you delete your account. Deleted expenses go for good after 30 days; backups are kept 12 months.',
       full: [
-        'Your account and everything you enter stay until you delete the account — you can do it at any time in Settings › Privacy & data, and it happens at once.',
+        'Your account and everything you enter stay until you delete the account — you can do it at any time in Settings › Your account, and it happens at once.',
         'When you delete your account, your account details, sign-in (PIN, Face ID devices, email), notifications and private notes go. The expenses you paid, your transfers, your salaries and the plan history stay in the group under the name "Former member", so the group’s months still add up. If you are the group’s last member, the group and everything in it are deleted with your account.',
         'When you leave a group or are removed from it, what you entered there stays in that group under your name, and your private notes there are deleted. If you are the last member, leaving deletes the group and everything in it.',
         'Deleted expenses, labels and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
@@ -119,7 +119,7 @@ const PRIVACY: LegalText = {
       full: [
         'You can see and correct your details and everything you entered directly in the app.',
         'Download everything your group entered, and your own details and notifications, as an Excel file in Settings › Privacy & data › Export my data.',
-        'You can delete your account yourself in Settings › Privacy & data (what goes and what stays is under "How long"), or write to {email} and we delete it for you.',
+        'You can delete your account yourself in Settings › Your account (what goes and what stays is under "How long"), or write to {email} and we delete it for you.',
         'Or write to {email} for a copy. We reply within 2 working days.',
         'You can withdraw your agreement at any time by deleting your account.',
         'Under India’s Digital Personal Data Protection Act, 2023 you may also name someone to act for you, and complain to the Data Protection Board of India if we don’t resolve your concern.',
@@ -174,7 +174,7 @@ const TERMS: LegalText = {
         'You use the app as part of a group, such as a family. What is entered in the group is shared with its members, as the Privacy policy describes.',
         'Anyone who knows the group code can ask to join, and any member can approve or reject the request — approve only people you know.',
         'The person who created the group is its owner. The owner can rename the group, change its code, hand the owner role to another member and remove members. If the owner leaves, deletes their account or is disabled, the member who joined the group earliest becomes the owner.',
-        'Anyone can leave the group in Settings › Members & invites. After you leave or are removed, what you entered stays in the group under your name, and your private notes there are deleted. Your account stays, and you can join or create another group. If you are the last member, leaving deletes the group and everything in it.',
+        'Anyone can leave the group in Settings › Members & group. After you leave or are removed, what you entered stays in the group under your name, and your private notes there are deleted. Your account stays, and you can join or create another group. If you are the last member, leaving deletes the group and everything in it.',
       ],
     },
     {
@@ -219,7 +219,7 @@ const TERMS: LegalText = {
       summary: 'Stop using it any time, or delete your account yourself in Settings.',
       full: [
         'You can stop using the app at any time and sign out on every device.',
-        'You can delete your account in Settings › Privacy & data, confirmed with your PIN or Face ID. It happens at once and can’t be undone. While you wait to join a group, "Cancel request" deletes your request and account the same way — unless you were in a group before: then it only withdraws the request.',
+        'You can delete your account in Settings › Your account, confirmed with your PIN or Face ID. It happens at once and can’t be undone. While you wait to join a group, "Cancel request" deletes your request and account the same way — unless you were in a group before: then it only withdraws the request.',
         'The expenses you paid, your transfers, your salaries and the plan history stay in your group as "Former member", so the group’s months still add up. If you are the group’s last member, the group and everything in it are deleted too.',
         'You can also write to {email} from the email address on your account, and we delete it for you.',
         'If we disable your account and you think it was a mistake, write to the same address.',

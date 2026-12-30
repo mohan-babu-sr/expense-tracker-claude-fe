@@ -108,7 +108,8 @@
 }
 
 .rail__label {
-  @include m.truncate;
+  overflow-wrap: break-word; // "Categories & labels" takes two lines (R120 AC13)
+  text-align: center;
   max-width: 100%;
   font: var(--mat-sys-label-medium);
   font-weight: 500;

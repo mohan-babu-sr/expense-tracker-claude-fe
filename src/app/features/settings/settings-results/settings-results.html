@@ -10,22 +10,9 @@
 @if (results().length) {
   <ul class="group-list" aria-label="Search results">
     @for (r of results(); track r.entry.label) {
-      <li>
-        <!-- v17.7 (R82 AC9): an entry with its own page (What we keep, Questions) links there; the rest open the section -->
-        <a
-          class="list-row"
-          [routerLink]="r.entry.link?.path ?? '/settings'"
-          [queryParams]="r.entry.link ? (r.entry.link.query ?? null) : { tab: r.section.key, open: r.entry.open ?? null }"
-          (click)="picked.emit()"
-        >
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>{{ r.section.icon }}</mat-icon></span>
-          <span class="list-row__text">
-            <span class="list-row__label">{{ r.entry.label }}</span>
-            <span class="list-row__sub">{{ r.section.title }}</span>
-          </span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-        </a>
-      </li>
+      <!-- R82 AC9: an entry with its own page (What we keep, Questions) links there; the rest open their page here -->
+      <li app-settings-row [icon]="r.section.icon" [label]="r.entry.label" [hint]="r.section.title" [link]="r.entry.link?.path ?? '/settings'"
+        [query]="r.entry.link ? (r.entry.link.query ?? null) : { tab: r.section.key, open: r.entry.open ?? null }" (press)="picked.emit()"></li>
     }
   </ul>
 }

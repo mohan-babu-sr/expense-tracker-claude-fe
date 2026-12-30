@@ -16,7 +16,7 @@
   @include papers('mint');
 }
 
-@each $name in ('ocean', 'violet') {
+@each $name in ('lake', 'plum') {
   :host-context(html[data-palette='#{$name}']) {
     @include papers($name);
   }

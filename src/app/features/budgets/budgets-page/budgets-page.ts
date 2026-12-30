@@ -10,7 +10,7 @@ import { ExpenseEventsService } from '../../../core/services/expense-events.serv
 import { NotificationService } from '../../../core/services/notification.service';
 import { BudgetLevel, BudgetStatus, BudgetSummary, Category, LimitMonths, MemberBudget, Transfer } from '../../../shared/models';
 import { closedMonthTransferEffect } from '../../../shared/utils/closed-month';
-import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+import { currentMonth, monthLabel, monthToDate } from '../../../shared/utils/date.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { BudgetDialog } from '../budget-dialog/budget-dialog';
@@ -47,6 +47,8 @@ export class BudgetsPage {
 
   protected readonly month = signal(currentMonth());
   protected readonly summary = signal<BudgetSummary | null>(null);
+  /** v19.2 (R100 AC1): the month `summary` belongs to; another month never shows these numbers. */
+  private summaryMonth = '';
   private readonly categories = signal<Category[]>([]);
   private request?: Subscription;
   private waiting?: Subscription;
@@ -89,6 +91,7 @@ export class BudgetsPage {
 
   protected readonly transfers = computed(() => this.summary()?.transfers ?? []);
   protected readonly monthName = computed(() => new Intl.DateTimeFormat('en-IN', { month: 'long' }).format(monthToDate(this.month())));
+  protected readonly monthText = computed(() => monthLabel(this.month()));
   protected readonly finished = computed(() => this.month() < currentMonth());
   /** R98 AC4: I have a limit and so has somebody else. */
   protected readonly canTransfer = computed(() => {
@@ -101,6 +104,13 @@ export class BudgetsPage {
     // v20.4 (R112 AC3): then the month leaves the address, so the same link works again after the arrows were used.
     const route = inject(ActivatedRoute);
     const router = inject(Router);
+    // v24.1 (R120 AC14): Back shows the same month at the same place at once, then loads it again.
+    const last = router.currentNavigation()?.trigger === 'popstate' ? this.budgetService.last() : null;
+    if (last) {
+      this.month.set(last.month);
+      this.summary.set(last.summary);
+      this.summaryMonth = last.month;
+    }
     route
       .queryParamMap.pipe(
         map((q) => q.get('month')),
@@ -127,8 +137,6 @@ export class BudgetsPage {
     });
   }
 
-  /** v19.2 (R100 AC1): the month `summary` belongs to; another month never shows these numbers. */
-  private summaryMonth = '';
   protected readonly loadError = signal(false);
 
   protected load(): void {
@@ -138,7 +146,10 @@ export class BudgetsPage {
     this.summaryMonth = month;
     this.loadError.set(false);
     this.request = this.budgetService.getStatus(month).subscribe({
-      next: (s) => this.summary.set(s),
+      next: (s) => {
+        this.summary.set(s);
+        this.budgetService.last.set({ month, summary: s });
+      },
       error: () => this.loadError.set(!this.summary()), // a failed refresh keeps what is on screen
     });
   }

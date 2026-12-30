@@ -190,7 +190,7 @@ export class NotificationFeed {
 
   /** AC5: Settings › Notifications (turn on / blocked / install on iPhone first). */
   turnOn(): void {
-    void this.router.navigate(['/settings'], { queryParams: { tab: 'money', open: 'notifications' } });
+    void this.router.navigate(['/settings'], { queryParams: { tab: 'notifications' } });
   }
 
   load(before?: string): void {

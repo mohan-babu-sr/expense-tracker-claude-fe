@@ -1,0 +1,42 @@
+<!-- v24.1 (R120 AC11, design §79.4): a page, before a window (R28, R74 AC9). This device, then what I get on all my devices. -->
+<div>
+  <h2 class="group__label">This device</h2>
+  <ul class="group-list" role="list">
+    @if (canSwitch()) {
+      <li app-settings-row testId="device-push-toggle" [icon]="deviceIcon()" [label]="'Notifications on ' + deviceName" [hint]="deviceLine()" [switchOn]="state() === 'on'"
+        [disabled]="busy() !== null || (state() === 'off' && !push.ready())" (switched)="setDevice($event)"></li>
+    } @else {
+      <li app-settings-row static [icon]="deviceIcon()" [label]="'Notifications on ' + deviceName" [hint]="deviceLine()"></li>
+    }
+    @if (state() === 'on') {
+      <li app-settings-row icon="send" [label]="busy() === 'test' ? 'Sending…' : 'Send a test'" hint="See if one arrives" go="" [disabled]="busy() !== null" (press)="sendTest()"></li>
+    }
+    <!-- R56 AC3: only where the device can show a count -->
+    @if (badgeSupported) {
+      <li app-settings-row testId="app-badge-toggle" icon="counter_1" label="Count on the app icon" hint="Upcoming payments overdue or due in 7 days" [switchOn]="appBadge()" (switched)="setAppBadge($event)"></li>
+    }
+  </ul>
+  <p class="cdk-visually-hidden" role="status">{{ deviceLine() }}</p>
+</div>
+
+<div>
+  <h2 class="group__label">What you get, on all your devices</h2>
+  <ul class="group-list">
+    <li app-settings-row icon="savings" label="Budget warnings" hint="At 80% and when a budget or your limit is passed" [switchOn]="prefs().budget" [disabled]="savingPrefs()" (switched)="setBudget($event)"></li>
+    <li app-settings-row icon="calendar_month" label="Month recap" hint="On the 1st: spent, saved and top category" [switchOn]="prefs().recap" [disabled]="savingPrefs()" (switched)="setRecap($event)"></li>
+    <li app-settings-row icon="event_upcoming" label="Payment reminders" hint="You choose these on each payment, in Upcoming and in Plan › Regular" link="/upcoming"></li>
+  </ul>
+</div>
+
+<!-- R84 AC6: no switch, and the words say so -->
+<div>
+  <h2 class="group__label">Always on</h2>
+  <ul class="group-list">
+    @if (isOwner()) {
+      <li app-settings-row static icon="person_add" label="Join requests" hint="When someone asks to join your group"></li>
+    }
+    <li app-settings-row static icon="swap_horiz" label="Transfers" hint="When someone records money between you two"></li>
+    <li app-settings-row static icon="admin_panel_settings" label="You're now the owner" hint="When your group makes you its owner"></li>
+  </ul>
+</div>
+<p class="footnote">Each one you get also goes to the Notifications list (bell), kept 90 days. Salaries are never shown.</p>

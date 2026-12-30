@@ -10,7 +10,7 @@
     <div class="page-header__text">
       <!-- v16.7 (R72 AC5): on the phone the title row also holds the eye and the page's own icon button -->
       <div class="page-header__top">
-        <h1 class="page-header__title">{{ title() }}</h1>
+        <h1 class="page-header__title" [appSlimTitle]="slim() ? title() : ''" [slimDetail]="detail()">{{ title() }}</h1>
         @if (bar()) {
           <div class="page-header__icons">
             @if (changes()) {

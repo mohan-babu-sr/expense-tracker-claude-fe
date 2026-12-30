@@ -5,28 +5,23 @@
     <button mat-icon-button type="button" aria-label="Back to Settings" (click)="backToHub()">
       <mat-icon>arrow_back</mat-icon>
     </button>
-    <h1 class="subpage-head__title" id="settings-section-title">{{ s.title }}</h1>
+    <h1 class="subpage-head__title" id="settings-section-title" [appSlimTitle]="s.title" [slimBack]="goBack">{{ s.title }}</h1>
     <app-notification-bell />
     <!-- The eye only with the phone bar; the tablet rail has its own (as app-page-header). -->
     @if (phone()) {
       <app-privacy-toggle />
     }
   </header>
-} @else if (laptop()) {
-  <!-- Laptop (board "NewSettingsLaptop"): the search box right after the title (R74 AC5, design §34.4). -->
-  <header class="laptop-head">
-    <h1 class="laptop-head__title">Settings</h1>
-    <app-settings-search class="laptop-head__search" [(query)]="searchText" />
-    <span class="laptop-head__bell"><app-notification-bell /></span>
-  </header>
-} @else {
+} @else if (!laptop()) {
   <app-page-header title="Settings" />
 }
-
 <ng-template #body>
   @switch (section()?.key) {
     @case ('profile') {
       <app-profile-section />
+    }
+    @case ('notifications') {
+      <app-notifications-section />
     }
     @case ('members') {
       <app-members-section />
@@ -47,29 +42,28 @@
 </ng-template>
 
 @if (laptop()) {
-  <!-- R74 AC4 (design §34.5): the sections on the left, the chosen one on the right. -->
+  <!-- R120 AC8 (design §79.3): title, search and the pages in their groups on the left, the chosen one beside them. -->
   <div class="split">
     <div class="split__side">
-      <nav class="split__list" aria-label="Settings sections">
-        <ul class="nav-card">
-          @for (s of sections(); track s.key) {
-            <li>
-              <a
-                class="nav-row"
-                routerLink="/settings"
-                [queryParams]="{ tab: s.key }"
-                [replaceUrl]="true"
-                [attr.aria-current]="s.key === section()?.key ? 'page' : null"
-              >
-                <span class="nav-row__icon" aria-hidden="true">
-                  <mat-icon>{{ s.icon }}</mat-icon>
-                </span>
-                <span class="nav-row__label">{{ s.title }}</span>
-              </a>
-            </li>
-          }
-          <!-- Sign out last, after a hairline, as a danger row (R74 AC4; DESIGN §6.3) -->
-          <li class="nav-card__end">
+      <h1 class="split__title">Settings</h1>
+      <app-settings-search [(query)]="searchText" />
+      <nav aria-label="Settings sections">
+        @for (g of groups(); track g.title) {
+          <h2 class="group__label">{{ g.title }}</h2>
+          <ul class="nav-card">
+            @for (s of g.sections; track s.key) {
+              <li>
+                <a class="nav-row" routerLink="/settings" [queryParams]="{ tab: s.key }" [replaceUrl]="true" [attr.aria-current]="s.key === section()?.key ? 'page' : null">
+                  <span class="nav-row__icon" aria-hidden="true"><mat-icon>{{ s.icon }}</mat-icon></span>
+                  <span class="nav-row__label">{{ s.title }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+        <!-- Sign out last, as a danger row (R74 AC4; DESIGN §6.3) -->
+        <ul class="nav-card nav-card--end">
+          <li>
             <button type="button" class="nav-row nav-row--danger" (click)="signOut()">
               <span class="nav-row__icon" aria-hidden="true"><mat-icon>logout</mat-icon></span>
               <span class="nav-row__label">Sign out</span>
@@ -77,17 +71,19 @@
           </li>
         </ul>
       </nav>
-      <!-- v17.3 (R78 AC3): the hub's Terms · Privacy line, under the list on the laptop (outside its nav landmark) -->
-      <app-legal-links class="split__legal" [contact]="false" />
     </div>
 
     @if (searching()) {
       <section class="split__pane" aria-label="Search results">
+        <div class="split__head"><h2 class="split__title">Search results</h2><app-notification-bell /></div>
         <app-settings-results [query]="searchText()" [ctx]="searchCtx()" (picked)="searchText.set('')" />
       </section>
     } @else if (section(); as s) {
       <section class="split__pane" aria-labelledby="settings-section-title">
-        <h2 class="split__title" id="settings-section-title">{{ s.title }}</h2>
+        <div class="split__head">
+          <h2 class="split__title" id="settings-section-title" [appSlimTitle]="s.title">{{ s.title }}</h2>
+          <app-notification-bell />
+        </div>
         <ng-container *ngTemplateOutlet="body" />
       </section>
     }
@@ -102,6 +98,6 @@
   @if (searching()) {
     <app-settings-results [query]="searchText()" [ctx]="searchCtx()" (picked)="searchText.set('')" />
   } @else {
-    <app-settings-hub [sections]="sections()" (signOut)="signOut()" />
+    <app-settings-hub [groups]="groups()" (signOut)="signOut()" />
   }
 }

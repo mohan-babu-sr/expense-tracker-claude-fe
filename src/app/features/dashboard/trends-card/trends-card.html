@@ -2,17 +2,39 @@
   <div>
     <div class="trend__head">
       <h2 class="trend__title" id="trend-title">Trend</h2>
-      <span class="trend__hint">{{ months().length }} months · tap one</span>
+      <span class="trend__hint">{{ months().length }} months</span>
     </div>
     <div class="bars" role="group" aria-label="Spent in each month">
       @if (average(); as avg) {
         <span class="bars__average" [style.bottom.px]="avg.bottom + 24" aria-hidden="true"></span>
       }
-      @for (b of bars(); track b.month) {
-        <button type="button" class="bar" [class.bar--on]="b.on" [attr.aria-label]="b.label" [attr.aria-pressed]="b.on" (click)="pickMonth.emit(b.month)">
+      @for (b of bars(); track b.month; let i = $index) {
+        <button type="button" class="bar" [class.bar--on]="b.on" [class.bar--hot]="details()?.index === i" [attr.aria-label]="b.label" [attr.aria-pressed]="b.on"
+          (click)="press(i, $event)" (pointerenter)="hover(i, $event)" (pointerleave)="leave()" (focus)="focus(i, $event)" (blur)="blur($event)">
           <span class="bar__fill" [style.height.px]="b.height"></span>
           <span class="bar__letter">{{ b.letter }}</span>
         </button>
+        @if (bubble(); as d) {
+          @if (d.index === i) {
+            <div class="details" data-testid="trend-details" [style.left.px]="d.left" [style.bottom.px]="d.bottom" [style.--arrow.px]="d.arrow">
+              <span>{{ d.title }}</span>
+              @if (d.amount) {
+                <b>{{ d.amount | inrCurrency }}</b>
+              } @else {
+                <b>No expenses</b>
+              }
+              @for (line of d.lines; track line) {
+                <span>{{ line }}</span>
+              }
+              @if (d.running) {
+                <span>{{ d.running }}</span>
+              }
+              @if (d.go; as go) {
+                <button type="button" class="details__go" (click)="this.go(go.month)" (blur)="blur($event)">Open {{ go.name }}</button>
+              }
+            </div>
+          }
+        }
       }
     </div>
     @if (average(); as avg) {

@@ -101,6 +101,61 @@
   }
 }
 
+.bar--hot:not(.bar--on) .bar__fill {
+  background: color-mix(in srgb, var(--app-accent) 55%, var(--home-paper-3));
+}
+
+// v24.1 (R120 AC5): the details of one month, above its bar; may stand over the card's title.
+.details {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(236px, 100%);
+  padding: v.$space-3 14px;
+  border-radius: v.$radius-md;
+  background: var(--app-ink);
+  color: var(--app-bg);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  box-shadow: v.$shadow-raised;
+  pointer-events: none; // the mouse goes on to the next bar
+
+  &::after {
+    position: absolute;
+    top: 100%;
+    left: clamp(14px, var(--arrow), calc(100% - 14px));
+    border: 7px solid transparent;
+    border-top-color: var(--app-ink);
+    margin-left: -7px;
+    content: '';
+  }
+
+  b {
+    @include m.amount;
+    font-size: 1.25rem;
+  }
+}
+
+.details__go {
+  min-height: v.$touch-target;
+  margin-top: v.$space-2;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-bg);
+    outline-offset: 2px;
+  }
+}
+
 .run {
   margin-top: auto;
   padding-top: 14px;

@@ -1,17 +1,17 @@
 // Applies the saved light / dark choice before the app starts, so the page never flashes the wrong theme (R11).
 // v14.0 (R47 AC3): the same for text size and density, so the page never jumps after it has loaded.
 // v16.0 (R65 AC3): and for the colour theme (Mint = no attribute), so the accent never flashes.
+// v24.1 (R120 AC2): the status bar gets the page's colour; Ocean and Violet became Lake and Plum. Same lists in settings.service.ts.
 // A file, not an inline <script>: the Content-Security-Policy allows only the app's own scripts (v13.3, SEC-API-001).
 try {
   var s = JSON.parse(localStorage.getItem('expense-tracker.settings') || '{}');
   if (['small', 'large', 'larger'].indexOf(s.textSize) >= 0) document.documentElement.setAttribute('data-text-size', s.textSize);
   if (s.density === 'compact') document.documentElement.setAttribute('data-density', 'compact');
-  if (s.palette === 'ocean' || s.palette === 'violet') document.documentElement.setAttribute('data-palette', s.palette);
-  var t = s.theme;
-  if (t === 'light' || t === 'dark') {
-    document.documentElement.setAttribute('data-theme', t);
-    var ms = document.querySelectorAll('meta[name="theme-color"]'), c, i;
-    for (i = 0; i < ms.length; i++) if (ms[i].media.indexOf(t) >= 0) c = ms[i].content;
-    for (i = 0; i < ms.length; i++) { ms[i].setAttribute('data-own', ms[i].content); if (c) ms[i].content = c; }
-  }
+  var p = { ocean: 'lake', violet: 'plum' }[s.palette] || s.palette, t = s.theme, own = t === 'light' || t === 'dark';
+  var bg = { mint: ['#dcede6', '#0c1b16'], lake: ['#dae8f2', '#0b1822'], plum: ['#f1e3ee', '#1d121b'] };
+  if (p === 'lake' || p === 'plum') document.documentElement.setAttribute('data-palette', p);
+  else p = 'mint';
+  if (own) document.documentElement.setAttribute('data-theme', t);
+  var ms = document.querySelectorAll('meta[name="theme-color"]'), i;
+  for (i = 0; i < ms.length; i++) ms[i].content = bg[p][(own ? t : ms[i].media).indexOf('dark') >= 0 ? 1 : 0];
 } catch (e) {}

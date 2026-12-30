@@ -1,8 +1,9 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { filter } from 'rxjs';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 import { MonthAmount, RunningTotals } from '../../../shared/models';
-import { monthLabel, monthToDate } from '../../../shared/utils/date.utils';
+import { currentMonth, monthLabel, monthToDate, todayIso } from '../../../shared/utils/date.utils';
+import { amountsHidden } from '../../../shared/utils/privacy';
 import { formatInr } from '../chart-utils';
 import { CalendarSheet } from '../calendar-sheet/calendar-sheet';
 
@@ -15,7 +16,11 @@ const TOP = 94;
 const BAR_MAX = 134;
 
 const long = new Intl.DateTimeFormat('en-IN', { month: 'long' });
+/** Width of the details (trends-card.scss) and their arrow's smallest distance from the corner. */
+const BUBBLE = 236;
 const short = new Intl.DateTimeFormat('en-IN', { month: 'short' });
+
+const monthDays = (month: string) => new Date(+month.slice(0, 4), +month.slice(5), 0).getDate();
 
 /**
  * "Trend" (R118 AC6, v23.3; R50, R7 AC3): twelve months as bars, each of which moves Home to that month, then the running total
@@ -26,6 +31,7 @@ const short = new Intl.DateTimeFormat('en-IN', { month: 'short' });
   standalone: false,
   templateUrl: './trends-card.html',
   styleUrl: './trends-card.scss',
+  host: { '(document:pointerdown)': 'outside($event)', '(document:keydown.escape)': 'details.set(null)' },
 })
 export class TrendsCard {
   /** null = no running totals for this month (yet). */
@@ -37,12 +43,85 @@ export class TrendsCard {
   readonly openDay = output<string>();
   private readonly popups = inject(ResponsiveDialogService);
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** v24.1 (R120 AC5, AC6; design §79.2): the bar whose details show; `open` = tapped, so they stay and offer the month. */
+  protected readonly details = signal<{ index: number; left: number; arrow: number; bottom: number; open: boolean } | null>(null);
+  protected readonly bubble = computed(() => {
+    const at = this.details();
+    const months = this.months();
+    const m = at && months[at.index];
+    if (!m) return null;
+    const first = months.findIndex((x) => x.amount > 0);
+    const before = at.index > first && first >= 0 ? months[at.index - 1] : null;
+    const average = this.average();
+    const today = todayIso();
+    return {
+      ...at,
+      title: monthLabel(m.month),
+      amount: m.amount,
+      lines: m.amount
+        ? [before?.amount && this.compare(m.amount, before.amount, long.format(monthToDate(before.month))), average && this.compare(m.amount, average.amount, 'the average')].filter((l) => !!l)
+        : [],
+      running: m.month === currentMonth() ? `Not over yet: day ${+today.slice(8)} of ${monthDays(m.month)}` : '',
+      go: at.open && m.amount > 0 && m.month !== this.month() ? { month: m.month, name: long.format(monthToDate(m.month)) } : null,
+    };
+  });
+
+  /** With hidden amounts not even "more" or "less" (AC7). */
+  private compare(amount: number, other: number, name: string): string {
+    if (amountsHidden()) return '';
+    const diff = Math.round(amount) - Math.round(other);
+    return diff ? `${formatInr(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${name}` : `The same as ${name}`;
+  }
+
+  /** The mouse points, or the keyboard is on the bar. */
+  protected show(index: number, bar: EventTarget | null, open = false): void {
+    const el = bar as HTMLElement;
+    const box = el.parentElement!;
+    const middle = el.offsetLeft + el.offsetWidth / 2;
+    const left = Math.max(0, Math.min(box.clientWidth - BUBBLE, middle - BUBBLE / 2));
+    this.details.set({ index, left, arrow: middle - left, bottom: this.bars()[index].height + 24 + 12, open });
+  }
+
+  protected hover(index: number, event: PointerEvent): void {
+    if (event.pointerType === 'mouse') this.show(index, event.currentTarget);
+  }
+
+  protected focus(index: number, event: FocusEvent): void {
+    if ((event.target as HTMLElement).matches(':focus-visible')) this.show(index, event.currentTarget);
+  }
+
+  /** A mouse or Enter opens the month; a finger sees the details first. */
+  protected press(index: number, event: MouseEvent): void {
+    const type = (event as PointerEvent).pointerType;
+    if (type === 'touch' || type === 'pen') return this.show(index, event.currentTarget, true);
+    this.go(this.months()[index].month);
+  }
+
+  protected leave(): void {
+    if (!this.details()?.open) this.details.set(null);
+  }
+
+  protected blur(event: FocusEvent): void {
+    if (!(event.relatedTarget as HTMLElement | null)?.closest('.details')) this.details.set(null);
+  }
+
+  protected go(month: string): void {
+    this.details.set(null);
+    this.pickMonth.emit(month);
+  }
+
+  protected outside(event: Event): void {
+    if (this.details()?.open && !(this.host.nativeElement.contains(event.target as Node) && (event.target as HTMLElement).closest('.bars'))) this.details.set(null);
+  }
+
   private readonly max = computed(() => Math.max(...this.months().map((m) => m.amount), 0));
   protected readonly bars = computed(() =>
-    this.months().map(({ month, amount }) => ({
+    this.months().map(({ month, amount }, i, all) => ({
       month,
       letter: long.format(monthToDate(month))[0],
-      label: `${monthLabel(month)}, ${formatInr(amount)}`,
+      label: [monthLabel(month), amount ? formatInr(amount) : 'No expenses', amount && all[i - 1]?.amount ? this.compare(amount, all[i - 1].amount, long.format(monthToDate(all[i - 1].month))) : ''].filter(Boolean).join(', '),
       height: this.max() ? (amount / this.max()) * BAR_MAX : 0,
       on: month === this.month(),
     })),

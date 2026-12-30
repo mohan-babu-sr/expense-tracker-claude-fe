@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { LaptopKeys } from '../../../core/services/laptop-keys.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { AddExpenseFlow } from '../expense-form-dialog/add-expense-flow.service';
 
@@ -17,6 +18,8 @@ import { AddExpenseFlow } from '../expense-form-dialog/add-expense-flow.service'
 export class AddExpenseButton {
   private readonly layout = inject(LayoutService);
   protected readonly showButton = computed(() => this.layout.navMode() === 'side');
+  /** v24.1 (R120 AC17) */
+  protected readonly keys = inject(LaptopKeys).on;
   private readonly addFlow = inject(AddExpenseFlow);
 
   /** Salary first (R17 AC3) — AddExpenseFlow adds the salary section when it's missing. */

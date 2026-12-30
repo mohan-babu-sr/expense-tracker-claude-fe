@@ -9,8 +9,8 @@ export type ThemePreference = 'system' | 'light' | 'dark';
 export type TextSize = 'small' | 'default' | 'large' | 'larger';
 /** v14.0 (R47 AC2). */
 export type Density = 'comfortable' | 'compact';
-/** v16.0 (R65 AC3, design §31.3): the accent colour — Mint (default), Ocean, Violet (DESIGN.md §2.2). */
-export type ColourTheme = 'mint' | 'ocean' | 'violet';
+/** v16.0 (R65 AC3, design §31.3): the colour of page and accent. v24.1 (R120 AC1): Mint (default), Lake, Plum (DESIGN.md §2.1). */
+export type ColourTheme = 'mint' | 'lake' | 'plum';
 
 /**
  * User preferences (R11). Add future settings as new fields here + in DEFAULT_SETTINGS;
@@ -18,7 +18,7 @@ export type ColourTheme = 'mint' | 'ocean' | 'violet';
  */
 export interface AppSettings {
   theme: ThemePreference;
-  /** v16.0 (R65 AC3): Settings › Appearance › Colour. */
+  /** v16.0 (R65 AC3): Settings › Look & feel › Colour. */
   palette: ColourTheme;
   textSize: TextSize;
   density: Density;
@@ -32,6 +32,8 @@ export interface AppSettings {
   confirmTableEdits: boolean;
   /** v16.8 (R73 AC5): a light tap on number-pad keys and the R38 AC4 moments — on unless switched off. */
   haptics: boolean;
+  /** v24.1 (R120 AC17): the laptop's keys N, / and ?. */
+  shortcuts: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -44,13 +46,22 @@ export const DEFAULT_SETTINGS: AppSettings = {
   appBadge: true,
   confirmTableEdits: true,
   haptics: true,
+  shortcuts: true,
 };
 
 /** ⚠ Also used by the no-flash script public/theme-init.js — keep both in sync. */
 export const SETTINGS_STORAGE_KEY = 'expense-tracker.settings';
 
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
-const PALETTES: readonly ColourTheme[] = ['mint', 'ocean', 'violet'];
+const PALETTES: readonly ColourTheme[] = ['mint', 'lake', 'plum'];
+/** v24.1 (R120 AC2): the themes before v24.1 → the ones that took their place. ⚠ Same in theme-init.js. */
+const OLD_PALETTES: Readonly<Record<string, ColourTheme>> = { ocean: 'lake', violet: 'plum' };
+/** Status bar = page colour, [light, dark] (`bg` in shared/styles/_variables.scss). ⚠ Same in theme-init.js; checked by ui/colour-themes. */
+const PAGE_COLOURS: Readonly<Record<ColourTheme, readonly [string, string]>> = {
+  mint: ['#dcede6', '#0c1b16'],
+  lake: ['#dae8f2', '#0b1822'],
+  plum: ['#f1e3ee', '#1d121b'],
+};
 const TEXT_SIZES: readonly TextSize[] = ['small', 'default', 'large', 'larger'];
 const DENSITIES: readonly Density[] = ['comfortable', 'compact'];
 
@@ -80,7 +91,7 @@ export class SettingsService {
     effect(() => {
       const settings = this.state();
       this.save(settings);
-      this.applyTheme(settings.theme);
+      this.applyTheme(settings);
       this.applyAttribute('data-palette', settings.palette, 'mint'); // R65 AC3 (styles.scss html[data-palette])
       this.applyAttribute('data-text-size', settings.textSize, 'default'); // R47 AC1 (styles.scss)
       this.applyAttribute('data-density', settings.density, 'comfortable'); // R47 AC2
@@ -107,31 +118,21 @@ export class SettingsService {
     else root.setAttribute(name, value);
   }
 
-  private applyTheme(theme: ThemePreference): void {
+  private applyTheme({ theme, palette }: AppSettings): void {
     const root = this.document.documentElement;
     if (theme === 'system') root.removeAttribute('data-theme');
     else root.setAttribute('data-theme', theme);
-    this.applyThemeColor(theme);
+    this.applyThemeColor(theme, palette);
   }
 
   /**
-   * R16 AC3: the phone's status bar follows the APP theme. index.html has one theme-color meta per OS scheme
-   * (light / dark); for an explicit choice both get that theme's color, for System each gets its own back.
-   * The colors are read from those metas, so they're defined in one place (index.html). If index.html's start-up
-   * script already overwrote them (saved Light/Dark), the original is in `data-own`.
+   * R16 AC3: the phone's status bar follows the app's colours. index.html has one theme-color meta per OS scheme (light / dark);
+   * for an explicit choice both get that half, for System each keeps its own.
    */
-  private readonly themeColorMetas = Array.from(
-    this.document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][media]'),
-  ).map((meta) => ({
-    meta,
-    own: meta.getAttribute('data-own') ?? meta.content,
-    dark: (meta.media ?? '').includes('dark'),
-  }));
-
-  private applyThemeColor(theme: ThemePreference): void {
-    const colorFor = (dark: boolean) => this.themeColorMetas.find((m) => m.dark === dark)?.own;
-    for (const m of this.themeColorMetas) {
-      m.meta.content = (theme === 'system' ? m.own : colorFor(theme === 'dark')) ?? m.own;
+  private applyThemeColor(theme: ThemePreference, palette: ColourTheme): void {
+    for (const meta of this.document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][media]')) {
+      const dark = theme === 'system' ? meta.media.includes('dark') : theme === 'dark';
+      meta.content = PAGE_COLOURS[palette][dark ? 1 : 0];
     }
   }
 
@@ -140,7 +141,7 @@ export class SettingsService {
     const raw = (readJson(SETTINGS_STORAGE_KEY) ?? {}) as Partial<AppSettings>;
     return {
       theme: oneOf(raw.theme, THEMES, DEFAULT_SETTINGS.theme),
-      palette: oneOf(raw.palette, PALETTES, DEFAULT_SETTINGS.palette),
+      palette: oneOf(OLD_PALETTES[raw.palette as string] ?? raw.palette, PALETTES, DEFAULT_SETTINGS.palette),
       textSize: oneOf(raw.textSize, TEXT_SIZES, DEFAULT_SETTINGS.textSize),
       density: oneOf(raw.density, DENSITIES, DEFAULT_SETTINGS.density),
       // R48 AC3: "Start with amounts hidden" wins over how the app was left.
@@ -149,6 +150,7 @@ export class SettingsService {
       appBadge: raw.appBadge !== false, // default on (R56 AC3)
       confirmTableEdits: raw.confirmTableEdits !== false, // default on (R59 AC3)
       haptics: raw.haptics !== false, // default on (R73 AC5)
+      shortcuts: raw.shortcuts !== false,
     };
   }
 

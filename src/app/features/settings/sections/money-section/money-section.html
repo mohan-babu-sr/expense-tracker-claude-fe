@@ -1,26 +1,20 @@
-<ul class="group-list">
-  <!-- R43 AC2: personal -->
-  <li>
-    <button type="button" class="list-row" data-testid="sts-row" (click)="openSafeToSpend()">
-      <span class="list-row__icon" aria-hidden="true"><mat-icon>savings</mat-icon></span>
-      <span class="list-row__text">
-        <span class="list-row__label">Safe to spend</span>
-        <span class="list-row__sub">{{ safeToSpendLabel() }}</span>
-      </span>
-      <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-    </button>
-  </li>
-  <!-- R28 AC1: phone notifications — members only (the admin gets none) -->
-  @if (userMe()) {
-    <li>
-      <button type="button" class="list-row" (click)="openNotifications()">
-        <span class="list-row__icon" aria-hidden="true"><mat-icon>notifications</mat-icon></span>
-        <span class="list-row__text">
-          <span class="list-row__label">Notifications</span>
-          <span class="list-row__sub">{{ pushLabel() }}</span>
-        </span>
-        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-      </button>
-    </li>
-  }
-</ul>
+<!-- v24.1 (R120 AC8, AC9; design §79.4) -->
+<div>
+  <h2 class="group__label">How amounts are counted</h2>
+  <ul class="group-list">
+    <!-- R43 AC2: personal -->
+    <li app-settings-row testId="sts-row" icon="savings" label="Safe to spend" hint="Upcoming payments in your daily amount" [value]="safeToSpendLabel()" (press)="openSafeToSpend()"></li>
+    <!-- R42 / R43 AC1: the group's; everyone may look -->
+    <li app-settings-row icon="money_off" label="Not-counted category" [hint]="isOwner() ? 'Left out of totals, for the whole group' : 'Only the group owner can change this'" [value]="notCountedValue()" (press)="openNotCounted()"></li>
+  </ul>
+</div>
+<div>
+  <h2 class="group__label">Expenses</h2>
+  <ul class="group-list">
+    <li app-settings-row icon="category" label="Categories &amp; labels" hint="Add, rename or delete them" link="/categories"></li>
+    <!-- R59 AC3: the table is on tablet and laptop -->
+    @if (showConfirmEdits()) {
+      <li app-settings-row testId="confirm-edits-toggle" icon="edit_note" label="Ask before saving table edits" hint="“Change amount from ₹250 to ₹300?” · this device only" [switchOn]="confirmTableEdits()" (switched)="setConfirmTableEdits($event)"></li>
+    }
+  </ul>
+</div>

@@ -4,10 +4,10 @@ import { LabelService } from '../../../core/services/label.service';
 import { InlineExpenseEdit } from '../editable-cell/inline-expense-edit.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
-import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { NavigationEnd, ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { PageEvent } from '@angular/material/paginator';
 import { HttpErrorResponse } from '@angular/common/http';
-import { EMPTY, Observable, Subscription, catchError, filter, finalize, map, of, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, Subscription, catchError, filter, finalize, map, of, switchMap, take, tap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { GroupService } from '../../../core/services/group.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
@@ -113,6 +113,7 @@ export class ExpensesPage {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly table = viewChild(ExpenseTable);
   /** The id in the address. */
   private readonly panelId = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('expense'))), { initialValue: null });
@@ -530,13 +531,16 @@ export class ExpensesPage {
   protected closePanel(): void {
     const id = this.panelId();
     if (!id) return;
+    // v24.1: the browser's page transition ends the change a moment later; the row is focused after it, else the redrawn table loses it.
+    this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => afterNextRender(() => this.table()?.focusRow(id), { injector: this.injector }));
     if (this.pushedPanel) {
       this.pushedPanel = false;
       this.location.back();
     } else {
       this.router.navigate([], { relativeTo: this.route, queryParams: { expense: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
-    afterNextRender(() => this.table()?.focusRow(id), { injector: this.injector });
   }
 
   /** R4: confirm → delete → "Expense deleted · UNDO" (5 s) → restore on Undo. */

@@ -94,7 +94,7 @@
 // R58 (v14.3): the actions bar above the table (laptop); on phone / tablet it floats — leave room under the list.
 .bulk-bar--inline {
   position: sticky;
-  top: v.$space-2;
+  top: calc(var(--shell-sticky-top, 0px) + #{v.$space-2});
   z-index: 3;
   margin-bottom: v.$space-3;
 }

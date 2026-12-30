@@ -1,10 +1,12 @@
-import { Component, ElementRef, Signal, afterNextRender, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, Signal, afterNextRender, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { BAR_HIDE_AFTER_PX, BAR_SHOW_AFTER_PX } from '../../../shared/utils/layout-constants';
-import { haptic } from '../../../shared/utils/motion';
+import { haptic, prefersReducedMotion } from '../../../shared/utils/motion';
+import { LaptopKeys } from '../../services/laptop-keys.service';
+import { SlimBarService } from '../../services/slim-bar.service';
 import { AppBadgeService } from '../../services/app-badge.service';
 import { InstallService } from '../../services/install.service';
 import { SetupReturnService } from '../../services/setup-return.service';
@@ -41,6 +43,7 @@ export class Shell {
   protected readonly navMode = this.layout.navMode;
   /** Phone layout (bottom bar + toolbar). */
   protected readonly isBar = computed(() => this.navMode() === 'bar');
+  protected readonly slim = inject(SlimBarService);
   protected readonly isLoading = inject(LoadingService).isLoading;
 
   /**
@@ -66,6 +69,8 @@ export class Shell {
   private startY: number | null = null;
 
   constructor() {
+    inject(LaptopKeys); // R120 AC17: listens for N, / and ?
+    this.keepPlaces();
     inject(AppBadgeService); // R56 AC2: keeps the installed app's icon count up to date (no-op where unsupported)
     // R46 AC1: a new page starts with the bar shown.
     this.pageOpened.pipe(takeUntilDestroyed()).subscribe(() => this.barHidden.set(false));
@@ -85,6 +90,39 @@ export class Shell {
       el.addEventListener('touchmove', (e) => this.onTouchMove(e, el), { passive: true });
       el.addEventListener('touchend', () => this.onTouchEnd(), { passive: true });
       el.addEventListener('touchcancel', () => this.reset(), { passive: true });
+    });
+  }
+
+  /** The slim bar was tapped. */
+  protected toTop(heading: HTMLElement): void {
+    this.scroller()?.nativeElement.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    heading.tabIndex = -1; // the bar goes away with the focus in it
+    heading.focus({ preventScroll: true });
+  }
+
+  /** v24.1 (R120 AC14): another page starts at its top; Back goes to where that page was. */
+  private keepPlaces(): void {
+    const injector = inject(Injector);
+    const places = new Map<string, number>();
+    const pageOf = (url: string) => {
+      const { root, queryParams } = this.router.parseUrl(url);
+      const path = root.children['primary']?.segments.join('/') ?? '';
+      return path === 'settings' ? `${path}?${queryParams['tab'] ?? ''}` : path; // each page of Settings is one
+    };
+    let left = '';
+    let back = false;
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      const el = this.scroller()?.nativeElement as HTMLElement | undefined;
+      if (e instanceof NavigationStart) {
+        left = pageOf(this.router.url);
+        back = e.navigationTrigger === 'popstate';
+        if (el) places.set(left, el.scrollTop);
+      } else if (e instanceof NavigationEnd) {
+        const page = pageOf(e.urlAfterRedirects);
+        if (!el || page === left) return;
+        if (back) afterNextRender(() => (el.scrollTop = places.get(page) ?? 0), { injector });
+        else el.scrollTop = 0; // before the page is drawn: it may go to a part of itself then (Privacy policy › How long)
+      }
     });
   }
 

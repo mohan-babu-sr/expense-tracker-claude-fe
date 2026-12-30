@@ -38,6 +38,9 @@ export class PlanPage {
     { initialValue: 'month' as PlanTab },
   );
 
+  /** R120 AC16: the side its content comes in from. */
+  protected readonly place = computed(() => TABS.indexOf(this.tab()));
+
   protected readonly subtitle = computed(() => {
     switch (this.tab()) {
       case 'regular':

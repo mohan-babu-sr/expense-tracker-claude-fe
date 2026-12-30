@@ -163,7 +163,7 @@ export class HomeSetup {
       case 'reminders':
         // R73 AC6: straight to the Notifications dialog (it handles turn on / blocked / install on iPhone first)
         this.setupReturn.leaveHome();
-        this.router.navigate(['/settings'], { queryParams: { tab: 'money', open: 'notifications' } });
+        this.router.navigate(['/settings'], { queryParams: { tab: 'notifications' } });
         return;
     }
   }

@@ -25,6 +25,10 @@ import { LayoutService } from '../../../core/services/layout.service';
 export class PageHeader {
   readonly title = input.required<string>();
   readonly subtitle = input<string>();
+  /** v24.1 (R120 AC15): the month or days, shown beside the title in the slim bar. */
+  readonly detail = input<string>();
+  /** False: no slim bar on this page (Add several). */
+  readonly slim = input(true);
   /** v19.6 (R104 AC12): a clock button before the bell opens Changes with this filter. */
   readonly changes = input<'limits' | 'savings'>();
 

@@ -1,0 +1,92 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// No height of its own: the page doesn't move when the bar comes.
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: block;
+  height: 0;
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  box-sizing: border-box;
+  height: v.$slim-bar-height;
+  padding: env(safe-area-inset-top, 0px) v.$space-4 0;
+  border-bottom: 1px solid var(--app-line);
+  background: color-mix(in srgb, var(--app-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+
+  // Outside a media query: Angular renames a component's keyframes only in plain rules.
+  animation: slim-in 160ms v.$motion-easing;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  @include m.tablet-up {
+    padding-inline: v.$space-5;
+  }
+}
+
+.bar__back,
+.bar__top {
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--app-ink);
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -2px;
+    border-radius: v.$radius-md;
+  }
+}
+
+.bar__back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  margin-left: -10px;
+  padding: 0;
+}
+
+.bar__top {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: v.$space-2;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.bar__title {
+  @include m.truncate;
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.bar__detail {
+  flex: none;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+  font-weight: 600;
+}
+
+@keyframes slim-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

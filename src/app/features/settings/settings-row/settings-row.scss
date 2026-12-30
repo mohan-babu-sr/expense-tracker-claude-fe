@@ -1,0 +1,116 @@
+// One row of Settings (v24.1, design §79.3; DESIGN.md §6.3). The card and the lines between rows: settings-list.scss.
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  padding: 9px v.$space-4;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+
+  :host-context(html[data-density='compact']) & {
+    min-height: 52px;
+    padding-block: v.$space-1;
+  }
+}
+
+button.row,
+a.row {
+  cursor: pointer;
+  @include m.motion(background-color);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--app-ink) 5%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+.row__icon {
+  @include m.icon-avatar(40px, 22px);
+  border-radius: 14px;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+}
+
+// The value stands beside the title; on the phone the small line has the full width under both.
+.row__text {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: v.$space-3;
+  align-items: center;
+  min-width: 0;
+
+  @include m.phone {
+    column-gap: v.$space-2;
+  }
+}
+
+.row__label {
+  font: var(--mat-sys-body-large);
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.row__hint {
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+  overflow-wrap: anywhere; // a long email address
+
+  @include m.phone {
+    grid-column: 1 / -1;
+  }
+}
+
+// A value we write is short; a name the group wrote may wrap.
+.row__value {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  max-width: 20ch;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+
+  @include m.phone {
+    grid-row: 1;
+    max-width: 14ch;
+  }
+}
+
+.row__go {
+  flex: none;
+  color: var(--app-muted);
+}
+
+.row--danger {
+  color: var(--app-over);
+
+  .row__icon {
+    background: var(--app-over-soft);
+    color: var(--app-over);
+  }
+}

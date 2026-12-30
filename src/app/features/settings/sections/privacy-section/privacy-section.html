@@ -1,88 +1,28 @@
-<!-- v16.9 (R74 AC11, board "NewPrivacyData"); v17.3 adds "Legal"; v17.5 Delete my account; v17.7 "Your data". -->
+<!-- R74 AC11; v24.1 (R120 AC9): Delete my account is in Your account. -->
 <div>
   <h2 class="group__label">{{ deviceLabel }}</h2>
   <ul class="group-list">
-    <!-- v14.0 (R48 AC3): privacy mode at start -->
-    <li class="list-row list-row--static">
-      <span class="list-row__icon" aria-hidden="true"><mat-icon>visibility_off</mat-icon></span>
-      <span class="list-row__text">
-        <span class="list-row__label" id="start-hidden-label">Start with amounts hidden</span>
-        <span class="list-row__sub list-row__sub--wrap" id="start-hidden-sub">
-          Amounts show as ₹ •••• until you tap the eye
-        </span>
-      </span>
-      <mat-slide-toggle
-        data-testid="start-hidden-toggle"
-        aria-labelledby="start-hidden-label"
-        aria-describedby="start-hidden-sub"
-        [checked]="startHidden()"
-        (change)="setStartHidden($event.checked)"
-      />
-    </li>
+    <!-- R48 AC3 -->
+    <li app-settings-row testId="start-hidden-toggle" icon="visibility_off" label="Start with amounts hidden" hint="Amounts show as ₹ •••• until you tap the eye" [switchOn]="startHidden()" (switched)="setStartHidden($event)"></li>
   </ul>
 </div>
 
-<!-- v17.7 (R82 AC1, AC4, design §42.5; board page 2 "Privacy & data"): active members only -->
+<!-- R82 AC1, AC4: active members only -->
 @if (isMember()) {
   <div>
     <h2 class="group__label">Your data</h2>
     <ul class="group-list">
-      <li>
-        <button type="button" class="list-row" (click)="openExport()">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>download</mat-icon></span>
-          <span class="list-row__text">
-            <span class="list-row__label">Export my data</span>
-            <span class="list-row__sub list-row__sub--wrap">Expenses, plan, budgets, upcoming · Excel</span>
-          </span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-        </button>
-      </li>
-      <li>
-        <a class="list-row" routerLink="/privacy" [queryParams]="{ part: 'how-long' }">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>schedule</mat-icon></span>
-          <span class="list-row__text"><span class="list-row__label">What we keep, and for how long</span></span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-        </a>
-      </li>
+      <li app-settings-row icon="download" label="Export my data" hint="Expenses, plan, budgets, upcoming · Excel" (press)="openExport()"></li>
+      <li app-settings-row icon="schedule" label="What we keep, and for how long" link="/privacy" [query]="{ part: 'how-long' }"></li>
     </ul>
   </div>
 }
 
-<!-- v17.3 (R78 AC3, design §38.4): the two legal pages -->
+<!-- R78 AC3 -->
 <div>
   <h2 class="group__label">Legal</h2>
   <ul class="group-list">
-    <li>
-      <a class="list-row" routerLink="/terms">
-        <span class="list-row__icon" aria-hidden="true"><mat-icon>description</mat-icon></span>
-        <span class="list-row__text"><span class="list-row__label">Terms of use</span></span>
-        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-      </a>
-    </li>
-    <li>
-      <a class="list-row" routerLink="/privacy">
-        <span class="list-row__icon" aria-hidden="true"><mat-icon>policy</mat-icon></span>
-        <span class="list-row__text"><span class="list-row__label">Privacy policy</span></span>
-        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-      </a>
-    </li>
+    <li app-settings-row icon="description" label="Terms of use" link="/terms"></li>
+    <li app-settings-row icon="policy" label="Privacy policy" link="/privacy"></li>
   </ul>
 </div>
-
-<!-- v17.5 (R80 AC1, design §40.3): the last group — one danger row, active members only -->
-@if (isMember()) {
-  <div>
-    <h2 class="group__label">Your account</h2>
-    <ul class="group-list">
-      <li>
-        <button type="button" class="list-row danger-row" (click)="openDelete()">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>person_remove</mat-icon></span>
-          <span class="list-row__text">
-            <span class="list-row__label">Delete my account</span>
-            <span class="list-row__sub list-row__sub--wrap">Your expenses stay in the group as “Former member”</span>
-          </span>
-        </button>
-      </li>
-    </ul>
-  </div>
-}

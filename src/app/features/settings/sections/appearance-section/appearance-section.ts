@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { LaptopKeys } from '../../../../core/services/laptop-keys.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { ColourTheme, Density, SettingsService, TextSize, ThemePreference } from '../../../../core/services/settings.service';
 import { haptic } from '../../../../shared/utils/motion';
@@ -10,7 +11,7 @@ interface Choice<T> {
 }
 
 /**
- * Settings › Appearance (R74 AC1, AC10; board "NewAppearance") — this device only: a live preview card, theme (R11),
+ * Settings › Look & feel (R74 AC1, AC10; board "NewAppearance") — this device only: a live preview card, theme (R11),
  * colour (R65 AC3), text size + density (R47) as compact pickers, Vibrate on taps (R73 AC5, touch screens) and Ask
  * before saving table edits (R59 AC3, tablet + laptop — the phone has no table). Same rules and storage as before.
  */
@@ -18,7 +19,7 @@ interface Choice<T> {
   selector: 'app-appearance-section',
   standalone: false,
   templateUrl: './appearance-section.html',
-  styleUrls: ['../../settings-list.scss', './appearance-section.scss'],
+  styleUrls: ['../../settings-list.scss', '../section.scss', './appearance-section.scss'],
 })
 export class AppearanceSection {
   private readonly settingsService = inject(SettingsService);
@@ -31,8 +32,8 @@ export class AppearanceSection {
   ];
   protected readonly colourOptions: readonly Choice<ColourTheme>[] = [
     { value: 'mint', label: 'Mint' },
-    { value: 'ocean', label: 'Ocean' },
-    { value: 'violet', label: 'Violet' },
+    { value: 'lake', label: 'Lake' },
+    { value: 'plum', label: 'Plum' },
   ];
   protected readonly textSizeOptions: readonly Choice<TextSize>[] = [
     { value: 'small', label: 'Small' },
@@ -49,13 +50,12 @@ export class AppearanceSection {
   protected readonly colour = computed(() => this.settings().palette);
   protected readonly textSize = computed(() => this.settings().textSize);
   protected readonly density = computed(() => this.settings().density);
-  protected readonly confirmTableEdits = computed(() => this.settings().confirmTableEdits);
   protected readonly haptics = computed(() => this.settings().haptics);
+  protected readonly keys = inject(LaptopKeys);
+  protected readonly shortcuts = computed(() => this.settings().shortcuts);
   private readonly layout = inject(LayoutService);
   /** R73 AC5: only on touch devices (no hover) — a laptop has nothing to tap. */
   protected readonly showHaptics = computed(() => !this.layout.hasHover());
-  /** R59 AC3: the Expenses table exists on tablet and laptop only. */
-  protected readonly showConfirmEdits = computed(() => this.layout.navMode() !== 'bar');
   /** The preview's "Left to spend in December". */
   protected readonly monthName = new Date().toLocaleString('en-IN', { month: 'long' });
 
@@ -75,8 +75,8 @@ export class AppearanceSection {
     this.settingsService.update({ density });
   }
 
-  protected setConfirmTableEdits(confirmTableEdits: boolean): void {
-    this.settingsService.update({ confirmTableEdits });
+  protected setShortcuts(shortcuts: boolean): void {
+    this.settingsService.update({ shortcuts });
   }
 
   protected setHaptics(haptics: boolean): void {

@@ -1,0 +1,18 @@
+<div class="head">
+  <h2 class="head__title" id="shortcuts-title">Keyboard shortcuts</h2>
+  <button mat-icon-button type="button" mat-dialog-close aria-label="Close"><mat-icon>close</mat-icon></button>
+</div>
+<mat-dialog-content>
+  <dl class="keys" [class.keys--off]="!on()">
+    @for (k of keys; track k.key) {
+      <div class="keys__row">
+        <dt><kbd>{{ k.key }}</kbd></dt>
+        <dd>{{ k.does }}</dd>
+      </div>
+    }
+  </dl>
+  <mat-slide-toggle class="switch" labelPosition="before" data-testid="shortcuts-switch" [checked]="on()" (change)="set($event.checked)">Use these keys on this device</mat-slide-toggle>
+  @if (!on()) {
+    <p class="note">They are off. You find this switch again in Settings › Look &amp; feel.</p>
+  }
+</mat-dialog-content>

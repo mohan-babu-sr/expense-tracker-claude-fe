@@ -21,6 +21,7 @@
 }
 
 .tab-bar__tab {
+  position: relative; // over the pill (styles.scss .sliding-pill)
   display: inline-flex;
   flex: 1 0 auto;
   align-items: center;
@@ -37,7 +38,7 @@
   white-space: nowrap;
   cursor: pointer;
 
-  @include m.motion(color, background-color, box-shadow);
+  @include m.motion(color);
 
   @media (pointer: coarse) {
     min-height: v.$touch-target;
@@ -59,8 +60,6 @@
   }
 
   &[aria-selected='true'] {
-    background: v.$surface-card;
-    box-shadow: v.$shadow-card;
     color: var(--mat-sys-on-surface);
     font-weight: 700;
 

@@ -1,0 +1,14 @@
+// Every page of Settings (v24.1, design §79.3): cards one under the other, a note under them.
+@use 'variables' as v;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+}
+
+.footnote {
+  margin: 0 v.$space-4;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}

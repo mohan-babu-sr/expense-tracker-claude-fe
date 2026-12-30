@@ -18,16 +18,23 @@
   overflow-wrap: break-word; // R74 AC16: wraps, never "…"
   font: var(--mat-sys-headline-small);
   font-weight: 700;
+  letter-spacing: -0.01em;
+
+  // "Money & expenses" on one line beside the bell and the eye
+  @include m.phone {
+    font-size: 1.25rem;
+  }
 }
 
-// ---- Laptop: list + pane (design §34.5) ----
+// ---- Laptop: list + pane (design §79.3) ----
 .split {
   display: grid;
-  grid-template-columns: 300px minmax(0, 720px);
+  grid-template-columns: 262px minmax(0, 1fr);
   gap: v.$space-5;
   align-items: start;
 }
 
+.split__side,
 .split__pane {
   display: flex;
   flex-direction: column;
@@ -35,48 +42,24 @@
   min-width: 0;
 }
 
-// v17.3 (R78 AC3): Terms · Privacy under the section list.
-.split__legal {
-  margin-top: v.$space-2;
+.split__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .split__title {
   margin: 0;
-  font: var(--mat-sys-title-large);
+  min-height: 44px; // the bell's: both titles stand on one line
+  font: var(--mat-sys-headline-medium);
   font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 44px;
 }
 
 // v16.9 (R74 AC5, design §34.4): the search box above the hub (phone / tablet).
 .hub-search {
   margin-bottom: v.$space-4;
-}
-
-// Laptop title row: "Settings" then the search box right after it (board "NewSettingsLaptop").
-.laptop-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: v.$space-4;
-  max-width: calc(300px + #{v.$space-5} + 720px);
-  margin-bottom: v.$space-5;
-}
-
-.laptop-head__title {
-  margin: 0;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-headline-medium);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-// v17.9 (R84 AC2): the bell at the right end of the row, over the pane's edge (300 + gap + 720).
-.laptop-head__bell {
-  margin-inline-start: auto;
-}
-
-.laptop-head__search {
-  width: 320px;
-  max-width: 100%;
 }
 
 // ---- The list of sections: one card, compact rounded rows, the chosen one tinted (R74 AC4) ----
@@ -92,11 +75,9 @@
   box-shadow: v.$shadow-card;
 }
 
-// The hairline before Sign out.
-.nav-card__end {
-  margin-top: v.$space-1;
-  padding-top: v.$space-1;
-  border-top: 1px solid var(--app-line);
+.group__label:not(:first-child),
+.nav-card--end {
+  margin-top: v.$space-4;
 }
 
 .nav-row {
@@ -104,7 +85,7 @@
   align-items: center;
   gap: v.$space-3;
   width: 100%;
-  min-height: 52px;
+  min-height: 54px;
   padding: 0 v.$space-3;
   border: 0;
   border-radius: v.$radius-md;
@@ -129,12 +110,13 @@
 
   &[aria-current='page'] {
     background: var(--app-accent-soft);
-    color: var(--app-accent);
+    font-weight: 700;
   }
 }
 
 .nav-row__icon {
-  @include m.icon-avatar(32px, 18px);
+  @include m.icon-avatar(40px, 22px);
+  border-radius: 14px;
   background: var(--app-accent-soft);
   color: var(--app-accent);
 

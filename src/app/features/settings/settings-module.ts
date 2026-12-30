@@ -4,14 +4,15 @@ import { SharedModule } from '../../shared/shared-module';
 import { SettingsRoutingModule } from './settings-routing-module';
 import { SettingsPage } from './settings-page/settings-page';
 import { GroupCodeSheet } from './group-code-sheet/group-code-sheet';
-import { GroupNameSheet } from './group-name-sheet/group-name-sheet';
+import { NameSheet } from './name-sheet/name-sheet';
+import { SettingsRow } from './settings-row/settings-row';
 import { ExportDataSheet } from './export-data-sheet/export-data-sheet';
 import { FeedbackSheet } from './feedback-sheet/feedback-sheet';
 import { LeaveGroupSheet } from './leave-group-sheet/leave-group-sheet';
 import { MemberSheet } from './member-sheet/member-sheet';
 import { ChangePinDialog } from './change-pin-dialog/change-pin-dialog';
 import { PasskeysDialog } from './passkeys-dialog/passkeys-dialog';
-import { NotificationsDialog } from './notifications-dialog/notifications-dialog';
+import { NotificationsSection } from './sections/notifications-section/notifications-section';
 import { SafeToSpendDialog } from './safe-to-spend-dialog/safe-to-spend-dialog';
 import { SettingsHub } from './settings-hub/settings-hub';
 import { ProfileSection } from './sections/profile-section/profile-section';
@@ -30,7 +31,8 @@ import { SettingsResults } from './settings-results/settings-results';
     SettingsPage,
     ChangePinDialog,
     PasskeysDialog,
-    NotificationsDialog,
+    NotificationsSection,
+    SettingsRow,
     SafeToSpendDialog,
     SettingsHub,
     ProfileSection,
@@ -41,7 +43,7 @@ import { SettingsResults } from './settings-results/settings-results';
     HelpSection,
     NotCountedSheet,
     GroupCodeSheet,
-    GroupNameSheet,
+    NameSheet,
     MemberSheet,
     LeaveGroupSheet,
     ExportDataSheet, // v17.7 (R82 AC1)

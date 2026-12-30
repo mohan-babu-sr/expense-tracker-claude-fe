@@ -8,10 +8,10 @@
   <div class="nc__category">
     @if (name(); as n) {
       <span class="nc__name">{{ n }}</span>
-      <a routerLink="/categories" (click)="close()">Change in Categories</a>
+      <a routerLink="/categories" (click)="close()">Change in Categories &amp; labels</a>
     } @else if (name() === null) {
       <span class="nc__name">None chosen</span>
-      <a routerLink="/categories" (click)="close()">Pick one in Categories</a>
+      <a routerLink="/categories" (click)="close()">Pick one in Categories &amp; labels</a>
     }
   </div>
 

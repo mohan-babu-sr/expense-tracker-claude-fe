@@ -1,7 +1,8 @@
-<!-- v16.9 (R74 AC7–AC8, design §34.8; board "NewMembers"). v17.6 (R81 AC1–AC5, AC9, design §41.6; board page 2):
-     the owner's tools — New code, a member sheet per other member, Group name — and Leave group last for everyone. -->
+<!-- R74 AC7, R81 (owner's tools); v24.1 (R120 AC8, design §79.4): Invite, Waiting to join, Members, This group, Leaving. -->
 @if (group(); as g) {
   <!-- Invite (v16.7 R72 AC4): the code once, Copy inside it, Share invite -->
+  <div>
+  <h2 class="group__label">Invite someone</h2>
   <section class="card invite" aria-label="Invite someone">
     <p class="invite__hint">People type this code when they create an account. You approve them here.</p>
     <div class="invite__code">
@@ -23,6 +24,7 @@
       }
     </div>
   </section>
+  </div>
 
   <!-- R13 AC2: any active member may approve or reject -->
   @if (g.pending.length) {
@@ -58,108 +60,36 @@
     </h2>
     <ul class="group-list">
       @for (p of g.members; track p.id) {
-        <!-- v17.6 (R81 AC9): the owner taps any OTHER member → member sheet (Make owner / Remove) -->
-        @if (isOwner() && p.id !== userMe()?.user?.id) {
-          <li>
-            <button type="button" class="list-row" (click)="openMember(p)">
-              <ng-container *ngTemplateOutlet="memberRow; context: { $implicit: p }" />
-              <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-            </button>
-          </li>
-        } @else {
-          <li class="list-row">
-            <ng-container *ngTemplateOutlet="memberRow; context: { $implicit: p }" />
-          </li>
-        }
+        <!-- R81 AC9: the owner taps any OTHER member → member sheet (Make owner / Remove). R41 AC1: each in their own colour -->
+        <li app-settings-row [static]="!isOwner() || p.id === userMe()?.user?.id" [label]="p.name + (p.id === userMe()?.user?.id ? ' (you)' : '')" [hint]="'+91 ' + p.mobile" (press)="openMember(p)">
+          <app-member-avatar [userId]="p.id" [name]="p.name" size="lg" />
+          <span slot="end" class="pill" [class.pill--owner]="p.role === 'owner'">{{ p.role === 'owner' ? 'Owner' : 'Member' }}</span>
+        </li>
       }
     </ul>
   </div>
-  <p class="note">
-    <mat-icon aria-hidden="true">info</mat-icon>
-    <span>
-      @if (isOwner()) {
-        Tap a member to make them owner or remove them. Members see only the last digits of each number.
-      } @else {
-        You see only the last digits of other people's numbers.
-      }
-    </span>
+  <p class="footnote">
+    @if (isOwner()) {
+      Tap a member to make them owner or remove them. Members see only the last digits of each number.
+    } @else {
+      You see only the last digits of other people's numbers.
+    }
   </p>
 
-  <div class="block">
-    <h2 class="group__label">Group settings{{ isOwner() ? ' · owner' : '' }}</h2>
+  <div>
+    <h2 class="group__label">This group</h2>
     <ul class="group-list">
-      @if (isOwner()) {
-        <li>
-          <button type="button" class="list-row" (click)="openGroupName()">
-            <span class="list-row__icon" aria-hidden="true"><mat-icon>badge</mat-icon></span>
-            <span class="list-row__text"><span class="row-label">Group name</span></span>
-            <span class="row-value row-value--name">{{ g.name }}</span>
-            <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-          </button>
-        </li>
-      } @else {
-        <!-- a member sees the name; only the owner renames (R81 AC1) -->
-        <li class="list-row">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>badge</mat-icon></span>
-          <span class="list-row__text"><span class="row-label">Group name</span></span>
-          <span class="row-value row-value--name">{{ g.name }}</span>
-        </li>
-      }
-      <li>
-        <!-- v19.6 (R104 AC12) -->
-        <a class="list-row" routerLink="/changes">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>history</mat-icon></span>
-          <span class="list-row__text">
-            <span class="row-label">Changes</span>
-            <span class="row-hint">Who changed what</span>
-          </span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-        </a>
-      </li>
-      <li>
-        <button type="button" class="list-row" (click)="openNotCounted()">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>money_off</mat-icon></span>
-          <span class="list-row__text">
-            <span class="row-label">Not-counted category</span>
-            <span class="row-hint">
-              {{ isOwner() ? 'Left out of totals while on' : 'Only the group owner can change this' }}
-            </span>
-          </span>
-          <span class="row-value">{{ notCountedValue() }}</span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-        </button>
-      </li>
+      <!-- a member sees the name; only the owner renames (R81 AC1) -->
+      <li app-settings-row icon="badge" label="Group name" [static]="!isOwner()" [hint]="isOwner() ? '' : 'Only the owner can change it'" [value]="g.name" (press)="openGroupName()"></li>
+      <li app-settings-row icon="history" label="Changes" hint="Who changed what" link="/changes"></li>
     </ul>
   </div>
 
-  <!-- v17.6 (R81 AC5): the last row, for everyone — the R80 "Your account" danger style; the subtitle from the preview -->
-  <div class="block">
+  <!-- R81 AC5: for everyone; the line says what will happen -->
+  <div>
+    <h2 class="group__label">Leaving</h2>
     <ul class="group-list">
-      <li>
-        <button type="button" class="list-row danger-row" (click)="openLeave()">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>logout</mat-icon></span>
-          <span class="list-row__text">
-            <span class="row-label">Leave group</span>
-            @if (leaveLine(); as line) {
-              <span class="row-hint">{{ line }}</span>
-            }
-          </span>
-        </button>
-      </li>
+      <li app-settings-row danger icon="logout" label="Leave group" [hint]="leaveLine()" (press)="openLeave()"></li>
     </ul>
   </div>
 }
-
-<ng-template #memberRow let-p>
-  <!-- R41 AC1: each member's own colour, as everywhere -->
-  <app-member-avatar [userId]="p.id" [name]="p.name" size="lg" />
-  <span class="list-row__text">
-    <span class="row-label">{{ p.name }}{{ p.id === userMe()?.user?.id ? ' (you)' : '' }}</span>
-    <span class="row-hint">+91 {{ p.mobile }}</span>
-  </span>
-  @if (p.role === 'owner') {
-    <span class="pill pill--owner">Owner</span>
-  } @else {
-    <span class="pill">Member</span>
-  }
-</ng-template>

@@ -1,26 +1,24 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { EMPTY, catchError, filter, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
-import { CategoryService } from '../../../../core/services/category.service';
 import { GroupService } from '../../../../core/services/group.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { RefreshService } from '../../../../core/services/refresh.service';
+import { FormWindow } from '../../../../shared/components/form/form-window';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 import { DeletePreview, GroupMember } from '../../../../shared/models';
 import { GroupCodeSheet } from '../../group-code-sheet/group-code-sheet';
-import { GroupNameSheet } from '../../group-name-sheet/group-name-sheet';
 import { LeaveGroupSheet } from '../../leave-group-sheet/leave-group-sheet';
 import { MemberSheet } from '../../member-sheet/member-sheet';
-import { NotCountedSheet, notCountedValue } from '../../not-counted-sheet/not-counted-sheet';
+import { openGroupName } from '../../name-sheet/names';
 import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
 
 /**
- * Settings › Members & invites (R74 AC7–AC8; design §34.8; board "NewMembers") — active members only (the shell hides
+ * Settings › Members & group (R74 AC7–AC8; design §34.8; board "NewMembers") — active members only (the shell hides
  * it otherwise). The invite card once; Waiting to join (Approve / Reject, R13 AC2 — any active member); members in
  * their colours with "(you)" and an Owner / Member pill. Numbers: the server sends other people's masked to a member.
- * Group settings: the name and the Not-counted category (sheet / dialog, owner changes them).
  * v17.6 (R81 AC1–AC5, AC9, design §41.6): the owner's New code, member sheet (Make owner / Remove, each confirmed) and
  * Group name; Leave group last for everyone, its subtitle from the leave preview.
  */
@@ -28,12 +26,13 @@ import { ResponsiveDialogService } from '../../../../core/services/responsive-di
   selector: 'app-members-section',
   standalone: false,
   templateUrl: './members-section.html',
-  styleUrls: ['../../settings-list.scss', './members-section.scss'],
+  styleUrls: ['../../settings-list.scss', '../section.scss', './members-section.scss'],
 })
 export class MembersSection {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly forms = inject(FormWindow);
   private readonly groupService = inject(GroupService);
   private readonly notification = inject(NotificationService);
 
@@ -113,7 +112,7 @@ export class MembersSection {
   }
 
   protected openGroupName(): void {
-    GroupNameSheet.open(this.popups);
+    openGroupName(this.forms, this.groupService);
   }
 
   protected openMember(member: GroupMember): void {
@@ -168,15 +167,5 @@ export class MembersSection {
 
   protected openLeave(): void {
     LeaveGroupSheet.open(this.popups);
-  }
-
-  // ---- Not-counted category (R74 AC8; R42 / R43 AC1) ----
-  private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
-  protected readonly notCountedValue = computed(() =>
-    notCountedValue(this.groupService.excludeNotCounted(), this.groupService.notCountedCategoryId(), this.categories()),
-  );
-
-  protected openNotCounted(): void {
-    NotCountedSheet.open(this.popups);
   }
 }

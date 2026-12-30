@@ -1,13 +1,8 @@
 // Settings › Appearance (R74 AC10, board "NewAppearance"): preview card, four stacked pickers, device rows, footnote.
 @use 'sass:list';
+@use 'sass:map';
 @use 'variables' as v;
 @use 'mixins' as m;
-
-:host {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-4;
-}
 
 // A small Home hero in the chosen look (it uses the same theme variables, so it follows every choice at once).
 .preview {
@@ -185,14 +180,8 @@
 
 @each $name, $a in v.$palettes {
   .swatch--#{$name} {
-    background: linear-gradient(135deg, list.nth($a, 1), list.nth($a, 4));
-    color: list.nth($a, 2); // white ✓ on the deep half
+    $accent: map.get($a, accent);
+    background: linear-gradient(135deg, list.nth($accent, 1), list.nth($accent, 2));
+    color: list.nth(map.get($a, on-accent), 1); // white ✓ on the deep half
   }
-}
-
-.footnote {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
-  text-align: center;
 }

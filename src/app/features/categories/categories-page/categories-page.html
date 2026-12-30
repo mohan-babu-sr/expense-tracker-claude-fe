@@ -1,4 +1,4 @@
-<app-page-header title="Categories" [subtitle]="subtitle()">
+<app-page-header title="Categories &amp; labels" [subtitle]="subtitle()">
   @if (tab() === 'labels') {
     <button mat-flat-button type="button" (click)="labelsTab()?.add()">
       <mat-icon>add</mat-icon>
@@ -15,7 +15,7 @@
 <!-- v22.0 (R114 AC13) -->
 <app-tab-bar class="tabs" idPrefix="categories" label="Categories and labels" [tabs]="tabs" [selected]="tab()" (selectedChange)="select($event)" />
 
-<div id="categories-panel" role="tabpanel" [attr.aria-labelledby]="'categories-tab-' + tab()">
+<div id="categories-panel" [appSlideIn]="tab() === 'labels' ? 1 : 0" role="tabpanel" [attr.aria-labelledby]="'categories-tab-' + tab()">
 @if (tab() === 'labels') {
   <app-labels-tab />
 } @else if (loaded()) {

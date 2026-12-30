@@ -92,6 +92,9 @@ import { Celebrate } from './components/celebrate/celebrate';
 import { LimitChange } from './components/limit-change/limit-change';
 import { MemberAvatar } from './components/member-avatar/member-avatar';
 import { NotCountedChip } from './components/not-counted-chip/not-counted-chip';
+import { SlideInDirective } from './directives/slide-in.directive';
+import { SlidingPillDirective } from './directives/sliding-pill.directive';
+import { SlimTitleDirective } from './directives/slim-title.directive';
 import { TabBar } from './components/tab-bar/tab-bar';
 import { CodeStep } from './components/code-step/code-step';
 import { EmailDialog } from './components/email-dialog/email-dialog';
@@ -179,6 +182,9 @@ const DECLARATIONS = [
   Celebrate, // v10.3 (R38 AC3): a short confetti burst
   LimitChange, // v19.0 (R98 AC6): "₹15,000 + ₹3,000 from Asha"
   MemberAvatar, // v11 (R41 AC1): initials in the member's colour
+  SlimTitleDirective, // v24.1 (R120): the slim bar, the sliding tabs
+  SlidingPillDirective,
+  SlideInDirective,
   TabBar, // v14.4 (R60): Settings tabs
   CodeStep, // v15.0 (R61): 6-digit email code step
   EmailDialog, // v15.0 (R61 AC7–AC8): add / change the email for PIN reset

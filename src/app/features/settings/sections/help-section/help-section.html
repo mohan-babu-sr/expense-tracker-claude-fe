@@ -35,86 +35,39 @@
   </section>
 }
 
+<!-- Install (R16 AC6): only while the app is not installed -->
+@if (!installed()) {
+  <ul class="group-list">
+    @if (install.canInstall()) {
+      <li app-settings-row icon="install_mobile" label="Install app" hint="Home screen, full screen and faster" go="download" (press)="installApp()"></li>
+    } @else {
+      <li app-settings-row static icon="install_mobile" label="Install app"
+        [hint]="install.isIos ? 'In Safari tap Share, then “Add to Home Screen”.' : 'Open your browser’s menu and choose “Install app” or “Add to Home screen”.'"></li>
+    }
+  </ul>
+}
+
 <div>
   <h2 class="group__label">Help</h2>
   <ul class="group-list">
-    <!-- R67: the first-run guide again (group members only — it is about a group's month) -->
+    <!-- R67: the first-run guide again (group members only: it is about a group's month) -->
     @if (groupName(); as name) {
-      <li>
-        <button type="button" class="list-row" (click)="openGuide(name)">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>lightbulb</mat-icon></span>
-          <span class="list-row__text">
-            <span class="list-row__label">How a month works</span>
-            <span class="list-row__sub">Three short pages</span>
-          </span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-        </button>
-      </li>
+      <li app-settings-row icon="lightbulb" label="How a month works" hint="Three short pages" (press)="openGuide(name)"></li>
     }
+    <li app-settings-row icon="quiz" label="Questions and answers" hint="PIN, Face ID, groups, privacy" link="/questions"></li>
+    @if (keys.possible()) {
+      <li app-settings-row icon="keyboard" label="Keyboard shortcuts" hint="N, / and ?" (press)="keys.show()"></li>
+    }
+  </ul>
+</div>
 
-    <!-- v17.7 (R82 AC5–AC7, design §42.6; board page 2 "Help & about"): answers, then the two ways to reach us -->
-    <li>
-      <a class="list-row" routerLink="/questions">
-        <span class="list-row__icon" aria-hidden="true"><mat-icon>quiz</mat-icon></span>
-        <span class="list-row__text">
-          <span class="list-row__label">Questions and answers</span>
-          <span class="list-row__sub">PIN, Face ID, groups, privacy</span>
-        </span>
-        <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-      </a>
-    </li>
-    <li>
-      <a class="list-row" [href]="writeToUs">
-        <span class="list-row__icon" aria-hidden="true"><mat-icon>mail</mat-icon></span>
-        <span class="list-row__text">
-          <span class="list-row__label">Write to us</span>
-          <span class="list-row__sub list-row__sub--wrap">{{ email }} · reply in 2 working days</span>
-        </span>
-        <mat-icon class="list-row__chevron" aria-hidden="true">open_in_new</mat-icon>
-      </a>
-    </li>
+<div>
+  <h2 class="group__label">Contact</h2>
+  <ul class="group-list">
     <!-- Pending accounts write to us instead (the server answers them 403); the admin has no one to send to -->
     @if (canSendFeedback()) {
-      <li>
-        <button type="button" class="list-row" (click)="openFeedback()">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>feedback</mat-icon></span>
-          <span class="list-row__text">
-            <span class="list-row__label">Send feedback</span>
-            <span class="list-row__sub">Ideas and bugs</span>
-          </span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">chevron_right</mat-icon>
-        </button>
-      </li>
+      <li app-settings-row icon="feedback" label="Send feedback" hint="Ideas and faults, inside the app" (press)="openFeedback()"></li>
     }
-
-    <!-- Install (R16 AC6): only while the app is not installed -->
-    @if (!installed()) {
-    @if (install.canInstall()) {
-      <li>
-        <button type="button" class="list-row" (click)="installApp()">
-          <span class="list-row__icon" aria-hidden="true"><mat-icon>install_mobile</mat-icon></span>
-          <span class="list-row__text">
-            <span class="list-row__label">Install app</span>
-            <span class="list-row__sub">Home screen, full-screen and faster</span>
-          </span>
-          <mat-icon class="list-row__chevron" aria-hidden="true">download</mat-icon>
-        </button>
-      </li>
-    } @else {
-      <li class="list-row list-row--static">
-        <span class="list-row__icon" aria-hidden="true"><mat-icon>install_mobile</mat-icon></span>
-        <span class="list-row__text">
-          <span class="list-row__label">Install app</span>
-          <span class="list-row__sub list-row__sub--wrap">
-            @if (install.isIos) {
-              In Safari tap Share, then “Add to Home Screen”.
-            } @else {
-              Open your browser’s menu and choose “Install app” or “Add to Home screen”.
-            }
-          </span>
-        </span>
-      </li>
-    }
-    }
+    <li app-settings-row icon="mail" label="Write to us" [hint]="email + ' · reply in 2 working days'" [href]="writeToUs" go="open_in_new"></li>
   </ul>
 </div>

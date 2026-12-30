@@ -8,7 +8,7 @@ export interface TabBarItem<T extends string = string> {
 }
 
 /**
- * v17.0 (DESIGN.md §6.4): a segmented tab track — card-muted pill, the chosen tab a raised card "thumb".
+ * v17.0 (DESIGN.md §6.4): a segmented tab track — card-muted pill, the chosen tab a raised card "thumb" (v24.1: `appSlidingPill` moves it).
  * Was an underlined tab strip (R60, design §26): `<app-tab-bar idPrefix="settings" [tabs]="tabs" [selected]="tab()"
  * (selectedChange)="select($event)" />` — the page renders the panel itself, with `id="<prefix>-panel"`,
  * `role="tabpanel"` and `aria-labelledby="<prefix>-tab-<value>"`.

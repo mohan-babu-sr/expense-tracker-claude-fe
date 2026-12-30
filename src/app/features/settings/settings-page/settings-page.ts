@@ -14,22 +14,21 @@ import { FormWindow } from '../../../shared/components/form/form-window';
 import { ChangePinDialog } from '../change-pin-dialog/change-pin-dialog';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
 import { GroupCodeSheet } from '../group-code-sheet/group-code-sheet';
-import { GroupNameSheet } from '../group-name-sheet/group-name-sheet';
 import { ExportDataSheet } from '../export-data-sheet/export-data-sheet';
 import { FeedbackSheet } from '../feedback-sheet/feedback-sheet';
 import { LeaveGroupSheet } from '../leave-group-sheet/leave-group-sheet';
 import { NotCountedSheet } from '../not-counted-sheet/not-counted-sheet';
-import { NotificationsDialog } from '../notifications-dialog/notifications-dialog';
+import { openGroupName, openMyName } from '../name-sheet/names';
 import { PasskeysDialog } from '../passkeys-dialog/passkeys-dialog';
 import { SafeToSpendDialog } from '../safe-to-spend-dialog/safe-to-spend-dialog';
-import { resolveSection, SearchContext, SectionContext, sectionsFor, SettingsPopup } from '../settings-sections';
+import { groupsOf, resolveSection, SearchContext, SectionContext, sectionsFor, SettingsPopup } from '../settings-sections';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
  * Settings — the shell (R74 AC1–AC4, AC14; design §34.1–34.2). It reads `?tab=` and decides what to show:
  * - phone + tablet: no / unknown section → the hub; a section → its sub-page with Back;
- * - laptop (side nav): the list of sections on the left, the chosen one (default Profile & sign-in) in the pane.
- * The six sections are their own components (sections/), the same on every device. Old keys work as aliases
+ * - laptop (side nav): the list of sections on the left, the chosen one (default Your account) in the pane.
+ * The seven pages are their own components (sections/), the same on every device. Old keys work as aliases
  * (settings-sections.ts). `open=<popup>` opens that popup once (R73 AC6 Notifications; v16.9 search results).
  * v16.9 (R74 AC5, design §34.4): the search box sits above the hub (phone / tablet) or right of the title (laptop);
  * while it has text, the results replace the hub's groups / the pane.
@@ -55,16 +54,18 @@ export class SettingsPage {
   protected readonly phone = computed(() => this.layout.navMode() === 'bar');
   protected readonly group = this.groupService.group;
 
-  /** Group sections (Members, Money & alerts) only for an active member — not the admin or a pending account. */
+  /** Group sections (Notifications, Members, Money) only for an active member — not the admin or a pending account. */
   private readonly ctx = computed<SectionContext>(() => ({
     isMember: this.auth.userMe()?.status === 'active',
     isOwner: this.auth.isOwner(),
   }));
   protected readonly sections = computed(() => sectionsFor(this.ctx()));
+  protected readonly groups = computed(() => groupsOf(this.sections()));
   private readonly query = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
-  /** The open section; on the laptop an unknown / missing one is Profile & sign-in, elsewhere null (= the hub). */
+  /** The open section; on the laptop an unknown / missing one is Your account, elsewhere null (= the hub). */
   protected readonly section = computed(
-    () => resolveSection(this.query().get('tab'), this.ctx()) ?? (this.laptop() ? this.sections()[0] : null),
+    // Links from before v24.1 say `tab=money&open=notifications`; it is a page now.
+    () => resolveSection(this.query().get('open') === 'notifications' ? 'notifications' : this.query().get('tab'), this.ctx()) ?? (this.laptop() ? this.sections()[0] : null),
   );
 
   /** The search text (R74 AC5); results show while it isn't blank. */
@@ -89,6 +90,8 @@ export class SettingsPage {
     if (this.auth.userMe()?.status === 'active') this.groupService.refresh().subscribe({ error: () => undefined });
   }
 
+  protected readonly goBack = () => this.backToHub();
+
   protected backToHub(): void {
     void this.router.navigate(['/settings']);
   }
@@ -103,9 +106,9 @@ export class SettingsPage {
    * signed-in member; anything else is ignored.
    */
   private readonly openers: Record<SettingsPopup, () => void> = {
-    notifications: () => NotificationsDialog.open(this.popups),
     'safe-to-spend': () => SafeToSpendDialog.open(this.popups),
     'not-counted': () => NotCountedSheet.open(this.popups),
+    name: () => openMyName(this.forms, this.auth),
     pin: () => ChangePinDialog.open(this.forms).subscribe(),
     email: () =>
       EmailDialog.open(this.popups, { current: this.auth.userMe()?.user.email ?? null }).subscribe(),
@@ -129,7 +132,7 @@ export class SettingsPage {
     },
     // v17.6 (R81 AC9): the owner's sheets only for the owner; Leave group for any active member
     'group-name': () => {
-      if (this.ctx().isOwner) GroupNameSheet.open(this.popups);
+      if (this.ctx().isOwner) openGroupName(this.forms, this.groupService);
     },
     'group-code': () => {
       if (this.ctx().isOwner) GroupCodeSheet.open(this.popups);
@@ -145,7 +148,7 @@ export class SettingsPage {
     const key = this.requestedOpen();
     if (!key || !this.auth.userMe()) return;
     untracked(() => {
-      void this.router.navigate([], { relativeTo: this.route, queryParams: { open: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { open: null, ...(key === 'notifications' && { tab: key }) }, queryParamsHandling: 'merge', replaceUrl: true });
       if (Object.hasOwn(this.openers, key)) this.openers[key as SettingsPopup]();
     });
   });

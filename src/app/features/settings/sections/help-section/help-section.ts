@@ -6,6 +6,7 @@ import { RELEASE_NOTES } from '../../../../core/release-notes';
 import { AppUpdateService } from '../../../../core/services/app-update.service';
 import { AuthService } from '../../../../core/services/auth.service';
 import { InstallService } from '../../../../core/services/install.service';
+import { LaptopKeys } from '../../../../core/services/laptop-keys.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { FirstRunSheet } from '../../../../shared/components/first-run-sheet/first-run-sheet';
 import { FormWindow } from '../../../../shared/components/form/form-window';
@@ -24,12 +25,13 @@ import { ResponsiveDialogService } from '../../../../core/services/responsive-di
   selector: 'app-help-section',
   standalone: false,
   templateUrl: './help-section.html',
-  styleUrls: ['../../settings-list.scss', './help-section.scss'],
+  styleUrls: ['../../settings-list.scss', '../section.scss', './help-section.scss'],
 })
 export class HelpSection {
   private readonly appUpdate = inject(AppUpdateService);
   private readonly notification = inject(NotificationService);
   private readonly auth = inject(AuthService);
+  protected readonly keys = inject(LaptopKeys);
   private readonly forms = inject(FormWindow);
   private readonly popups = inject(ResponsiveDialogService);
   protected readonly install = inject(InstallService);

@@ -1,4 +1,4 @@
-<div class="tab-bar" role="tablist" [attr.aria-label]="label()">
+<div class="tab-bar" appSlidingPill role="tablist" [attr.aria-label]="label()">
   @for (t of tabs(); track t.value; let i = $index) {
     <button
       type="button"

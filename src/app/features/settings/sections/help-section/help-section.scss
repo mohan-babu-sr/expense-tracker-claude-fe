@@ -2,12 +2,6 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-:host {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-5;
-}
-
 // Logo, name, version and Check on one hero card.
 .about {
   @include m.hero-surface;

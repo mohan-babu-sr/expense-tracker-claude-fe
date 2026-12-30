@@ -1,0 +1,14 @@
+@if (page(); as p) {
+  <div class="bar">
+    @if (p.back(); as back) {
+      <button type="button" class="bar__back" aria-label="Back" (click)="back()"><mat-icon aria-hidden="true">arrow_back</mat-icon></button>
+    }
+    <button type="button" class="bar__top" (click)="top.emit(p.heading)">
+      <span class="bar__title">{{ p.title() }}</span>
+      @if (detail(); as d) {
+        <span class="bar__detail">{{ d }}</span>
+      }
+      <span class="cdk-visually-hidden">, to the top</span>
+    </button>
+  </div>
+}

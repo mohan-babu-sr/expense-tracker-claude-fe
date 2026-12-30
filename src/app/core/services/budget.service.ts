@@ -1,14 +1,24 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject, linkedSignal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Budget, BudgetInput, BudgetSummary, LimitMonths, MemberBudget, Transfer, TransferInput } from '../../shared/models';
 import { API_URL } from './api-url';
+import { AuthService } from './auth.service';
 
 /** /api/budgets (R8, R15). Budgets and limits are written by the owner only, a transfer by one of its two people (R98). */
 @Injectable({ providedIn: 'root' })
 export class BudgetService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_URL}/budgets`;
+  private readonly me = inject(AuthService).userMe;
+  /**
+   * The month the Budgets page showed last, so that Back from a trip draws it at once (v24.1, R120 AC14, AC18). Only in memory, and gone
+   * with another account or group.
+   */
+  readonly last = linkedSignal<string, { month: string; summary: BudgetSummary } | null>({
+    source: computed(() => `${this.me()?.user.id}|${this.me()?.group?.id}`),
+    computation: () => null,
+  });
 
   /** Budgets with spent / percent / status for `month` (YYYY-MM; default current). */
   getStatus(month?: string): Observable<BudgetSummary> {

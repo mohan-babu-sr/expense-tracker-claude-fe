@@ -44,6 +44,8 @@ export class TripPage {
   private readonly id = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id')!)), { requireSync: true });
 
   protected readonly trip = signal<LabelSummary | null>(null);
+  /** False while only what the list knew is shown: the top card, not yet the parts (v24.1, R120 AC18). */
+  protected readonly complete = signal(false);
   protected readonly loadError = signal(false);
   private request?: Subscription;
 
@@ -81,7 +83,9 @@ export class TripPage {
     effect(() => {
       addFlow.pageLabelIds = [this.id()];
       untracked(() => {
-        this.trip.set(null);
+        const known = this.labels.of([this.id()])[0];
+        this.complete.set(false);
+        this.trip.set(known?.trip ? { ...known, byCategory: [], byPerson: [] } : null);
         this.load();
       });
     });
@@ -95,9 +99,14 @@ export class TripPage {
     this.request?.unsubscribe();
     this.loadError.set(false);
     this.request = this.labels.summary(this.id(), skipErrorSnackbar()).subscribe({
-      next: (s) => (s.trip ? this.trip.set(s) : this.gone()),
+      next: (s) => {
+        if (!s.trip) return this.gone();
+        this.trip.set(s);
+        this.complete.set(true);
+      },
       error: (err: HttpErrorResponse) => {
         if (err.status === 404 || err.status === 400) return this.gone(); // deleted, or no such id
+        if (!this.complete()) this.trip.set(null);
         this.loadError.set(!this.trip());
         this.notification.error(errorMessage(err));
       },
@@ -116,6 +125,8 @@ export class TripPage {
   protected edit(): void {
     this.forms.open({ trip: true, label: this.trip()! }).subscribe(() => this.load());
   }
+
+  protected readonly goBack = () => this.back();
 
   protected back(): void {
     if (this.cameFromApp) this.location.back();

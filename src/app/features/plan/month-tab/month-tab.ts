@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -8,6 +8,7 @@ import { PlanService } from '../../../core/services/plan.service';
 import { FormWindow } from '../../../shared/components/form/form-window';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
 import { PlanMonth, SalaryRow } from '../../../shared/models';
+import { SlimBarService } from '../../../core/services/slim-bar.service';
 import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
 import { SalaryPrivacyService } from '../salary-privacy.service';
 import { RefreshService } from '../../../core/services/refresh.service';
@@ -49,6 +50,7 @@ export class MonthTab {
   private loadedMonth: string | null = null;
   private request?: Subscription;
 
+  private readonly slim = inject(SlimBarService);
   protected readonly isFuture = computed(() => this.month() > currentMonth());
   protected readonly startLabel = computed(() => {
     const start = this.plan()?.planStartMonth;
@@ -69,6 +71,8 @@ export class MonthTab {
     inject(ExpenseEventsService)
       .added$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
+    effect(() => this.slim.month.set(monthName(this.month()))); // R120 AC15: beside "Plan" in the slim bar
+    inject(DestroyRef).onDestroy(() => this.slim.month.set(''));
     effect(() => {
       this.month();
       untracked(() => this.load());

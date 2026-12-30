@@ -2,7 +2,7 @@
 <header class="head">
   <button mat-icon-button type="button" class="head__button" aria-label="Back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
   <div class="head__text">
-    <h1 class="head__title">{{ trip()?.name ?? 'Trip' }}</h1>
+    <h1 class="head__title" [appSlimTitle]="trip()?.name ?? 'Trip'" [slimBack]="goBack">{{ trip()?.name ?? 'Trip' }}</h1>
     @if (when(); as text) {
       <p class="head__sub">{{ text }}</p>
     }
@@ -45,6 +45,9 @@
       }
     </section>
 
+    @if (!complete()) {
+      <app-skeleton page="trip-parts" variant="list" [count]="3" />
+    }
     @if (t.byCategory.length) {
       <section class="trip__categories" aria-labelledby="trip-categories">
         <h2 class="trip__title" id="trip-categories">By category</h2>

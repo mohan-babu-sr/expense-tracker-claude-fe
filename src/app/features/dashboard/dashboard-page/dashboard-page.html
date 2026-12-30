@@ -1,4 +1,4 @@
-<app-page-header title="Home">
+<app-page-header title="Home" [detail]="monthLabel()">
   <app-month-nav [(month)]="month" />
   <app-add-expense-button />
   <!-- R51 AC1 (v14.1): choose and order the cards. v16.7 (R72 AC5): on the phone it sits on the title row. -->

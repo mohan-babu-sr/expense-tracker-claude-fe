@@ -4,7 +4,7 @@
 @use 'sass:list';
 @use 'sass:map';
 @use '@angular/material' as mat;
-@use 'theme-colors' as theme; // v16.0: Mint / Ocean / Violet palettes + amber tertiary, generated (design §31.1)
+@use 'theme-colors' as theme; // v16.0: Mint / Lake / Plum palettes + amber tertiary, generated (design §31.1)
 @use 'variables' as v;
 @use 'mixins' as m;
 
@@ -16,18 +16,16 @@
   @return light-dark(#{list.nth($p, 1)}, #{list.nth($p, 2)});
 }
 
-/// The user's colour theme: the exact DESIGN.md accent on top of the generated Material palette (whose tone 40 / 80
-/// is close but not the same), plus the app's own accent tokens. Emitted on <html> (Mint) and per data-palette.
+/// The user's colour theme (v24.1, design §79.1): page, cards, text and accent, on top of the generated Material palette.
+/// Emitted on <html> (Mint) and per data-palette.
 @mixin accent($name) {
   $a: map.get(v.$palettes, $name);
-  --app-accent: light-dark(#{list.nth($a, 1)}, #{list.nth($a, 4)});
-  --app-on-accent: light-dark(#{list.nth($a, 2)}, #{list.nth($a, 5)});
-  --app-accent-soft: light-dark(#{list.nth($a, 3)}, #{list.nth($a, 6)});
-  --app-glow: color-mix(in srgb, var(--app-accent) 35%, transparent);
+  @each $key in map.keys($a) {
+    --app-#{$key}: #{pair($a, $key)};
+  }
   // v16.6: the other mode's accent — readable on an ink-filled toast (dark pill in light mode, light pill in dark).
-  --app-accent-inverse: light-dark(#{list.nth($a, 4)}, #{list.nth($a, 1)});
-  --mat-sys-primary: var(--app-accent);
-  --mat-sys-on-primary: var(--app-on-accent);
+  $accent: map.get($a, accent);
+  --app-accent-inverse: light-dark(#{list.nth($accent, 2)}, #{list.nth($accent, 1)});
 }
 
 /// mat.theme emits Material's own (tinted) text / surface / error colours — the Soft 2030 ones go on top. Used after
@@ -38,6 +36,28 @@
   --mat-sys-surface: var(--app-card);
   --mat-sys-background: var(--app-bg);
   --mat-sys-error: var(--app-over);
+  --mat-sys-on-background: var(--app-ink);
+  --mat-sys-primary: var(--app-accent);
+  --mat-sys-on-primary: var(--app-on-accent);
+  --mat-sys-inverse-primary: var(--app-accent-inverse);
+  --mat-sys-surface-tint: var(--app-accent);
+  --mat-sys-secondary: var(--app-accent);
+  --mat-sys-on-secondary: var(--app-on-accent);
+  @each $role in (primary, secondary) {
+    --mat-sys-#{$role}-container: var(--app-accent-soft);
+  }
+  --mat-sys-on-primary-container: var(--app-accent);
+  --mat-sys-on-secondary-container: var(--app-ink);
+  // v24.1: Material's grey surfaces and lines take the theme's colour too.
+  --mat-sys-surface-container-lowest: var(--app-card);
+  --mat-sys-surface-container: var(--app-card);
+  --mat-sys-surface-container-high: var(--app-card-muted);
+  --mat-sys-surface-container-highest: var(--app-card-muted);
+  --mat-sys-surface-variant: color-mix(in srgb, var(--app-ink) 10%, var(--app-card)); // the track of a switch that is off
+  --mat-sys-outline-variant: color-mix(in srgb, var(--app-ink) 22%, var(--app-card));
+  --mat-sys-outline: color-mix(in srgb, var(--app-ink) 58%, var(--app-card));
+  --app-line: color-mix(in srgb, var(--app-ink) 12%, transparent);
+  --app-glow: color-mix(in srgb, var(--app-accent) 35%, transparent);
 }
 
 // ---------------------------------------------------------------------------
@@ -118,14 +138,6 @@ html {
   @include accent('mint');
   @include soft-2030-roles;
 
-  // v16.0 "Soft 2030" neutrals (DESIGN.md §2.1) — the same in every colour theme. light-dark() picks the half that
-  // matches color-scheme.
-  --app-bg: #{pair(v.$neutrals, bg)};
-  --app-card: #{pair(v.$neutrals, card)};
-  --app-card-muted: #{pair(v.$neutrals, card-muted)};
-  --app-ink: #{pair(v.$neutrals, ink)};
-  --app-muted: #{pair(v.$neutrals, muted)};
-  --app-line: #{pair(v.$neutrals, line)};
   // Status (DESIGN.md §2.3) — fixed in every colour theme; always with a word or an icon (NFR5).
   @each $name, $c in v.$status {
     --app-#{$name}: light-dark(#{list.nth($c, 1)}, #{list.nth($c, 3)});
@@ -139,7 +151,7 @@ html {
   // v11 (R39 AC6, design §20.2): hero cards (dashboard total, Plan → Savings). M3's dark primary is a pale lavender,
   // so in dark mode the hero uses primary-container — still a deep indigo — with its matching text colour.
   --app-hero: light-dark(var(--mat-sys-primary), var(--mat-sys-primary-container));
-  --app-on-hero: light-dark(var(--mat-sys-on-primary), var(--mat-sys-on-primary-container));
+  --app-on-hero: light-dark(var(--app-on-accent), var(--app-ink));
   // v18.1 (R86, design §46): the shared month note's "paper" — a soft tint of the theme's accent. A private note is a card.
   --app-note: light-dark(
     color-mix(in srgb, var(--app-accent) 11%, var(--app-card)),
@@ -235,9 +247,7 @@ html {
       background-color: transparent,
       divider-color: transparent,
       text-color: var(--mat-sys-on-surface-variant),
-      // Dark: a raised card is too close to the track, so the selected option uses the secondary container.
-      selected-state-background-color:
-        light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-secondary-container)),
+      selected-state-background-color: transparent, // .sliding-pill
       selected-state-text-color: light-dark(var(--mat-sys-on-surface), var(--mat-sys-on-secondary-container)),
     )
   );
@@ -309,43 +319,12 @@ html {
   --category-on-color: var(--mat-sys-on-primary-fixed);
 }
 
-// v16.0 (R65 AC3, design §31.3): the colour theme from Settings › App & display › Colour → <html data-palette>
+// v16.0 (R65 AC3, design §31.3): the colour theme from Settings › Look & feel › Colour → <html data-palette>
 // (set before the first paint by theme-init.js, then by SettingsService). Mint = no attribute.
-// The three palettes share their tertiary, neutral and error seeds (_theme-colors.scss), so only the primary and
-// secondary roles differ: just those are emitted again (a full mat.theme per palette re-sent all 84 colour tokens,
-// +9 kB). Tones = what mat.theme itself uses for each role (light, dark) — checked against its output 2026-12-14.
-$_roles: (
-  primary: (primary, 40, 80),
-  on-primary: (primary, 100, 20),
-  primary-container: (primary, 90, 30),
-  on-primary-container: (primary, 30, 90),
-  primary-fixed: (primary, 90, 90),
-  primary-fixed-dim: (primary, 80, 80),
-  on-primary-fixed: (primary, 10, 10),
-  on-primary-fixed-variant: (primary, 30, 30),
-  inverse-primary: (primary, 80, 40),
-  surface-tint: (primary, 40, 80),
-  secondary: (secondary, 40, 80),
-  on-secondary: (secondary, 100, 20),
-  secondary-container: (secondary, 90, 30),
-  on-secondary-container: (secondary, 30, 90),
-  secondary-fixed: (secondary, 90, 90),
-  secondary-fixed-dim: (secondary, 80, 80),
-  on-secondary-fixed: (secondary, 10, 10),
-  on-secondary-fixed-variant: (secondary, 30, 30),
-);
-
-@each $name in ('ocean', 'violet') {
+// v24.1: only our own colours change; Material's roles read them (soft-2030-roles).
+@each $name in ('lake', 'plum') {
   html[data-palette='#{$name}'] {
-    $palette: map.get(theme.$palettes, $name, primary); // primary tones + secondary (etc.) as nested maps
-    @each $role, $spec in $_roles {
-      $tones: $palette;
-      @if list.nth($spec, 1) == secondary {
-        $tones: map.get($palette, secondary);
-      }
-      --mat-sys-#{$role}: light-dark(#{map.get($tones, list.nth($spec, 2))}, #{map.get($tones, list.nth($spec, 3))});
-    }
-    @include accent($name); // the exact accent on top (primary / on-primary)
+    @include accent($name);
   }
 }
 
@@ -518,16 +497,77 @@ canvas {
   border: 0;
   background: v.$surface-muted;
   gap: 2px;
+  position: relative;
 }
 
 .mat-button-toggle-group-appearance-standard .mat-button-toggle {
+  position: relative; // over the pill
   border-radius: v.$radius-pill;
   overflow: hidden;
 }
 
 .mat-button-toggle-group-appearance-standard .mat-button-toggle-checked {
-  box-shadow: v.$shadow-card;
   font-weight: 700;
+}
+
+// v24.1 (R120 AC16): the raised pill under the chosen tab (shared/directives/sliding-pill). It moves, so it is one element of its own.
+.sliding-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: v.$radius-pill;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-card;
+  transform-origin: left;
+  pointer-events: none;
+
+  // Dark: a raised card is too close to the track.
+  .mat-button-toggle-group > & {
+    background: light-dark(var(--app-card), var(--app-accent-soft));
+  }
+}
+
+// v24.1 (R120 AC14, AC18, design §79.6): changing pages. The names exist only while it runs (PageMotion).
+html[data-moving] {
+  view-transition-name: none;
+
+  .shell__body {
+    view-transition-name: page;
+  }
+
+  .bottom-nav {
+    view-transition-name: bottom-bar;
+  }
+}
+
+html[data-moving='card'] :is(.trip__hero, .trip-card--moving) {
+  view-transition-name: hero;
+}
+
+::view-transition {
+  pointer-events: none; // a tap right after works
+}
+
+::view-transition-old(page),
+::view-transition-new(page) {
+  animation-duration: 140ms;
+}
+
+::view-transition-group(hero),
+::view-transition-old(hero),
+::view-transition-new(hero) {
+  animation-duration: 300ms;
+  animation-timing-function: #{v.$motion-easing};
+}
+
+::view-transition-group(bottom-bar),
+::view-transition-new(bottom-bar) {
+  animation: none;
+}
+
+::view-transition-old(bottom-bar) {
+  display: none;
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { PageMotion } from '../../../core/services/page-motion.service';
 import { Label } from '../../../shared/models';
 import { tripDates, tripWhen } from '../../../shared/utils/trips';
 
@@ -12,6 +13,7 @@ import { tripDates, tripWhen } from '../../../shared/utils/trips';
 })
 export class TripCard {
   readonly label = input.required<Label>();
+  protected readonly moving = inject(PageMotion).trip;
   protected readonly trip = computed(() => this.label().trip!);
   protected readonly dates = computed(() => tripDates(this.trip()));
   protected readonly when = computed(() => tripWhen(this.trip()));

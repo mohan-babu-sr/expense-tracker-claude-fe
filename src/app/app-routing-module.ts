@@ -1,7 +1,8 @@
-import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { NgModule, inject } from '@angular/core';
+import { RouterModule, Routes, provideRouter, withViewTransitions } from '@angular/router';
 import { adminGuard, landingGuard, memberGuard, signedInGuard, startPage } from './core/guards/auth.guards';
 import { loadHome } from './core/home-code';
+import { PageMotion } from './core/services/page-motion.service';
 
 /**
  * Lazy routes (design §5, NFR1): each feature's code is downloaded the first time you open it.
@@ -44,7 +45,7 @@ const routes: Routes = [
   },
   {
     path: 'categories',
-    title: 'Categories · ExpenseTracker',
+    title: 'Categories & labels · ExpenseTracker',
     canMatch: [memberGuard],
     loadChildren: () => import('./features/categories/categories-module').then((m) => m.CategoriesModule),
   },
@@ -114,7 +115,9 @@ const routes: Routes = [
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes)],
+  imports: [RouterModule],
+  // v24.1 (R120 AC14): pages change with the browser's view transitions; an older browser changes them as before.
+  providers: [provideRouter(routes, withViewTransitions({ onViewTransitionCreated: (info) => inject(PageMotion).start(info) }))],
   exports: [RouterModule],
 })
 export class AppRoutingModule {}

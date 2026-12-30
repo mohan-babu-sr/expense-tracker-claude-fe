@@ -11,7 +11,7 @@
     <strong class="sum__total" data-testid="add-several-total">{{ totalText() }}</strong>
   </p>
 } @else {
-  <app-page-header title="Add several">
+  <app-page-header title="Add several" [slim]="false">
     <a mat-button routerLink="/expenses"><mat-icon>arrow_back</mat-icon>Expenses</a>
   </app-page-header>
 }

@@ -16,7 +16,10 @@
     }
   </mat-sidenav>
 
-  <mat-sidenav-content class="shell__body">
+  <mat-sidenav-content class="shell__body" [class.shell__body--slim]="!!slim.page()">
+    @if (!bare()) {
+      <app-slim-bar (top)="toTop($event)" />
+    }
     <!-- R35 AC1: pull-to-refresh indicator (installed app). Follows the finger; spins while refreshing. -->
     @if (pull() > 0) {
       <div

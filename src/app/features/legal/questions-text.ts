@@ -18,7 +18,7 @@ export const QUESTIONS: LegalText = {
       title: 'I forgot my PIN',
       summary: 'On the sign-in page tap “Forgot PIN?” — we email you a code, then you choose a new PIN.',
       full: [
-        'This works when your account has an email: add one in Settings › Profile & sign-in › Email for PIN reset.',
+        'This works when your account has an email: add one in Settings › Your account › Email for PIN reset.',
         'You can also sign in with your email and a code instead of the PIN. No email on your account? Write to {email} from any address. We set a new PIN only after the owner of your group confirms that it is you (if you are the owner: another member).',
         'A new PIN signs out every other device and stops its notifications.',
       ],
@@ -26,7 +26,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'face-id-new-phone',
       title: 'How do I use Face ID on a new phone?',
-      summary: 'Face ID is set up on each phone. On the new one, sign in with your PIN and add it in Settings › Profile & sign-in › Face ID devices.',
+      summary: 'Face ID is set up on each phone. On the new one, sign in with your PIN and add it in Settings › Your account › Face ID.',
       full: [
         'Your face or fingerprint never leaves the phone — the app only keeps a key for each device. In the same list you can remove your old phone.',
       ],
@@ -34,7 +34,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'lost-phone',
       title: 'I lost my phone. How do I sign it out?',
-      summary: 'On another phone or computer, open Settings › Profile & sign-in › Sign out of all devices.',
+      summary: 'On another phone or computer, open Settings › Your account › Sign out of all devices.',
       full: ['Every phone and computer is signed out, this one too. Then remove the lost phone from Face ID devices, and change your PIN if someone may know it.'],
     },
     {
@@ -53,12 +53,12 @@ export const QUESTIONS: LegalText = {
       id: 'join',
       title: 'How do I join my family’s group?',
       summary: 'Ask a member for the group code. Create an account, choose to join a group and enter the code.',
-      full: ['Members find the code — and Share invite — in Settings › Members & invites. After you send the request, you wait until someone approves it.'],
+      full: ['Members find the code — and Share invite — in Settings › Members & group. After you send the request, you wait until someone approves it.'],
     },
     {
       id: 'who-approves',
       title: 'Who approves my request?',
-      summary: 'Any member of the group, in Settings › Members & invites › Waiting to join.',
+      summary: 'Any member of the group, in Settings › Members & group › Waiting to join.',
       full: [
         'You get an email with the answer. While you wait you can change the group code or cancel the request. If nobody answers, write to {email}.',
       ],
@@ -66,7 +66,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'change-group',
       title: 'How do I move to another group?',
-      summary: 'Leave this one in Settings › Members & invites › Leave group, then join with the new code or start a group.',
+      summary: 'Leave this one in Settings › Members & group › Leave group, then join with the new code or start a group.',
       full: [
         'What you entered stays in the old group under your name, and your private notes there are deleted. Your account, PIN and Face ID stay. If you are the last member, leaving deletes that group and everything in it.',
       ],
@@ -94,7 +94,7 @@ export const QUESTIONS: LegalText = {
       summary: 'On Home: what you have left this month, divided by the days left (today included).',
       full: [
         'You see it once the owner has set a monthly limit for you (Budgets).',
-        'Choose how upcoming payments change it in Settings › Money & alerts › Safe to spend. It is only for you — others choose their own. Payments in the not-counted category are left out, and bills that are in Plan › Regular too: those are set aside already.',
+        'Choose how upcoming payments change it in Settings › Money & expenses › Safe to spend. It is only for you — others choose their own. Payments in the not-counted category are left out, and bills that are in Plan › Regular too: those are set aside already.',
       ],
     },
     {
@@ -109,7 +109,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'changes',
       title: 'Who changed or deleted something?',
-      summary: 'Settings › Changes, or the clock button on Budgets and Plan. Everyone in the group can see it.',
+      summary: 'Settings › Members & group › Changes, or the clock button on Budgets and Plan. Everyone in the group can see it.',
       full: [
         'It lists limits, budgets, transfers, savings, income, trips, regular and upcoming payments, and expenses that were changed, deleted or added in someone else’s name. A deleted entry shows what it said.',
         'Nobody can edit the list. Entries are kept for 12 months. Salaries appear without the amount.',
@@ -145,14 +145,14 @@ export const QUESTIONS: LegalText = {
       id: 'not-counted',
       title: 'What is the not-counted category?',
       summary: 'One category for money that wasn’t yours — like cash from parents. Its expenses stay in your list but not in the totals.',
-      full: ['The group owner chooses it in Settings › Members & invites › Not-counted category.'],
+      full: ['The group owner chooses it in Settings › Money & expenses › Not-counted category.'],
     },
     {
       id: 'old-notifications',
       title: 'Where do I see old notifications?',
       summary: 'Tap the bell at the top of any page. It lists what your phone got in the last 90 days; join requests, transfers and expenses added in your name are there even without phone notifications.',
       full: [
-        'A notification stays unread until you tap it, or tap Mark all read. The list fills once phone notifications are on: Settings › Money & alerts › Notifications.',
+        'A notification stays unread until you tap it, or tap Mark all read. The list fills once phone notifications are on: Settings › Notifications.',
       ],
     },
 
@@ -175,7 +175,7 @@ export const QUESTIONS: LegalText = {
     {
       id: 'delete-account',
       title: 'How do I delete my account?',
-      summary: 'Settings › Privacy & data › Delete my account. The sheet tells you what goes and what stays before anything happens.',
+      summary: 'Settings › Your account › Delete my account. The sheet tells you what goes and what stays before anything happens.',
       full: [
         'Your account, sign-in and private notes go. The expenses you paid and your transfers stay in the group as “Former member”, so its months still add up. If you are the only member, the whole group is deleted.',
       ],

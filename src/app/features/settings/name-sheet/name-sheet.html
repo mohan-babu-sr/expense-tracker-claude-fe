@@ -1,0 +1,6 @@
+<app-form-sheet [formTitle]="data.title" [form]="form" [popup]="popup" saveLabel="Save" (save)="save()">
+  @if (data.note) {
+    <p formTop class="ftext">{{ data.note }}</p>
+  }
+  <app-form-text-row label="Name" icon="badge" placeholder="" [autocomplete]="data.autocomplete ?? 'off'" [max]="40" [control]="form.controls.name" [error]="error()" />
+</app-form-sheet>
