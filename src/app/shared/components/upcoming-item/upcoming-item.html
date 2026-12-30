@@ -7,7 +7,10 @@
       @if (isDone()) {
         {{ doneText() }}
       } @else {
-        <!-- the days left come first: a narrow phone cuts the end off -->
+        <!-- the icon and the days left come first: a narrow phone cuts the end off -->
+        @if (repeatText()) {
+          <mat-icon class="upcoming-item__repeat" aria-hidden="true">event_repeat</mat-icon>
+        }
         <span class="upcoming-item__due" [class]="'upcoming-item__due--' + level()">{{ item().dueDate | daysLeft }}</span>
         · {{ dueText() }}
         @if (repeatText(); as r) {

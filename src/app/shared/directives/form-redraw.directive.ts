@@ -8,16 +8,18 @@ import { AbstractControl } from '@angular/forms';
  * status or touched state changes.
  */
 // eslint-disable-next-line @angular-eslint/directive-selector -- it must sit on Angular's own form bindings
-@Directive({ selector: '[formGroup],[formControl]', standalone: false })
+@Directive({ selector: '[formGroup],[formControl],app-form-sheet[form],app-form-page[form]', standalone: false })
 export class FormRedrawDirective {
   // The same bindings as Angular's own form directives, read here as well.
   readonly formGroup = input<AbstractControl | null>(null);
   readonly formControl = input<AbstractControl | null>(null);
+  /** The shells of v24.0 take the form as `form`. */
+  readonly form = input<AbstractControl | undefined>();
 
   constructor() {
     const view = inject(ChangeDetectorRef);
     effect((onCleanup) => {
-      const events = (this.formGroup() ?? this.formControl())?.events.subscribe(() => view.markForCheck());
+      const events = (this.formGroup() ?? this.formControl() ?? this.form())?.events.subscribe(() => view.markForCheck());
       onCleanup(() => events?.unsubscribe());
     });
   }

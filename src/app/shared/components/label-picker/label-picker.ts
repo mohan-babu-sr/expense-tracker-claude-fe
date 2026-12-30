@@ -41,7 +41,7 @@ export class LabelPicker {
   private readonly service = inject(LabelService);
   private readonly dialogRef = inject<MatDialogRef<LabelPicker, LabelPickerResult>>(MatDialogRef, { optional: true });
   private readonly sheetRef = inject<MatBottomSheetRef<LabelPicker, LabelPickerResult>>(MatBottomSheetRef, { optional: true });
-  private readonly data = (inject(MAT_DIALOG_DATA, { optional: true }) ?? inject(MAT_BOTTOM_SHEET_DATA)) as LabelPickerData;
+  private readonly data = (inject(MAT_DIALOG_DATA, { optional: true }) ?? inject(MAT_BOTTOM_SHEET_DATA, { optional: true }) ?? { all: [] }) as LabelPickerData;
 
   protected readonly max = LABELS_PER_EXPENSE;
   protected readonly dates = tripDates;

@@ -61,6 +61,15 @@
   font: var(--mat-sys-body-small);
 }
 
+// v23.2 (R117 AC4): seen also where the word after it is cut off.
+.upcoming-item__repeat {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
 // Words carry the meaning; the colour only helps (NFR5).
 .upcoming-item__due--soon {
   color: v.$budget-warning;

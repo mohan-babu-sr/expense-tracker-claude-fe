@@ -1,0 +1,27 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.note {
+  box-sizing: border-box;
+  width: 100%;
+  padding: v.$space-3 v.$space-4;
+  border: 2px solid var(--app-accent);
+  border-radius: 18px;
+  outline: none;
+  background: v.$surface-card;
+  color: var(--app-ink);
+  font: var(--mat-sys-body-large);
+  resize: none;
+  @include m.no-focus-zoom;
+}
+
+.note__count {
+  margin: 0;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+  text-align: end;
+}

@@ -1,35 +1,36 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { CategoryAmount, CategoryMemberAmount, MemberBudget } from '../../../shared/models';
 import { GroupService } from '../../../core/services/group.service';
-import { memberColorIndex } from '../../../shared/utils/member-color';
-import { formatInr } from '../chart-utils';
+import { AuthService } from '../../../core/services/auth.service';
+import { BudgetStatus, Category, CategoryAmount, CategoryMemberAmount, MemberBudget } from '../../../shared/models';
+import { FORMER_MEMBER } from '../../../shared/utils/former-member';
+import { memberColorIndex, memberColorKey } from '../../../shared/utils/member-color';
 
-/** v17.0 (R75 AC3): bars shown before "n more categories". */
-const BARS_SHOWN = 5;
+/** Rows before "2 more", and lines inside an opened person. */
+const ROWS_SHOWN = 5;
+const SPLIT_SHOWN = 5;
 
-export interface MemberSlice {
-  userId: string;
+export type SpentBy = 'category' | 'member';
+/** The Expenses filter a row leads to. */
+export type SpentLink = { category: string } | { member: string };
+
+interface Row {
+  key: string;
   name: string;
   amount: number;
-  /** Share of the category, 0–100 (segment width inside the bar). */
-  pct: number;
-  colour: number;
-}
-
-export interface MemberRow {
-  categoryId: string | null;
-  name: string;
-  amount: number;
-  /** Bar length vs the largest category, 0–100 — rows compare with each other. */
-  scale: number;
-  slices: MemberSlice[];
+  category: Category | null;
+  userId: string | null;
+  /** For the avatar's letters, also when the row says "You". */
+  person: string;
+  colour: string;
+  /** Rupees over the category's budget. */
+  over: number;
+  split: { name: string; amount: number }[];
+  link: SpentLink | null;
 }
 
 /**
- * "By category" for the selected month.
- * - All (v17.0, R75 AC3): sorted bars in each category's own colour — easier to compare than the old doughnut;
- *   the top 5, then "n more categories". Each row is a button that opens Expenses (R36 AC2).
- * - By member (R36 AC3): one CSS stacked bar per category, split by who spent it; names + amounts as text.
+ * "Spent by" (R118 AC5, v23.3; R36 AC2–AC3): the month by category or by member, largest first. A tap opens the row: who spent
+ * it, or on what; from there to Expenses with that filter.
  */
 @Component({
   selector: 'app-category-chart',
@@ -41,82 +42,97 @@ export class CategoryChart {
   readonly data = input.required<CategoryAmount[]>();
   readonly byMember = input<CategoryMemberAmount[]>([]);
   readonly members = input<MemberBudget[]>([]);
-  /** Category id tapped (slice, legend item or member bar) → the page opens Expenses (R36 AC2). */
-  readonly openCategory = output<string>();
+  readonly overBudget = input<BudgetStatus[]>([]);
+  readonly show = output<SpentLink>();
 
-  /** v11 (R41 AC1): colour = place in the group's A–Z list — the same as the member's avatar everywhere. */
   private readonly group = inject(GroupService);
-  private readonly groupIds = computed(() => this.group.members().map((m) => m.id));
+  private readonly me = inject(AuthService).userMe;
 
-  protected readonly view = signal<'all' | 'member'>('all');
-  /** A split by member only means something with two or more members. */
+  protected readonly tabs: readonly { value: SpentBy; label: string }[] = [
+    { value: 'category', label: 'Category' },
+    { value: 'member', label: 'Member' },
+  ];
+  private readonly picked = signal<SpentBy>('category');
+  /** By member only means something with two or more people. */
   protected readonly canSplit = computed(() => this.members().length > 1 && this.data().length > 0);
-  protected readonly showMembers = computed(() => this.canSplit() && this.view() === 'member');
+  protected readonly by = computed<SpentBy>(() => (this.canSplit() ? this.picked() : 'category'));
+  protected readonly opened = signal('');
+  protected readonly all = signal(false);
 
-  protected readonly total = computed(() => this.data().reduce((s, d) => s + d.amount, 0));
+  private readonly total = computed(() => this.data().reduce((sum, d) => sum + d.amount, 0));
 
-  /** Members in a fixed order (as the API lists them) so each keeps one colour; former members last. */
-  protected readonly legend = computed(() => {
-    const known = this.members().map((m) => ({ userId: m.user.id, name: m.user.name, colour: memberColorIndex(m.user.id, this.groupIds()) }));
-    const spenders = new Set(this.byMember().map((r) => r.userId));
-    const list = known.filter((m) => spenders.has(m.userId));
-    if ([...spenders].some((id) => !known.some((m) => m.userId === id))) {
-      list.push({ userId: '', name: 'Former member', colour: -1 });
-    }
-    return list;
+  /** Who spent: a person in this month's list, else "Former member" (one row for all of them). */
+  private readonly names = computed(() => {
+    const me = this.me()?.user.id;
+    return new Map(this.members().map((m) => [m.user.id, m.user.id === me ? 'You' : m.user.name]));
   });
 
-  protected readonly memberRows = computed<MemberRow[]>(() => {
-    const names = new Map(this.members().map((m) => [m.user.id, { name: m.user.name, colour: memberColorIndex(m.user.id, this.groupIds()) }]));
-    const max = Math.max(...this.data().map((d) => d.amount), 0);
-    return this.data().map((d) => {
-      const id = d.category?.id ?? null;
-      // Removed members' rows are merged into one "Former member" slice.
-      const byUser = new Map<string, MemberSlice>();
-      for (const r of this.byMember()) {
-        if (r.categoryId !== id) continue;
-        const who = names.get(r.userId);
-        const key = who ? r.userId : '';
-        const slice = byUser.get(key) ?? {
-          userId: key,
-          name: who?.name ?? 'Former member',
-          amount: 0,
-          pct: 0,
-          colour: who?.colour ?? -1,
-        };
-        slice.amount += r.amount;
-        byUser.set(key, slice);
-      }
-      const slices = [...byUser.values()]
-        .map((s) => ({ ...s, amount: Math.round(s.amount * 100) / 100, pct: d.amount ? (s.amount / d.amount) * 100 : 0 }))
-        .sort((a, b) => b.amount - a.amount);
-      return { categoryId: id, name: d.category?.name ?? 'Uncategorised', amount: d.amount, scale: max ? (d.amount / max) * 100 : 0, slices };
+  private readonly categoryRows = computed<Row[]>(() => {
+    const over = new Map(this.overBudget().map((b) => [b.category?.id, b.spent - b.budget]));
+    return this.data().map(({ category, amount }) => {
+      const id = category?.id ?? null;
+      const split = this.sum(this.byMember().filter((r) => r.categoryId === id), (r) => this.names().get(r.userId) ?? FORMER_MEMBER);
+      return {
+        key: `c-${id}`,
+        name: category?.name ?? 'Uncategorised',
+        amount,
+        category,
+        userId: null,
+        person: '',
+        colour: category?.color ?? 'var(--app-muted)',
+        over: (id && over.get(id)) || 0,
+        split: this.canSplit() ? split : [],
+        link: id ? { category: id } : null,
+      };
     });
   });
 
-  /** Largest first (R75 AC3). */
-  private readonly sorted = computed(() => [...this.data()].sort((a, b) => b.amount - a.amount));
-  private readonly max = computed(() => this.sorted()[0]?.amount ?? 0);
-  protected readonly showAll = signal(false);
-  protected readonly shownBars = computed(() => (this.showAll() ? this.sorted() : this.sorted().slice(0, BARS_SHOWN)));
-  protected readonly moreCount = computed(() => Math.max(0, this.sorted().length - BARS_SHOWN));
+  private readonly memberRows = computed<Row[]>(() => {
+    const ids = this.group.members().map((m) => m.id);
+    const categories = new Map(this.data().map((d) => [d.category?.id, d.category?.name]));
+    const people = new Map<string, CategoryMemberAmount[]>();
+    for (const r of this.byMember()) {
+      const id = this.names().has(r.userId) ? r.userId : '';
+      people.set(id, [...(people.get(id) ?? []), r]);
+    }
+    return [...people].map(([id, rows]) => ({
+      key: `m-${id}`,
+      name: this.names().get(id) ?? FORMER_MEMBER,
+      amount: rows.reduce((sum, r) => sum + r.amount, 0),
+      category: null,
+      userId: id,
+      person: this.members().find((m) => m.user.id === id)?.user.name ?? FORMER_MEMBER,
+      colour: `var(--member-${memberColorKey(memberColorIndex(id, ids))})`,
+      over: 0,
+      split: this.sum(rows, (r) => categories.get(r.categoryId) ?? 'Uncategorised').slice(0, SPLIT_SHOWN),
+      link: id ? { member: id } : null,
+    }));
+  });
 
-  /** Bar length = share of the largest category (0–100). */
-  protected scale(amount: number): number {
-    return this.max() ? (amount / this.max()) * 100 : 0;
+  private readonly sorted = computed(() =>
+    [...(this.by() === 'category' ? this.categoryRows() : this.memberRows())].sort((a, b) => b.amount - a.amount),
+  );
+  protected readonly rows = computed(() => {
+    const top = this.sorted()[0]?.amount || 1;
+    const shown = this.all() ? this.sorted() : this.sorted().slice(0, ROWS_SHOWN);
+    return shown.map((r) => ({ ...r, width: (r.amount / top) * 100, pct: this.total() ? Math.round((r.amount / this.total()) * 100) : 0 }));
+  });
+  protected readonly more = computed(() => this.sorted().length - ROWS_SHOWN);
+
+  protected pick(by: SpentBy): void {
+    this.picked.set(by);
+    this.opened.set('');
+    this.all.set(false);
   }
 
-  protected percent(amount: number): number {
-    return this.total() ? Math.round((amount / this.total()) * 100) : 0;
+  protected toggle(key: string): void {
+    this.opened.update((open) => (open === key ? '' : key));
   }
 
-  protected open(categoryId: string | null | undefined): void {
-    if (categoryId) this.openCategory.emit(categoryId);
-  }
-
-  /** Screen-reader text for one member bar: "Food ₹1,200: Mohan ₹800, Abhi ₹400". */
-  protected rowLabel(row: MemberRow): string {
-    const parts = row.slices.map((s) => `${s.name} ${formatInr(s.amount)}`).join(', ');
-    return `${row.name} ${formatInr(row.amount)}: ${parts}. Show these expenses`;
+  /** Amounts added up per name, largest first. */
+  private sum(rows: CategoryMemberAmount[], name: (r: CategoryMemberAmount) => string): { name: string; amount: number }[] {
+    const sums = new Map<string, number>();
+    for (const r of rows) sums.set(name(r), (sums.get(name(r)) ?? 0) + r.amount);
+    return [...sums].map(([n, amount]) => ({ name: n, amount: Math.round(amount * 100) / 100 })).sort((a, b) => b.amount - a.amount);
   }
 }

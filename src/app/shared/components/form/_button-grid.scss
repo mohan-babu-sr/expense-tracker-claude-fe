@@ -1,0 +1,35 @@
+@use 'variables' as v;
+
+/// Months, days of a month: plain buttons in a grid; the chosen one has the accent.
+@mixin cell($height: 48px) {
+  height: $height;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--tile-fill, #{v.$surface-muted});
+  color: var(--app-ink);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: var(--app-accent-soft);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--app-accent);
+    background: var(--app-accent-soft);
+    font-weight: 800;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}

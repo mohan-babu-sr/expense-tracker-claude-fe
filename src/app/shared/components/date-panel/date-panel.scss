@@ -108,3 +108,14 @@
     height: 52px;
   }
 }
+
+// Only the calendar (a due date).
+.date-panel__row--one {
+  display: block;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.date-panel__actions--one {
+  grid-template-columns: 1fr;
+}

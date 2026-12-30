@@ -18,7 +18,7 @@ import { LimitFormResult, RemovedAmount } from '../limit-form';
 import { MemberLimitDialog } from '../member-limit-dialog/member-limit-dialog';
 import { categorySummary, overSubject } from '../category-summary';
 import { RefreshService } from '../../../core/services/refresh.service';
-import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { TransferSheet } from '../transfer-sheet/transfer-sheet';
 
 /**
@@ -41,7 +41,7 @@ export class BudgetsPage {
   private readonly budgetService = inject(BudgetService);
   private readonly categoryService = inject(CategoryService);
   private readonly auth = inject(AuthService);
-  private readonly popups = inject(ResponsiveDialogService);
+  private readonly forms = inject(FormWindow);
   private readonly dialog = inject(MatDialog);
   private readonly notification = inject(NotificationService);
 
@@ -155,7 +155,7 @@ export class BudgetsPage {
 
   /** Record a transfer, or change / delete an own one (R98 AC5). */
   protected openTransfer(transfer?: Transfer): void {
-    TransferSheet.open(this.popups, { month: this.month(), summary: this.summary()!, transfer }).subscribe(() => this.load());
+    TransferSheet.open(this.forms, { month: this.month(), summary: this.summary()!, transfer }).subscribe(() => this.load());
   }
 
   /** v19.8 (R106 AC8): both have left, so nobody else can take a wrong one away. Only deleting, no changing. */
@@ -194,7 +194,7 @@ export class BudgetsPage {
   }
 
   private showDialog(existing?: BudgetStatus): void {
-    BudgetDialog.open(this.popups, {
+    BudgetDialog.open(this.forms, {
       month: this.month(),
       existing,
       // R42 AC3 (v12): the not-counted category can't have a budget (its spending is never tracked).
@@ -207,7 +207,7 @@ export class BudgetsPage {
 
   /** Set / change / remove a member's limit (owner only). Reloads: the overall total changes too. */
   protected editLimit(member: MemberBudget): void {
-    MemberLimitDialog.open(this.popups, { month: this.month(), member, isMe: member.user.id === this.myId() }).subscribe((result) =>
+    MemberLimitDialog.open(this.forms, { month: this.month(), member, isMe: member.user.id === this.myId() }).subscribe((result) =>
       this.afterForm(result, 'Limit', (amount, month, months) => this.budgetService.setMemberLimit(member.user.id, amount, month, months)),
     );
   }

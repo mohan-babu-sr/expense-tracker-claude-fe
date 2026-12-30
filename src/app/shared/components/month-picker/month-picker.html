@@ -9,7 +9,14 @@
   >
     <mat-icon>chevron_left</mat-icon>
   </button>
-  <span class="month-picker__label" aria-live="polite">{{ month() ? (date() | date: 'MMM y') : emptyText() }}</span>
+  @if (choosable()) {
+    <button type="button" class="month-picker__label month-picker__name" aria-haspopup="dialog" (click)="choose.emit()">
+      <span aria-live="polite">{{ date() | date: 'MMM y' }}</span><span class="cdk-visually-hidden">, choose a month</span>
+      <mat-icon aria-hidden="true">expand_more</mat-icon>
+    </button>
+  } @else {
+    <span class="month-picker__label" aria-live="polite">{{ month() ? (date() | date: (wide() ? 'MMMM y' : 'MMM y')) : emptyText() }}</span>
+  }
   <button
     mat-icon-button
     type="button"

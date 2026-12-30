@@ -1,0 +1,121 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../../../../shared/components/form/page' as page;
+
+:host {
+  display: block;
+  min-width: 0;
+  @include page.layout;
+  @include page.chip;
+}
+
+section {
+  outline: none; // it only takes the focus when it opens
+}
+
+.ferror {
+  margin: 0;
+  color: var(--app-over);
+  font: var(--mat-sys-body-medium);
+}
+
+// Phone: over the list, the whole screen.
+.form--phone {
+  position: fixed !important;
+  inset: 0;
+  z-index: 5;
+  height: auto;
+
+  .form__title {
+    padding-inline: v.$space-1;
+  }
+
+  .form__more {
+    order: 2;
+  }
+}
+
+// Beside the list or inside it.
+.one {
+  display: flex;
+  flex-direction: column;
+  color: var(--app-ink);
+
+  .form__head {
+    display: flex;
+    align-items: center;
+  }
+
+  .form__title {
+    flex: 1;
+    padding: 0;
+  }
+
+  .form__close {
+    order: 1;
+    margin: 0 -12px 0 0;
+  }
+
+  .form__side {
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
+
+  .form__list {
+    padding: 0;
+    overflow: visible;
+
+    > :not(.form-row--open) {
+      flex: none;
+      min-height: 56px;
+    }
+
+    > .form-row--open {
+      min-height: 0;
+      margin: 4px -10px;
+      padding: 0 10px 12px;
+    }
+  }
+
+  .extras {
+    padding-top: v.$space-3;
+  }
+
+  .form__foot {
+    gap: v.$space-3;
+    padding: v.$space-4 0 0;
+
+    button:not(.form__more) {
+      height: 48px;
+    }
+  }
+
+  .form__primary {
+    --mat-button-tonal-container-color: var(--app-accent-soft);
+    --mat-button-tonal-label-text-color: var(--app-accent);
+  }
+}
+
+.one--panel {
+  @include m.card-surface;
+  padding: v.$space-4 20px 20px;
+
+  .form__primary {
+    flex: 1;
+  }
+}
+
+.one--inline {
+  padding: v.$space-3 v.$space-4 v.$space-4;
+  background: v.$surface-muted;
+  --tile-fill: #{v.$surface-card};
+
+  .form__list > .form-row--open {
+    background: color-mix(in srgb, var(--app-ink) 5%, v.$surface-muted);
+  }
+
+  .chip--on {
+    background: v.$surface-card;
+  }
+}

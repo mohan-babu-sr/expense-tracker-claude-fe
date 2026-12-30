@@ -1,4 +1,4 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, booleanAttribute, computed, input, model, output } from '@angular/core';
 import { addMonths, currentMonth, monthToDate } from '../../utils/date.utils';
 
 /**
@@ -14,6 +14,7 @@ import { addMonths, currentMonth, monthToDate } from '../../utils/date.utils';
   standalone: false,
   templateUrl: './month-picker.html',
   styleUrl: './month-picker.scss',
+  host: { '[class.wide]': 'wide()' },
 })
 export class MonthPicker {
   /** `YYYY-MM`. `model()` = an input that can also write back (two-way binding). */
@@ -23,6 +24,11 @@ export class MonthPicker {
 
   /** v22.0 (R114 AC6): shown for month '' = no month chosen; ‹ then starts at `max`. */
   readonly emptyText = input('');
+  /** v23.3 (R118 AC1): the month's name is a button (Home: the months of a year). */
+  readonly choosable = input(false);
+  readonly choose = output<void>();
+  /** v24.0: the whole width, no pill, the month's full name (Filters). */
+  readonly wide = input(false, { transform: booleanAttribute });
 
   protected readonly date = computed(() => monthToDate(this.month() || this.max()));
   // 'YYYY-MM' strings compare correctly as text.

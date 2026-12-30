@@ -1,19 +1,18 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
-import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
+import { AMOUNT_WORDS, formPopup, popupData } from '../../../shared/components/form/form-popup';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { EXTRA_INCOME_SOURCES } from '../../../shared/constants';
 import { ExtraIncomeSource, Savings } from '../../../shared/models';
-import { monthToDate, toIsoDate } from '../../../shared/utils/date.utils';
-import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
+import { rupees } from '../../../shared/utils/amount-text';
+import { dayLabel, todayIso } from '../../../shared/utils/date.utils';
+import { amountOf, amountSum } from '../../../shared/utils/expense-validators';
 import { saveOnce } from '../../../shared/utils/save-once';
-import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
 export interface ExtraIncomeDialogData {
   /** 'YYYY-MM' — the earliest month allowed (R20 AC1: no "opening balance" before the plan). */
@@ -21,94 +20,63 @@ export interface ExtraIncomeDialogData {
 }
 
 /**
- * Add money that isn't salary — parents, bonus, gift, other (R20 AC1). It goes straight into overall savings and
+ * Add money that isn't salary — parents, bonus, gift, other (R20 AC1; v24.0 look: R119). It goes straight into overall savings and
  * leaves the month's salary/planned/actual numbers alone (R20 AC2). Closes with the updated savings.
  */
 @Component({
   selector: 'app-extra-income-dialog',
   standalone: false,
   templateUrl: './extra-income-dialog.html',
-  styleUrl: './extra-income-dialog.scss',
 })
 export class ExtraIncomeDialog {
-  protected readonly data = inject<ExtraIncomeDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<ExtraIncomeDialog, Savings>>(MatDialogRef);
+  protected readonly from = `${popupData<ExtraIncomeDialogData>().planStartMonth}-01`;
+  protected readonly popup = formPopup<Savings>();
+  private readonly once = saveOnce();
   private readonly planService = inject(PlanService);
   private readonly notification = inject(NotificationService);
-
-  protected readonly sources = EXTRA_INCOME_SOURCES;
-  protected readonly busy = signal(false);
-  private readonly lock = lockWhileSaving(this.busy);
-  private readonly once = saveOnce();
-  protected readonly today = new Date();
-  protected readonly minDate = monthToDate(this.data.planStartMonth);
+  protected readonly sources = EXTRA_INCOME_SOURCES.map((s) => ({ ...s, id: s.value }));
 
   protected readonly form = inject(FormBuilder).group({
-    amount: [null as number | null, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
-    date: [new Date(), Validators.required],
+    amount: ['', amountSum],
+    date: [todayIso(), Validators.required],
     source: [null as ExtraIncomeSource | null, Validators.required],
     note: ['', Validators.maxLength(100)],
   });
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly date = computed(() => dayLabel(this.value().date!));
+  protected readonly saveLabel = computed(() => {
+    const amount = amountOf(this.value().amount);
+    return amount === null ? 'Add to savings' : `Add ${rupees(amount)} to savings`;
+  });
 
-  static open(dialog: MatDialog, data: ExtraIncomeDialogData): Observable<Savings | undefined> {
-    return dialog
-      .open<ExtraIncomeDialog, ExtraIncomeDialogData, Savings>(ExtraIncomeDialog, {
-        data,
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        autoFocus: 'first-tabbable',
-      })
-      .afterClosed();
+  static open(forms: FormWindow, data: ExtraIncomeDialogData): Observable<Savings | undefined> {
+    return forms.open<ExtraIncomeDialog, ExtraIncomeDialogData, Savings>(ExtraIncomeDialog, { data, label: 'Add extra income', start: 'amount' });
   }
 
   protected error(field: keyof typeof this.form.controls): string {
-    const e = this.form.controls[field].errors;
-    if (!e) return '';
-    if (e['server']) return e['server'];
-    switch (field) {
-      case 'amount':
-        if (e['required']) return 'Amount is required';
-        if (e['min']) return 'Amount must be greater than 0';
-        if (e['decimals']) return 'Use at most 2 decimals (paise)';
-        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
-        return 'Enter a valid amount';
-      case 'date':
-        if (e['matDatepickerMax']) return 'Date cannot be in the future';
-        if (e['matDatepickerMin']) return 'Pick a date from the plan start month on';
-        if (e['matDatepickerParse']) return 'Enter a date as dd/mm/yyyy';
-        return 'Date is required';
-      case 'source':
-        return 'Pick a source';
-      case 'note':
-        return 'At most 100 characters';
-      default:
-        return 'Invalid value';
-    }
+    const words = { amount: AMOUNT_WORDS, date: { else: 'Choose a day' }, source: { else: 'Choose where it is from' }, note: { else: 'At most 100 characters' } };
+    return this.popup.error(this.form.controls[field], words[field]);
+  }
+
+  protected setSource(id: string): void {
+    this.form.controls.source.setValue(id as ExtraIncomeSource);
   }
 
   protected save(): void {
-    if (this.form.invalid || this.busy()) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    if (!this.popup.check(this.form)) return;
     const v = this.form.getRawValue();
-    this.busy.set(true);
-    this.planService
-      .addExtraIncome(
-        { amount: Number(v.amount), date: toIsoDate(v.date!), source: v.source!, note: v.note?.trim() || null },
+    this.popup.send(
+      this.planService.addExtraIncome(
+        { amount: amountOf(v.amount)!, date: v.date!, source: v.source!, note: v.note?.trim() || null },
         this.once.id,
         skipErrorSnackbar(),
-      )
-      .subscribe({
-        next: (savings) => {
-          this.notification.success('Added to savings');
-          this.dialogRef.close(savings);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.busy.set(false);
-          if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
-          this.once.failed(err);
-        },
-      });
+      ),
+      this.form,
+      (savings) => {
+        this.notification.success('Added to savings');
+        this.popup.finish(savings);
+      },
+      (err) => this.once.failed(err),
+    );
   }
 }

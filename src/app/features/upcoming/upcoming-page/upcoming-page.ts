@@ -12,11 +12,11 @@ import { Upcoming } from '../../../shared/models';
 import { inrExact } from '../../../shared/utils/money';
 import { currentMonth, daysUntil, monthLabel } from '../../../shared/utils/date.utils';
 import { MarkDoneSheet } from '../mark-done-sheet/mark-done-sheet';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { UpcomingDialog } from '../upcoming-dialog/upcoming-dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { haptic } from '../../../shared/utils/motion';
-import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 interface UpcomingGroup {
   key: string;
@@ -43,9 +43,8 @@ export class UpcomingPage {
   private readonly upcomingService = inject(UpcomingService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
-  private readonly popups = inject(ResponsiveDialogService);
+  private readonly forms = inject(FormWindow);
   private readonly layout = inject(LayoutService);
-  private readonly fullScreen = this.layout.fullScreenForms; // R45 AC3
   private readonly expenseEvents = inject(ExpenseEventsService);
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
 
@@ -127,13 +126,13 @@ export class UpcomingPage {
   }
 
   protected add(): void {
-    UpcomingDialog.open(this.dialog, this.fullScreen())
+    UpcomingDialog.open(this.forms)
       .pipe(filter(Boolean))
       .subscribe(() => this.showOpen());
   }
 
   protected edit(item: Upcoming): void {
-    UpcomingDialog.open(this.dialog, this.fullScreen(), { item })
+    UpcomingDialog.open(this.forms, { item })
       .pipe(filter(Boolean))
       .subscribe((result) => (result === 'delete' ? this.remove(item) : this.load()));
   }
@@ -143,7 +142,7 @@ export class UpcomingPage {
    * Undo for 8 s, which also takes the expense and the next one back.
    */
   protected markDone(item: Upcoming): void {
-    MarkDoneSheet.open(this.popups, item)
+    MarkDoneSheet.open(this.forms, item)
       .pipe(
         filter(Boolean),
         tap(() => this.load()),

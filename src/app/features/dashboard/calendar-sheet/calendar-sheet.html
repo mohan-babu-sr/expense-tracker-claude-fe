@@ -1,0 +1,7 @@
+<div class="days">
+  <div class="days__head">
+    <h2 class="days__title" id="calendar-sheet-title">{{ title }}</h2>
+    <button mat-icon-button type="button" aria-label="Close" (click)="close()"><mat-icon>close</mat-icon></button>
+  </div>
+  <app-spend-calendar [month]="data.month" [byDay]="data.byDay" (openDay)="close($event)" />
+</div>

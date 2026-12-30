@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -11,7 +10,8 @@ import { everyLabel } from '../../../shared/constants';
 import { PlanMonth, RegularEntry } from '../../../shared/models';
 import { addMonths, currentMonth, daysUntil, monthLabel } from '../../../shared/utils/date.utils';
 import { celebrateOnce, haptic } from '../../../shared/utils/motion';
-import { RegularEntryDialog, RegularEntryDialogData } from '../regular-entry-dialog/regular-entry-dialog';
+import { FormWindow } from '../../../shared/components/form/form-window';
+import { RegularEntryDialog } from '../regular-entry-dialog/regular-entry-dialog';
 
 /**
  * Plan → Regular → "This month" (R18 AC3, R38 AC3; moved here from the Month view in v16.4, R69 AC3, design §31.11):
@@ -27,7 +27,7 @@ import { RegularEntryDialog, RegularEntryDialogData } from '../regular-entry-dia
 })
 export class RegularChecklist {
   private readonly planService = inject(PlanService);
-  private readonly dialog = inject(MatDialog);
+  private readonly forms = inject(FormWindow);
   private readonly auth = inject(AuthService);
 
   protected readonly celebrate = signal(false);
@@ -125,14 +125,7 @@ export class RegularChecklist {
 
   /** This month's amount only (R18 AC3) → totals change, so reload the month. */
   protected editAmount(entry: RegularEntry): void {
-    this.dialog
-      .open<RegularEntryDialog, RegularEntryDialogData, RegularEntry>(RegularEntryDialog, {
-        data: { entry, monthLabel: monthLabel(this.month()) },
-        width: '440px',
-        maxWidth: 'calc(100vw - 32px)',
-        autoFocus: 'input',
-      })
-      .afterClosed()
+    RegularEntryDialog.open(this.forms, entry)
       .pipe(filter(Boolean))
       .subscribe(() => this.load());
   }

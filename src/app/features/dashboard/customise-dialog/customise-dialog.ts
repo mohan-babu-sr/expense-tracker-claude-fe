@@ -35,10 +35,6 @@ export class CustomiseDialog {
     return cardById(id)?.label ?? id;
   }
 
-  protected icon(id: string): string {
-    return cardById(id)?.icon ?? 'dashboard';
-  }
-
   /** ↑ / ↓ on a row's handle. */
   protected move(event: Event, id: string, delta: -1 | 1): void {
     event.preventDefault(); // no page / sheet scroll

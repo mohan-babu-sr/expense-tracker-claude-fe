@@ -1,20 +1,20 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
-import { MatSelect } from '@angular/material/select';
 import { Observable } from 'rxjs';
-import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { CategoryService } from '../../../core/services/category.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
-import { REMIND_OPTIONS, REPEAT_OPTIONS } from '../../../shared/constants';
+import { AMOUNT_WORDS, formPopup, popupData } from '../../../shared/components/form/form-popup';
+import { REMIND_TILES } from '../../../shared/components/form/form-tiles';
+import { FormWindow } from '../../../shared/components/form/form-window';
+import { REMIND_OPTIONS, REPEAT_LABELS, REPEAT_OPTIONS } from '../../../shared/constants';
 import { RemindDays, Repeat, Upcoming, UpcomingInput } from '../../../shared/models';
-import { EARLIEST_DATE, fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
-import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
-import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
+import { rupees } from '../../../shared/utils/amount-text';
+import { dayLabel } from '../../../shared/utils/date.utils';
+import { amountOf, amountSum } from '../../../shared/utils/expense-validators';
 import { saveOnce } from '../../../shared/utils/save-once';
 
 export interface UpcomingDialogData {
@@ -29,142 +29,103 @@ export interface UpcomingDialogData {
 export type UpcomingDialogResult = Upcoming | 'delete' | 'reload';
 
 /**
- * Add / edit an upcoming item (R14 AC1, AC4). Same responsive pattern as the expense form (R1 AC4):
- * a 520px dialog on laptop, full-screen on mobile — open with the static helper.
+ * Add / edit an upcoming item (R14 AC1, AC4; v24.0 look: R119, design §78.5).
  * Unlike expenses, the due date may be in the future (that's the point) or the past (shown as overdue).
  */
 @Component({
   selector: 'app-upcoming-dialog',
   standalone: false,
   templateUrl: './upcoming-dialog.html',
-  styleUrl: './upcoming-dialog.scss',
 })
 export class UpcomingDialog {
-  private readonly data = inject<UpcomingDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<UpcomingDialog, UpcomingDialogResult>>(MatDialogRef);
-  private readonly upcomingService = inject(UpcomingService);
-  private readonly notification = inject(NotificationService);
-
-  protected readonly isEdit = !!this.data.item;
-  protected readonly saving = signal(false);
-  private readonly lock = lockWhileSaving(this.saving);
+  private readonly item = popupData<UpcomingDialogData>().item;
+  protected readonly popup = formPopup<UpcomingDialogResult>();
   private readonly once = saveOnce();
-  protected readonly repeatOptions = REPEAT_OPTIONS;
-  protected readonly remindOptions = REMIND_OPTIONS;
-  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
+  private readonly upcoming = inject(UpcomingService);
+  private readonly notification = inject(NotificationService);
+  protected readonly phone = inject(LayoutService).isPhone;
 
-  protected readonly minDate = fromIsoDate(EARLIEST_DATE); // R106 AC7
+  protected readonly isEdit = !!this.item;
+  protected readonly remindTiles = REMIND_TILES;
+  protected readonly repeatTiles = REPEAT_OPTIONS.map((r) => ({ ...r, id: r.value }));
+
   protected readonly form = inject(FormBuilder).group({
-    title: [this.data.item?.title ?? '', [Validators.required, Validators.maxLength(60)]],
-    categoryId: [this.data.item?.categoryId ?? '', Validators.required],
-    amount: [this.data.item?.amount ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
-    dueDate: [this.data.item ? fromIsoDate(this.data.item.dueDate) : (null as Date | null), Validators.required],
-    repeat: [this.data.item?.repeat ?? ('none' as Repeat), Validators.required],
-    remindDays: [this.data.item?.remindDays ?? (3 as RemindDays), Validators.required], // R87 AC6
-    note: [this.data.item?.note ?? '', Validators.maxLength(200)],
+    title: [this.item?.title ?? '', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(60)]],
+    categoryId: [this.item?.categoryId ?? '', Validators.required],
+    amount: [String(this.item?.amount ?? ''), amountSum],
+    dueDate: [this.item?.dueDate ?? '', Validators.required],
+    repeat: [this.item?.repeat ?? ('none' as Repeat), Validators.required],
+    remindDays: [this.item?.remindDays ?? (3 as RemindDays), Validators.required], // R87 AC6
+    note: [this.item?.note ?? '', Validators.maxLength(200)],
+  });
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
+
+  protected readonly category = computed(() => this.categories().find((c) => c.id === this.value().categoryId));
+  protected readonly due = computed(() => (this.value().dueDate ? dayLabel(this.value().dueDate!, true) : ''));
+  protected readonly repeats = computed(() => REPEAT_LABELS[this.value().repeat ?? 'none']);
+  protected readonly remind = computed(() => REMIND_OPTIONS.find((r) => r.value === this.value().remindDays)!.label);
+  protected readonly saveLabel = computed(() => {
+    const amount = amountOf(this.value().amount);
+    return this.isEdit || amount === null ? 'Save' : `Save ${rupees(amount)}`;
   });
 
-  private readonly categoryIdValue = toSignal(this.form.controls.categoryId.valueChanges, {
-    initialValue: this.form.controls.categoryId.value,
-  });
-  protected readonly selectedCategory = computed(() => this.categories().find((c) => c.id === this.categoryIdValue()));
-
-  /** v19.9: Category tapped before the categories have loaded (an empty list does not open) → it opens when they are there. */
-  protected categoryWanted = false;
-  private readonly categorySelect = viewChild<MatSelect>('categorySelect');
-
-  constructor() {
-    afterRenderEffect(() => {
-      if (!this.categories().length || !this.categoryWanted) return;
-      this.categoryWanted = false;
-      this.categorySelect()?.open();
+  static open(forms: FormWindow, data: UpcomingDialogData = {}): Observable<UpcomingDialogResult | undefined> {
+    return forms.open<UpcomingDialog, UpcomingDialogData, UpcomingDialogResult>(UpcomingDialog, {
+      data,
+      label: data.item ? 'Edit upcoming item' : 'Add upcoming item',
+      long: true,
+      start: data.item ? undefined : 'amount',
     });
   }
 
-  /** Laptop / tablet: 520px dialog. Phone: full-screen (R14 AC4 → R1 AC4; R45 AC3). Emits the saved item, or 'delete'. */
-  static open(dialog: MatDialog, fullScreen: boolean, data: UpcomingDialogData = {}): Observable<UpcomingDialogResult | undefined> {
-    const config: MatDialogConfig<UpcomingDialogData> = fullScreen
-      ? { data, width: '100vw', maxWidth: '100vw', height: '100dvh', panelClass: 'full-screen-dialog' }
-      : { data, width: '520px', maxWidth: 'calc(100vw - 32px)' };
-    return dialog
-      .open<UpcomingDialog, UpcomingDialogData, UpcomingDialogResult>(UpcomingDialog, { ...config, autoFocus: 'first-tabbable' })
-      .afterClosed();
-  }
-
   protected error(field: keyof typeof this.form.controls): string {
-    const e = this.form.controls[field].errors;
-    if (!e) return '';
-    if (e['server']) return e['server'];
-    switch (field) {
-      case 'title':
-        return e['required'] ? 'Title is required' : 'At most 60 characters';
-      case 'amount':
-        if (e['required']) return 'Amount is required';
-        if (e['min']) return 'Amount must be greater than 0';
-        if (e['decimals']) return 'Use at most 2 decimals (paise)';
-        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
-        return 'Enter a valid amount';
-      case 'categoryId':
-        return 'Choose a category';
-      case 'dueDate':
-        if (e['matDatepickerParse']) return 'Enter a date as dd/mm/yyyy';
-        if (e['matDatepickerMin']) return 'Pick a date from the year 2000 on';
-        return 'Due date is required';
-      case 'note':
-        return 'At most 200 characters';
-      default:
-        return 'Invalid value';
-    }
+    const words = {
+      title: { required: 'Name is required', pattern: 'Name is required', else: 'At most 60 characters' },
+      categoryId: { required: 'Choose one' },
+      amount: AMOUNT_WORDS,
+      dueDate: { required: 'Choose a day' },
+      repeat: {},
+      remindDays: {},
+      note: { else: 'At most 200 characters' },
+    };
+    return this.popup.error(this.form.controls[field], words[field]);
   }
 
-  /** R87 AC1: Delete moved here from the row's ⋮ menu. */
-  protected remove(): void {
-    this.dialogRef.close('delete');
+  protected setRemind(id: string): void {
+    this.form.controls.remindDays.setValue(Number(id) as RemindDays);
+  }
+
+  protected setRepeat(id: string): void {
+    this.form.controls.repeat.setValue(id as Repeat);
   }
 
   protected save(): void {
-    if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    if (!this.popup.check(this.form)) return;
     const v = this.form.getRawValue();
     const input: UpcomingInput = {
       title: v.title!.trim(),
       categoryId: v.categoryId!,
-      amount: Number(v.amount),
-      dueDate: toIsoDate(v.dueDate!),
+      amount: amountOf(v.amount)!,
+      dueDate: v.dueDate!,
       repeat: v.repeat!,
       remindDays: v.remindDays!,
       note: v.note?.trim() || null,
     };
-
-    this.saving.set(true);
-    const request = this.data.item
-      ? this.upcomingService.update(this.data.item.id, input, skipErrorSnackbar())
-      : this.upcomingService.create(input, this.once.id, skipErrorSnackbar());
-
-    request.subscribe({
-      next: (saved) => {
+    const request = this.item
+      ? this.upcoming.update(this.item.id, input, skipErrorSnackbar())
+      : this.upcoming.create(input, this.once.id, skipErrorSnackbar());
+    this.popup.send(
+      request,
+      this.form,
+      (saved) => {
         this.notification.success(this.isEdit ? 'Item updated' : 'Item added');
-        this.dialogRef.close(saved);
+        this.popup.finish(saved);
       },
-      error: (err: HttpErrorResponse) => {
-        this.saving.set(false);
-        // Server validation (400) → message under its field (NFR3); otherwise snackbar.
-        const fieldErrors: Record<string, string> | undefined = err.error?.errors;
-        let mapped = false;
-        for (const [field, message] of Object.entries(fieldErrors ?? {})) {
-          const control = this.form.get(field);
-          if (control) {
-            control.setErrors({ server: message });
-            control.markAsTouched();
-            mapped = true;
-          }
-        }
-        if (!mapped) this.notification.error(errorMessage(err));
+      (err) => {
         this.once.failed(err);
-        if (err.error?.code === 'ALREADY_DONE') this.dialogRef.close('reload');
+        if (err.error?.code === 'ALREADY_DONE') setTimeout(() => this.popup.close('reload'));
       },
-    });
+    );
   }
 }

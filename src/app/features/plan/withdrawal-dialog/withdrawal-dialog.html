@@ -1,41 +1,18 @@
-<form [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <h2 mat-dialog-title>Withdraw from savings</h2>
-
-  <mat-dialog-content class="withdraw-form">
-    <mat-form-field appearance="outline" floatLabel="always">
-      <mat-label>Amount</mat-label>
-      <span matTextPrefix>₹&nbsp;</span>
-      <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
-      <mat-hint>Saved so far: {{ data.overall | savings }}</mat-hint>
-      @if (form.controls.amount.invalid) {
-        <mat-error>{{ error('amount') }}</mat-error>
-      }
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Date</mat-label>
-      <input matInput [matDatepicker]="picker" [min]="minDate" [max]="today" formControlName="date" placeholder="dd/mm/yyyy" />
-      <mat-datepicker-toggle matIconSuffix [for]="picker" />
-      <mat-datepicker #picker />
-      @if (form.controls.date.invalid) {
-        <mat-error>{{ error('date') }}</mat-error>
-      }
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Reason</mat-label>
-      <input matInput formControlName="reason" maxlength="100" autocomplete="off" placeholder="e.g. Hospital, Car repair" />
-      <mat-hint align="end">{{ form.controls.reason.value?.length ?? 0 }} / 100</mat-hint>
-      @if (form.controls.reason.invalid) {
-        <mat-error>{{ error('reason') }}</mat-error>
-      }
-    </mat-form-field>
-  </mat-dialog-content>
-
-  <mat-dialog-actions align="end">
-    <button mat-button type="button" mat-dialog-close [disabled]="busy()">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">
-      {{ busy() ? 'Saving…' : 'Withdraw' }}
-    </button>
-  </mat-dialog-actions>
-</form>
+<app-form-sheet #shell formTitle="Withdraw from savings" [form]="form" [popup]="popup" [saveLabel]="saveLabel()" (save)="save()">
+  <app-form-amount
+    band
+    [control]="form.controls.amount"
+    [error]="error('amount')"
+    [hint]="shell.padOpen() ? 'You have ' + (overall | inrCurrency) : ''"
+  />
+  <app-form-text-row label="Reason" placeholder="What is it for?" [control]="form.controls.reason" [max]="100" [error]="error('reason')" />
+  <app-form-row #dateRow label="Date" icon="calendar_month" [value]="date()" [error]="error('date')">
+    <ng-template>
+      <app-date-panel sheet [value]="form.controls.date.value" (picked)="form.controls.date.setValue($event); dateRow.close()" />
+    </ng-template>
+  </app-form-row>
+  <ul class="feffect" aria-label="What is left">
+    <li><span>Savings now</span><span>{{ overall | savings }}</span></li>
+    <li><span>After this</span><span [class.feffect__over]="after() < 0">{{ after() | savings }}</span></li>
+  </ul>
+</app-form-sheet>

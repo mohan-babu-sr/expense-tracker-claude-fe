@@ -1,0 +1,220 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// The amount of every form (R115, R119): at the left on tablet and laptop, centred on the phone and in a short form's soft block.
+:host {
+  display: block;
+  margin-block: auto;
+}
+
+.amount {
+  --size: 50px;
+
+  &[data-size='m'] {
+    --size: 36px;
+  }
+
+  &[data-size='s'] {
+    --size: 26px;
+  }
+
+  @media (min-width: 1240px) {
+    --size: 62px;
+
+    &[data-size='m'] {
+      --size: 46px;
+    }
+
+    &[data-size='s'] {
+      --size: 32px;
+    }
+  }
+}
+
+.amount__label {
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+.amount__line {
+  display: flex;
+  align-items: baseline;
+  max-width: 100%;
+  overflow-x: clip; // a very long sum
+  border-radius: v.$radius-sm;
+  cursor: text;
+
+  // The big number and its caret show the focus; a high-contrast theme gets a line of its own.
+  &:focus-within {
+    outline: 2px solid transparent;
+  }
+}
+
+.amount__rupee {
+  flex: none;
+  margin-right: 0.12em;
+  color: var(--app-muted);
+  font-size: calc(var(--size) * 0.62);
+  font-weight: 600;
+}
+
+.amount__field {
+  position: relative;
+  min-width: 0;
+}
+
+.amount__copy {
+  @include m.amount;
+  visibility: hidden;
+  padding-right: 3px; // the caret
+  font-size: var(--size);
+  font-weight: 800;
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+  white-space: pre;
+}
+
+.amount__input {
+  @include m.amount;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--app-ink);
+  caret-color: var(--app-accent);
+  font-family: inherit;
+  font-size: var(--size);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+
+  &::placeholder {
+    color: var(--app-muted);
+    opacity: 1;
+  }
+
+  &[aria-invalid='true'] {
+    color: var(--app-over);
+  }
+}
+
+.amount__caret {
+  width: 3px;
+  height: calc(var(--size) * 0.78);
+  border-radius: 2px;
+  background: var(--app-accent);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: blink 1.1s steps(1) infinite;
+  }
+}
+
+@keyframes blink {
+  55% {
+    opacity: 0;
+  }
+}
+
+.amount__more {
+  min-height: 22px;
+  margin: 0;
+  font: var(--mat-sys-body-medium);
+}
+
+.amount__sum {
+  color: var(--app-accent);
+  font-weight: 700;
+}
+
+.amount__error {
+  color: var(--app-over);
+}
+
+:host(.form-amount--phone) {
+  margin-block: 8px 4px;
+
+  .amount {
+    --size: 58px;
+    text-align: center;
+
+    &[data-size='m'] {
+      --size: 46px;
+    }
+
+    &[data-size='s'] {
+      --size: 34px;
+    }
+  }
+
+  .amount__label {
+    color: var(--app-muted);
+  }
+
+  .amount__line {
+    justify-content: center;
+    min-height: 72px; // the list below stays where it is when the number gets smaller
+  }
+}
+
+:host(.form-amount--band) {
+  margin-block: v.$space-2 6px;
+  padding: v.$space-3 18px;
+  border-radius: v.$radius-lg;
+  background: var(--app-accent-soft);
+
+  .amount {
+    --size: 46px;
+    text-align: center;
+
+    &[data-size='m'] {
+      --size: 38px;
+    }
+
+    &[data-size='s'] {
+      --size: 28px;
+    }
+  }
+
+  .amount__label {
+    color: var(--app-ink);
+  }
+
+  .amount__line {
+    justify-content: center;
+    min-height: 58px;
+  }
+
+  .amount__more {
+    min-height: 0;
+    text-wrap: balance;
+  }
+}
+
+:host(.form-amount--line) {
+  margin-block: 0 6px;
+  padding-block: 4px;
+
+  .amount {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    --size: 34px;
+
+    &[data-size] {
+      --size: 34px;
+    }
+  }
+
+  .amount__line {
+    justify-content: flex-end;
+    min-height: 48px;
+  }
+
+  .amount__more {
+    grid-column: 1 / -1;
+    text-align: end;
+  }
+}

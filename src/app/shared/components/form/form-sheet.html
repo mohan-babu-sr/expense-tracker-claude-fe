@@ -1,0 +1,31 @@
+<form class="sform" appAboveKeyboard [class.sform--pad]="padOpen()" [attr.aria-labelledby]="titleId" (submit)="$event.preventDefault(); submit()" novalidate>
+  <header class="sform__head">
+    <ng-content select="[formIcon]" />
+    <h2 class="sform__title" [id]="titleId">{{ formTitle() }}</h2>
+    <button mat-icon-button type="button" class="sform__close" aria-label="Close" [disabled]="locked()" (click)="leave()">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+  <div class="sform__body">
+    <ng-content select="[formTop]" />
+    <ng-content select="app-form-amount" />
+    @if (padOpen()) {
+      <app-amount-pad (pressed)="pad()?.press($event)" />
+    }
+    <div class="sform__list" [hidden]="padOpen()"><ng-content /></div>
+  </div>
+  @if (padOpen()) {
+    <footer class="sform__foot"><button mat-flat-button type="button" class="sform__primary" (click)="closePad()">Done</button></footer>
+  } @else if (!noSave()) {
+    <footer class="sform__foot">
+      @if (clearLabel()) {
+        <button matButton="tonal" type="button" class="sform__clear" (click)="clear.emit()">{{ clearLabel() }}</button>
+      }
+      @if (deleteLabel()) {
+        <button matButton="tonal" type="button" class="sform__delete" [disabled]="locked()" (click)="remove.emit()">{{ deleteLabel() }}</button>
+      }
+      <app-save-button class="sform__primary" [label]="saveLabel()" [busy]="locked()" [done]="popup().done()" />
+    </footer>
+  }
+  <p class="cdk-visually-hidden" role="alert">{{ alert() }}</p>
+</form>

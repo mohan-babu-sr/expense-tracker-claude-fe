@@ -1,0 +1,55 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// The look of one line of the expense form's list (R115): shared by the rows with choices and the shop's row.
+@mixin line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  color: var(--app-ink);
+  text-align: start;
+}
+
+@mixin icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: v.$radius-sm;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+
+  mat-icon {
+    width: 21px;
+    height: 21px;
+    font-size: 21px;
+  }
+}
+
+// As wide as its word: the value ends at the right edge and needs the rest ("Yesterday, 28 Dec" on a 360 px phone).
+@mixin label {
+  flex: none;
+  color: var(--app-muted);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+@mixin value {
+  font: var(--mat-sys-body-large);
+  font-weight: 700;
+}
+
+/// Tablet, laptop: the open row, a tinted block a little wider than the list. The others give their height first.
+@mixin open-block {
+  flex: 0 1 auto;
+  min-height: 190px;
+  margin: 5px -12px;
+  padding: 0 12px 14px;
+  border: 0;
+  border-radius: 22px;
+  background: v.$surface-muted;
+}

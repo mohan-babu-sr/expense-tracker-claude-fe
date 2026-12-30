@@ -1,83 +1,42 @@
-<div class="cards" [class.cards--balance]="hasBalance()">
-  <!-- v11 hero (R39 AC1–AC3, design §20.2): the month's total, change vs last month, two stats and the spending pace.
-       The 6-month trend and the top category have their own charts below — each thing said once.
-       v16.3 (R68 AC2): with limits the big number is what is LEFT (limits − spent), or "Over by" past them. -->
-  <section class="hero" [class.hero--over]="left()?.over" aria-labelledby="hero-label">
-    <span class="hero__label" id="hero-label">
-      <mat-icon aria-hidden="true">{{ left() ? (left()!.over ? 'error' : 'account_balance_wallet') : 'payments' }}</mat-icon>
-      {{ headline() }}
-    </span>
+<section class="hero" [class.hero--over]="left()?.over" aria-labelledby="hero-label">
+  <!-- "Paper layers": the owner's pick of the ten backgrounds (2026-12-29) -->
+  <svg class="hero__art" viewBox="0 0 170 160" aria-hidden="true" focusable="false">
+    <rect class="paper-1" x="40" y="-80" width="170" height="170" rx="30" transform="rotate(24 125 5)" />
+    <rect class="paper-2" x="75" y="-90" width="150" height="150" rx="28" transform="rotate(38 150 -15)" />
+    <rect class="paper-3" x="112" y="-90" width="130" height="130" rx="24" transform="rotate(52 177 -25)" />
+  </svg>
+
+  <div class="hero__main">
+    <h2 class="hero__label" id="hero-label">{{ headline() }}</h2>
     @if (left(); as l) {
-      <span class="hero__value hero__value--left" data-testid="hero-left">
-        @if (l.over) {
-          <span class="hero__over-word">Over by</span>
-        }
-        <span [appCountUp]="l.amount" [splitPaise]="true"></span>
-      </span>
-      <span class="hero__of">of {{ l.limits | inrCurrency }} your limits allow{{ l.daysToGo ? ' · ' + l.daysToGo : '' }}</span>
+      <p class="hero__value" data-testid="hero-left" [appCountUp]="l.amount" [splitPaise]="true"></p>
+      <p class="hero__of">of {{ l.limits | inrCurrency }} · <b data-testid="total-spent">{{ data().totalSpent | inrCurrency }}</b> spent</p>
     } @else {
-      <span class="hero__value" data-testid="total-spent" [appCountUp]="data().totalSpent" [splitPaise]="true"></span>
+      <p class="hero__value" data-testid="total-spent" [appCountUp]="data().totalSpent" [splitPaise]="true"></p>
+      <p class="hero__of">{{ data().count }} {{ data().count === 1 ? 'expense' : 'expenses' }}</p>
     }
-    <!-- Hidden when there is nothing to compare with (R39 AC1) -->
-    @if (change(); as c) {
-      <span class="hero__change">
-        <mat-icon aria-hidden="true">{{ c.icon }}</mat-icon>
-        {{ c.text }}
-      </span>
-    }
+  </div>
 
-    <!-- v17.0 (R75 AC5): the stats on one line — "8 expenses · ₹990 a day · day 16 of 31" -->
-    <p class="hero__line" data-testid="hero-line">
-      <strong data-testid="count" [appCountUp]="data().count" countFormat="int"></strong>
-      {{ data().count === 1 ? 'expense' : 'expenses' }}
-      · <strong data-testid="avg-per-day" [appCountUp]="data().avgPerDay"></strong> a day
-      @if (dayText(); as day) {
-        · {{ day }}
-      }
-    </p>
-
-    <!-- R42 AC8 (v12, idea A): the not-counted money is visible, not silently gone — opens those expenses -->
-    @if (data().notCounted?.amount; as amount) {
-      <a
-        class="hero__not-counted"
-        data-testid="hero-not-counted"
-        routerLink="/expenses"
-        [queryParams]="{ month: data().month, counted: 'no' }"
-        [attr.aria-label]="'Plus ' + (amount | inrCurrency) + ' not counted in ' + monthName() + ' — show those expenses'"
-      >
-        <mat-icon aria-hidden="true">money_off</mat-icon>
-        + {{ amount | inrCurrency }} not counted
-        <mat-icon class="hero__not-counted-go" aria-hidden="true">chevron_right</mat-icon>
-      </a>
-    }
-
-    <!-- R39 AC2: how much of the family budget is used vs how much of the month has gone -->
-    @if (pace(); as p) {
-      <div class="pace" data-testid="pace">
-        <div class="pace__head">
-          <!-- v16.3 (R68 AC2): the spent figure moved here when the hero shows what is left -->
-          <span class="pace__text">
-            Spent <strong data-testid="total-spent">{{ p.spent | inrCurrency }}</strong> · {{ p.percent }}%
-          </span>
-          <span class="pace__status" [class.pace__status--over]="p.status === 'over'" data-testid="pace-status">
-            <mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>
-            {{ p.label }}
-          </span>
-        </div>
-        <div class="pace__track" role="img" [attr.aria-label]="p.aria">
-          <span class="pace__fill" [class.pace__fill--over]="p.status === 'over'" [style.width.%]="p.fill"></span>
-          @if (p.marker !== null) {
-            <span class="pace__marker" [style.left.%]="p.marker"></span>
-          }
-        </div>
+  @if (pace(); as p) {
+    <div class="pace" data-testid="pace">
+      <div class="pace__track" role="img" [attr.aria-label]="p.aria">
+        <span class="pace__fill" [class.pace__fill--over]="p.over" [style.width.%]="p.fill"></span>
+        @if (p.marker !== null) {
+          <span class="pace__marker" [style.left.%]="p.marker"></span>
+        }
       </div>
-    }
-  </section>
-
-  <!-- v8.1: My balance (projected by the dashboard page) sits beside the hero on laptop, under it on phones -->
-  @if (hasBalance()) {
-    <div class="balance-slot">
-      <ng-content />
+      <p class="pace__text">{{ p.text }}</p>
     </div>
   }
-</div>
+
+  <div class="facts">
+    <p class="fact" data-testid="days"><b>{{ daysTile().n }}</b>&ngsp;<span>{{ daysTile().text }}</span></p>
+    <p class="fact"><b data-testid="avg-per-day">{{ data().avgPerDay | inrCurrency: false }}</b>&ngsp;<span>spent a day</span></p>
+    @if (notCounted() !== null) {
+      <a class="fact" data-testid="hero-not-counted" routerLink="/expenses" [queryParams]="{ month: data().month, counted: 'no' }">
+        <b>{{ notCounted() | inrCurrency: false }}</b>&ngsp;<span>not counted</span>
+        <span class="cdk-visually-hidden">, show these expenses</span>
+      </a>
+    }
+  </div>
+</section>

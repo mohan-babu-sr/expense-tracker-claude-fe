@@ -1,11 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { formatCurrency } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Location, formatCurrency } from '@angular/common';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, ValidationErrors } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
-import { Router } from '@angular/router';
-import { Observable, catchError, debounceTime, map, of, startWith } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Observable, catchError, debounceTime, map, of } from 'rxjs';
 import { errorMessage } from '../../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../../core/services/auth.service';
 import { CategoryService } from '../../../../core/services/category.service';
@@ -15,11 +16,10 @@ import { GroupService } from '../../../../core/services/group.service';
 import { LayoutService } from '../../../../core/services/layout.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
-import { PAYMENT_METHODS } from '../../../../shared/constants';
+import { tickTime } from '../../../../shared/components/form/form-popup';
 import { BatchDuplicate, BatchRowError, Category, MissingSalary, PaymentMethod } from '../../../../shared/models';
-import { addDaysIso, fromIsoDate, todayIso } from '../../../../shared/utils/date.utils';
-import { prefersReducedMotion } from '../../../../shared/utils/motion';
-import { ExpenseField, expenseErrorMessage, readAmount } from '../../../../shared/utils/expense-validators';
+import { dayLabel, todayIso } from '../../../../shared/utils/date.utils';
+import { ExpenseField, amountOf, expenseErrorMessage } from '../../../../shared/utils/expense-validators';
 import { AddSeveralDraftService } from '../add-several-draft.service';
 import {
   COLUMNS,
@@ -36,7 +36,6 @@ import { BatchDuplicatesDialog, DuplicateLine } from '../batch-duplicates-dialog
 import { BatchSalaryDialog } from '../batch-salary-dialog/batch-salary-dialog';
 import { PASTE_COLUMNS, isMultiCell, readCell, splitClipboard } from '../paste-rows';
 import { RepeatDialog } from '../repeat-dialog/repeat-dialog';
-import { BatchSummaryDialog } from '../batch-summary-dialog/batch-summary-dialog';
 import { LeaveCheck } from '../unsaved-rows.guard';
 
 /**
@@ -59,9 +58,9 @@ interface SaveOptions {
 }
 
 /**
- * Add several (v14.2, R55, design §25.8) — many expenses over several days in one go. One FormArray of rows, shown
- * as a spreadsheet-like grid from 960px (Tab / Enter / Ctrl+D / paste) and as one card per row below. Save all asks
- * the server once; it checks everything before saving anything (salary first, duplicates), all or nothing.
+ * Add several (v14.2, R55, design §25.8; v24.0, R119 AC11, design §78.7): many expenses over several days in one go. One FormArray of
+ * rows, shown as a list; one of them is open: over the whole screen on the phone, inside the list on a tablet, beside it from 1100 px.
+ * Save all asks the server once; it checks everything before saving anything (salary first, duplicates), all or nothing.
  * The rows stay on this device until saved or discarded (draft), and leaving with rows asks first.
  */
 @Component({
@@ -80,71 +79,93 @@ export class AddSeveralPage implements LeaveCheck {
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
-  protected readonly layout = inject(LayoutService);
-  protected readonly group = inject(GroupService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
+  private readonly group = inject(GroupService);
+  protected readonly phone = inject(LayoutService).isPhone;
+  /** Room for the open expense beside the list. */
+  protected readonly beside = toSignal(inject(BreakpointObserver).observe('(min-width: 1100px)').pipe(map((s) => s.matches)), { initialValue: false });
 
   private readonly auth = inject(AuthService);
   private readonly me = this.auth.userMe()?.user.id ?? '';
-  protected readonly today = todayIso();
-  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] as Category[] });
-  protected readonly recentIds = signal<string[]>([]);
-  protected readonly paymentMethods = PAYMENT_METHODS;
+  private readonly today = todayIso();
+  private readonly recentIds = signal<string[]>([]);
+  private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] as Category[] });
   protected readonly maxRows = MAX_ROWS;
+  protected readonly known = computed(() => ({ all: this.categories(), recent: this.recentIds() }));
   /** My last payment method (R33 AC2) — new rows start with it. */
   private lastPayment: PaymentMethod | null = null;
 
   protected readonly rows = new FormArray<RowGroup>([]);
-  /** Bumps on every change of the rows (signals for the footer and the template). */
-  private readonly version = toSignal(this.rows.valueChanges.pipe(map(() => Date.now()), startWith(0)), { initialValue: 0 });
+  /** Counts every change of the rows (signals for the list and the footer). */
+  private readonly version = signal(0);
 
   /** Rows with something in them — the ones that will be saved (R55 AC5: empty rows are ignored). */
   protected readonly filled = computed(() => {
     this.version();
     return this.rows.controls.filter((r) => !isEmptyRow(r.getRawValue()));
   });
-  /** "12 expenses · 5 days · ₹4,560" (R55 AC5) — what's typed, never hidden by privacy mode (R48 AC2). */
-  protected readonly summary = computed(() => {
-    const rows = this.filled().map((r) => r.getRawValue());
-    const n = rows.length;
-    const days = new Set(rows.map((r) => r.date).filter(Boolean)).size;
-    const total = rows.reduce((sum, r) => {
-      const a = readAmount(r.amount);
-      return a !== null && !Number.isNaN(a) ? sum + a : sum;
-    }, 0);
-    return `${n} ${n === 1 ? 'expense' : 'expenses'} · ${days} ${days === 1 ? 'day' : 'days'} · ${this.money(total)}`;
+  protected readonly countText = computed(() => {
+    const n = this.filled().length;
+    return `${n} ${n === 1 ? 'expense' : 'expenses'}`;
   });
-  /** The phone's "Save all (₹2,100)". */
-  protected readonly totalText = computed(() =>
-    this.money(
-      this.filled().reduce((sum, r) => {
-        const a = readAmount(r.getRawValue().amount);
-        return a !== null && !Number.isNaN(a) ? sum + a : sum;
-      }, 0),
-    ),
-  );
-  /** Every filled row right — Save all sends only then; otherwise it marks the wrong cells (R55 AC5). */
-  protected readonly canSave = computed(() => this.filled().length > 0 && this.filled().every((r) => r.valid));
+  /** What's typed, never hidden by privacy mode (R48 AC2). */
+  protected readonly totalText = computed(() => this.money(this.filled().reduce((sum, r) => sum + (amountOf(r.controls.amount.value) ?? 0), 0)));
+  protected readonly saveText = computed(() => (this.filled().length > 1 ? `Save all ${this.filled().length}` : 'Save'));
+  /** Every filled row right: Save all sends only then; otherwise it opens the first wrong one (R55 AC5). */
+  private readonly canSave = computed(() => this.filled().length > 0 && this.filled().every((r) => r.valid));
   protected readonly saving = signal(false);
-  /** Set by Save all: from then on, wrong cells show their message even if never touched. */
-  protected readonly tried = signal(false);
+  /** Saved: the button is a tick for a moment. */
+  protected readonly saved = signal(false);
+  /** Set by Save all: from then on, wrong fields show their message even if never touched. */
+  private readonly tried = signal(false);
   /** Saved (or discarded) — leaving doesn't ask any more. */
   private done = false;
 
-  /** Laptop / tablet (T208): the row shown in the detail panel (null = panel closed). */
-  protected readonly selected = signal<number | null>(0);
-  /** Phone (T207): the card in view, and the scrolling deck that holds them. */
-  protected readonly current = signal(0);
-  private readonly deck = viewChild<ElementRef<HTMLElement>>('deck');
+  /** Tablet, laptop: the open row; null = only the list. */
+  private readonly picked = signal<number | null>(0);
+  /** Phone: the open row is in the address (?row=2), so Back goes to the list first. */
+  private readonly inAddress = toSignal(this.route.queryParamMap.pipe(map((q) => Number(q.get('row')) || 0)), { initialValue: 0 });
+  private cameFromList = false;
+  protected readonly selected = computed(() => {
+    this.version();
+    const i = this.phone() ? this.inAddress() - 1 : this.picked();
+    return i !== null && i >= 0 && i < this.rows.length ? i : null;
+  });
+  /** A field to type in as soon as its row is open. */
+  private readonly wanted = signal<{ row: number; col: Column } | null>(null);
+
+  /** What the list shows of each row. */
+  protected readonly list = computed(() => {
+    this.version();
+    return this.rows.controls.map((row) => {
+      const v = row.getRawValue();
+      const category = this.categories().find((c) => c.id === v.categoryId);
+      const wrong = COLUMNS.map((c) => this.message(row, c)).find((m) => m) ?? '';
+      const payer = v.userId === this.me ? 'You' : (this.group.members().find((m) => m.id === v.userId)?.name ?? '');
+      const amount = amountOf(v.amount);
+      return {
+        row,
+        wrong,
+        shop: v.merchant.trim(),
+        icon: category?.icon ?? 'category',
+        color: category?.color ?? null,
+        about: [category?.name, v.date ? dayLabel(v.date).split(',')[0] : '', payer].filter(Boolean).join(' · '),
+        amount: amount === null ? '–' : this.money(amount),
+      };
+    });
+  });
 
   constructor() {
+    this.rows.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.changed());
     const saved = this.me ? this.draft.load(this.me) : null;
     if (saved) {
       saved.slice(0, MAX_ROWS).forEach((v) => this.rows.push(rowGroup({ ...this.blank(), ...v })));
       const n = this.rows.controls.filter((r) => !isEmptyRow(r.getRawValue())).length; // the empty rows don't count
       this.notification.success(n === 1 ? 'Your unsaved row is back' : `Your ${n} unsaved rows are back`);
     } else {
-      // The phone shows one card at a time — one empty card is enough to start.
       for (let i = 0; i < START_ROWS; i++) this.rows.push(rowGroup(this.blank()));
+      if (this.phone()) this.whenDrawn(() => this.focusField(0, 'amount')); // straight into the first one
     }
     // R55 AC8: keep the rows on this device (half a second after typing stops); nothing typed → no draft.
     this.rows.valueChanges.pipe(debounceTime(500), takeUntilDestroyed()).subscribe(() => this.keepDraft());
@@ -158,212 +179,190 @@ export class AddSeveralPage implements LeaveCheck {
         // Rows nobody has touched yet get my last payment method too.
         for (const r of this.rows.controls) {
           const pm = r.controls.paymentMethod;
-          if (!pm.value && pm.pristine && isEmptyRow(r.getRawValue())) pm.setValue(this.lastPayment, { emitEvent: false });
+          if (!pm.value && pm.pristine && isEmptyRow(r.getRawValue())) pm.setValue(this.lastPayment);
         }
       });
+    let before: number | null = null;
+    effect(() => {
+      const open = this.selected();
+      const wanted = this.wanted();
+      untracked(() => {
+        if (wanted && wanted.row === open) {
+          this.wanted.set(null);
+          this.whenDrawn(() => this.field(wanted.row, wanted.col)?.focus());
+        } else if (this.phone() && open !== before) this.whenDrawn(() => this.find(open === null ? `[data-row="${before}"]` : 'app-one-expense section')?.focus());
+        if (open !== before && before !== null) this.leaveRow(before);
+        if (open === null) this.cameFromList = false;
+        before = open;
+      });
+    });
   }
 
   // ---- Rows ------------------------------------------------------------------------------------------------------
 
   /** A new row: the date of the row above (or today), Paid by me, my last payment method (R55 AC2). */
   private blank(date = this.today): RowValue {
-    return { date, amount: '', categoryId: '', merchant: '', note: '', paymentMethod: this.lastPayment, userId: this.me };
+    return { date, amount: '', categoryId: '', merchant: '', note: '', paymentMethod: this.lastPayment, userId: this.me, labelIds: [] };
   }
 
   protected addRow(focus = true): RowGroup | null {
     if (this.rows.length >= MAX_ROWS) {
-      this.notification.error(`${MAX_ROWS} rows at most — save these first`);
+      this.notification.error(`${MAX_ROWS} rows at most. Save these first.`);
       return null;
     }
     const last = this.rows.at(this.rows.length - 1)?.getRawValue();
     const row = rowGroup(this.blank(last?.date || this.today));
     this.rows.push(row);
-    if (focus) this.focusCell(this.rows.length - 1, 'amount');
+    if (focus) this.focusField(this.rows.length - 1, 'amount');
     return row;
   }
 
   protected duplicate(i: number): void {
     if (this.rows.length >= MAX_ROWS) return void this.notification.error(`${MAX_ROWS} rows at most`);
     this.rows.insert(i + 1, rowGroup(this.rows.at(i).getRawValue()));
-    if (this.layout.isPhone()) this.goTo(i + 1);
-    this.focusCell(i + 1, 'amount');
+    this.focusField(i + 1, 'amount');
   }
 
   protected remove(i: number): void {
-    if (this.rows.length === 1) {
-      this.rows.at(0).reset(this.blank()); // the page always keeps one row to type in
-      return;
-    }
-    this.rows.removeAt(i);
-    if (this.layout.isPhone()) this.goTo(Math.min(i, this.rows.length - 1));
-    else if (this.selected() !== null) this.selected.set(Math.min(this.selected()!, this.rows.length - 1));
-    this.focusCell(Math.min(i, this.rows.length - 1), 'amount');
+    if (this.rows.length === 1) this.rows.at(0).reset(this.blank()); // the page always keeps one row to type in
+    else this.rows.removeAt(i);
+    this.open(this.phone() ? null : Math.min(i, this.rows.length - 1));
   }
 
   /** R55 AC3: Repeat… → one row per day; the row itself becomes the first day, the copies follow it. */
   protected repeat(i: number): void {
     const v = this.rows.at(i).getRawValue();
-    const what = [v.merchant.trim() || this.categoryName(v.categoryId), v.amount ? `₹${v.amount}` : ''].filter(Boolean).join(' ');
+    const what = [v.merchant.trim() || this.categoryName(v.categoryId), this.amountLabel(v)].filter(Boolean).join(' ');
     RepeatDialog.open(this.dialog, { from: v.date || this.today, room: MAX_ROWS - this.rows.length, what: what || 'this row' })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((dates) => {
         if (!dates?.length) return;
         this.rows.at(i).controls.date.setValue(dates[0]);
         dates.slice(1).forEach((date, k) => this.rows.insert(i + 1 + k, rowGroup({ ...v, date })));
+        this.open(null);
         this.notification.success(`${dates.length} rows for ${v.merchant.trim() || 'this expense'}`);
       });
   }
 
-  protected categoryName(id: string): string {
+  private categoryName(id: string): string {
     return this.categories().find((c) => c.id === id)?.name ?? '';
   }
 
-  protected dayLabel(iso: string): string {
-    if (!iso) return 'Pick a date';
-    if (iso === this.today) return 'Today';
-    if (iso === addDaysIso(this.today, -1)) return 'Yesterday';
-    return new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }).format(fromIsoDate(iso));
+  private amountLabel(v: RowValue): string {
+    const a = amountOf(v.amount);
+    return a === null ? '' : this.money(a);
   }
-
-  // ---- Laptop / tablet: rows + detail panel (T208) -------------------------------------------------------------
-
-  protected select(i: number): void {
-    this.selected.set(Math.max(0, Math.min(i, this.rows.length - 1)));
-  }
-
-  protected closeDetail(): void {
-    const i = this.selected();
-    this.selected.set(null);
-    if (i !== null) this.focusRow(i);
-  }
-
-  /** On a row: ↑ / ↓ move (and show) the selection; Enter → the panel's amount; Delete removes nothing (menu). */
-  protected rowKey(event: KeyboardEvent, i: number): void {
-    if (event.target !== event.currentTarget) return; // keys inside the row's ⋯ menu button
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      const next = Math.max(0, Math.min(i + (event.key === 'ArrowDown' ? 1 : -1), this.rows.length - 1));
-      this.select(next);
-      this.focusRow(next);
-    } else if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.focusCell(i, 'amount');
-    }
-  }
-
-  private focusRow(i: number): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`tr[data-row="${i}"]`)?.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  protected categoryOf(id: string): Category | undefined {
-    return this.categories().find((c) => c.id === id);
-  }
-
-  /** "10 Dec" in the row's date pill. */
-  protected shortDay(iso: string): string {
-    return iso ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(fromIsoDate(iso)) : '—';
-  }
-
-  protected amountLabel(text: string): string {
-    const a = readAmount(text);
-    return a !== null && !Number.isNaN(a) && text.trim() ? this.money(a) : '—';
-  }
-
-  /** What a screen reader hears on a row: "Row 2: Shell Petrol, Fuel, ₹1,200, 10 Dec, needs a fix". */
-  protected rowLabel(row: RowGroup, i: number): string {
-    const v = row.getRawValue();
-    const state = this.stepState(row);
-    const parts = [v.merchant.trim() || 'no shop', this.categoryName(v.categoryId) || 'no category', this.amountLabel(v.amount), this.shortDay(v.date)];
-    if (state === 'wrong') parts.push('needs a fix');
-    return `Row ${i + 1}: ${parts.join(', ')}`;
-  }
-
-  // ---- Phone: a deck of cards (T207) ---------------------------------------------------------------------------
 
   private money(total: number): string {
     return formatCurrency(total, 'en-IN', '₹', 'INR', Number.isInteger(total) ? '1.0-0' : '1.2-2');
   }
 
-  /** The step's mark: ✓ ready, ! needs a fix (after Save all or once typed in), nothing while empty. */
-  protected stepState(row: RowGroup): 'done' | 'wrong' | 'empty' {
-    this.version();
-    if (isEmptyRow(row.getRawValue())) return 'empty';
-    if (row.valid) return 'done';
-    return this.tried() || row.touched ? 'wrong' : 'empty';
+  private changed(): void {
+    this.version.update((n) => n + 1);
   }
 
-  /** Show card i (the numbers, Previous, a new card, a wrong one after Save all). */
-  protected goTo(i: number): void {
-    const index = Math.max(0, Math.min(i, this.rows.length - 1));
-    this.current.set(index);
-    afterNextRender(
-      () =>
-        this.deck()
-          ?.nativeElement.children.item(index)
-          ?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }),
-      { injector: this.injector },
-    );
+  // ---- Which one is open -------------------------------------------------------------------------------------------
+
+  /** Opens a row (null = only the list). */
+  protected open(i: number | null): void {
+    const now = this.selected();
+    if (!this.phone()) return this.picked.set(i);
+    if (i === null) {
+      if (now === null) return;
+      if (this.cameFromList) this.location.back();
+      else void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    } else if (i !== now) {
+      if (now === null) this.cameFromList = true;
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { row: i + 1 }, replaceUrl: now !== null });
+    }
   }
 
-  /** Swiping (scroll-snap) → the card nearest the middle is the current one. */
-  protected onDeckScroll(): void {
-    const deck = this.deck()?.nativeElement;
-    if (!deck) return;
-    const middle = deck.scrollLeft + deck.clientWidth / 2;
-    let best = 0;
-    let gap = Infinity;
-    Array.from(deck.children).forEach((el, i) => {
-      const card = el as HTMLElement;
-      const d = Math.abs(card.offsetLeft + card.offsetWidth / 2 - middle);
-      if (d < gap) {
-        gap = d;
-        best = i;
-      }
-    });
-    if (best !== this.current()) this.current.set(best);
+  protected tap(i: number): void {
+    if (this.selected() === i && !this.beside()) this.open(null);
+    else this.open(i);
   }
 
-  /** + New / New card: a card after the last (date of the one before), shown and ready to type the amount. */
-  protected newCard(): void {
-    if (!this.addRow(false)) return;
-    const last = this.rows.length - 1;
-    this.goTo(last);
-    this.focusCell(last, 'amount');
+  protected next(i: number): void {
+    this.open(i + 1 < this.rows.length ? i + 1 : null);
+    if (i + 1 >= this.rows.length && !this.phone()) this.whenDrawn(() => this.find(`[data-row="${i}"]`)?.focus());
+  }
+
+  protected closeRow(i: number): void {
+    this.open(null);
+    if (!this.phone()) this.whenDrawn(() => this.find(`[data-row="${i}"]`)?.focus());
+  }
+
+  /** Closed, also with the phone's Back: from now on the list says what it still needs. */
+  private leaveRow(i: number): void {
+    const row = this.rows.controls[i];
+    if (!row) return;
+    if (!isEmptyRow(row.getRawValue())) row.markAllAsTouched();
+    else if (this.phone() && this.selected() === null && this.rows.length > 1) this.rows.removeAt(i); // added, then nothing typed
+    this.changed();
+  }
+
+  /** ↑ ↓ change the row; Enter goes to its amount. */
+  protected rowKey(event: KeyboardEvent, i: number): void {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = Math.max(0, Math.min(i + (event.key === 'ArrowDown' ? 1 : -1), this.rows.length - 1));
+      this.open(next);
+      this.whenDrawn(() => this.find(`[data-row="${next}"]`)?.focus());
+    } else if (event.key === 'Enter' && this.beside()) {
+      event.preventDefault();
+      this.focusField(i, 'amount');
+    }
+  }
+
+  private whenDrawn(run: () => void): void {
+    afterNextRender(run, { injector: this.injector });
+  }
+
+  private find(selector: string): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>(selector);
+  }
+
+  private field(row: number, col: Column): HTMLElement | null {
+    return this.find(`[data-cell="${row}:${col}"] :is(input, button)`);
+  }
+
+  /** Opens the row and puts the focus in one of its fields. */
+  private focusField(row: number, col: Column): void {
+    this.wanted.set({ row, col });
+    this.open(row);
   }
 
   // ---- Messages ---------------------------------------------------------------------------------------------------
 
-  /** A cell's message: only for a row with something in it, once touched or after Save all was tried. */
-  protected message(row: RowGroup, field: Column): string {
+  /** What is wrong with a field: only for a row with something in it, once it was left or after Save all. */
+  protected readonly message = (row: RowGroup, field: Column): string => {
     this.version();
     const control = row.controls[field];
     if (!control.errors || isEmptyRow(row.getRawValue())) return '';
     if (!control.touched && !this.tried()) return '';
     return expenseErrorMessage(field as ExpenseField, control.errors);
-  }
+  };
 
   // ---- Keyboard + paste (grid, R55 AC2 / AC4) --------------------------------------------------------------------
 
   private cellOf(target: EventTarget | null): { row: number; col: Column } | null {
-    const tr = (target as HTMLElement | null)?.closest<HTMLElement>('tr[data-row]');
-    if (tr) return { row: Number(tr.dataset['row']), col: 'date' }; // pasting on a row (T208) starts at its Date
+    const line = (target as HTMLElement | null)?.closest<HTMLElement>('[data-row]');
+    if (line) return { row: Number(line.dataset['row']), col: 'date' }; // pasting on a row starts at its Date
     const el = (target as HTMLElement | null)?.closest<HTMLElement>('[data-cell]');
     if (!el) return null;
     const [row, col] = (el.dataset['cell'] ?? '').split(':');
     return COLUMNS.includes(col as Column) ? { row: Number(row), col: col as Column } : null;
   }
 
-  /** Enter → the same column one row down (a new row at the end); Ctrl+D → copy the cell above. */
+  /** Enter → the same field of the next one (a new row at the end); Ctrl+D → copy it from above. */
   protected gridKey(event: KeyboardEvent): void {
     const cell = this.cellOf(event.target);
-    if (!cell) return;
+    if (!cell || this.phone()) return;
     const tag = (event.target as HTMLElement).tagName;
     if (event.key === 'Enter' && !event.shiftKey && tag !== 'BUTTON' && tag !== 'TEXTAREA') {
       event.preventDefault();
       if (cell.row === this.rows.length - 1 && !this.addRow(false)) return;
-      this.focusCell(cell.row + 1, cell.col);
+      this.focusField(cell.row + 1, cell.col);
     } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd') {
       event.preventDefault(); // not the browser's bookmark
       if (cell.row === 0) return;
@@ -416,56 +415,25 @@ export class AddSeveralPage implements LeaveCheck {
     this.notification.success(parts.join(' · '));
   }
 
-  /** Puts the focus in a cell once it's on screen (new rows render on the next pass). */
-  private focusCell(row: number, col: Column): void {
-    if (!this.layout.isPhone()) this.select(row); // the panel shows that row's fields
-    afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLElement>(`[data-cell="${row}:${col}"] input, [data-cell="${row}:${col}"] select, [data-cell="${row}:${col}"] button, input[data-cell="${row}:${col}"], select[data-cell="${row}:${col}"]`)?.focus(),
-      { injector: this.injector },
-    );
-  }
-
   // ---- Save all (R55 AC6–AC7) ------------------------------------------------------------------------------------
 
-  /**
-   * Save all. On the phone (T207) a valid batch is shown first — every expense and the total — and saved only after
-   * "Save N expenses"; the laptop grid already shows everything at once.
-   */
   protected saveAll(): void {
-    if (!this.layout.isPhone() || !this.canSave() || this.saving()) return this.submit();
-    BatchSummaryDialog.open(this.dialog, {
-      lines: this.filled().map((r) => {
-        const v = r.getRawValue();
-        return {
-          n: this.rows.controls.indexOf(r) + 1,
-          shop: v.merchant.trim(),
-          category: this.categoryName(v.categoryId),
-          day: this.dayLabel(v.date),
-          paidBy: this.group.members().find((m) => m.id === v.userId)?.name ?? '',
-          payment: this.paymentMethods.find((p) => p.value === v.paymentMethod)?.label ?? '',
-          amount: this.money(readAmount(v.amount) ?? 0),
-        };
-      }),
-      counts: this.summary().split(' · ').slice(0, 2).join(' · '),
-      total: this.totalText(),
-    })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((ok) => ok && this.submit());
+    this.submit();
   }
 
   private submit(options: SaveOptions = {}): void {
     this.tried.set(true);
     if (this.saving()) return;
     if (!this.canSave()) {
-      // Nothing is sent: every wrong cell shows its message, and the focus goes to the first one.
+      // Nothing is sent: every wrong row says why, and the first one opens at its first mistake.
       this.filled().forEach((r) => r.markAllAsTouched());
+      this.changed();
       const row = this.filled().find((r) => r.invalid);
       const col = row && COLUMNS.find((c) => row.controls[c].invalid);
       if (row && col) {
-        if (this.layout.isPhone()) this.goTo(this.rows.controls.indexOf(row)); // T207: show that card
-        this.focusCell(this.rows.controls.indexOf(row), col);
+        this.focusField(this.rows.controls.indexOf(row), col);
       }
-      if (this.filled().length) this.notification.error('Fix the marked rows first');
+      if (this.filled().length) this.notification.error('Fix the marked expenses first');
       return;
     }
     const entries = this.filled();
@@ -476,8 +444,10 @@ export class AddSeveralPage implements LeaveCheck {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.saving.set(false);
-          this.finish(result.ids.length, result.batchId);
+          this.done = true;
+          if (this.me) this.draft.clear(this.me);
+          this.saved.set(true);
+          setTimeout(() => this.finish(result.ids.length, result.batchId), tickTime());
         },
         error: (err: HttpErrorResponse) => {
           this.saving.set(false);
@@ -495,7 +465,8 @@ export class AddSeveralPage implements LeaveCheck {
           control.markAsTouched();
         }
       }
-      this.notification.error('Some rows need fixing — see the marked cells');
+      this.changed();
+      this.notification.error('Some expenses need fixing. They are marked in the list.');
       return;
     }
     if (err.status === 409 && err.error?.code === 'SALARY_REQUIRED') {
@@ -512,7 +483,7 @@ export class AddSeveralPage implements LeaveCheck {
         const sameAs = d.match.row !== undefined ? this.rows.controls.indexOf(entries[d.match.row]) + 1 : undefined;
         return {
           rowNumber: this.rows.controls.indexOf(row) + 1,
-          summary: [`₹${v.amount}`, v.merchant.trim() || this.categoryName(v.categoryId), this.dayLabel(v.date)].join(' · '),
+          summary: [this.amountLabel(v), v.merchant.trim() || this.categoryName(v.categoryId), v.date ? dayLabel(v.date) : ''].join(' · '),
           duplicate: d,
           sameAsRow: sameAs,
         };
@@ -530,11 +501,10 @@ export class AddSeveralPage implements LeaveCheck {
 
   /** R55 AC7: back to Expenses with "12 expenses added · Undo"; Undo removes them all. */
   private finish(count: number, batchId: string | null): void {
-    this.done = true;
-    if (this.me) this.draft.clear(this.me);
-    this.router.navigate(['/expenses']);
+    this.saving.set(false);
+    void this.router.navigate(['/expenses']);
     if (!count || !batchId) {
-      this.notification.success('Nothing added — every row was skipped');
+      this.notification.success('Nothing added: every row was skipped');
       return;
     }
     // Not tied to this page: the snackbar outlives it (we're on Expenses by then).
@@ -571,8 +541,7 @@ export class AddSeveralPage implements LeaveCheck {
         if (this.me) this.draft.clear(this.me);
         this.rows.clear();
         for (let i = 0; i < START_ROWS; i++) this.rows.push(rowGroup(this.blank()));
-        this.current.set(0);
-        this.selected.set(0);
+        this.picked.set(0);
         this.tried.set(false);
       });
   }

@@ -8,7 +8,7 @@ const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'shor
 const day = (iso: string) => dayText.format(fromIsoDate(iso)).replace(',', '');
 
 /**
- * The day of an expense (v23.0, R115 AC4, AC7, design §74.4). Never a future day.
+ * The day of an expense (v23.0, R115 AC4, AC7, design §74.4). Never a future day, unless `anyDay`.
  * - `sheet` (phone): Today · Yesterday · Pick a date as tiles; the last one shows the calendar with Back and "Use 27 Dec";
  * - in a row (tablet, laptop): Today and Yesterday beside the calendar; a day chooses at once.
  * No style encapsulation: the calendar's cells are Material's own elements. Every class here starts with `date-panel`.
@@ -24,15 +24,20 @@ const day = (iso: string) => dayText.format(fromIsoDate(iso)).replace(',', '');
 export class DatePanel {
   readonly value = input<string | null>(null);
   readonly sheet = input(false, { transform: booleanAttribute });
+  /** Days to come too, and no Today / Yesterday (a due date, the days of a trip). */
+  readonly anyDay = input(false, { transform: booleanAttribute });
+  /** First day that can be chosen. */
+  readonly from = input<string | null>(null);
   readonly picked = output<string>();
 
   protected readonly today = todayIso();
   protected readonly yesterday = addDaysIso(this.today, -1);
-  protected readonly minDate = fromIsoDate(EARLIEST_DATE);
-  protected readonly maxDate = fromIsoDate(this.today);
+  protected readonly minDate = computed(() => fromIsoDate(this.from() ?? EARLIEST_DATE));
+  protected readonly maxDate = computed(() => (this.anyDay() ? null : fromIsoDate(this.today)));
+  protected readonly startAt = computed(() => this.chosen() ?? fromIsoDate(this.from() && this.from()! > this.today ? this.from()! : this.today));
   protected readonly calendar = signal(false);
   protected readonly chosen = linkedSignal<Date | null>(() => (this.value() ? fromIsoDate(this.value()!) : null));
-  protected readonly useLabel = computed(() => (this.chosen() ? `Use ${shortDay.format(this.chosen()!)}` : 'Use'));
+  protected readonly useLabel = computed(() => (this.chosen() ? `Use ${this.anyDay() ? day(toIsoDate(this.chosen()!)) : shortDay.format(this.chosen()!)}` : 'Use'));
 
   /** Which tile is the chosen one: another day belongs to "Pick a date". */
   protected readonly tileId = computed(() => {

@@ -1,5 +1,4 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
@@ -7,6 +6,7 @@ import { DashboardService } from '../../core/services/dashboard.service';
 import { PushService } from '../../core/services/push.service';
 import { SetupReturnService } from '../../core/services/setup-return.service';
 import { AddExpenseFlow } from '../../shared/components/expense-form-dialog/add-expense-flow.service';
+import { FormWindow } from '../../shared/components/form/form-window';
 import { SalaryDialog } from '../../shared/components/salary-dialog/salary-dialog';
 import { SetupStatus, SetupStepId, UserSetup } from '../../shared/models';
 import { currentMonth } from '../../shared/utils/date.utils';
@@ -55,7 +55,7 @@ export class HomeSetup {
   private readonly cardLayout = inject(DashboardLayoutService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
+  private readonly forms = inject(FormWindow);
   private readonly addFlow = inject(AddExpenseFlow);
   private readonly groupId = computed(() => this.auth.userMe()?.group?.id ?? '');
 
@@ -141,7 +141,7 @@ export class HomeSetup {
       case 'salary': {
         const me = this.auth.userMe()?.user;
         if (me) {
-          SalaryDialog.open(this.dialog, { user: me, month: currentMonth(), amount: null, isMe: true })
+          SalaryDialog.open(this.forms, { user: me, month: currentMonth(), amount: null, isMe: true })
             .pipe(filter(Boolean))
             .subscribe(() => this.home.reload());
         }

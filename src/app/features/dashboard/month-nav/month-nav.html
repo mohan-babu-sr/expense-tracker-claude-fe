@@ -1,0 +1,4 @@
+<app-month-picker [(month)]="month" [choosable]="true" (choose)="choose()" />
+@if (past()) {
+  <button type="button" class="now" (click)="thisMonth()">This month</button>
+}

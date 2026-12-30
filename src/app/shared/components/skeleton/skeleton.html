@@ -42,7 +42,7 @@
 } @else {
   @switch (variant()) {
     @case ('dashboard') {
-      <!-- Home: hero (laptop: My balance beside it) · folded Get started · a list card (Insights) · a bars card (By category) -->
+      <!-- Home: the top card (side by side: My limit) · folded Get started · Spent by · the Trend -->
       <div class="sk-stack">
         <div class="sk-pair">
           <ng-container [ngTemplateOutlet]="hero" />
@@ -61,20 +61,19 @@
           </span>
           <span class="sk-line sk-pill"></span>
         </div>
-        <div class="sk-block sk-list">
-          <span class="sk-line sk-line--title"></span>
-          @for (i of [0, 1]; track i) {
-            <ng-container [ngTemplateOutlet]="row" />
-          }
-        </div>
-        <div class="sk-block sk-list">
-          <span class="sk-line sk-line--title"></span>
-          @for (w of [100, 80, 55]; track w) {
-            <span class="sk-bar">
-              <span class="sk-line sk-line--40"></span>
-              <span class="sk-line sk-line--bar" [style.width.%]="w"></span>
-            </span>
-          }
+        <div class="sk-pair">
+          <div class="sk-block sk-list">
+            <span class="sk-line sk-line--title"></span>
+            @for (i of [1, 2, 3, 4, 5]; track i) {
+              <ng-container [ngTemplateOutlet]="barRow" />
+            }
+          </div>
+          <div class="sk-block sk-list sk-pair__second">
+            <span class="sk-line sk-line--title"></span>
+            @for (i of [1, 2, 3, 4, 5]; track i) {
+              <ng-container [ngTemplateOutlet]="row" />
+            }
+          </div>
         </div>
       </div>
     }

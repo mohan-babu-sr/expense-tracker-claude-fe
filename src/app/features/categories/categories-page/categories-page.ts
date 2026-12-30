@@ -10,6 +10,7 @@ import { LabelService } from '../../../core/services/label.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { Category } from '../../../shared/models';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { CategoryDialog, CategoryDialogData } from '../category-dialog/category-dialog';
 import { LabelsTab } from '../labels-tab/labels-tab';
 import { DeleteCategoryDialog } from '../delete-category-dialog/delete-category-dialog';
@@ -31,6 +32,7 @@ export class CategoriesPage {
   private readonly categoryService = inject(CategoryService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
+  private readonly forms = inject(FormWindow);
   private readonly expenseEvents = inject(ExpenseEventsService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -93,14 +95,7 @@ export class CategoriesPage {
       existingNames: this.categories().map((c) => c.name),
       notCountedName: this.categories().find((c) => c.notCounted)?.name ?? null, // R42 AC2: Switch dialog
     };
-    this.dialog
-      .open<CategoryDialog, CategoryDialogData, Category>(CategoryDialog, {
-        data,
-        width: '520px',
-        maxWidth: 'calc(100vw - 32px)',
-        autoFocus: 'first-tabbable',
-      })
-      .afterClosed()
+    CategoryDialog.open(this.forms, data)
       .pipe(filter(Boolean))
       .subscribe(() => this.load());
   }

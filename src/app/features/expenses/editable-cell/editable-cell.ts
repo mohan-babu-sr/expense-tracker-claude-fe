@@ -103,7 +103,7 @@ export class EditableCell {
     const e = this.expense();
     this.state.set('asking');
     this.picker
-      .open({ categories: this.edit!.categories, selectedId: e.categoryId, recentIds: signal<string[]>([]), excludedId: null }, this.hostRef)
+      .open({ categories: this.edit!.categories, selectedId: e.categoryId, excludedId: null }, this.hostRef)
       .subscribe((id) => {
         if (!id || id === e.categoryId) return this.toView(false);
         this.decide(id);

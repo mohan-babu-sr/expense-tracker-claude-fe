@@ -3,6 +3,7 @@ import { Component, LOCALE_ID, computed, inject, input, output } from '@angular/
 import { REPEAT_LABELS } from '../../constants';
 import { Upcoming, UpcomingOutcome } from '../../models';
 import { dueLevel } from '../../pipes/days-left.pipe';
+import { daysUntil } from '../../utils/date.utils';
 
 /** R87 AC7: what happened to the money. */
 export const OUTCOME_WORDS: Readonly<Record<UpcomingOutcome, string>> = {
@@ -51,9 +52,9 @@ export class UpcomingItem {
     return doneAt ? `${this.day(doneAt)} · ${outcome ? OUTCOME_WORDS[outcome] : 'Done'}` : '';
   });
 
-  /** "25 Dec", with the year only when it isn't this one. */
+  /** "25 Dec", with the year only when it is more than half a year away (v23.2, R117 AC4). */
   private day(date: string): string {
-    const thisYear = new Date(date).getFullYear() === new Date().getFullYear();
-    return this.datePipe.transform(date, thisYear ? 'd MMM' : 'd MMM y') ?? '';
+    const near = Math.abs(daysUntil(date.slice(0, 10))) <= 183;
+    return this.datePipe.transform(date, near ? 'd MMM' : 'd MMM y') ?? '';
   }
 }

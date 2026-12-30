@@ -76,3 +76,16 @@ export function ordinal(n: number): string {
   const teen = n % 100 >= 11 && n % 100 <= 13;
   return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 }
+
+const dayText = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const dayYearText = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
+
+/** "Today, 29 Dec", "Sun 27 Dec", another year "27 Dec 2025". `weekday`: also then ("Thu 7 Jan 2027"). */
+export function dayLabel(iso: string, weekday = false): string {
+  const today = todayIso();
+  const d = fromIsoDate(iso);
+  if (iso === today) return `Today, ${shortDay.format(d)}`;
+  if (iso === addDaysIso(today, -1)) return `Yesterday, ${shortDay.format(d)}`;
+  return iso.slice(0, 4) === today.slice(0, 4) ? dayText.format(d).replace(',', '') : `${weekday ? `${dayText.format(d).split(',')[0]} ` : ''}${dayYearText.format(d)}`;
+}

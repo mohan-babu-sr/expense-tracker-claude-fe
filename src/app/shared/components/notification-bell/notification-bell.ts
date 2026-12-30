@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injector, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { LayoutService } from '../../../core/services/layout.service';
+import { InsightsService } from '../../../core/services/insights.service';
 import { NotificationInboxService } from '../../../core/services/notification-inbox.service';
 
 /**
@@ -25,9 +26,11 @@ export class NotificationBell {
   protected readonly onPage = this.router.url.split('?')[0] === '/notifications';
   private opening = false;
   protected readonly available = this.inbox.available;
-  protected readonly unread = this.inbox.unread;
+  /** Notifications not read and insights not seen yet (R118 AC8). */
+  private readonly insights = inject(InsightsService);
+  protected readonly unread = computed(() => this.inbox.unread() + this.insights.fresh());
   protected readonly count = computed(() => (this.unread() > 99 ? '99+' : `${this.unread()}`));
-  protected readonly label = computed(() => (this.unread() ? `Notifications, ${this.unread()} unread` : 'Notifications'));
+  protected readonly label = computed(() => (this.unread() ? `Notifications, ${this.unread()} new` : 'Notifications'));
 
   protected async openPanel(): Promise<void> {
     if (this.opening) return; // a double click while the code loads

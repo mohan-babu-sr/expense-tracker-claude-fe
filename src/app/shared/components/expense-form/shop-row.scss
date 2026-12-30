@@ -1,6 +1,6 @@
 @use 'variables' as v;
 @use 'mixins' as m;
-@use './row' as row;
+@use '../form/row' as row;
 
 :host {
   display: flex;

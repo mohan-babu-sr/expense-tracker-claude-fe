@@ -1,0 +1,31 @@
+@use 'variables' as v;
+@use './button-grid' as grid;
+
+:host {
+  display: block;
+}
+
+.year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.year__name {
+  font: var(--mat-sys-title-medium);
+  font-weight: 700;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: v.$space-2;
+}
+
+.months__one {
+  @include grid.cell;
+}
+
+.months__none {
+  grid-column: 1 / -1;
+}

@@ -69,8 +69,6 @@ registerLocaleData(localeEnIn);
     // R44 AC5 v13.2 (design §22.5): sends note drafts left on this device after sign-in / when back online.
     provideAppInitializer(() => void inject(NoteDraftSync)),
 
-    // Charts are provided in DashboardModule (lazy) so Chart.js is not in the main bundle.
-
     // Datepicker uses the browser's Date with Indian day/month order. provideNativeDateAdapter()
     // registers the date formats; the DateAdapter is then swapped for one that parses dd/mm/yyyy.
     provideNativeDateAdapter(),

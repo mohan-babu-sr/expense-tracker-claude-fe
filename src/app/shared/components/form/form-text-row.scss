@@ -1,0 +1,82 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use './row' as row;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.text {
+  @include row.line;
+  flex: 1;
+  border-radius: v.$radius-sm;
+  cursor: text;
+
+  &:focus-within {
+    outline: 2px solid transparent; // a high-contrast theme shows it
+
+    .text__icon {
+      background: var(--app-accent);
+      color: var(--app-on-accent);
+    }
+  }
+}
+
+.text__icon {
+  @include row.icon;
+}
+
+.text__label {
+  @include row.label;
+}
+
+.text__value {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.text__input {
+  @include row.value;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--app-ink);
+  caret-color: var(--app-accent);
+  text-align: end;
+  text-overflow: ellipsis;
+  @include m.no-focus-zoom;
+
+  &::placeholder {
+    color: var(--app-muted);
+    font-weight: 600;
+    letter-spacing: normal;
+    opacity: 1;
+  }
+}
+
+.text__input--error::placeholder,
+.text__error {
+  color: var(--app-over);
+}
+
+.text__input--pin {
+  letter-spacing: 0.22em;
+}
+
+.text__more {
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+  text-align: end;
+
+  > :not(.cdk-visually-hidden) {
+    display: block;
+    padding-bottom: 6px;
+  }
+}

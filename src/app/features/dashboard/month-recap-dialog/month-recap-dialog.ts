@@ -29,6 +29,8 @@ export class MonthRecapDialog {
   /** "Food budget, Group limits, Abhinaya" — empty when nothing ended over. */
   protected readonly overText = [...this.recap.overBudget, ...this.recap.overMembers].join(', ');
 
+  protected readonly good = underBudget(this.recap);
+
   static open(dialog: MatDialog, recap: MonthRecap, phone: boolean): Observable<'see' | undefined> {
     const name = monthName.format(monthToDate(recap.month));
     return dialog
@@ -48,9 +50,16 @@ export class MonthRecapDialog {
   }
 }
 
+/** v23.2 (R117 AC1): there was a budget or a limit, and nothing ended over it. An older server doesn't say → no praise. */
+export function underBudget({ hadLimits, overBudget, overMembers }: MonthRecap): boolean {
+  return !!hadLimits && !overBudget.length && !overMembers.length;
+}
+
 function changeText({ changePct, month }: MonthRecap): { text: string; up: boolean } | null {
   if (changePct === null) return null;
   const prev = monthShort.format(monthToDate(addMonths(month, -1)));
   if (changePct === 0) return { text: `Same as ${prev}`, up: false };
-  return { text: `${changePct > 0 ? '↑' : '↓'} ${Math.abs(changePct)}% vs ${prev}`, up: changePct > 0 };
+  const whole = Math.abs(Math.round(changePct));
+  if (!whole) return { text: `About the same as ${prev}`, up: false };
+  return { text: `${changePct > 0 ? '↑' : '↓'} ${whole}% vs ${prev}`, up: changePct > 0 };
 }

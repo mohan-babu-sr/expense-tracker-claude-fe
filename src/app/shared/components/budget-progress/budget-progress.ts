@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { BudgetLevel } from '../../models';
+import { wholePercent } from '../../utils/percent';
 
 export const STATUS_TEXT: Record<BudgetLevel, { icon: string; label: string }> = {
   ok: { icon: 'check_circle', label: 'On track' },
@@ -40,6 +41,5 @@ export class BudgetProgress {
   protected readonly statusText = computed(() => STATUS_TEXT[this.status()]);
   protected readonly overBy = computed(() => Math.max(0, this.spent() - this.budget()));
   protected readonly left = computed(() => Math.max(0, this.budget() - this.spent()));
-  /** Stacked rows show a whole percent ("43%"); the default layout keeps the server's one decimal. */
-  protected readonly wholePercent = computed(() => Math.round(this.percent()));
+  protected readonly wholePercent = computed(() => wholePercent(this.percent()));
 }

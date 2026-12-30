@@ -36,7 +36,7 @@ import { RouterModule } from '@angular/router';
 
 import { InrCurrencyPipe } from './pipes/inr-currency.pipe';
 import { PaymentMethodLabelPipe } from './pipes/payment-method-label.pipe';
-import { BalancePipe } from './pipes/balance.pipe';
+import { BalancePipe, LeftAmountPipe } from './pipes/balance.pipe';
 import { DaysLeftPipe } from './pipes/days-left.pipe';
 import { PageHeader } from './components/page-header/page-header';
 import { NotificationBell } from './components/notification-bell/notification-bell';
@@ -53,16 +53,24 @@ import { ExpenseListItem } from './components/expense-list-item/expense-list-ite
 import { ExpenseFormComponent } from './components/expense-form/expense-form';
 import { CategoryGrid } from './components/category-picker/category-grid';
 import { CategoryPickerSheet } from './components/category-picker/category-picker.service';
-import { CategorySelect } from './components/category-picker/category-select';
 import { LabelField } from './components/label-picker/label-field';
 import { LabelForm } from './components/label-form/label-form';
 import { LabelPicker } from './components/label-picker/label-picker';
-import { DateChoice } from './components/date-choice/date-choice';
-import { DateSheet } from './components/date-sheet/date-sheet';
 import { AmountPad } from './components/amount-pad/amount-pad';
 import { ChoiceTiles } from './components/choice-tiles/choice-tiles';
 import { DatePanel } from './components/date-panel/date-panel';
-import { ExpenseRow } from './components/expense-form/expense-row';
+import { FormRow } from './components/form/form-row';
+import { FormTextRow } from './components/form/form-text-row';
+import { FormAmount } from './components/form/form-amount';
+import { FormPage } from './components/form/form-page';
+import { FormSheet } from './components/form/form-sheet';
+import { FormChip } from './components/form/form-chip';
+import { FormNote } from './components/form/form-note';
+import { CategoryTiles } from './components/form/form-tiles';
+import { FormInline } from './components/form/form-inline';
+import { MonthTiles } from './components/form/month-tiles';
+import { DayTiles } from './components/form/day-tiles';
+import { SaveButton } from './components/form/save-button';
 import { ShopRow } from './components/expense-form/shop-row';
 import { AboveKeyboardDirective } from './directives/above-keyboard.directive';
 import { ExpenseFormDialog } from './components/expense-form-dialog/expense-form-dialog';
@@ -87,6 +95,7 @@ import { NotCountedChip } from './components/not-counted-chip/not-counted-chip';
 import { TabBar } from './components/tab-bar/tab-bar';
 import { CodeStep } from './components/code-step/code-step';
 import { EmailDialog } from './components/email-dialog/email-dialog';
+import { installSheetPullDown } from './utils/sheet-pull-down';
 import { AppLogoModule } from './components/app-logo/app-logo-module';
 import { PrivacyToggleModule } from '../core/layout/privacy-toggle/privacy-toggle-module';
 
@@ -153,6 +162,7 @@ const DECLARATIONS = [
   InrCurrencyPipe,
   PaymentMethodLabelPipe,
   BalancePipe,
+  LeftAmountPipe,
   DaysLeftPipe,
   UpcomingItem,
   SavingsPipe, // v4 (R19)
@@ -175,16 +185,24 @@ const DECLARATIONS = [
   NotCountedChip, // v12 (R42 AC5): "Not counted" marker on rows, categories and the picker
   CategoryGrid, // v14.2 (R54): category tiles — sheet / panel
   CategoryPickerSheet,
-  CategorySelect, // v14.2 (R54): the expense's Category field (formControlName)
   LabelField, // v22.0 (R114)
   LabelPicker,
   LabelForm,
-  DateChoice, // T205: Today · Yesterday · 📅 — every expense date field
-  DateSheet, // v16.7 (R72 AC1): the phone's calendar sheet
   AmountPad, // v14.2 (R53): the phone's number pad
   ChoiceTiles, // v23.0 (R115): the parts of the expense form
   DatePanel,
-  ExpenseRow,
+  FormRow, // v24.0 (R119): the parts of every form
+  FormTextRow,
+  FormAmount,
+  FormPage,
+  FormSheet,
+  FormInline,
+  CategoryTiles,
+  FormChip,
+  FormNote,
+  MonthTiles,
+  DayTiles,
+  SaveButton,
   ShopRow,
   AboveKeyboardDirective,
   FirstRunSheet, // v16.2 (R67 AC1): Home once after creating a group; v16.9 (R74 AC12): Settings › Help & about
@@ -202,4 +220,8 @@ const DECLARATIONS = [
   imports: [...ANGULAR_MODULES, ...MATERIAL_MODULES],
   exports: [...ANGULAR_MODULES, ...MATERIAL_MODULES, ...DECLARATIONS],
 })
-export class SharedModule {}
+export class SharedModule {
+  constructor() {
+    installSheetPullDown();
+  }
+}

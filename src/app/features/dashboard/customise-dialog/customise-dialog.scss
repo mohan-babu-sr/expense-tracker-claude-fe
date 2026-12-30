@@ -12,13 +12,6 @@
   }
 }
 
-.customise__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: v.$space-3;
-}
-
 .customise__title {
   margin: 0;
   font: var(--mat-sys-title-large);
@@ -29,6 +22,21 @@
   margin: v.$space-1 0 v.$space-3;
   font: var(--mat-sys-body-medium);
   color: var(--app-muted);
+}
+
+.customise__first {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  margin: 0;
+  padding: 0 v.$space-3 0 v.$space-2;
+  border-bottom: 1px solid var(--app-line);
+  color: var(--app-muted);
+
+  span {
+    font-size: 0.84375rem;
+  }
 }
 
 .customise__list {
@@ -55,22 +63,10 @@
   min-width: 0;
 }
 
-.row__name {
-  display: flex;
-  align-items: center;
-  gap: v.$space-3;
-  min-width: 0;
-}
-
-.row__icon {
-  flex: none;
-  color: var(--app-accent);
-}
-
 .row__label {
   min-width: 0;
   font: var(--mat-sys-body-large);
-  @include m.truncate;
+  font-weight: 600;
 }
 
 // The handle is a real button (keyboard: ↑ / ↓) — 44 px for a thumb, grab cursor for a mouse.
@@ -115,7 +111,8 @@
 }
 
 .customise__actions {
-  display: flex;
-  justify-content: flex-start;
-  margin-top: v.$space-3;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: v.$space-4;
 }

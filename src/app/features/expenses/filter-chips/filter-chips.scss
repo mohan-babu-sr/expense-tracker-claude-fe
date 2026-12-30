@@ -1,0 +1,24 @@
+@use '@angular/material' as mat;
+@use 'variables' as v;
+@use 'choice-chips' as chips;
+
+:host {
+  display: block;
+  @include chips.choice-chips;
+  // White in a row's tinted block, muted on the panel's card.
+  @include mat.chips-overrides(
+    (
+      elevated-container-color: var(--tile-fill, #{v.$surface-muted}),
+    )
+  );
+
+  ::ng-deep .mat-mdc-chip-option:not(.mat-mdc-chip-selected) {
+    box-shadow: none;
+  }
+}
+
+.member {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+}

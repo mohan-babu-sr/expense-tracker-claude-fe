@@ -1,5 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
 import { filter } from 'rxjs';
 import { APP_VERSION } from '../../../../core/app-version';
 import { LEGAL, supportMailto } from '../../../../core/legal';
@@ -9,6 +8,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { InstallService } from '../../../../core/services/install.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { FirstRunSheet } from '../../../../shared/components/first-run-sheet/first-run-sheet';
+import { FormWindow } from '../../../../shared/components/form/form-window';
 import { SalaryDialog } from '../../../../shared/components/salary-dialog/salary-dialog';
 import { currentMonth } from '../../../../shared/utils/date.utils';
 import { FeedbackSheet } from '../../feedback-sheet/feedback-sheet';
@@ -30,7 +30,7 @@ export class HelpSection {
   private readonly appUpdate = inject(AppUpdateService);
   private readonly notification = inject(NotificationService);
   private readonly auth = inject(AuthService);
-  private readonly dialog = inject(MatDialog);
+  private readonly forms = inject(FormWindow);
   private readonly popups = inject(ResponsiveDialogService);
   protected readonly install = inject(InstallService);
   protected readonly appVersion = APP_VERSION; // R24 AC3: which version is running
@@ -66,7 +66,7 @@ export class HelpSection {
       .pipe(filter((result) => result === 'salary'))
       .subscribe(() => {
         const user = this.auth.userMe()?.user;
-        if (user) SalaryDialog.open(this.dialog, { user, month: currentMonth(), amount: null, isMe: true }).subscribe();
+        if (user) SalaryDialog.open(this.forms, { user, month: currentMonth(), amount: null, isMe: true }).subscribe();
       });
   }
 

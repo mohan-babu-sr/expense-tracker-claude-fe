@@ -1,0 +1,25 @@
+@if (isOpen()) {
+  <div class="panel"><ng-container [ngTemplateOutlet]="content()" /></div>
+}
+<button
+  type="button"
+  class="chip"
+  [class.chip--on]="!!value() || isOpen()"
+  [attr.aria-label]="value() ? label() + ': ' + value() : 'Add ' + label().toLowerCase()"
+  [attr.aria-expanded]="shell.choicesInSheet() ? null : isOpen()"
+  [disabled]="shell.locked()"
+  (click)="tap()"
+>
+  <mat-icon aria-hidden="true" [fontIcon]="value() ? icon() : 'add'" />
+  <span class="chip__text">{{ value() || label() }}</span>
+</button>
+
+<ng-template #sheetTpl>
+  <div class="sheet" appAboveKeyboard>
+    <h2 class="sheet__title">{{ label() }}</h2>
+    <ng-container [ngTemplateOutlet]="content()" />
+    @if (done()) {
+      <button mat-flat-button type="button" class="sheet__done" (click)="close()">Done</button>
+    }
+  </div>
+</ng-template>

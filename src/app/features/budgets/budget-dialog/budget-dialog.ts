@@ -3,10 +3,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Observable, map } from 'rxjs';
 import { BudgetService } from '../../../core/services/budget.service';
-import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
+import { AMOUNT_WORDS } from '../../../shared/components/form/form-popup';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { Budget, BudgetStatus, Category } from '../../../shared/models';
-import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
-import { LimitForm, LimitFormData, LimitFormResult, limitAmountError } from '../limit-form';
+import { rupees } from '../../../shared/utils/amount-text';
+import { amountOf, amountSum } from '../../../shared/utils/expense-validators';
+import { LimitForm, LimitFormData, LimitFormResult } from '../limit-form';
 
 export interface BudgetDialogData extends LimitFormData {
   /** Editing this budget; absent = adding a new one. */
@@ -17,14 +19,13 @@ export interface BudgetDialogData extends LimitFormData {
 }
 
 /**
- * Set / change / remove a category budget, from the month on or for that month only (R8 AC1, v19.6 R104 AC1). Owner only (R15 AC5).
- * v3: no "Overall" option: the overall budget is the sum of the member limits (R15 AC3).
+ * Set / change / remove a category budget, from the month on or for that month only (R8 AC1, v19.6 R104 AC1; v24.0 look: R119).
+ * Owner only (R15 AC5). v3: no "Overall" option: the overall budget is the sum of the member limits (R15 AC3).
  */
 @Component({
   selector: 'app-budget-dialog',
   standalone: false,
   templateUrl: './budget-dialog.html',
-  styleUrl: './budget-dialog.scss',
 })
 export class BudgetDialog extends LimitForm<BudgetDialogData> {
   private readonly budgetService = inject(BudgetService);
@@ -35,47 +36,40 @@ export class BudgetDialog extends LimitForm<BudgetDialogData> {
   protected readonly title = BudgetDialog.titleOf(this.data);
   protected readonly canRemove = !this.finished && !!this.existing;
 
-  private readonly existingTarget = this.existing?.category?.id ?? '';
-
   protected readonly form = inject(FormBuilder).group({
     // Target can't be changed while editing: remove and add instead.
-    target: [{ value: this.existingTarget, disabled: !!this.existing }, Validators.required],
-    amount: [this.existing?.budget ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
+    target: [this.existing?.category?.id ?? '', Validators.required],
+    amount: [String(this.existing?.budget ?? ''), amountSum],
   });
   private readonly value = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });
-  protected readonly amount = computed(() => Number(this.value().amount) || 0);
+  protected readonly amount = computed(() => amountOf(this.value().amount) ?? 0);
+  protected readonly category = computed(() => this.existing?.category ?? this.data.categories.find((c) => c.id === this.value().target));
+  protected readonly saveLabel = computed(() => (this.amount() ? `Save ${rupees(this.amount())}` : 'Save'));
 
   protected readonly categoryOptions = this.data.categories.filter((c) => !this.data.budgetedCategoryIds.includes(c.id));
   protected readonly nothingLeft = !this.existing && this.categoryOptions.length === 0;
 
   private static titleOf({ existing }: BudgetDialogData): string {
-    return existing ? `Budget for ${existing.category!.name}` : 'Set budget';
+    return existing ? `${existing.category!.name} budget` : 'Set budget';
   }
 
-  static open(popups: ResponsiveDialogService, data: BudgetDialogData): Observable<LimitFormResult | undefined> {
-    return popups.open<BudgetDialog, BudgetDialogData, LimitFormResult>(BudgetDialog, {
-      data,
-      label: this.titleOf(data),
-      labelledBy: 'budget-form-title',
-      autoFocus: data.existing ? 'input' : 'first-tabbable',
-      sheetAutoFocus: 'dialog',
-    });
+  static open(forms: FormWindow, data: BudgetDialogData): Observable<LimitFormResult | undefined> {
+    return forms.open<BudgetDialog, BudgetDialogData, LimitFormResult>(BudgetDialog, { data, label: this.titleOf(data), start: 'amount' });
   }
 
-  protected amountError(): string {
-    return limitAmountError(this.form.controls.amount.errors, 'Budget');
+  protected error(field: 'target' | 'amount'): string {
+    return this.popup.error(this.form.controls[field], field === 'target' ? { else: 'Choose one' } : AMOUNT_WORDS);
   }
 
   protected save(): void {
-    if (this.form.invalid || this.busy()) return;
-    const id = this.form.getRawValue().target!;
-    const name = this.data.categories.find((c) => c.id === id)?.name ?? this.existing?.category?.name ?? 'this category';
+    if (!this.popup.check(this.form)) return;
+    const { id, name } = this.category()!;
     this.saveAmount(name, this.amount(), () => this.put(id, this.amount()));
   }
 
   protected remove(): void {
-    if (!this.existing || this.busy()) return;
-    this.removeAmount(this.existing.budget, this.existing.normal, this.put(this.existingTarget, null));
+    if (!this.existing) return;
+    this.removeAmount(this.existing.budget, this.existing.normal, this.put(this.existing.category!.id, null));
   }
 
   private put(categoryId: string, amount: number | null): Observable<Budget | null> {

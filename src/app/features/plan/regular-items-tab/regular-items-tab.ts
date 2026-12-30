@@ -1,13 +1,13 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { filter, switchMap } from 'rxjs';
-import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { everyLabel, REMIND_OPTIONS } from '../../../shared/constants';
 import { RegularItem } from '../../../shared/models';
 import { monthLabel, ordinal } from '../../../shared/utils/date.utils';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { RegularItemDialog } from '../regular-item-dialog/regular-item-dialog';
 import { RegularChecklist } from '../regular-checklist/regular-checklist';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -30,7 +30,7 @@ export class RegularItemsTab {
   private readonly planService = inject(PlanService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
-  private readonly fullScreen = inject(LayoutService).fullScreenForms; // R45 AC3
+  private readonly forms = inject(FormWindow);
 
   protected readonly items = signal<RegularItem[] | null>(null);
   /** v16.4 (R69 AC3): this month's checklist above the list — reloaded when an item changes. */
@@ -83,15 +83,15 @@ export class RegularItemsTab {
   }
 
   protected add(): void {
-    RegularItemDialog.open(this.dialog, this.fullScreen())
+    RegularItemDialog.open(this.forms)
       .pipe(filter(Boolean))
       .subscribe(() => this.changed());
   }
 
   protected edit(item: RegularItem): void {
-    RegularItemDialog.open(this.dialog, this.fullScreen(), { item })
+    RegularItemDialog.open(this.forms, { item })
       .pipe(filter(Boolean))
-      .subscribe(() => this.changed());
+      .subscribe((result) => (result === 'delete' ? this.remove(item) : this.changed()));
   }
 
   /** Past months keep their entries (R18 AC5), so no Undo is needed — just a confirmation. */

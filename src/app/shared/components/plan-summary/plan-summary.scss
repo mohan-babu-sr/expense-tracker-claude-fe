@@ -20,7 +20,6 @@
 
 .eyebrow {
   @include m.eyebrow;
-  text-transform: none; // v17.2 (R77 AC6): sentence case "Planned savings"
 }
 
 .headline {

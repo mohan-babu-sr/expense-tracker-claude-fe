@@ -1,146 +1,191 @@
 @use 'variables' as v;
 @use 'mixins' as m;
+@use '../../../shared/components/form/row' as row;
 
-.category-form {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-3;
+.category {
+  display: grid;
+  gap: 0 28px;
 
-  mat-form-field {
-    width: 100%;
-    margin-top: v.$space-2;
+  @media (min-width: 720px) {
+    grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
   }
 }
 
-.category-form__preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+// The name is typed where it is shown: under its icon.
+.name {
+  display: grid;
+  justify-items: center;
   gap: v.$space-2;
-  padding: v.$space-5 v.$space-3;
-  border-radius: v.$radius-lg;
-  background:
-    radial-gradient(90% 120% at 50% 0%, color-mix(in srgb, var(--category-color) 22%, transparent), transparent 70%),
-    v.$surface-muted;
-
-  @include m.motion(background);
+  padding: v.$space-4;
+  border-radius: 22px;
+  background: var(--app-accent-soft);
+  cursor: text;
 }
 
-.category-form__preview-icon {
+.name__icon {
   @include m.icon-avatar(64px, 34px);
   border-radius: v.$radius-lg;
   background: var(--category-color);
   color: var(--category-on-color);
-  box-shadow: v.$shadow-card;
+  @include m.motion(background-color);
 }
 
-.category-form__preview-name {
-  @include m.truncate;
-  max-width: 100%;
-  font: var(--mat-sys-title-medium);
-  font-weight: 700;
-}
-
-// Pickers sit in soft rounded panels (v6).
-.picker {
-  margin: 0;
-  padding: v.$space-3;
+.name__input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: v.$radius-md;
-  background: v.$surface-muted;
+  outline: none;
+  background: transparent;
+  color: var(--app-ink);
+  caret-color: var(--app-accent);
+  font-size: 26px;
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+
+  &::placeholder {
+    color: var(--app-muted);
+    opacity: 1;
+  }
+}
+
+.name:focus-within {
+  outline: 2px solid var(--app-accent);
+}
+
+.name__more {
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+  text-align: center;
+}
+
+.name__error {
+  color: var(--app-over);
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding-block: v.$space-2;
+}
+
+.count__icon {
+  @include row.icon;
+}
+
+.count__text {
+  flex: 1;
   min-width: 0;
 }
 
+.count__name {
+  display: block;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+}
+
+.count__hint {
+  display: block;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.count__off {
+  display: block;
+  font-weight: 600;
+}
+
+.picker {
+  min-width: 0;
+  margin: 0;
+  padding: v.$space-2 0;
+  border: 0;
+}
+
 .picker__legend {
-  float: left; // keeps the legend inside the panel's padding instead of on its border
-  width: 100%;
   margin-bottom: v.$space-2;
   padding: 0;
-  font: var(--mat-sys-title-small);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
 }
 
 .picker__grid {
-  clear: both;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: v.$space-2;
+
+  @media (min-width: 720px) {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+
+.picker__grid--colors {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 
 .picker__option {
-  @include m.touch-target;
+  position: relative; // the hidden radio stays here: focusing it scrolls to its own place
   display: grid;
   place-items: center;
-  border-radius: v.$radius-sm;
+  aspect-ratio: 1;
+  max-height: 46px;
   cursor: pointer;
 
-  // Keyboard focus ring on the visually hidden radio → shown on its label.
   &:has(input:focus-visible) {
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: 2px;
+    outline: 2px solid var(--app-accent);
+    outline-offset: 3px;
   }
 }
 
-// Icons: selected = filled background + ring (shape, not only color — NFR5).
+// Selected = a ring and a filled ground (shape, not only colour — NFR5).
 .picker__option--icon {
-  color: var(--mat-sys-on-surface-variant);
+  width: 100%;
+  border-radius: 12px;
+  background: v.$surface-muted;
+  color: var(--app-ink);
 
   &:hover {
-    background: var(--mat-sys-surface-container-high);
+    background: var(--app-accent-soft);
   }
 
   &:has(input:checked) {
-    background: var(--mat-sys-secondary-container);
-    color: var(--mat-sys-on-secondary-container);
-    box-shadow: inset 0 0 0 2px var(--mat-sys-primary);
+    background: var(--app-accent-soft);
+    color: var(--app-accent);
+    box-shadow: inset 0 0 0 2px var(--app-accent);
   }
+}
+
+.picker__option--color {
+  justify-self: center;
+  width: 100%;
+  max-width: 46px;
+  border-radius: 50%;
 }
 
 .picker__swatch {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   background: var(--swatch);
   color: var(--category-on-color);
 
   mat-icon {
     visibility: hidden;
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
   }
 }
 
-// Selected color: check mark + ring.
 .picker__option--color:has(input:checked) .picker__swatch {
   box-shadow:
-    0 0 0 2px var(--mat-sys-surface),
-    0 0 0 4px var(--mat-sys-primary);
+    0 0 0 2px v.$surface-card,
+    0 0 0 4px var(--app-accent);
 
   mat-icon {
     visibility: visible;
   }
-}
-
-// R42 AC1 (v12): the "Count in spending totals" switch, in the same soft panel as the pickers.
-.count-toggle {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-2;
-  padding: v.$space-3;
-  border-radius: v.$radius-md;
-  background: v.$surface-muted;
-}
-
-.count-toggle__hint {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
-}
-
-.count-toggle__off {
-  display: block;
-  margin-top: v.$space-1;
-  font-weight: 600;
 }

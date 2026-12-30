@@ -13,6 +13,7 @@ import { PlanService } from '../../../core/services/plan.service';
 import { DuplicateMatch, Expense, ExpenseInput } from '../../models';
 import { haptic } from '../../utils/motion';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
+import { FormWindow } from '../form/form-window';
 import { SalaryDialog } from '../salary-dialog/salary-dialog';
 import { duplicateMessage } from './duplicate-message';
 
@@ -47,6 +48,7 @@ export class ExpenseSaver {
   private readonly expenses = inject(ExpenseService);
   private readonly plan = inject(PlanService);
   private readonly dialog = inject(MatDialog);
+  private readonly forms = inject(FormWindow);
   private readonly notification = inject(NotificationService);
   private readonly events = inject(ExpenseEventsService);
   private readonly group = inject(GroupService);
@@ -127,6 +129,6 @@ export class ExpenseSaver {
     const member = this.group.members().find((m) => m.id === userId);
     const user = { id: userId, name: member?.name ?? 'This member' };
     const isMe = userId === this.auth.userMe()?.user.id;
-    return SalaryDialog.open(this.dialog, { user, month, amount: null, isMe, reason }).pipe(map((saved) => !!saved));
+    return SalaryDialog.open(this.forms, { user, month, amount: null, isMe, reason }).pipe(map((saved) => !!saved));
   }
 }

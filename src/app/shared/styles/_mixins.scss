@@ -104,11 +104,9 @@
   }
 }
 
-/// Small label above a value ("SPENT THIS MONTH").
+/// Small label above a value ("Spent this month").
 @mixin eyebrow {
   font: var(--mat-sys-label-medium);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--mat-sys-on-surface-variant);
 }
 

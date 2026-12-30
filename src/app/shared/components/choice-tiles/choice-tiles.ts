@@ -3,14 +3,19 @@ import { Component, ElementRef, computed, inject, input, output, signal } from '
 /** One choice: an icon (with a category's colour) or a member's initials, and a word. */
 export interface ChoiceTile {
   id: string;
+  /** A "\n" breaks the line there. */
   label: string;
   icon?: string;
+  /** Instead of the icon: "3" for every 3 months. */
+  mark?: string;
   color?: string;
   /** A member: the avatar instead of the icon. */
   userId?: string;
   userName?: string;
   /** Small second line ("Tue 29 Dec"). */
   sub?: string;
+  /** Shown, but can't be chosen; `sub` says why. */
+  off?: boolean;
 }
 
 /** From this many choices on there is a search field (as in the category grid, R54). */
@@ -67,10 +72,9 @@ export class ChoiceTiles {
   }
 
   protected key(event: KeyboardEvent, index: number): void {
-    const id = this.shown()[index].id;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      this.picked.emit(id);
+      this.pick(this.shown()[index]);
       return;
     }
     const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: this.columns(), ArrowUp: -this.columns() };
@@ -84,6 +88,10 @@ export class ChoiceTiles {
     if (next < 0 && event.key === 'ArrowUp' && this.showSearch()) {
       this.host.nativeElement.querySelector('input')?.focus();
     } else if (next >= 0 && next <= last) this.focus(this.shown()[next].id);
+  }
+
+  protected pick(tile: ChoiceTile): void {
+    if (!tile.off) this.picked.emit(tile.id);
   }
 
   private focus(id: string): void {

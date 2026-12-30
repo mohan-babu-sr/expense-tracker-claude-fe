@@ -1,25 +1,27 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
-import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
+import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
-import { REGULAR_EVERY_OPTIONS, REMIND_OPTIONS } from '../../../shared/constants';
-import { RegularEvery, RegularItem, RemindDays, RegularItemInput } from '../../../shared/models';
-import { currentMonth } from '../../../shared/utils/date.utils';
-import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
-import { lockWhileSaving } from '../../../shared/utils/lock-while-saving';
+import { AMOUNT_WORDS, formPopup, popupData } from '../../../shared/components/form/form-popup';
+import { REMIND_TILES } from '../../../shared/components/form/form-tiles';
+import { FormWindow } from '../../../shared/components/form/form-window';
+import { REGULAR_EVERY_OPTIONS, REMIND_OPTIONS, everyLabel } from '../../../shared/constants';
+import { RegularEvery, RegularItem, RegularItemInput, RemindDays } from '../../../shared/models';
+import { rupees } from '../../../shared/utils/amount-text';
+import { currentMonth, monthLabel, ordinal } from '../../../shared/utils/date.utils';
+import { amountOf, amountSum } from '../../../shared/utils/expense-validators';
 import { saveOnce } from '../../../shared/utils/save-once';
 
 export interface RegularItemDialogData {
   /** Present = edit; absent = add. */
   item?: RegularItem;
 }
+/** 'delete' = the person pressed Delete: the tab asks and deletes. */
+export type RegularItemResult = RegularItem | 'delete';
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -31,121 +33,110 @@ function endAfterStart(group: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * Add / edit a regular item template (R18 AC1). Same responsive pattern as the other add/edit forms:
- * 520px dialog on laptop, full-screen on mobile. Months use the browser's month input (YYYY-MM).
+ * Add / edit a regular item template (R18 AC1; v24.0 look: R119, design §78.5).
  * Saving changes the current and future months only — past months keep what they had (R18 AC5).
  */
 @Component({
   selector: 'app-regular-item-dialog',
   standalone: false,
   templateUrl: './regular-item-dialog.html',
-  styleUrl: './regular-item-dialog.scss',
 })
 export class RegularItemDialog {
-  private readonly data = inject<RegularItemDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<RegularItemDialog, RegularItem>>(MatDialogRef);
+  private readonly item = popupData<RegularItemDialogData>().item;
+  protected readonly popup = formPopup<RegularItemResult>();
+  private readonly once = saveOnce();
   private readonly planService = inject(PlanService);
   private readonly notification = inject(NotificationService);
+  protected readonly phone = inject(LayoutService).isPhone;
 
-  protected readonly isEdit = !!this.data.item;
-  protected readonly saving = signal(false);
-  private readonly lock = lockWhileSaving(this.saving);
-  private readonly once = saveOnce();
-  protected readonly everyOptions = REGULAR_EVERY_OPTIONS;
-  protected readonly remindOptions = REMIND_OPTIONS;
-  protected readonly days = Array.from({ length: 31 }, (_, i) => i + 1);
+  protected readonly isEdit = !!this.item;
+  protected readonly remindTiles = REMIND_TILES;
+  protected readonly everyTiles = REGULAR_EVERY_OPTIONS.map((o) => ({ id: String(o.value), label: o.label, mark: String(o.value) }));
 
   protected readonly form = inject(FormBuilder).group(
     {
-      name: [this.data.item?.name ?? '', [Validators.required, Validators.maxLength(40)]],
-      amount: [this.data.item?.amount ?? (null as number | null), [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
-      every: [this.data.item?.every ?? (1 as RegularEvery), Validators.required],
-      startMonth: [this.data.item?.startMonth ?? currentMonth(), [Validators.required, Validators.pattern(MONTH_PATTERN)]],
-      endMonth: [this.data.item?.endMonth ?? '', Validators.pattern(MONTH_PATTERN)],
-      note: [this.data.item?.note ?? '', Validators.maxLength(200)],
-      dueDay: [this.data.item?.dueDay ?? 0], // R92 AC1; 0 = No day
-      remindDays: [this.data.item?.remindDays ?? (3 as RemindDays)],
+      name: [this.item?.name ?? '', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(40)]],
+      amount: [String(this.item?.amount ?? ''), amountSum],
+      every: [this.item?.every ?? (1 as RegularEvery), Validators.required],
+      startMonth: [this.item?.startMonth ?? currentMonth(), [Validators.required, Validators.pattern(MONTH_PATTERN)]],
+      endMonth: [this.item?.endMonth ?? '', Validators.pattern(MONTH_PATTERN)],
+      note: [this.item?.note ?? '', Validators.maxLength(200)],
+      dueDay: [this.item?.dueDay ?? 0], // R92 AC1; 0 = no fixed day
+      remindDays: [this.item?.remindDays ?? (3 as RemindDays)],
     },
     { validators: endAfterStart },
   );
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
-  protected readonly dueDay = toSignal(this.form.controls.dueDay.valueChanges, { initialValue: this.form.controls.dueDay.value });
-  private readonly remindDays = toSignal(this.form.controls.remindDays.valueChanges, { initialValue: this.form.controls.remindDays.value });
-  protected readonly dayHint = computed(() => {
-    const day = this.dueDay();
-    if (!day) return 'Add a day to get a reminder';
-    return day > 28 ? 'Shorter months use their last day' : 'The day of the month';
+  protected readonly repeats = computed(() => everyLabel(this.value().every ?? 1));
+  protected readonly starts = computed(() => monthLabel(this.value().startMonth || currentMonth(), 'short'));
+  protected readonly ends = computed(() => (this.value().endMonth ? `Until ${monthLabel(this.value().endMonth!, 'short')}` : ''));
+  protected readonly dueDay = computed(() => this.value().dueDay ?? 0);
+  protected readonly day = computed(() => (this.dueDay() ? ordinal(this.dueDay()) : 'No fixed day'));
+  protected readonly remind = computed(() => REMIND_OPTIONS.find((r) => r.value === this.value().remindDays)!.label);
+  protected readonly saveLabel = computed(() => {
+    const amount = amountOf(this.value().amount);
+    return this.isEdit || amount === null ? 'Save' : `Save ${rupees(amount)}`;
   });
-  protected readonly remindHint = computed(() =>
-    this.remindDays()
-      ? 'Also on the day, and once more if it is late. For everyone in the group with phone notifications on.'
-      : 'Nobody gets a reminder',
-  );
 
-  static open(dialog: MatDialog, fullScreen: boolean, data: RegularItemDialogData = {}): Observable<RegularItem | undefined> {
-    const config: MatDialogConfig<RegularItemDialogData> = fullScreen
-      ? { data, width: '100vw', maxWidth: '100vw', height: '100dvh', panelClass: 'full-screen-dialog' }
-      : { data, width: '520px', maxWidth: 'calc(100vw - 32px)' };
-    return dialog
-      .open<RegularItemDialog, RegularItemDialogData, RegularItem>(RegularItemDialog, { ...config, autoFocus: 'first-tabbable' })
-      .afterClosed();
+  static open(forms: FormWindow, data: RegularItemDialogData = {}): Observable<RegularItemResult | undefined> {
+    return forms.open<RegularItemDialog, RegularItemDialogData, RegularItemResult>(RegularItemDialog, {
+      data,
+      label: data.item ? 'Edit regular item' : 'Add regular item',
+      long: true,
+      start: data.item ? undefined : 'amount',
+    });
   }
 
-  protected error(field: keyof typeof this.form.controls): string {
-    const e = this.form.controls[field].errors;
-    if (!e) return '';
-    if (e['server']) return e['server'];
-    switch (field) {
-      case 'name':
-        return e['required'] ? 'Name is required' : 'At most 40 characters';
-      case 'amount':
-        if (e['required']) return 'Amount is required';
-        if (e['min']) return 'Amount must be greater than 0';
-        if (e['decimals']) return 'Use at most 2 decimals (paise)';
-        if (e['tooLarge']) return 'Amount is too large (max ₹100 crore)';
-        return 'Enter a valid amount';
-      case 'startMonth':
-        return e['required'] ? 'Start month is required' : 'Choose a month';
-      case 'endMonth':
-        return 'Choose a month';
-      case 'note':
-        return 'At most 200 characters';
-      default:
-        return 'Invalid value';
-    }
+  protected error(field: 'name' | 'amount' | 'startMonth' | 'note' | 'dueDay' | 'remindDays'): string {
+    const words = {
+      name: { required: 'Name is required', pattern: 'Name is required', else: 'At most 40 characters' },
+      amount: AMOUNT_WORDS,
+      startMonth: { else: 'Choose a month' },
+      note: { else: 'At most 200 characters' },
+      dueDay: {},
+      remindDays: {},
+    };
+    return this.popup.error(this.form.controls[field], words[field]);
+  }
+
+  /** Said at once, not only after Save: both months are chosen, not typed. */
+  protected endError(): string {
+    return this.form.controls.endMonth.getError('server') ?? (this.form.hasError('endBeforeStart') ? 'The end month is before the start.' : '');
+  }
+
+  protected setEvery(id: string): void {
+    this.form.controls.every.setValue(Number(id) as RegularEvery);
+  }
+
+  protected setRemind(id: string): void {
+    this.form.controls.remindDays.setValue(Number(id) as RemindDays);
   }
 
   protected save(): void {
-    if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    if (!this.popup.check(this.form)) return;
     const v = this.form.getRawValue();
     const input: RegularItemInput = {
       name: v.name!.trim(),
-      amount: Number(v.amount),
-      every: Number(v.every) as RegularEvery,
+      amount: amountOf(v.amount)!,
+      every: v.every!,
       startMonth: v.startMonth!,
       endMonth: v.endMonth || null,
       note: v.note?.trim() || null,
       dueDay: v.dueDay || null,
       remindDays: v.remindDays ?? 3,
     };
-
-    this.saving.set(true);
-    const request = this.data.item
-      ? this.planService.updateItem(this.data.item.id, input, skipErrorSnackbar())
+    const request = this.item
+      ? this.planService.updateItem(this.item.id, input, skipErrorSnackbar())
       : this.planService.createItem(input, this.once.id, skipErrorSnackbar());
-    request.subscribe({
-      next: (item) => {
+    this.popup.send(
+      request,
+      this.form,
+      (item) => {
         this.notification.success(this.isEdit ? 'Regular item updated' : 'Regular item added');
-        this.dialogRef.close(item);
+        this.popup.finish(item);
       },
-      error: (err: HttpErrorResponse) => {
-        this.saving.set(false);
-        if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
-        this.once.failed(err);
-      },
-    });
+      (err) => this.once.failed(err),
+    );
   }
 }

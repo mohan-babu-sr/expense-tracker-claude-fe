@@ -1,0 +1,156 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use './parts' as parts;
+
+app-form-sheet {
+  display: block;
+  color: var(--app-ink);
+
+  .sform {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-height: calc(100dvh - 32px);
+    padding: 20px 26px 24px;
+
+    @include m.phone {
+      max-height: calc(92dvh - 32px); // the sheet's own edge and grabber
+      padding: 0 v.$space-1 calc(#{v.$space-2} + env(safe-area-inset-bottom) + var(--keyboard, 0px));
+    }
+  }
+
+  .sform__head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .sform__title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font: var(--mat-sys-title-large);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .sform__close {
+    margin-right: -12px;
+  }
+
+  .sform__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-inline: -10px;
+    padding: 2px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .sform__list {
+    display: flex;
+    flex-direction: column;
+
+    &[hidden] {
+      display: none;
+    }
+
+    > :is(app-form-row, app-form-text-row) {
+      flex: none;
+      min-height: 58px;
+
+      // Only between two rows that are both closed.
+      + :is(app-form-row, app-form-text-row):not(.form-row--open) {
+        position: relative;
+
+        &::before {
+          position: absolute;
+          inset: 0 0 auto 50px;
+          border-top: 1px solid var(--app-line);
+          content: '';
+        }
+      }
+    }
+
+    > .form-row--open {
+      min-height: 0;
+      margin: 4px -10px;
+      padding: 0 10px 12px;
+
+      + *::before {
+        display: none; // the block has its own edge
+      }
+    }
+  }
+
+  .sform__foot {
+    display: flex;
+    flex: none;
+    gap: v.$space-3;
+    margin-top: v.$space-4;
+    --save-height: 52px;
+
+    button {
+      height: 52px;
+    }
+  }
+
+  .sform__primary {
+    flex: 1;
+  }
+
+  .sform__clear {
+    --mat-button-tonal-container-color: var(--app-accent-soft);
+    --mat-button-tonal-label-text-color: var(--app-accent);
+  }
+
+  .sform__delete {
+    --mat-button-tonal-container-color: var(--app-over-soft);
+    --mat-button-tonal-label-text-color: var(--app-over);
+  }
+
+  @include parts.all;
+}
+
+.form-sheet .mat-bottom-sheet-container {
+  max-height: 92dvh;
+  overflow: hidden; // the middle of the form scrolls
+}
+
+.cdk-overlay-pane.form-small.form-small {
+  --mat-dialog-container-max-width: none;
+  width: 460px;
+
+  .mat-mdc-dialog-surface {
+    overflow: hidden;
+  }
+
+  // A question over the phone's sheet (the salary over Mark done): no sheet edge around it.
+  .sform {
+    @include m.phone {
+      padding: 20px 20px 24px;
+    }
+  }
+}
+
+// Category: two columns, its Save at the right.
+@media (min-width: 720px) {
+  .cdk-overlay-pane.form-wide.form-wide {
+    width: 740px;
+
+    app-form-sheet .sform__foot {
+      justify-content: flex-end;
+    }
+
+    app-form-sheet .sform__primary {
+      flex: 0 0 190px;
+    }
+  }
+}
+
+@media (min-width: 1240px) {
+  .cdk-overlay-pane.form-wide.form-wide {
+    width: 820px;
+  }
+}

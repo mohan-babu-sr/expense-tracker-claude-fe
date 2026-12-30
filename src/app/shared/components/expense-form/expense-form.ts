@@ -1,5 +1,4 @@
-import { formatCurrency } from '@angular/common';
-import { Component, DestroyRef, ElementRef, Injector, OnInit, TemplateRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, Injector, OnInit, TemplateRef, afterNextRender, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
@@ -21,10 +20,12 @@ import { ChoiceTile } from '../choice-tiles/choice-tiles';
 import { LabelPickerService } from '../label-picker/label-picker.service';
 import { LabelSaver } from '../label-picker/label-saver.service';
 import { ConfirmDialog } from '../confirm-dialog/confirm-dialog';
-import { addDaysIso, currentMonth, fromIsoDate, monthToDate, todayIso } from '../../utils/date.utils';
+import { dayLabel, currentMonth, monthToDate, todayIso } from '../../utils/date.utils';
 import { maxAmount, twoDecimals } from '../../utils/validators';
 import { amountOf, amountSum, expenseErrorMessage, isoDateNotFuture } from '../../utils/expense-validators';
-import { applyKey, evaluateAmount, normaliseExpression } from '../../utils/amount-expression';
+import { rupees } from '../../utils/amount-text';
+import { FormAmount } from '../form/form-amount';
+import { tickTime } from '../form/form-popup';
 import { orderCategories } from '../../utils/order-categories';
 import { closedMonthEffects } from '../../utils/closed-month';
 import { ExpenseSaver } from './expense-saver.service';
@@ -70,19 +71,6 @@ export interface ExpensePrefill {
 /** The list's rows, and the two optional ones. */
 export type FormPart = 'shop' | 'category' | 'date' | 'payer' | 'payment' | 'labels' | 'note';
 
-const dayText = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-const dayYearText = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
-
-/** "Today, 29 Dec", "Sun 27 Dec", another year "27 Dec 2025". */
-function dayLabel(iso: string): string {
-  const today = todayIso();
-  const d = fromIsoDate(iso);
-  if (iso === today) return `Today, ${shortDay.format(d)}`;
-  if (iso === addDaysIso(today, -1)) return `Yesterday, ${shortDay.format(d)}`;
-  return iso.slice(0, 4) === today.slice(0, 4) ? dayText.format(d).replace(',', '') : dayYearText.format(d);
-}
-
 /**
  * Add / edit expense as one list (R1, R3; v23.0, R115, design §74) — the form itself; ExpenseFormDialog is its window.
  * Everything needed is always in sight. A row's choices open in a sheet on the phone and inside the row elsewhere;
@@ -127,6 +115,8 @@ export class ExpenseFormComponent implements OnInit {
   /** R23 AC5 (v13.4): "Only Asha can …" or "Locked — Asha is no longer active". */
   protected lockText = '';
   readonly saving = signal(false);
+  /** Saved: the button is a tick for a moment (v24.0, R119 AC7). */
+  protected readonly done = signal(false);
   /** Save was tapped: from now on the rows say what is missing (R115 AC9). */
   private readonly tried = signal(false);
   private readonly categoryService = inject(CategoryService);
@@ -153,7 +143,7 @@ export class ExpenseFormComponent implements OnInit {
     // v16.8 (R73 AC2): text, so it can hold a sum ("120+45"); the value saved is the result.
     amount: ['' as string, amountSum],
     categoryId: ['', Validators.required],
-    // T205: an ISO date from <app-date-choice> (Today · Yesterday · 📅).
+    // T205: an ISO date from the date row (Today · Yesterday · 📅).
     date: [todayIso(), [Validators.required, isoDateNotFuture]],
     // T204: required — new expenses and edits alike (an old one without a shop needs one before saving).
     merchant: ['' as string | null, [Validators.required, Validators.pattern(/\S/), Validators.maxLength(50)]],
@@ -267,7 +257,8 @@ export class ExpenseFormComponent implements OnInit {
   protected toggleTrip(): void {
     const id = this.trip()!.id;
     const ids = this.knownLabels();
-    this.tappedTrip = this.tripOn() ? null : id;
+    // R116 AC3: a label from the trip's own page stays, whatever the date.
+    this.tappedTrip = this.tripOn() || this.data().prefill?.labelIds?.includes(id) ? null : id;
     if (!this.tripOn() && ids.length >= 5) return this.notification.error('That’s 5 labels. Take one off first.');
     this.setLabels(this.tripOn() ? ids.filter((x) => x !== id) : [...ids, id]);
   }
@@ -313,66 +304,29 @@ export class ExpenseFormComponent implements OnInit {
 
   /** v16.8 (R73 AC2): the amount's value (null while it can't be read) and "₹165" for "= ₹165" / "Save ₹165". */
   protected readonly amountNumber = computed(() => amountOf(this.amountValue()));
-  private readonly amountIsSum = computed(() => {
-    const r = evaluateAmount(normaliseExpression(String(this.amountValue() ?? '')));
-    return r.kind === 'ok' && r.hasOperator;
-  });
   /** Not the inrCurrency pipe: privacy mode (R48 AC2) never hides what I'm typing. */
-  protected readonly amountText = computed(() => {
-    const value = this.amountNumber();
-    if (value === null) return '';
-    return formatCurrency(value, 'en-IN', '₹', 'INR', Number.isInteger(value) ? '1.0-0' : '1.2-2');
-  });
-  protected readonly sumText = computed(() => (this.amountIsSum() ? `= ${this.amountText()}` : ''));
+  protected readonly amountText = computed(() => (this.amountNumber() === null ? '' : rupees(this.amountNumber()!)));
 
-  /** Being typed: the pad is up or the field has the focus. Else it reads "1,250", also after a sum. */
+  /** The phone's number pad is up. The amount itself (sums, commas, size) is `app-form-amount` (v24.0). */
   protected readonly padOpen = signal(false);
-  private readonly amountFocus = signal(false);
-  protected readonly typing = computed(() => this.padOpen() || this.amountFocus());
-  protected readonly amountShown = computed(() => {
-    const value = this.amountNumber();
-    if (this.typing() || value === null) return String(this.amountValue() ?? '');
-    return new Intl.NumberFormat('en-IN', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value);
-  });
-  /** Long amounts get smaller. */
-  protected readonly amountSize = computed(() => {
-    const digits = this.amountShown().replace(/[.,]/g, '').length;
-    return digits <= 5 ? 'l' : digits <= 8 ? 'm' : 's';
-  });
-  protected readonly amountError = computed(() => {
-    const value = this.amountValue();
-    const r = evaluateAmount(normaliseExpression(String(value ?? '')));
-    return this.serverAmount() || (r.kind === 'invalid' ? r.message : '');
-  });
-  private readonly serverAmount = signal('');
+  private readonly amount = viewChild.required(FormAmount);
+  protected readonly serverAmount = linkedSignal<unknown, string>({ source: this.amountValue, computation: () => '' });
 
-  protected amountFocused(on: boolean): void {
-    this.amountFocus.set(on);
-    if (on && this.phone() && !this.readOnly) this.padOpen.set(true);
-    if (on) this.open.set(null);
-  }
-
-  protected typeAmount(text: string, field?: HTMLInputElement): void {
-    const clean = normaliseExpression(text);
-    const control = this.form.controls.amount;
-    this.serverAmount.set('');
-    control.setValue(clean);
-    control.markAsDirty();
-    if (field && field.value !== clean) field.value = clean;
+  protected amountFocused(): void {
+    if (this.phone() && !this.readOnly) this.padOpen.set(true);
+    this.open.set(null);
   }
 
   protected pad(key: PadKey): void {
-    const now = String(this.form.controls.amount.value ?? '');
-    this.typeAmount(key === 'clear' ? '' : key === 'back' ? now.slice(0, -1) : applyKey(now, key));
+    this.amount().press(key);
   }
 
   protected closePad(): void {
     this.padOpen.set(false);
-    this.host.nativeElement.querySelector<HTMLElement>('#expense-amount')?.blur();
+    this.amount().leave();
   }
 
-  protected amountEnter(event: Event): void {
-    event.preventDefault();
+  protected amountEnter(): void {
     if (this.phone()) this.closePad();
     else this.save();
   }
@@ -651,10 +605,13 @@ export class ExpenseFormComponent implements OnInit {
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((outcome) => {
-        this.saving.set(false);
         if (outcome.status === 'saved') {
-          this.saved.emit(outcome.expense);
-        } else if (outcome.status === 'failed') {
+          this.done.set(true); // still `saving`: nothing can be changed or closed any more
+          setTimeout(() => this.saved.emit(outcome.expense), tickTime());
+          return;
+        }
+        this.saving.set(false);
+        if (outcome.status === 'failed') {
           this.showServerErrors(outcome.fieldErrors, outcome.message);
         }
       });

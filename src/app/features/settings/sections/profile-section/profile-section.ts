@@ -17,6 +17,7 @@ import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/conf
 import { EmailDialog } from '../../../../shared/components/email-dialog/email-dialog';
 import { PasskeySetupDialog } from '../../../../shared/components/passkey-setup-dialog/passkey-setup-dialog';
 import { applyServerErrors } from '../../../../shared/utils/server-errors';
+import { FormWindow } from '../../../../shared/components/form/form-window';
 import { ChangePinDialog } from '../../change-pin-dialog/change-pin-dialog';
 import { PasskeysDialog } from '../../passkeys-dialog/passkeys-dialog';
 import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
@@ -39,6 +40,7 @@ export class ProfileSection {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly forms = inject(FormWindow);
   private readonly router = inject(Router);
   private readonly notification = inject(NotificationService);
 
@@ -101,7 +103,7 @@ export class ProfileSection {
   }
 
   protected changePin(): void {
-    ChangePinDialog.open(this.popups).subscribe();
+    ChangePinDialog.open(this.forms).subscribe();
   }
 
   /** R61 AC7: add or change the email for PIN reset. */

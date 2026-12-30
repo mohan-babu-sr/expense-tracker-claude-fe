@@ -1,0 +1,97 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../home' as home;
+
+.over {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+.over__line {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  width: 100%;
+  min-height: 56px;
+  padding: v.$space-2 v.$space-4;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.over__words {
+  flex: 1;
+  min-width: 0;
+}
+
+.over__title,
+.over__names {
+  display: block;
+}
+
+.over__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.over__names {
+  font-size: 0.84375rem;
+  overflow-wrap: anywhere;
+}
+
+.over__more {
+  @include m.motion(transform);
+}
+
+.over__more--open {
+  transform: rotate(180deg);
+}
+
+.over__body {
+  padding: 0 v.$space-4 v.$space-1 52px;
+}
+
+.over__rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--app-ink);
+  font-size: 0.90625rem;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: v.$space-3;
+  }
+}
+
+.over__of {
+  color: var(--app-muted);
+}
+
+.over__by {
+  @include m.amount;
+  white-space: nowrap;
+}
+
+.over__go {
+  @include home.text-link;
+  color: inherit;
+}

@@ -34,7 +34,7 @@ export class NotificationInboxService {
   readonly unread = this.count.asReadonly();
 
   /** The signed-in ACTIVE member and their group, else null (a string: renaming yourself doesn't re-read). */
-  private readonly memberKey = computed(() => {
+  readonly memberKey = computed(() => {
     const me = this.auth.userMe();
     return me?.status === 'active' && me.group ? `${me.user.id}|${me.group.id}` : null;
   });

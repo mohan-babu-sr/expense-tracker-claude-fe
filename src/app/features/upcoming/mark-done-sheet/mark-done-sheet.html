@@ -1,11 +1,24 @@
 <!-- v18.1 (R87 AC2–AC3, design §47.4): what to do with the money of a payment that is done. -->
-<form class="done" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <div>
-    <h2 class="done__title" id="mark-done-title">{{ item.title }} · {{ item.amount | inrCurrency }}</h2>
-    <p class="done__hint">Was it paid? Choose what to do with it.</p>
-  </div>
+<app-form-sheet [formTitle]="item.title" [form]="form" [popup]="popup" [saveLabel]="saveLabel()" (save)="save()">
+  <app-form-amount
+    band
+    [label]="adds() || asksPlanned() ? 'Amount paid' : 'Amount'"
+    [readOnly]="!(adds() || asksPlanned())"
+    [control]="form.controls.amount"
+    [error]="error('amount')"
+  />
+  <!-- R105 AC5: Regular has another amount → which one is right? -->
+  @if (asksPlanned() && planned; as p) {
+    <div class="done__other" aria-live="polite">
+      @if (amount() !== null && amount() !== p.amount) {
+        <p class="ftext">Regular has {{ p.amount | inrCurrency }} for {{ p.monthName }}. Only {{ p.monthName }} gets the amount above.</p>
+        <button matButton="tonal" type="button" (click)="usePlanned()">Use {{ p.amount | inrCurrency }}</button>
+      }
+    </div>
+  }
 
-  <mat-radio-group class="done__choices" aria-labelledby="mark-done-title" [value]="outcome()" (change)="outcome.set($event.value)">
+  <p class="fhead" id="done-question">What to do with it?</p>
+  <mat-radio-group class="done__choices" aria-labelledby="done-question" [value]="outcome()" (change)="outcome.set($event.value)">
     @for (o of options(); track o.value) {
       <mat-radio-button class="done__choice" [value]="o.value" [attr.data-testid]="'done-' + o.value">
         <span class="done__label">{{ o.label }}</span>
@@ -14,52 +27,26 @@
     }
   </mat-radio-group>
 
-  <ng-template #amountField>
-    <mat-form-field appearance="outline" floatLabel="always" subscriptSizing="dynamic">
-      <mat-label>Amount paid</mat-label>
-      <span matTextPrefix>₹&nbsp;</span>
-      <input matInput type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
-      @if (form.controls.amount.invalid) {
-        <mat-error>{{ amountError() }}</mat-error>
-      }
-    </mat-form-field>
-  </ng-template>
-
-  @if (asksPlanned() && planned; as p) {
-    <div class="done__planned">
-      <ng-container [ngTemplateOutlet]="amountField" />
-      <!-- R105 AC5: Regular has another amount → which one is right? -->
-      <div class="done__other" aria-live="polite">
-        @if (form.controls.amount.valid && +(form.controls.amount.value ?? 0) !== p.amount) {
-          <p class="done__hint">
-            Regular has {{ p.amount | inrCurrency }} for {{ p.monthName }}. Only {{ p.monthName }} gets the amount above.
-          </p>
-          <button matButton="tonal" type="button" (click)="usePlanned()">Use {{ p.amount | inrCurrency }}</button>
-        }
-      </div>
-    </div>
-  }
-
   @if (adds()) {
-    <div class="done__fields">
-      <ng-container [ngTemplateOutlet]="amountField" />
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Paid by</mat-label>
-        <mat-select formControlName="userId">
-          @for (m of members(); track m.id) {
-            <mat-option [value]="m.id">{{ m.id === me ? 'You (' + m.name + ')' : m.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <div class="done__date">
-        <span class="done__date-label" aria-hidden="true">Date paid</span>
-        <app-date-choice formControlName="date" label="Date paid" />
-      </div>
-    </div>
+    <app-form-row
+      #payerRow
+      label="Paid by"
+      icon="person"
+      [userId]="payer()?.id ?? null"
+      [userName]="payer()?.name ?? ''"
+      [value]="payer()?.id === me ? 'You' : (payer()?.name ?? '')"
+      [error]="error('userId')"
+    >
+      <ng-template>
+        <app-choice-tiles label="Paid by" [columns]="3" [tiles]="payerTiles()" [selectedId]="form.controls.userId.value" (picked)="form.controls.userId.setValue($event); payerRow.close()" />
+      </ng-template>
+    </app-form-row>
   }
-
-  <div class="done__actions">
-    <button matButton="tonal" type="button" [disabled]="saving()" (click)="close()">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : saveLabel() }}</button>
-  </div>
-</form>
+  @if (adds()) {
+    <app-form-row #dateRow label="Date paid" icon="calendar_month" [value]="date()" [error]="error('date')">
+      <ng-template>
+        <app-date-panel sheet [value]="form.controls.date.value" (picked)="form.controls.date.setValue($event); dateRow.close()" />
+      </ng-template>
+    </app-form-row>
+  }
+</app-form-sheet>

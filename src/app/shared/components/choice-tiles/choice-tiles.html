@@ -20,14 +20,19 @@
       [attr.data-id]="t.id"
       [attr.aria-selected]="t.id === selectedId()"
       [attr.tabindex]="t.id === activeId() ? 0 : -1"
-      (click)="picked.emit(t.id)"
+      [attr.aria-disabled]="t.off || null"
+      (click)="pick(t)"
       (keydown)="key($event, $index)"
     >
       @if (t.userName) {
         <app-member-avatar aria-hidden="true" [userId]="t.userId ?? null" [name]="t.userName" />
       } @else {
         <span class="tiles__icon" aria-hidden="true" [class.tiles__icon--color]="!!t.color" [style.--category-color]="t.color ?? null">
-          <mat-icon [fontIcon]="t.icon ?? 'category'" />
+          @if (t.mark) {
+            <span class="tiles__mark">{{ t.mark }}</span>
+          } @else {
+            <mat-icon [fontIcon]="t.icon ?? 'category'" />
+          }
         </span>
       }
       <span class="tiles__label">{{ breakable(t.label) }}</span>

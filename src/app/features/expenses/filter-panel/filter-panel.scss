@@ -1,8 +1,6 @@
 // v18.0 (R85, design §45.3): the More / Filters panel under its pill on the laptop filter bar.
-@use '@angular/material' as mat;
 @use 'variables' as v;
 @use 'mixins' as m;
-@use 'choice-chips' as chips;
 
 .fpanel {
   display: flex;
@@ -17,17 +15,32 @@
   box-shadow: v.$shadow-raised;
 }
 
+.fpanel__top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: v.$space-3 v.$space-2 0 20px;
+}
+
+.fpanel__title {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .fpanel__groups {
   @include m.no-scrollbar;
   flex: 1;
   min-height: 0;
-  padding: 20px 20px v.$space-4;
+  padding: v.$space-2 20px v.$space-4;
   overflow-y: auto;
 }
 
 .fpanel__head {
   margin: 0 0 v.$space-2;
-  color: var(--app-muted);
+  color: var(--app-ink);
   font: var(--mat-sys-label-large);
   font-weight: 700;
 
@@ -36,35 +49,17 @@
   }
 }
 
-.fpanel__chips {
-  display: block;
-  @include chips.choice-chips;
-  // On a card the chips are inset: muted fill, no shadow.
-  @include mat.chips-overrides(
-    (
-      elevated-container-color: v.$surface-muted,
-    )
-  );
-
-  ::ng-deep .mat-mdc-chip-option:not(.mat-mdc-chip-selected) {
-    box-shadow: none;
-  }
-}
-
-.fpanel__member {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-2;
-}
-
 .fpanel__foot {
   display: flex;
   flex: none;
-  justify-content: space-between;
+  gap: v.$space-3;
   padding: v.$space-3 20px 20px;
-  border-top: 1px solid var(--app-line);
 
   button {
-    min-height: v.$touch-target;
+    height: 52px;
   }
+}
+
+.fpanel__show {
+  flex: 1;
 }

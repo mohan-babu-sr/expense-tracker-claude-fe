@@ -9,6 +9,7 @@ import { ExtraIncome, Savings, SavingsMonth, Withdrawal } from '../../../shared/
 import { monthToDate } from '../../../shared/utils/date.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExtraIncomeDialog } from '../extra-income-dialog/extra-income-dialog';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { GoalDialog } from '../goal-dialog/goal-dialog';
 import { WithdrawalDialog } from '../withdrawal-dialog/withdrawal-dialog';
 import { SalaryPrivacyService } from '../salary-privacy.service';
@@ -34,6 +35,7 @@ export class SavingsTab {
   private readonly planService = inject(PlanService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
+  private readonly forms = inject(FormWindow);
   /** R22: "Salary ₹ ••••" in Month by month until the PIN is entered (same state as the Month tab). */
   protected readonly privacy = inject(SalaryPrivacyService);
   protected readonly hidden = computed(() => !this.privacy.revealed());
@@ -63,7 +65,7 @@ export class SavingsTab {
   protected withdraw(): void {
     const s = this.savings();
     if (!s) return;
-    WithdrawalDialog.open(this.dialog, { overall: s.overall })
+    WithdrawalDialog.open(this.forms, { overall: s.overall })
       .pipe(filter(Boolean))
       .subscribe((updated) => this.savings.set(updated));
   }
@@ -77,9 +79,11 @@ export class SavingsTab {
 
   /** R37: set (no goal yet) or edit the group's goal. */
   protected editGoal(): void {
-    GoalDialog.open(this.dialog, { goal: this.savings()?.goal ?? null })
+    const s = this.savings();
+    if (!s) return;
+    GoalDialog.open(this.forms, { goal: s.goal, overall: s.overall })
       .pipe(filter(Boolean))
-      .subscribe((updated) => this.savings.set(updated));
+      .subscribe((result) => (result === 'delete' ? this.removeGoal() : this.savings.set(result)));
   }
 
   protected removeGoal(): void {
@@ -103,7 +107,7 @@ export class SavingsTab {
   protected addExtra(): void {
     const start = this.savings()?.planStartMonth;
     if (!start) return;
-    ExtraIncomeDialog.open(this.dialog, { planStartMonth: start })
+    ExtraIncomeDialog.open(this.forms, { planStartMonth: start })
       .pipe(filter(Boolean))
       .subscribe((updated) => this.savings.set(updated));
   }

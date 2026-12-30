@@ -1,25 +1,19 @@
-<form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <h2 class="form__title" id="limit-form-title">{{ title }}</h2>
-
-  <div class="form__fields">
-    <div class="field">
-      <label class="field__label" for="limit-amount">Monthly limit</label>
-      <mat-form-field appearance="outline" class="form__amount" subscriptSizing="dynamic">
-        <span matTextPrefix>₹&nbsp;</span>
-        <input matInput id="limit-amount" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="limit" autocomplete="off" />
-        @if (form.controls.limit.invalid) {
-          <mat-error>{{ limitError() }}</mat-error>
-        }
-      </mat-form-field>
-    </div>
-    <app-limit-months [month]="month" [(only)]="only" [amount]="amount()" [normal]="data.member.normal" nothing="no limit" />
-  </div>
-
-  <div class="form__actions">
-    @if (canRemove) {
-      <button matButton="tonal" type="button" class="form__remove" aria-label="Remove limit" [disabled]="busy()" (click)="remove()">Remove</button>
-    }
-    <button matButton="tonal" type="button" [disabled]="busy()" (click)="close()">Cancel</button>
-    <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
-  </div>
-</form>
+<app-form-sheet
+  [formTitle]="title"
+  [form]="form"
+  [popup]="popup"
+  [saveLabel]="saveLabel()"
+  [deleteLabel]="canRemove ? 'Remove' : ''"
+  (save)="save()"
+  (remove)="remove()"
+>
+  <app-member-avatar formIcon aria-hidden="true" [userId]="member.user.id" [name]="member.user.name" />
+  <app-form-amount
+    band
+    label="Each month"
+    [control]="form.controls.limit"
+    [error]="error()"
+    [hint]="'Spent ' + (finished ? '' : 'so far ') + 'in ' + name + ': ' + (member.spent | inrCurrency)"
+  />
+  <app-limit-months [month]="month" [(only)]="only" [amount]="amount()" [normal]="member.normal" nothing="no limit" />
+</app-form-sheet>

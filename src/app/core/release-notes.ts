@@ -196,4 +196,26 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Shops show their category; choosing one fills both',
     'Payment is needed now; it starts with the one you used last',
   ],
+  '23.1': [
+    'Add expense on a trip’s page puts the trip’s label on by itself',
+    'You can take it off before saving; another date keeps it',
+  ],
+  '23.2': [
+    'Budgets: tap a category’s row to change its budget',
+    'Month recap says “under budget” only when there was a budget or a limit',
+    'Home: the same days left everywhere; percentages without decimals',
+    'Upcoming: a repeat icon, and the year only when it is far away',
+  ],
+  '23.3': [
+    'New Home: what everyone has left on top, then your own limit',
+    'Tap the month’s name to see the whole year',
+    'Spent by category or by member; tap a row to see more',
+    'Insights moved to the bell',
+  ],
+  '24.0': [
+    'Every form looks and works like Add expense, with commas while you type an amount',
+    'Add several is a list; tap one to open it. Labels work there too',
+    'Filters say how many expenses they show',
+    'Pull a sheet down to close it; the app asks before anything you typed is lost',
+  ],
 };

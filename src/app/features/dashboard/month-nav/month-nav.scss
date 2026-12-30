@@ -1,0 +1,31 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+
+  // Before the pill, as drawn: the picker keeps its place when it appears.
+  @include m.tablet-up {
+    flex-direction: row-reverse;
+  }
+}
+
+.now {
+  min-height: 48px;
+  padding: 0 v.$space-4;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+}

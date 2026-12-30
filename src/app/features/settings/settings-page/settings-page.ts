@@ -10,6 +10,7 @@ import { LayoutService } from '../../../core/services/layout.service';
 import { PasskeyService } from '../../../core/services/passkey.service';
 import { SignOutService } from '../../../core/services/sign-out.service';
 import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { ChangePinDialog } from '../change-pin-dialog/change-pin-dialog';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
 import { GroupCodeSheet } from '../group-code-sheet/group-code-sheet';
@@ -44,6 +45,7 @@ export class SettingsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly forms = inject(FormWindow);
   private readonly groupService = inject(GroupService);
   private readonly signOuts = inject(SignOutService);
 
@@ -104,7 +106,7 @@ export class SettingsPage {
     notifications: () => NotificationsDialog.open(this.popups),
     'safe-to-spend': () => SafeToSpendDialog.open(this.popups),
     'not-counted': () => NotCountedSheet.open(this.popups),
-    pin: () => ChangePinDialog.open(this.popups).subscribe(),
+    pin: () => ChangePinDialog.open(this.forms).subscribe(),
     email: () =>
       EmailDialog.open(this.popups, { current: this.auth.userMe()?.user.email ?? null }).subscribe(),
     'face-id': () => PasskeysDialog.open(this.popups).subscribe(),

@@ -18,7 +18,7 @@
     <div class="budget-progress__top">
       <div class="budget-progress__label"><ng-container *ngTemplateOutlet="label" /></div>
       <span class="budget-progress__amounts">
-        {{ spent() | inrCurrency }} / {{ budget() | inrCurrency }} · {{ percent() }}%
+        {{ spent() | inrCurrency }} / {{ budget() | inrCurrency }} · {{ wholePercent() }}%
       </span>
     </div>
   }
@@ -26,7 +26,7 @@
   <mat-progress-bar
     mode="determinate"
     [value]="barValue()"
-    [attr.aria-label]="'Budget used ' + percent() + '%'"
+    [attr.aria-label]="'Budget used ' + wholePercent() + '%'"
   />
 
   @if (layout() === 'stacked') {

@@ -1,0 +1,77 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.months {
+  padding: v.$space-4;
+
+  @include m.phone {
+    padding: v.$space-2 0 0; // the sheet pads its sides
+  }
+}
+
+.months__head {
+  display: flex;
+  align-items: center;
+  margin-bottom: v.$space-3;
+}
+
+.months__title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.months__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: v.$space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  width: 100%;
+  min-height: 66px;
+  padding: v.$space-2;
+  border: 0;
+  border-radius: 18px;
+  background: v.$surface-muted;
+  color: var(--app-ink);
+  font: inherit;
+  cursor: pointer;
+  @include m.motion(background-color);
+
+  b {
+    display: block;
+    font-weight: 700;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--app-accent-soft);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--app-accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: none;
+    color: var(--app-muted);
+    cursor: default;
+  }
+}
+
+.tile--on {
+  background: var(--app-accent-soft);
+  box-shadow: inset 0 0 0 2px var(--app-accent);
+  color: var(--app-accent);
+}
+
+.tile__amount {
+  @include m.amount;
+  font-size: 0.84375rem;
+}

@@ -28,7 +28,7 @@
   text-align: center;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not([aria-disabled='true']) {
     background: var(--app-accent-soft);
   }
 
@@ -60,6 +60,11 @@
   }
 }
 
+.tiles__mark {
+  font: var(--mat-sys-title-medium);
+  font-weight: 800;
+}
+
 .tiles__icon--color {
   background: var(--category-color);
   color: var(--category-on-color);
@@ -76,11 +81,17 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
 .tiles__sub {
   color: var(--app-muted);
   font: var(--mat-sys-body-small);
+}
+
+// Muted on the green is just too faint in the dark (4.33).
+.tiles__tile:is(:hover, [aria-selected='true']) .tiles__sub {
+  color: var(--app-ink);
 }
 
 .tiles__tick {
@@ -125,4 +136,13 @@
   margin: 0;
   padding: v.$space-3 0;
   color: var(--app-muted);
+}
+
+.tiles__tile[aria-disabled='true'] {
+  color: var(--app-muted);
+  cursor: default;
+
+  app-member-avatar {
+    opacity: 0.5;
+  }
 }

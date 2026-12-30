@@ -1,5 +1,6 @@
-<app-page-header title="Home" [subtitle]="subtitle()">
-  <app-month-picker [(month)]="month" />
+<app-page-header title="Home">
+  <app-month-nav [(month)]="month" />
+  <app-add-expense-button />
   <!-- R51 AC1 (v14.1): choose and order the cards. v16.7 (R72 AC5): on the phone it sits on the title row. -->
   @if (isPhone()) {
     <button mat-icon-button headerIcon type="button" class="customise-button" aria-label="Customise Home" (click)="customise()">
@@ -10,7 +11,6 @@
       <mat-icon>tune</mat-icon>
     </button>
   }
-  <app-add-expense-button />
 </app-page-header>
 
 <!-- R52 AC3: Get started finished (the card itself is already gone) -->
@@ -30,66 +30,47 @@
     </div>
   }
 
-  <!-- Over-budget warning (R8 AC4): icon + words + error colors -->
+  <!-- R118 AC2 (R8 AC4) -->
   @if (d.overBudget.length || d.overMembers.length) {
-    <div class="banner" role="alert">
-      <mat-icon aria-hidden="true">warning</mat-icon>
-      <span class="banner__text">
-        <strong>Over budget:</strong> {{ overBudgetText() }}
-      </span>
-      <a mat-button routerLink="/budgets" class="banner__link">View budgets</a>
-    </div>
+    <app-over-strip class="strip" [budgets]="d.overBudget" [members]="d.overMembers" [month]="month()" />
   }
 
-  <!-- R7 AC1 hero — always first (R51 AC1). My balance sits beside it while it is the first card shown. -->
-  <app-summary-cards [data]="d" [hasBalance]="balanceBesideHero()">
-    @if (balanceBesideHero()) {
-      <app-my-balance-card [members]="d.members" [month]="month()" [due]="d.dueThisMonth ?? 0" />
-    }
-  </app-summary-cards>
-
-  <!-- v14.1 (R51, design §25.6): every other card in this device's order; neighbouring half cards share a row -->
+  <!-- R118, design §77.2: the top card first, then this device's order; the widths come from `cells` -->
   <div class="board">
+    <app-summary-cards class="board__top" [class.board__top--alone]="!cells().length" [data]="d" />
     @for (cell of cells(); track cell.id) {
-      <div
-        class="board__cell"
-        [class.board__cell--half-tablet]="cell.half === 'tablet'"
-        [class.board__cell--half-laptop]="cell.half === 'laptop'"
-        [attr.data-card]="cell.id"
-      >
+      <div class="board__cell" [class]="'board__cell board__cell--' + cell.width" [class.board__cell--last]="cell.wide" [attr.data-card]="cell.id">
         @switch (cell.id) {
           @case ('balance') {
             <app-my-balance-card [members]="d.members" [month]="month()" [due]="d.dueThisMonth ?? 0" />
-          }
-          @case ('insights') {
-            <app-insights-card [items]="insights.visible()" (dismiss)="insights.dismiss($event)" />
           }
           @case ('setup') {
             <app-setup-card [steps]="setup.steps()" (go)="setup.go($event)" (skip)="setup.skip($event, true)" (unskip)="setup.skip($event, false)" (hide)="setup.hide()" />
           }
           @case ('category') {
-            <app-category-chart
-              [data]="d.byCategory"
-              [byMember]="d.byCategoryMember"
-              [members]="d.members"
-              (openCategory)="openCategory($event)"
-            />
+            <app-category-chart [data]="d.byCategory" [byMember]="d.byCategoryMember" [members]="d.members" [overBudget]="d.overBudget" (show)="showExpenses($event)" />
           }
           @case ('trends') {
-            <!-- v17.0 (R75 AC4): one Trends card with This month · 6 months · By day -->
-            <app-trends-card [running]="running()" [last6Months]="d.last6Months" [byDay]="d.byDay" [month]="month()" (openDay)="openDay($event)" />
+            <app-trends-card
+              [running]="running()"
+              [months]="d.last12Months ?? d.last6Months"
+              [byDay]="d.byDay"
+              [month]="month()"
+              (pickMonth)="month.set($event)"
+              (openDay)="openDay($event)"
+            />
           }
           @case ('recent') {
             <section class="recent" aria-labelledby="recent-title">
               <div class="recent__header">
-                <h2 class="recent__title" id="recent-title">Recent expenses</h2>
-                <a mat-button routerLink="/expenses">View all</a>
+                <h2 class="recent__title" id="recent-title">{{ isNow() ? 'Recent expenses' : 'Last in ' + monthName() }}</h2>
+                <a class="recent__all" routerLink="/expenses" [queryParams]="isNow() ? null : { month: month() }">View all</a>
               </div>
               @if (d.recent.length) {
                 <div class="recent__list">
                   <!-- v17.0 (R75 AC9): a phone lists the 3 newest; "View all" has the rest -->
                   @for (e of isPhone() ? d.recent.slice(0, 3) : d.recent; track e.id) {
-                    <app-expense-list-item [expense]="e" [showActions]="false" [compact]="true" [class.row--new]="e.id === newId()" (edit)="onEdit($event)" />
+                    <app-expense-list-item [expense]="e" [showActions]="false" [compact]="true" [day]="dayOf(e)" [class.row--new]="e.id === newId()" (edit)="onEdit($event)" />
                   }
                 </div>
               } @else {

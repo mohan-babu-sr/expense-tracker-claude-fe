@@ -1,46 +1,42 @@
-<form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <h2 class="form__title" id="budget-form-title">{{ title }}</h2>
-
-  @if (nothingLeft) {
-    <p class="form__info">Every category already has a budget. Edit an existing one instead.</p>
-  } @else {
-    <div class="form__fields">
-      @if (!existing) {
-        <div class="field">
-          <span class="field__label" id="budget-target-label">Category</span>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-select formControlName="target" aria-labelledby="budget-target-label" placeholder="Choose a category">
-              @for (c of categoryOptions; track c.id) {
-                <mat-option [value]="c.id"><app-category-chip [category]="c" /></mat-option>
-              }
-            </mat-select>
-            @if (form.controls.target.invalid) {
-              <mat-error>Choose a category</mat-error>
-            }
-          </mat-form-field>
-        </div>
-      }
-      <div class="field">
-        <label class="field__label" for="budget-amount">Monthly budget</label>
-        <mat-form-field appearance="outline" class="form__amount" subscriptSizing="dynamic">
-          <span matTextPrefix>₹&nbsp;</span>
-          <input matInput id="budget-amount" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="amount" autocomplete="off" />
-          @if (form.controls.amount.invalid) {
-            <mat-error>{{ amountError() }}</mat-error>
-          }
-        </mat-form-field>
-      </div>
-      <app-limit-months [month]="month" [(only)]="only" [amount]="amount()" [normal]="later" nothing="no budget" />
-    </div>
+<app-form-sheet
+  [formTitle]="title"
+  [form]="form"
+  [popup]="popup"
+  [noSave]="nothingLeft"
+  [saveLabel]="saveLabel()"
+  [deleteLabel]="canRemove ? 'Remove' : ''"
+  (save)="save()"
+  (remove)="remove()"
+>
+  @if (existing?.category; as c) {
+    <span formIcon class="fcategory" aria-hidden="true" [style.--category-color]="c.color"><mat-icon [fontIcon]="c.icon" /></span>
   }
-
-  <div class="form__actions">
-    @if (canRemove) {
-      <button matButton="tonal" type="button" class="form__remove" aria-label="Remove budget" [disabled]="busy()" (click)="remove()">Remove</button>
+  @if (nothingLeft) {
+    <p class="ftext">Every category already has a budget. Edit an existing one instead.</p>
+  } @else {
+    @if (!existing) {
+      <app-form-row
+        #categoryRow
+        label="Category"
+        [icon]="category()?.icon ?? 'category'"
+        [color]="category()?.color ?? null"
+        [value]="category()?.name ?? ''"
+        [error]="error('target')"
+      >
+        <ng-template>
+          <app-category-tiles [only]="categoryOptions" [value]="form.controls.target.value" (picked)="form.controls.target.setValue($event); categoryRow.close()" />
+        </ng-template>
+      </app-form-row>
     }
-    <button matButton="tonal" type="button" [disabled]="busy()" (click)="close()">{{ nothingLeft ? 'Close' : 'Cancel' }}</button>
-    @if (!nothingLeft) {
-      <button mat-flat-button type="submit" [disabled]="form.invalid || busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
-    }
-  </div>
-</form>
+    <app-limit-months [month]="month" [(only)]="only" [amount]="amount()" [normal]="later" nothing="no budget" />
+  }
+  @if (!nothingLeft) {
+    <app-form-amount
+      band
+      label="Each month"
+      [control]="form.controls.amount"
+      [error]="error('amount')"
+      [hint]="existing ? 'Spent ' + (finished ? '' : 'so far ') + 'in ' + name + ': ' + (existing.spent | inrCurrency) : ''"
+    />
+  }
+</app-form-sheet>

@@ -38,10 +38,10 @@
 }
 
 .amount-pad__key--op {
-  background: var(--mat-sys-primary-container);
-  color: var(--mat-sys-on-primary-container);
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
 
   &:active {
-    background: color-mix(in srgb, var(--mat-sys-on-primary-container) 12%, var(--mat-sys-primary-container));
+    background: color-mix(in srgb, var(--app-accent) 16%, var(--app-accent-soft));
   }
 }

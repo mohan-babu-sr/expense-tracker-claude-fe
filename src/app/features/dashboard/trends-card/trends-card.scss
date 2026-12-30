@@ -1,28 +1,219 @@
-// v17.0 (R75 AC4, design §35.5): one card, a segmented tab strip, one chart under it.
 @use 'variables' as v;
 @use 'mixins' as m;
+@use '../home' as home;
 
-.trends {
-  @include m.card-surface;
+:host {
+  display: flex;
+}
+
+.trend {
+  @include home.card;
+}
+
+.trend__head {
+  @include home.head;
+}
+
+.trend__title {
+  @include home.title;
+}
+
+.trend__hint,
+.trend__average {
+  @include home.small;
+}
+
+.trend__average {
+  margin: v.$space-1 0 0;
+
+  b {
+    @include m.amount;
+    color: var(--app-ink);
+  }
+}
+
+.bars {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  height: 158px;
+  margin-top: v.$space-3;
+}
+
+.bars__average {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1.5px dashed var(--app-muted);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.bar {
   display: flex;
   flex-direction: column;
-  gap: v.$space-3;
-  height: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  border-radius: v.$radius-sm;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover .bar__fill {
+    background: color-mix(in srgb, var(--app-accent) 55%, var(--home-paper-3));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 1px;
+  }
 }
 
-.trends__title {
+.bar__fill {
+  width: 68%;
+  max-width: 24px;
+  border-radius: 6px 6px 2px 2px;
+  background: var(--home-paper-3);
+  @include m.motion(height);
+}
+
+.bar__letter {
+  height: 24px;
+  font-size: 13px; // fixed: twelve letters side by side
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.bar--on {
+  color: var(--app-ink);
+
+  .bar__letter {
+    font-weight: 800;
+  }
+
+  .bar__fill,
+  &:hover .bar__fill {
+    background: var(--app-accent);
+  }
+}
+
+.run {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--app-line);
+}
+
+.run__say {
+  @include m.amount;
+  min-height: 42px;
   margin: 0;
-  font: var(--mat-sys-title-medium);
-  font-weight: 700;
+
+  span {
+    display: block;
+    color: var(--app-muted);
+    font-size: 0.875rem;
+  }
 }
 
-.trends__panel {
-  min-width: 0;
-}
-
-.trends__empty {
+.run__empty {
   margin: 0;
-  padding: v.$space-4 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
+  color: var(--app-muted);
+}
+
+.run__chart {
+  position: relative;
+  height: 104px;
+  margin-top: v.$space-2;
+  touch-action: pan-y; // a finger along the line reads the days, up and down still scrolls
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
+.run__area {
+  fill: var(--app-accent-soft);
+}
+
+.run__before {
+  fill: none;
+  stroke: var(--app-muted);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+
+.run__now {
+  fill: none;
+  stroke: var(--app-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.run__hair {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--app-muted);
+  opacity: 0.6;
+}
+
+.run__dot {
+  position: absolute;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid v.$surface-card;
+  border-radius: 50%;
+  background: var(--app-accent);
+}
+
+.run__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 18px;
+  font-size: 0.84375rem;
+}
+
+.key {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.key--before {
+  color: var(--app-muted);
+}
+
+.key__now,
+.key__before {
+  width: 18px;
+  border-top: 3px solid var(--app-accent);
+}
+
+.key__before {
+  border-top: 2px dashed var(--app-muted);
+}
+
+.run__days {
+  @include home.text-link;
+  justify-content: flex-end;
+  margin-left: auto;
+  font-size: 0.875rem;
 }

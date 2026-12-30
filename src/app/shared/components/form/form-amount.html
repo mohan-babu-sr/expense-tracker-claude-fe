@@ -1,0 +1,41 @@
+<div class="amount" [attr.data-size]="size()">
+  <label class="amount__label" [attr.for]="fieldId()">{{ label() }}</label>
+  <label class="amount__line">
+    <span class="amount__rupee" aria-hidden="true">₹</span>
+    <!-- The field is as wide as this copy of its text (iPhone Safari has no `field-sizing`). -->
+    <span class="amount__field">
+      <span class="amount__copy" aria-hidden="true">{{ shown() || '0' }}</span>
+      <input
+        #field
+        class="amount__input"
+        type="text"
+        autocomplete="off"
+        placeholder="0"
+        [id]="fieldId()"
+        [attr.aria-describedby]="fieldId() + '-more'"
+        [attr.inputmode]="phone() ? 'none' : 'decimal'"
+        [readOnly]="locked()"
+        [attr.aria-invalid]="!!wrong()"
+        [value]="shown()"
+        (input)="typed($event)"
+        (focus)="gotFocus()"
+        (blur)="lostFocus()"
+        (keydown.enter)="enter($event)"
+      />
+    </span>
+    @if (padOpen()) {
+      <span class="amount__caret" aria-hidden="true"></span>
+    }
+  </label>
+  <p class="amount__more" [id]="fieldId() + '-more'" aria-live="polite">
+    @if (wrong()) {
+      <span class="amount__error">{{ wrong() }}</span>
+    } @else if (typing() && sum()) {
+      <span class="amount__sum" data-testid="amount-sum">{{ sum() }}</span>
+    } @else if (hint()) {
+      <span>{{ hint() }}</span>
+    } @else if (!band() && !phone() && !readOnly() && hasHover()) {
+      <span class="amount__tip">You can type 120+330</span>
+    }
+  </p>
+</div>

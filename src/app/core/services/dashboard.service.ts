@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
-import { Dashboard, Insight, MonthRecap, RunningTotals, SetupStatus, UserSetup } from '../../shared/models';
+import { Dashboard, Insight, MonthRecap, RunningTotals, SetupStatus, UserSetup, YearTotals } from '../../shared/models';
 import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
@@ -39,6 +39,11 @@ export class DashboardService {
     return this.http
       .get<RunningTotals>(`${API_URL}/dashboard/running`, { params: { month }, context: quietContext() })
       .pipe(catchError(() => of(null)));
+  }
+
+  /** The month sheet's totals (R118 AC1); null when they could not load: the months can still be chosen. */
+  year(year: string): Observable<YearTotals | null> {
+    return this.http.get<YearTotals>(`${API_URL}/dashboard/year`, { params: { year }, context: quietContext() }).pipe(catchError(() => of(null)));
   }
 
   setup(): Observable<SetupStatus | null> {

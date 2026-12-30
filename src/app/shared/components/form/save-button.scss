@@ -1,0 +1,30 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+
+.save {
+  @include m.motion(max-width, padding);
+  width: 100%;
+  max-width: 640px;
+  height: var(--save-height, 50px);
+  padding-inline: v.$space-5;
+}
+
+.save--done {
+  max-width: var(--save-height, 50px);
+  min-width: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.save .save__tick {
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  font-size: 30px;
+}

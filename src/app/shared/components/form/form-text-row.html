@@ -1,0 +1,35 @@
+<label class="text">
+  <span class="text__icon" aria-hidden="true"><mat-icon [fontIcon]="icon()" /></span>
+  <span class="text__label" aria-hidden="true">{{ label() }}</span>
+  <span class="text__value">
+    <input
+      #field
+      class="text__input"
+      enterkeyhint="done"
+      [id]="fieldId()"
+      [type]="pin() ? 'password' : 'text'"
+      [attr.inputmode]="pin() ? 'numeric' : null"
+      [attr.maxlength]="max()"
+      [attr.aria-label]="label()"
+      [attr.autocomplete]="autocomplete()"
+      [attr.aria-invalid]="!!error()"
+      [attr.aria-describedby]="fieldId() + '-more'"
+      [class.text__input--error]="!!error()"
+      [class.text__input--pin]="pin()"
+      [readOnly]="!!shell?.locked()"
+      [placeholder]="error() || placeholder()"
+      [formControl]="control()"
+      (focus)="started()"
+      (keydown.enter)="enter($event)"
+    />
+    <span class="text__more" [id]="fieldId() + '-more'" aria-live="polite">
+      @if (error()) {
+        <span class="text__error" [class.cdk-visually-hidden]="!control().value?.length">{{ error() }}</span>
+      } @else if (hint()) {
+        <span>{{ hint() }}</span>
+      } @else if (left(); as l) {
+        <span>{{ l }}</span>
+      }
+    </span>
+  </span>
+</label>

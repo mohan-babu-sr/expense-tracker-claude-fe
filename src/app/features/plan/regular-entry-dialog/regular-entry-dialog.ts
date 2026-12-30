@@ -1,77 +1,66 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { errorMessage } from '../../../core/interceptors/error.interceptor';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder } from '@angular/forms';
+import { MatDialog } from '@angular/material/dialog';
+import { Observable } from 'rxjs';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
-import { RegularEntry } from '../../../shared/models';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
-import { closedMonthSavingsEffect } from '../../../shared/utils/closed-month';
-import { currentMonth } from '../../../shared/utils/date.utils';
-import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
-
-export interface RegularEntryDialogData {
-  entry: RegularEntry;
-  /** "November 2026". */
-  monthLabel: string;
-}
+import { AMOUNT_WORDS, formPopup, popupData } from '../../../shared/components/form/form-popup';
+import { FormWindow } from '../../../shared/components/form/form-window';
+import { RegularEntry } from '../../../shared/models';
+import { rupees } from '../../../shared/utils/amount-text';
+import { closedMonthName, closedMonthSavingsEffect } from '../../../shared/utils/closed-month';
+import { currentMonth, monthLabel } from '../../../shared/utils/date.utils';
+import { amountOf, amountSum } from '../../../shared/utils/expense-validators';
 
 /**
- * Change ONE month's amount of a regular item (R18 AC3), e.g. a higher electricity bill.
+ * Change ONE month's amount of a regular item (R18 AC3; v24.0 look: R119), e.g. a higher electricity bill.
  * The item itself (and every other month) keeps its usual amount.
  */
 @Component({
   selector: 'app-regular-entry-dialog',
   standalone: false,
   templateUrl: './regular-entry-dialog.html',
-  styleUrl: './regular-entry-dialog.scss',
 })
 export class RegularEntryDialog {
-  protected readonly data = inject<RegularEntryDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<RegularEntryDialog, RegularEntry>>(MatDialogRef);
+  protected readonly entry = popupData<RegularEntry>();
+  protected readonly popup = formPopup<RegularEntry>();
   private readonly planService = inject(PlanService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
+  protected readonly month = closedMonthName(this.entry.month, currentMonth());
 
-  protected readonly busy = signal(false);
-  protected readonly form = inject(FormBuilder).group({
-    amount: [this.data.entry.amount, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
+  protected readonly form = inject(FormBuilder).group({ amount: [String(this.entry.amount), amountSum] });
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly saveLabel = computed(() => {
+    const amount = amountOf(this.value().amount);
+    return amount === null ? 'Save' : `Save ${rupees(amount)}`;
   });
 
-  protected amountError(): string {
-    const e = this.form.controls.amount.errors;
-    if (e?.['server']) return e['server'];
-    if (e?.['required']) return 'Amount is required';
-    if (e?.['min']) return 'Amount must be greater than 0';
-    if (e?.['decimals']) return 'Use at most 2 decimals (paise)';
-    if (e?.['tooLarge']) return 'Amount is too large (max ₹100 crore)';
-    return 'Enter a valid amount';
+  static open(forms: FormWindow, entry: RegularEntry): Observable<RegularEntry | undefined> {
+    return forms.open<RegularEntryDialog, RegularEntry, RegularEntry>(RegularEntryDialog, { data: entry, label: `${entry.name}, this month's amount`, start: 'amount' });
+  }
+
+  protected error(): string {
+    return this.popup.error(this.form.controls.amount, AMOUNT_WORDS);
   }
 
   /** @param confirmed true once the user said "Save anyway" for a closed month (R31 v13.3). */
   protected save(confirmed = false): void {
-    if (this.form.invalid || this.busy() || !this.data.entry.id) return;
-    const amount = Number(this.form.getRawValue().amount);
+    if (!this.popup.check(this.form) || !this.entry.id) return;
+    const amount = amountOf(this.form.getRawValue().amount)!;
     // R31 v13.3 (owner Q9): a higher regular amount in a closed month = lower savings → ask first.
-    const effect = closedMonthSavingsEffect(this.data.entry.month, this.data.entry.amount - amount, currentMonth());
+    const effect = closedMonthSavingsEffect(this.entry.month, this.entry.amount - amount, currentMonth());
     if (effect && !confirmed) {
       ConfirmDialog.open(this.dialog, { title: 'Change a closed month?', message: effect, confirmText: 'Save anyway', destructive: false })
         .subscribe((ok) => ok && this.save(true));
       return;
     }
-    this.busy.set(true);
-    this.planService.updateEntry(this.data.entry.id, { amount }, skipErrorSnackbar()).subscribe({
-      next: (entry) => {
-        this.notification.success(`${entry.name} updated for ${this.data.monthLabel}`);
-        this.dialogRef.close(entry);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.busy.set(false);
-        if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
-      },
+    this.popup.send(this.planService.updateEntry(this.entry.id, { amount }, skipErrorSnackbar()), this.form, (entry) => {
+      this.notification.success(`${entry.name} updated for ${monthLabel(this.entry.month)}`);
+      this.popup.finish(entry);
     });
   }
 }

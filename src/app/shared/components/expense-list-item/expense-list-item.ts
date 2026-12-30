@@ -12,7 +12,7 @@ import { payerName } from '../../utils/former-member';
  * One expense as a card row (R2 AC1/AC2 mobile list, R7 AC4 dashboard "recent"):
  *
  *   [avatar]  Swiggy                      ₹250.00
- *             Mohan · Food · UPI · 6 Nov · Lunch  ⋮
+ *             Asha · Food · UPI · 6 Nov · Lunch  ⋮
  *
  * Title = merchant, else note, else category name. Tapping the row emits `edit`;
  * the ⋮ menu (when `showActions`) offers Edit / Delete.
@@ -37,6 +37,8 @@ export class ExpenseListItem {
    * date and note show in the opened expense), the payer is a 20 px initial badge, rows ≥ 58 px.
    */
   readonly compact = input(false);
+  /** v23.3 (R118 AC7): Home's compact rows also say the day ("You · Food · Today") and leave the payer badge out. */
+  readonly day = input('');
   /** R58 (v14.3): the list is in selection mode — a tap selects instead of opening. */
   readonly selecting = input(false);
   readonly selected = input(false);
@@ -57,7 +59,7 @@ export class ExpenseListItem {
   protected readonly ownerName = computed(() => payerName(this.expense().user));
   /** v11: the payer avatar only means something when the group has 2+ members. */
   private readonly group = inject(GroupService);
-  protected readonly showPayer = computed(() => this.group.members().length > 1);
+  protected readonly showPayer = computed(() => !this.day() && this.group.members().length > 1);
   /** R42 AC5 (v12): listed, but left out of totals → muted row + "Not counted" chip. */
   protected readonly notCounted = computed(() => this.group.isExcluded(this.expense().categoryId));
   /** R35 AC2: swipe left = Delete, right = Edit — phone, own expenses, rows with actions only. */
@@ -92,7 +94,7 @@ export class ExpenseListItem {
   protected readonly meta = computed(() => {
     const e = this.expense();
     const who = this.mine() ? 'You' : payerName(e.user); // R1 AC6 v13.4: same as the laptop table
-    if (this.compact()) return [who, e.category?.name].filter(Boolean).join(' · ');
+    if (this.compact()) return [who, e.category?.name, this.day()].filter(Boolean).join(' · ');
     return [
       who,
       e.category?.name,

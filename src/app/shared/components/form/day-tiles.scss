@@ -1,0 +1,29 @@
+@use './button-grid' as grid;
+
+:host {
+  display: block;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.days__one {
+  @include grid.cell(44px);
+
+  // Five rows fit into the open row of a low laptop window.
+  @media (min-width: 1240px) {
+    height: 36px;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--app-accent);
+    color: var(--app-on-accent);
+  }
+}
+
+.days__none {
+  grid-column: span 4;
+}

@@ -1,7 +1,28 @@
 @use 'variables' as v;
 @use 'mixins' as m;
+@use 'sass:list';
+@use 'sass:map';
+@use '../home' as home;
 
-// v5: rounded, soft banners with the icon in a small tile (icon + words, never colour alone — NFR5).
+@mixin papers($name) {
+  $p: map.get(v.$home-papers, $name);
+
+  @for $i from 1 through 3 {
+    --home-paper-#{$i}: light-dark(#{list.nth($p, $i)}, #{list.nth($p, $i + 3)});
+  }
+}
+
+:host {
+  @include papers('mint');
+}
+
+@each $name in ('ocean', 'violet') {
+  :host-context(html[data-palette='#{$name}']) {
+    @include papers($name);
+  }
+}
+
+// v23.3: only the salary banner is left; what is over has its own strip. v5: rounded, soft, with the icon in a small tile (icon + words, never colour alone — NFR5).
 .banner {
   display: flex;
   flex-wrap: wrap;
@@ -29,23 +50,49 @@
   margin-left: auto;
 }
 
-// v14.1 (R51, design §25.6): one grid for every card below the hero, in this device's order. Full width by default;
-// two neighbouring "half" cards share a row from the width the registry gives them (pairCards): the charts from
-// laptop (v11 §20.8 — the rail leaves ≥ 400px a half at 960px since v14.0), calendar + recent from tablet (R45 AC2).
-// v17.0 (T295): the three charts in the Trends slot until T299 makes them one tabbed card.
+.strip {
+  display: block;
+  margin-bottom: 14px;
+}
+
+// R118 (design §77.2): one column, two, twelve. The widths come from `layOut`.
 .board {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: v.$space-3;
-  margin-top: v.$space-4;
+  gap: 14px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
 
   @include m.tablet-up {
+    gap: v.$space-4;
+  }
+
+  @include home.two-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include home.twelve-columns {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+
+.board__top {
+  @include home.two-columns {
+    grid-column: 1 / -1;
+  }
+
+  @include home.twelve-columns {
+    grid-column: span 7;
+  }
+}
+
+.board__top--alone {
+  @include home.twelve-columns {
+    grid-column: 1 / -1;
   }
 }
 
 .board__cell {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -55,46 +102,63 @@
   }
 }
 
-.board__cell--half-tablet {
-  @include m.tablet-up {
-    grid-column: auto;
+.board__cell--last {
+  @include home.two-columns {
+    grid-column: 1 / -1;
   }
 }
 
-.board__cell--half-laptop {
-  @include m.laptop {
-    grid-column: auto;
+@include home.twelve-columns {
+  .board__cell--five {
+    grid-column: span 5;
   }
 
-  // §20.9: side by side, the partner card alone sets the row's height; the category card's content no longer
-  // counts (contain: size), so switching All ↔ By member never resizes the row — its body scrolls if it needs more.
-  @include m.laptop {
-    > app-category-chart {
-      contain: size;
-    }
+  .board__cell--third {
+    grid-column: span 4;
+  }
+
+  .board__cell--half {
+    grid-column: span 6;
+  }
+
+  .board__cell--full {
+    grid-column: 1 / -1;
   }
 }
 
 .recent {
-  @include m.card-surface;
+  @include home.card;
+  gap: v.$space-2;
 }
 
 .recent__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: v.$space-2;
-
-  > a {
-    flex: none;
-    white-space: nowrap;
-  }
+  @include home.head;
 }
 
 .recent__title {
-  margin: 0;
-  font: var(--mat-sys-title-medium);
-  font-weight: 700;
+  @include home.title;
+}
+
+.recent__all {
+  @include home.text-link;
+}
+
+// The row's own 8 px lie outside, so its tile lines up with the title.
+.recent__list {
+  margin-inline: -(v.$space-2);
+}
+
+.recent__list > * {
+  display: block;
+
+  + * {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+// The same round grey button as the bell beside it.
+.customise-button {
+  background: v.$surface-muted;
 }
 
 // R17 AC4 salary reminder: informational, not an error — secondary colors, icon + words (NFR5).

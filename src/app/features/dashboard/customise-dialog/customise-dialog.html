@@ -1,20 +1,15 @@
 <div class="customise">
-  <div class="customise__header">
-    <h2 class="customise__title" id="customise-title">Customise Home</h2>
-    <button mat-flat-button type="button" (click)="close()">Done</button>
-  </div>
-  <p class="customise__hint">Tick what to show. Drag the dots to change the order. Kept on this device.</p>
+  <h2 class="customise__title" id="customise-title">Customise Home</h2>
+  <p class="customise__hint">Tick what you want to see. Drag the dots to change the order. Kept on this device.</p>
   <span class="cdk-visually-hidden" id="customise-keys">Use the up and down arrow keys to move it.</span>
 
   <!-- v16.7 (R72 AC6): plain full-width rows; checkbox + name, drag handle on the right (touch too). -->
+  <p class="customise__first">Left to spend <span>Always first</span></p>
   <ol class="customise__list" cdkDropList (cdkDropListDropped)="drop($event)" aria-labelledby="customise-title">
     @for (id of layout.order(); track id) {
       <li class="row" cdkDrag cdkDragLockAxis="y" [attr.data-card]="id">
         <mat-checkbox class="row__check" [checked]="!layout.hidden().has(id)" (change)="layout.setShown(id, $event.checked)">
-          <span class="row__name">
-            <mat-icon class="row__icon" aria-hidden="true">{{ icon(id) }}</mat-icon>
-            <span class="row__label">{{ label(id) }}</span>
-          </span>
+          <span class="row__label">{{ label(id) }}</span>
         </mat-checkbox>
         <button
           class="row__handle"
@@ -32,9 +27,7 @@
   </ol>
 
   <div class="customise__actions">
-    <button mat-button type="button" [disabled]="layout.isDefault()" (click)="reset()">
-      <mat-icon aria-hidden="true">restart_alt</mat-icon>
-      Reset to default
-    </button>
+    <button mat-stroked-button type="button" [disabled]="layout.isDefault()" (click)="reset()">Reset</button>
+    <button mat-flat-button type="button" (click)="close()">Done</button>
   </div>
 </div>

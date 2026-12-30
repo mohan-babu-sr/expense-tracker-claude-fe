@@ -1,71 +1,25 @@
 <!-- v22.0 (R114 AC1, AC2, design §73.7) -->
-<form class="label-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-  <div>
-    <h2 class="label-form__title" id="label-form-title">{{ title }}</h2>
-    @if (trip) {
-      <p class="label-form__text">Expenses with this label are added up here.</p>
-    }
-  </div>
-
-  <div class="label-form__fields">
-    <div class="field">
-      <label class="field__label" for="label-name">Name</label>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <input matInput id="label-name" formControlName="name" maxlength="30" autocomplete="off" [placeholder]="trip ? 'Goa trip' : 'Birthday'" />
-        @if (form.controls.name.invalid) {
-          <mat-error>{{ form.controls.name.getError('server') ?? 'Enter a name' }}</mat-error>
-        }
-      </mat-form-field>
-    </div>
-
-    @if (trip) {
-      <ng-container formGroupName="trip">
-        <div class="label-form__days">
-          <div class="field">
-            <label class="field__label" for="trip-from">From</label>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="trip-from" [matDatepicker]="fromPicker" [min]="minDate" formControlName="from" placeholder="dd/mm/yyyy" autocomplete="off" />
-              <mat-datepicker-toggle matIconSuffix [for]="fromPicker" />
-              <mat-datepicker #fromPicker [touchUi]="phone()" />
-              @if (days.controls.from.invalid) {
-                <mat-error>{{ days.controls.from.getError('server') ?? 'Pick the first day' }}</mat-error>
-              }
-            </mat-form-field>
-          </div>
-          <div class="field">
-            <label class="field__label" for="trip-to">To</label>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <input matInput id="trip-to" [matDatepicker]="toPicker" [min]="firstDay()" formControlName="to" placeholder="dd/mm/yyyy" autocomplete="off" />
-              <mat-datepicker-toggle matIconSuffix [for]="toPicker" />
-              <mat-datepicker #toPicker [touchUi]="phone()" />
-              @if (days.controls.to.invalid) {
-                <mat-error>{{ days.controls.to.getError('server') ?? (days.controls.to.hasError('matDatepickerMin') ? 'Not before the first day' : 'Pick the last day') }}</mat-error>
-              }
-            </mat-form-field>
-          </div>
-        </div>
-        <div class="field">
-          <label class="field__label" for="trip-budget">Budget <span class="field__optional">(optional)</span></label>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <span matTextPrefix>₹&nbsp;</span>
-            <input matInput id="trip-budget" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="budget" autocomplete="off" />
-            @if (days.controls.budget.invalid) {
-              <mat-error>{{ days.controls.budget.getError('server') ?? budgetError() }}</mat-error>
-            }
-          </mat-form-field>
-        </div>
-      </ng-container>
-      <p class="hint">
-        <mat-icon aria-hidden="true">info</mat-icon>
-        <span>Between these dates, Add expense offers {{ name() || 'the trip' }} with one tap. Tickets you bought earlier can get the label too.</span>
-      </p>
-    }
-  </div>
-
-  <div class="label-form__actions">
-    @if (!phone()) {
-      <button matButton="tonal" type="button" [disabled]="saving()" (click)="close()">Cancel</button>
-    }
-    <button mat-flat-button type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : trip ? 'Save trip' : 'Save' }}</button>
-  </div>
-</form>
+<app-form-sheet [formTitle]="title" [form]="form" [popup]="popup" [saveLabel]="trip ? 'Save trip' : 'Save'" (save)="save()">
+  @if (trip) {
+    <app-form-amount band label="Budget" hint="Optional" [control]="days.controls.budget" [error]="error('budget')" />
+  }
+  <app-form-text-row label="Name" [icon]="trip ? 'flight' : 'label'" [placeholder]="trip ? 'Goa trip' : 'Birthday'" [control]="form.controls.name" [max]="30" [error]="error('name')" />
+  @if (trip) {
+    <app-form-row #fromRow label="From" icon="calendar_month" [value]="from()" [error]="error('from')">
+      <ng-template>
+        <app-date-panel sheet anyDay [value]="days.controls.from.value" (picked)="days.controls.from.setValue($event); fromRow.close()" />
+      </ng-template>
+    </app-form-row>
+  }
+  @if (trip) {
+    <app-form-row #toRow label="To" icon="event" [value]="to()" [error]="error('to')">
+      <ng-template>
+        <app-date-panel sheet anyDay [from]="days.controls.from.value || null" [value]="days.controls.to.value" (picked)="days.controls.to.setValue($event); toRow.close()" />
+      </ng-template>
+    </app-form-row>
+    <p class="ftext">
+      Expenses with this label are added up here. Between these dates, Add expense offers {{ name() || 'the trip' }} with one tap. Tickets you bought earlier can get the
+      label too.
+    </p>
+  }
+</app-form-sheet>

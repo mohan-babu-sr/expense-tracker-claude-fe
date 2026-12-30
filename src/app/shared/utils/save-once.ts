@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialogRef } from '@angular/material/dialog';
 import { RefreshService } from '../../core/services/refresh.service';
 import { newRequestId } from './request-id';
@@ -16,11 +17,12 @@ export interface SaveOnce {
  * without a result after such an error → the page behind loads again. Call it in a field.
  */
 export function saveOnce(): SaveOnce {
-  const ref = inject(MatDialogRef);
+  const dialog = inject(MatDialogRef, { optional: true });
+  const sheet = inject(MatBottomSheetRef, { optional: true });
   const refresher = inject(RefreshService);
   /** The record may be there although this window never heard. */
   let maybeSaved = false;
-  ref.afterClosed().subscribe((result) => {
+  (dialog?.afterClosed() ?? sheet!.afterDismissed()).subscribe((result) => {
     if (maybeSaved && !result) refresher.refresh();
   });
   return {
@@ -28,7 +30,10 @@ export function saveOnce(): SaveOnce {
     failed: (err) => {
       const already = err.error?.code === 'ALREADY_SAVED';
       if (already || err.status === 0 || err.status >= 500) maybeSaved = true;
-      if (already) ref.close();
+      if (already) {
+        dialog?.close();
+        sheet?.dismiss();
+      }
     },
   };
 }

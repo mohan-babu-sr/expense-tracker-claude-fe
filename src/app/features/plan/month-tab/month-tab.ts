@@ -1,11 +1,11 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatDialog } from '@angular/material/dialog';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { PasskeyService } from '../../../core/services/passkey.service';
 import { PlanService } from '../../../core/services/plan.service';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
 import { PlanMonth, SalaryRow } from '../../../shared/models';
 import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
@@ -28,7 +28,7 @@ const monthName = (m: string) => monthLabel(m);
 })
 export class MonthTab {
   private readonly planService = inject(PlanService);
-  private readonly dialog = inject(MatDialog);
+  private readonly forms = inject(FormWindow);
   private readonly auth = inject(AuthService);
   protected readonly myId = computed(() => this.auth.userMe()?.user.id ?? null);
   /** R22: every salary (mine too) + totals hidden until the PIN is entered (state shared with the Savings tab). */
@@ -95,7 +95,7 @@ export class MonthTab {
   }
 
   protected editSalary(row: SalaryRow): void {
-    SalaryDialog.open(this.dialog, { user: row.user, month: this.month(), amount: row.amount, isMe: this.isMe(row) })
+    SalaryDialog.open(this.forms, { user: row.user, month: this.month(), amount: row.amount, isMe: this.isMe(row) })
       .pipe(filter(Boolean))
       .subscribe((p) => this.plan.set(p));
   }

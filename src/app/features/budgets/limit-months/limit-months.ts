@@ -5,14 +5,13 @@ import { inrExact } from '../../../shared/utils/money';
 
 /**
  * "From December on" or "Only December", and what that does to the earlier months, this one and the later ones (v19.6, R104 AC1,
- * design §63.1). A finished month has no choice: only that one changes.
+ * design §63.1; its look comes from the form around it). A finished month has no choice: only that one changes.
  */
 @Component({
   selector: 'app-limit-months',
   standalone: false,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './limit-months.html',
-  styleUrl: './limit-months.scss',
 })
 export class LimitMonths {
   /** `YYYY-MM`. */

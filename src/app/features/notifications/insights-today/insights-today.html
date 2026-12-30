@@ -1,0 +1,42 @@
+@if (service.any()) {
+  <section aria-labelledby="insights-title">
+    <div class="head">
+      <h2 class="head__title" id="insights-title">Insights for today</h2>
+      @if (lines().length) {
+        <span class="head__count">{{ lines().length }} to look at</span>
+      }
+    </div>
+    <ul class="list">
+      @for (line of lines(); track line.key) {
+        <li class="line" [attr.data-kind]="line.kind">
+          <ng-template #inside>
+            <span class="line__icon line__icon--{{ line.severity }}" aria-hidden="true"><mat-icon>{{ line.icon }}</mat-icon></span>
+            <span class="line__text">
+              @if (line.after !== null) {
+                {{ line.before }}<strong class="line__amount">{{ line.amount | inrCurrency }}</strong>{{ line.after }}
+              } @else {
+                {{ line.text }}
+              }
+            </span>
+          </ng-template>
+          @if (line.link; as link) {
+            <a class="line__main" [routerLink]="link.path" [queryParams]="link.query ?? null" (click)="opened.emit()">
+              <ng-container [ngTemplateOutlet]="inside" />
+              <span class="cdk-visually-hidden">, {{ line.goLabel }}</span>
+            </a>
+          } @else {
+            <span class="line__main"><ng-container [ngTemplateOutlet]="inside" /></span>
+          }
+          <button mat-icon-button type="button" class="line__close" [attr.aria-label]="'Hide for this month: ' + line.plain" (click)="service.dismiss(line.key)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </li>
+      } @empty {
+        <li class="none">No more insights today. New ones come here.</li>
+      }
+    </ul>
+  </section>
+  @if (earlier()) {
+    <h2 class="head__title head__title--earlier">Earlier</h2>
+  }
+}

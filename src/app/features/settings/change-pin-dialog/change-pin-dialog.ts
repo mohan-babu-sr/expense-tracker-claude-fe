@@ -1,38 +1,28 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MatDialogRef } from '@angular/material/dialog';
 import { Observable, map } from 'rxjs';
-import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { applyServerErrors } from '../../../shared/utils/server-errors';
+import { formPopup } from '../../../shared/components/form/form-popup';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { PIN_PATTERN, notEasyPin, sameAs } from '../../../shared/utils/validators';
-import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
- * Settings → Account → Change PIN (R13 AC4; v6 layout R25 AC1, design §14.4). Same validation and server-error
+ * Settings → Account → Change PIN (R13 AC4; v24.0 look: R119). Same validation and server-error
  * mapping as the old inline form. Success signs out the other devices (server) and closes with true.
- * v16.9 (R74 AC13, design §34.6): a bottom sheet on the phone, a dialog elsewhere — the house opener.
  */
 @Component({
   selector: 'app-change-pin-dialog',
   standalone: false,
   templateUrl: './change-pin-dialog.html',
-  styleUrl: '../settings-dialog.scss',
 })
 export class ChangePinDialog {
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
-  private readonly dialogRef = inject<MatDialogRef<ChangePinDialog, boolean>>(MatDialogRef, { optional: true });
-  private readonly sheetRef = inject<MatBottomSheetRef<ChangePinDialog, boolean>>(MatBottomSheetRef, {
-    optional: true,
-  });
+  protected readonly popup = formPopup<boolean>();
 
-  protected readonly saving = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     currentPin: ['', Validators.required],
     newPin: ['', [Validators.required, Validators.pattern(PIN_PATTERN), notEasyPin]],
@@ -47,33 +37,25 @@ export class ChangePinDialog {
   }
 
   /** Emits true when the PIN was changed. */
-  static open(popups: ResponsiveDialogService): Observable<boolean> {
-    return popups
-      .open<ChangePinDialog, undefined, boolean>(ChangePinDialog, { label: 'Change PIN', labelledBy: 'change-pin-title', width: '420px', autoFocus: 'input' })
-      .pipe(map(Boolean));
+  static open(forms: FormWindow): Observable<boolean> {
+    return forms.open<ChangePinDialog, undefined, boolean>(ChangePinDialog, { label: 'Change PIN', start: 'text' }).pipe(map(Boolean));
+  }
+
+  protected error(field: keyof typeof this.form.controls): string {
+    const words = {
+      currentPin: { else: 'Enter your PIN' },
+      newPin: { easyPin: 'Too easy: not 1111 or 1234', else: '4 to 6 digits' },
+      confirmPin: { required: 'Enter it again', else: 'PINs don’t match' },
+    };
+    return this.popup.error(this.form.controls[field], words[field]);
   }
 
   protected save(): void {
-    if (this.form.invalid || this.saving()) {
-      this.form.markAllAsTouched();
-      return;
-    }
+    if (!this.popup.check(this.form)) return;
     const { currentPin, newPin } = this.form.getRawValue();
-    this.saving.set(true);
-    this.auth.changePin(currentPin, newPin, skipErrorSnackbar()).subscribe({
-      next: () => {
-        this.notification.success('PIN changed. Your other devices were signed out.');
-        this.close(true);
-      },
-      error: (err: HttpErrorResponse) => {
-        this.saving.set(false);
-        if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
-      },
+    this.popup.send(this.auth.changePin(currentPin, newPin, skipErrorSnackbar()), this.form, () => {
+      this.notification.success('PIN changed. Your other devices were signed out.');
+      this.popup.finish(true);
     });
-  }
-
-  protected close(changed = false): void {
-    this.dialogRef?.close(changed);
-    this.sheetRef?.dismiss(changed);
   }
 }

@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, untracked } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { BehaviorSubject, Observable, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { GroupService } from '../../core/services/group.service';
@@ -96,6 +96,9 @@ export class ExpenseFilterService {
     distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
   );
 
+  /** How many expenses the page found with it; null while it loads (v24.0, design §78.6). */
+  readonly found = signal<number | null>(null);
+
   get value(): ExpenseFilter {
     return this.subject.value;
   }
@@ -154,11 +157,12 @@ export class ExpenseFilterService {
    * R36 AC2 / AC4: a link from the dashboard ("Food in Dec", "3 Dec") shows exactly that — any older filters
    * (search, member…) are dropped so they can't hide the rows, and it's ONE emit, so ONE fetch.
    */
-  applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter; labelId?: string }): void {
+  applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter; labelId?: string; userId?: string }): void {
     this.monthChosen = true;
     const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : { month: link.month ?? (link.labelId ? undefined : currentMonth()) };
     if (link.labelId) f.labelId = link.labelId;
     if (link.categoryId) f.categoryIds = [link.categoryId];
+    if (link.userId) f.userId = link.userId; // v23.3: Home's Spent by member
     if (link.counted) f.counted = link.counted; // R42 AC8: the hero's "+ ₹X not counted" link
     this.set(f);
   }
@@ -167,6 +171,12 @@ export class ExpenseFilterService {
   clearPanel(withCategories: boolean): void {
     const { paymentMethod, userId, counted, categoryIds, labelId, ...rest } = this.value;
     this.set(withCategories ? rest : { ...rest, categoryIds });
+  }
+
+  /** v24.0 (design §78.6): Clear in the sheet; the search box is not in it. */
+  clearButSearch(): void {
+    this.monthChosen = false;
+    this.set({ ...defaultFilter(), q: this.value.q });
   }
 
   /** R6 AC4: back to the current month with nothing else. */

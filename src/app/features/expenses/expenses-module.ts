@@ -6,6 +6,7 @@ import { ExpensesPage } from './expenses-page/expenses-page';
 import { ExpenseTable } from './expense-table/expense-table';
 import { ExpenseCardList } from './expense-card-list/expense-card-list';
 import { ExpenseFilters } from './expense-filters/expense-filters';
+import { FilterChips } from './filter-chips/filter-chips';
 import { FilterPanel } from './filter-panel/filter-panel';
 import { FilterSheet } from './filter-sheet/filter-sheet';
 import { ActiveFilterChips } from './active-filter-chips/active-filter-chips';
@@ -14,8 +15,7 @@ import { EditableCell } from './editable-cell/editable-cell';
 import { ExpenseDetailPanel } from './expense-detail-panel/expense-detail-panel';
 import { AddSeveralPage } from './add-several/add-several-page/add-several-page';
 import { RepeatDialog } from './add-several/repeat-dialog/repeat-dialog';
-import { BatchSummaryDialog } from './add-several/batch-summary-dialog/batch-summary-dialog';
-import { AddSeveralDetail } from './add-several/detail-panel/detail-panel';
+import { OneExpense } from './add-several/one-expense/one-expense';
 import { BatchSalaryDialog } from './add-several/batch-salary-dialog/batch-salary-dialog';
 import { BatchDuplicatesDialog } from './add-several/batch-duplicates-dialog/batch-duplicates-dialog';
 
@@ -26,6 +26,7 @@ import { BatchDuplicatesDialog } from './add-several/batch-duplicates-dialog/bat
     ExpenseTable,
     ExpenseCardList,
     ExpenseFilters,
+    FilterChips,
     FilterPanel,
     FilterSheet,
     ActiveFilterChips,
@@ -34,8 +35,7 @@ import { BatchDuplicatesDialog } from './add-several/batch-duplicates-dialog/bat
     EditableCell,
     AddSeveralPage,
     RepeatDialog,
-    BatchSummaryDialog,
-    AddSeveralDetail,
+    OneExpense,
     BatchSalaryDialog,
     BatchDuplicatesDialog,
   ],

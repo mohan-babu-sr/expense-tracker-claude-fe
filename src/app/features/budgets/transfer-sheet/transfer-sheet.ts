@@ -1,23 +1,22 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
-import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { EMPTY, Observable, Subject, catchError, distinctUntilChanged, filter, map, merge, startWith, switchMap } from 'rxjs';
-import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { AuthService } from '../../../core/services/auth.service';
 import { BudgetService } from '../../../core/services/budget.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
+import { ChoiceTile } from '../../../shared/components/choice-tiles/choice-tiles';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { AMOUNT_WORDS, formPopup, popupData } from '../../../shared/components/form/form-popup';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { BudgetSummary, Transfer, TransferInput } from '../../../shared/models';
+import { rupees } from '../../../shared/utils/amount-text';
 import { closedMonthTransferEffect } from '../../../shared/utils/closed-month';
-import { currentMonth, monthToDate, todayIso } from '../../../shared/utils/date.utils';
+import { currentMonth, dayLabel, monthToDate, todayIso } from '../../../shared/utils/date.utils';
+import { amountOf, amountSum } from '../../../shared/utils/expense-validators';
 import { inrExact } from '../../../shared/utils/money';
-import { applyServerErrors } from '../../../shared/utils/server-errors';
-import { maxAmount, twoDecimals } from '../../../shared/utils/validators';
 
 export interface TransferSheetData {
   /** The Budgets page's month and its numbers. */
@@ -35,30 +34,29 @@ interface PersonChoice {
 
 /**
  * Record, change or delete a transfer (v19.0, R98, design §57.2): I got / I gave, the other person, amount, date, note, and what both
- * have left before → after. Bottom sheet on the phone, dialog elsewhere. Closes with true when something changed.
+ * have left before → after (v24.0 look: R119). Closes with true when something changed.
  */
 @Component({
   selector: 'app-transfer-sheet',
   standalone: false,
   templateUrl: './transfer-sheet.html',
-  styleUrl: './transfer-sheet.scss',
 })
 export class TransferSheet {
   private readonly budgets = inject(BudgetService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
-  private readonly dialogRef = inject<MatDialogRef<TransferSheet, boolean>>(MatDialogRef, { optional: true });
-  private readonly sheetRef = inject<MatBottomSheetRef<TransferSheet, boolean>>(MatBottomSheetRef, { optional: true });
-  private readonly data = (inject(MAT_DIALOG_DATA, { optional: true }) ?? inject(MAT_BOTTOM_SHEET_DATA)) as TransferSheetData;
+  private readonly base = formPopup<boolean>();
+  /** Closed without an answer to the last save: the page looks whether it is there. */
+  protected readonly popup = { ...this.base, close: (changed = this.unsure()) => this.base.close(changed) };
+  private readonly data = popupData<TransferSheetData>();
 
   protected readonly existing = this.data.transfer;
   private readonly me = inject(AuthService).userMe()!.user;
-  protected readonly saving = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     got: [this.existing ? this.existing.to.id === this.me.id : true],
     otherId: [this.existing ? this.otherOf(this.existing).id : '', Validators.required],
-    amount: [(this.existing?.amount ?? null) as number | null, [Validators.required, Validators.min(0.01), maxAmount, twoDecimals]],
+    amount: [String(this.existing?.amount ?? ''), amountSum],
     // From an earlier month's page: that month's last day, or the money would land in another month than the one on screen.
     date: [this.existing?.date ?? this.lastDayShown(), Validators.required],
     note: [this.existing?.note ?? '', Validators.maxLength(100)],
@@ -98,13 +96,14 @@ export class TransferSheet {
       .map((m) => ({ id: m.user.id, name: m.user.name, disabled: m.baseLimit === null && m.user.id !== kept?.id }));
     return kept && !list.some((p) => p.id === kept.id) ? [...list, { ...kept, disabled: false }] : list;
   });
-  private readonly other = computed(() => this.people().find((p) => p.id === this.value().otherId) ?? null);
+  protected readonly other = computed(() => this.people().find((p) => p.id === this.value().otherId) ?? null);
 
-  private readonly amount = computed(() => {
-    const n = Number(this.value().amount);
-    return this.value().amount !== null && n > 0 ? Math.round(n * 100) / 100 : 0;
-  });
-  protected readonly amountText = computed(() => (this.amount() ? inrExact(this.amount()) : ''));
+  private readonly amount = computed(() => amountOf(this.value().amount) ?? 0);
+  protected readonly saveLabel = computed(() => (this.amount() && !this.existing ? `Save ${rupees(this.amount())}` : 'Save'));
+  protected readonly date = computed(() => dayLabel(this.value().date));
+  protected readonly peopleTiles = computed<ChoiceTile[]>(() =>
+    this.people().map((p) => ({ id: p.id, label: p.name, userId: p.id, userName: p.name, off: p.disabled, sub: p.disabled ? 'no limit' : undefined })),
+  );
 
   /** What both have left without and with this transfer, the receiver first. A person without a limit has no line. */
   protected readonly effect = computed(() => {
@@ -121,7 +120,7 @@ export class TransferSheet {
       const counted = now && now.date.slice(0, 7) === this.month() ? (now.to.id === id ? now.amount : now.from.id === id ? -now.amount : 0) : 0;
       const before = m.balance - counted;
       const gets = id === receiver;
-      return [{ id, name: m.user.name, label: id === this.me.id ? 'You' : m.user.name, gets, before, after: before + (gets ? amount : -amount) }];
+      return [{ id, name: m.user.name, label: id === this.me.id ? 'Your limit left' : `${m.user.name}’s limit left`, gets, before, after: before + (gets ? amount : -amount) }];
     });
   });
 
@@ -140,15 +139,12 @@ export class TransferSheet {
   });
 
   /** Opens it; true when something was saved or deleted. */
-  static open(popups: ResponsiveDialogService, data: TransferSheetData): Observable<true> {
-    return popups
+  static open(forms: FormWindow, data: TransferSheetData): Observable<true> {
+    return forms
       .open<TransferSheet, TransferSheetData, boolean>(TransferSheet, {
         data,
         label: data.transfer ? 'Transfer' : 'Record transfer',
-        labelledBy: 'transfer-title',
-        width: '520px',
-        autoFocus: 'dialog',
-        sheetAutoFocus: 'dialog',
+        start: data.transfer ? undefined : 'amount',
       })
       .pipe(filter((changed): changed is true => changed === true));
   }
@@ -163,16 +159,13 @@ export class TransferSheet {
     return `${this.data.month}-${new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()}`;
   }
 
-  protected amountError(): string {
-    const e = this.form.controls.amount.errors ?? {};
-    if (e['server']) return e['server'];
-    if (e['required']) return 'Amount is required';
-    if (e['tooLarge']) return 'Amount is too large';
-    return e['decimals'] ? 'Use at most 2 decimals (paise)' : 'Amount must be greater than 0';
+  protected error(field: 'otherId' | 'amount' | 'date' | 'note'): string {
+    const words = { otherId: { else: 'Choose who' }, amount: AMOUNT_WORDS, date: { else: 'Choose a day' }, note: { else: 'At most 100 characters' } };
+    return this.popup.error(this.form.controls[field], words[field]);
   }
 
   protected save(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (!this.popup.check(this.form)) return;
     if (this.unsure()) return this.lookFirst();
     const { got, otherId, date, note } = this.form.getRawValue();
     const input: TransferInput = {
@@ -194,22 +187,22 @@ export class TransferSheet {
   /** Reads the month again: the same transfer is there → the warning shows and the next Save is the person's choice; else save. */
   private lookFirst(): void {
     const month = this.month();
-    this.busy(true);
+    this.popup.saving.set(true);
     this.budgets.getStatus(month).subscribe({
       next: (summary) => {
-        this.busy(false);
+        this.popup.saving.set(false);
         this.unsure.set(false);
         this.fresh.next({ month, summary });
         if (this.duplicate()) this.notification.error('This transfer was already saved.');
         else this.save();
       },
-      error: () => this.busy(false), // message shown by the interceptor
+      error: () => this.popup.saving.set(false), // message shown by the interceptor
     });
   }
 
   protected remove(): void {
     const t = this.existing;
-    if (!t || this.saving()) return;
+    if (!t) return;
     const closed = closedMonthTransferEffect(t, null, currentMonth(), this.nameOf);
     ConfirmDialog.open(this.dialog, {
       title: 'Delete this transfer?',
@@ -231,31 +224,17 @@ export class TransferSheet {
   }
 
   private send(request: Observable<unknown>, message: string): void {
-    this.busy(true);
-    request.subscribe({
-      next: () => {
-        this.busy(false);
+    this.popup.send(
+      request,
+      this.form,
+      () => {
         this.notification.success(message);
-        this.close(true);
+        this.popup.finish(true);
       },
-      error: (err: HttpErrorResponse) => {
-        this.busy(false);
-        const shown = applyServerErrors(this.form, err) && !err.error?.errors?.otherId;
-        if (!shown) this.notification.error(errorMessage(err));
+      (err) => {
         if (!this.existing && (err.status === 0 || err.status >= 500)) this.unsure.set(true);
-        if (err.status === 404) this.close(true); // the other person deleted it meanwhile → show the list as it is now
+        if (err.status === 404) setTimeout(() => this.popup.close(true)); // the other person deleted it meanwhile → show the list as it is now
       },
-    });
-  }
-
-  private busy(on: boolean): void {
-    this.saving.set(on);
-    if (this.dialogRef) this.dialogRef.disableClose = on;
-    if (this.sheetRef) this.sheetRef.disableClose = on;
-  }
-
-  protected close(changed = this.unsure()): void {
-    this.dialogRef?.close(changed);
-    this.sheetRef?.dismiss(changed);
+    );
   }
 }

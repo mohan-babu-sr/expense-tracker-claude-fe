@@ -1,3 +1,6 @@
+@if (feed.filter() === 'all') {
+  <app-insights-today [earlier]="feed.days().length > 0" (opened)="opened.emit()" />
+}
 @if (feed.loaded()) {
   @for (day of feed.days(); track day.key) {
     <h2 class="ntf-day" [id]="'day-' + day.key">{{ day.label }}</h2>

@@ -1,485 +1,222 @@
 @use 'variables' as v;
 @use 'mixins' as m;
+@use '../../../../shared/components/form/row' as row;
 
-// R55 (v14.2, design §25.8). Grid ≥ 960px (LayoutService.isMobile = false), cards below.
+// Add several (v24.0, R119 AC11, design §78.7).
 :host {
   display: flex;
   flex-direction: column;
   gap: v.$space-3;
-  padding-bottom: v.$space-4;
 
-  // v16.7 (R72 AC3): the docked footer is the last thing on the phone — no gap under it at the end of the page.
   @include m.phone {
-    padding-bottom: 0;
+    min-height: calc(100dvh - max(#{v.$space-4}, env(safe-area-inset-top))); // the buttons at the screen's end, also with one expense
   }
 }
 
-.add-several__tips {
+.top {
   display: flex;
   align-items: center;
-  gap: v.$space-2;
+  margin: -8px -12px 0;
+}
+
+.top__title {
   margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
-
-  mat-icon {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
+  padding-inline: v.$space-1;
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 
-// ---- Shared cell look (grid cells and the card's fields): quiet outline, primary on focus, error when wrong -----
-.cell {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 40px;
-  padding: 0 v.$space-2;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: v.$radius-sm;
-  background: v.$surface-card;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-  color-scheme: light dark; // native date / select popups follow the theme
-  @include m.no-focus-zoom(var(--mat-sys-body-medium-size)); // v14.4: iPhone zoomed in on these 14px fields
-
-  &:focus,
-  &:focus-within {
-    border-color: var(--mat-sys-primary);
-    outline: 1px solid var(--mat-sys-primary);
-  }
-
-  &[aria-invalid='true'] {
-    border-color: var(--mat-sys-error);
-  }
-}
-
-// The category select is a button inside a cell-looking box.
-.cell--category {
-  display: flex;
-  align-items: center;
-}
-
-.cell__msg {
-  display: block;
-  margin-top: 2px;
-  color: var(--mat-sys-error);
-  font: var(--mat-sys-body-small);
-}
-
-// ---- Laptop / tablet: rows + detail panel (T208) ----------------------------------------------------------------
-// Beside each other when the content is wide enough, the panel under the list otherwise (tablets, small laptops).
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: v.$space-4;
-  align-items: start;
-}
-
-// Side by side from 1100px of window (≈ 880px of content with the rail / side nav); the panel stays in view.
-@media (min-width: 1100px) {
-  .split--open {
-    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
-
-    app-add-several-detail {
-      position: sticky;
-      top: v.$space-4;
-    }
-  }
-}
-
-.master {
-  @include m.card-surface;
+.sum {
   display: flex;
   flex-direction: column;
-  gap: v.$space-2;
-  min-width: 0;
-  padding: v.$space-2 0 v.$space-3;
-  overflow-x: auto;
+  align-items: center;
+  margin: 0 0 v.$space-1;
+}
 
-  .add-several__add {
-    margin-inline-start: v.$space-3;
+.sum__count {
+  color: var(--app-muted);
+  font: var(--mat-sys-label-large);
+  font-weight: 600;
+}
+
+.sum__total {
+  @include m.amount;
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.split--beside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  align-items: start;
+  gap: v.$space-4;
+}
+
+.list {
+  @include m.card-surface;
+  margin: 0;
+  padding: 0;
+  overflow: clip;
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--app-line);
   }
 }
 
-.master__table {
-  width: 100%;
-  border-collapse: collapse;
-
-  th {
-    padding: v.$space-2 v.$space-2;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-    color: var(--mat-sys-on-surface-variant);
-    font: var(--mat-sys-label-medium);
-    text-align: start;
-    white-space: nowrap;
-  }
-
-  td {
-    padding: v.$space-2 v.$space-2;
-    border-bottom: 1px solid var(--mat-sys-outline-variant);
-    color: var(--mat-sys-on-surface);
-    font: var(--mat-sys-body-medium);
-    vertical-align: middle;
-  }
-}
-
-.master__row {
+.item {
+  @include row.line;
+  min-height: 68px;
+  padding: v.$space-2 v.$space-3 v.$space-2 v.$space-4;
+  border: 0;
+  background: none;
   cursor: pointer;
-  @include m.motion(background-color);
-
-  &:hover {
-    background: v.$surface-muted;
-  }
-
-  &[aria-current='true'] {
-    background: var(--mat-sys-secondary-container);
-    outline: 2px solid var(--mat-sys-primary);
-    outline-offset: -2px;
-  }
 
   &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
+    outline: 2px solid var(--app-accent);
     outline-offset: -2px;
   }
 }
 
-.master__num {
-  width: 28px;
-  color: var(--mat-sys-on-surface-variant);
-  text-align: end;
+.item--on {
+  background: var(--app-accent-soft);
 }
 
-.master__date {
-  display: inline-block;
-  padding: 2px v.$space-2;
-  border-radius: v.$radius-pill;
-  background: v.$surface-muted;
-  font: var(--mat-sys-label-medium);
-  white-space: nowrap;
+.item__icon {
+  @include row.icon;
 }
 
-.master__shop {
-  max-width: 220px;
-  @include m.truncate;
+.item__icon--color {
+  background: var(--category-color);
+  color: var(--category-on-color);
 }
 
-.master__category {
-  max-width: 200px;
-}
-
-.master__amount {
-  @include m.amount;
-  text-align: end;
-  white-space: nowrap;
-}
-
-th.master__amount {
-  text-align: end;
-}
-
-.master__empty {
-  color: var(--mat-sys-on-surface-variant);
-  font-style: italic;
-}
-
-.master__row--wrong .master__shop {
-  color: var(--mat-sys-error);
-}
-
-.master__actions {
-  width: 72px;
-  white-space: nowrap;
-  text-align: end;
-
-  > mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-    vertical-align: middle;
-  }
-}
-
-.master__wrong {
-  color: var(--mat-sys-error);
-}
-
-.master__done {
-  color: var(--mat-sys-primary);
-}
-
-// ---- Phone: steps + a deck of cards (T207) --------------------------------------------------------------------
-.steps {
+.item__text {
   display: flex;
-  align-items: center;
-  gap: v.$space-2;
-  margin: 0 (-(v.$space-4));
-  padding: v.$space-1 v.$space-4;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
-.steps__step,
-.steps__new {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 40px;
-  height: 40px;
-  padding: 0 v.$space-2;
-  border: 1px solid transparent;
-  border-radius: v.$radius-pill;
-  background: v.$surface-muted;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-large);
-  cursor: pointer;
+.item__shop {
+  @include m.truncate;
+  @include row.value;
+}
+
+.item__shop--empty {
+  color: var(--app-muted);
+}
+
+.item__shop--wrong {
+  color: var(--app-over);
 
   mat-icon {
     width: 18px;
     height: 18px;
+    margin-right: 4px;
     font-size: 18px;
+    vertical-align: -3px;
+  }
+}
+
+.item__about {
+  @include m.truncate;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+}
+
+.item__amount {
+  @include m.amount;
+  @include row.value;
+  flex: none;
+}
+
+.item__arrow {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-left: -6px;
+  color: var(--app-muted);
+  font-size: 22px;
+}
+
+.add {
+  @include m.touch-target;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: v.$space-3;
+  padding: 0 v.$space-4 0 v.$space-3;
+  border: 1.5px solid color-mix(in srgb, var(--app-accent) 45%, transparent);
+  border-radius: v.$radius-pill;
+  background: transparent;
+  color: var(--app-accent);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mat-sys-primary);
+    outline: 2px solid var(--app-accent);
     outline-offset: 2px;
   }
 }
 
-.steps__step--done mat-icon {
-  color: var(--mat-sys-primary);
-}
-
-.steps__step--wrong {
-  color: var(--mat-sys-error);
-}
-
-.steps__step[aria-current='step'] {
-  border-color: var(--mat-sys-primary);
-  background: v.$surface-card;
-  color: var(--mat-sys-on-surface);
-  box-shadow: v.$shadow-raised;
-}
-
-.steps__new {
-  background: transparent;
-  color: var(--mat-sys-primary);
-
-  &:disabled {
-    color: var(--mat-sys-on-surface-variant);
-    cursor: default;
-  }
-}
-
-// Swipe = native horizontal scroll with snap points; the cards beside the current one peek in at the edges.
-.deck {
-  display: flex;
-  gap: v.$space-3;
-  margin: 0 (-(v.$space-4));
-  padding: v.$space-1 v.$space-6 v.$space-2;
-  overflow-x: auto;
-  scroll-padding-inline: v.$space-6;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.slide {
-  @include m.card-surface;
-  display: flex;
-  flex: 0 0 100%;
-  flex-direction: column;
-  gap: v.$space-3;
-  min-width: 0;
-  padding: v.$space-3 v.$space-4 v.$space-4;
-  scroll-snap-align: center;
-  scroll-snap-stop: always; // one card per swipe
-
-  &[inert] {
-    opacity: 0.55;
-  }
-}
-
-.slide__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-block-end: (-(v.$space-2));
-}
-
-.slide__title {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-label-large);
-}
-
-// The amount, big and first.
-.slide__amount {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: v.$space-3;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: v.$radius-md;
-  background: v.$surface-muted;
-
-  &:focus-within {
-    border-color: var(--mat-sys-primary);
-  }
-}
-
-.slide__amount--wrong {
-  border-color: var(--mat-sys-error);
-}
-
-.slide__amount-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: v.$space-1;
-  width: 100%;
-}
-
-.slide__rupee {
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-display-small);
-  font-weight: 700;
-}
-
-.slide__amount-input {
-  @include m.amount;
-  min-width: 1ch;
-  max-width: 100%;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-display-small);
-  font-weight: 700;
-  field-sizing: content; // grows with the number where supported
-}
-
-.slide__amount-label {
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-medium);
-}
-
-.slide__field {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-1;
-  min-width: 0;
-}
-
-.slide__label {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-1;
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-label-large);
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    color: var(--mat-sys-on-surface-variant);
-    font-size: 18px;
-  }
-}
-
-.slide__pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: v.$space-3;
-}
-
-.slide__note {
-  min-height: 64px;
-  padding-block: v.$space-2;
-  resize: vertical;
-}
-
-.slide__count {
-  align-self: flex-end;
-  color: var(--mat-sys-on-surface-variant);
+.hint {
+  max-width: 60ch;
+  margin: v.$space-3 0 0;
+  color: var(--app-muted);
   font: var(--mat-sys-body-small);
 }
 
-// ---- Add row + footer -------------------------------------------------------------------------------------------
-.add-several__add {
-  align-self: flex-start;
-}
-
-.add-several__limit {
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
-}
-
-// Stays in view while the list scrolls (above the phone's bottom bar — the shell already pads for it).
-.add-several__footer {
-  @include m.card-surface;
+// Stays in view while the list scrolls.
+.bar {
   position: sticky;
-  bottom: v.$space-2;
+  bottom: 0;
   z-index: 2;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: v.$space-2;
-  padding: v.$space-2 v.$space-3;
-  box-shadow: v.$shadow-raised;
+  gap: v.$space-3;
+  margin-top: auto;
+  padding: v.$space-3 0 v.$space-4;
+  background: v.$surface-page;
+  --save-height: 50px;
 
-  // v16.7 (R72 AC3, board 8.02): the phone has no bottom bar here (a task page) — the footer is docked to the
-  // screen's bottom edge, full width, rounded on top; it can no longer float mid-screen when the bar hides.
   @include m.phone {
-    bottom: 0;
-    margin: 0 (-(v.$space-4));
-    padding: v.$space-3 v.$space-4 calc(#{v.$space-3} + env(safe-area-inset-bottom));
-    border-radius: v.$radius-lg v.$radius-lg 0 0;
+    margin-inline: -(v.$space-4);
+    padding: v.$space-3 20px calc(#{v.$space-4} + env(safe-area-inset-bottom));
+    --save-height: 54px;
   }
 }
 
-.add-several__summary {
+.bar__sum {
   @include m.amount;
   margin: 0;
   font: var(--mat-sys-title-small);
+  font-weight: 700;
 }
 
-// Phone footer (T207): Previous · New card · Save all, then where you are + Discard.
-.add-several__phone-bar {
-  display: flex;
-  flex: 1 1 100%;
-  align-items: center;
-  gap: v.$space-2;
+.bar__discard {
+  --mat-button-text-label-text-color: var(--app-ink);
+  min-height: 48px;
+  margin-left: auto;
 
-  button {
-    flex: none;
-    white-space: nowrap;
-  }
-
-  .add-several__save {
-    margin-inline-start: auto;
+  @include m.phone {
+    margin-left: 0;
   }
 }
 
-.add-several__hint {
-  display: flex;
-  flex: 1 1 100%;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0;
-  color: var(--mat-sys-on-surface-variant);
-  font: var(--mat-sys-body-small);
-}
+.bar__save {
+  min-width: 150px;
 
-.add-several__discard {
-  min-height: 32px;
-}
-
-.add-several__buttons {
-  display: flex;
-  gap: v.$space-2;
-  margin-inline-start: auto; // stays at the end when the footer wraps on a narrow phone
+  @include m.phone {
+    flex: 1;
+  }
 }

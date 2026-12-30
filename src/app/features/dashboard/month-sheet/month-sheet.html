@@ -1,0 +1,35 @@
+<div class="months">
+  <div class="months__head">
+    <h2 class="months__title" id="month-sheet-title" aria-live="polite">Months in {{ year() }}</h2>
+    <button mat-icon-button type="button" aria-label="Year before" [disabled]="!canGoBack()" (click)="year.set(year() - 1)">
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Year after" [disabled]="!canGoOn()" (click)="year.set(year() + 1)">
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+    <button mat-icon-button type="button" aria-label="Close" (click)="close()"><mat-icon>close</mat-icon></button>
+  </div>
+  <ul class="months__grid">
+    @for (t of tiles(); track t.month) {
+      <li>
+        <button
+          type="button"
+          class="tile"
+          [class.tile--on]="t.on"
+          [disabled]="t.later"
+          [attr.aria-current]="t.on ? 'true' : null"
+          (click)="close(t.month)"
+        >
+          <b>{{ t.name }}</b>
+          <span class="tile__amount">
+            @if (t.amount !== null && !t.later) {
+              {{ t.amount | inrCurrency: false }}
+            } @else {
+              <span aria-hidden="true">–</span>
+            }
+          </span>
+        </button>
+      </li>
+    }
+  </ul>
+</div>

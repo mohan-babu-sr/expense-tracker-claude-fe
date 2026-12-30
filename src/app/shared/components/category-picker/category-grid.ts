@@ -16,18 +16,14 @@ import { Category } from '../../models';
 
 /** R54 AC1: the search box appears only when the list is long enough to need it. */
 export const CATEGORY_SEARCH_FROM = 13;
-/** R54 AC1: the Recent row holds at most this many. */
-export const RECENT_TILES = 8;
 
-/** One tile on screen. The same category can sit in Recent AND in the full list — `key` tells them apart. */
 interface Tile {
-  key: string;
   category: Category;
   notCounted: boolean;
 }
 
 /**
- * Category picker as a grid of tiles (v14.2, R54, design §25.7): a Recent row (my most used), then every category
+ * Category picker as a grid of tiles (v14.2, R54, design §25.7): every category
  * A–Z with the not-counted one (R42) last, a search box when there are more than 12, Manage categories at the end.
  *
  * Shown inside a bottom sheet (phone / tablet) or a panel under the field (laptop) — CategoryPickerService decides;
@@ -44,7 +40,6 @@ interface Tile {
 export class CategoryGrid {
   readonly categories = input<Category[]>([]);
   readonly selectedId = input<string | null>(null);
-  readonly recentIds = input<string[]>([]);
   readonly excludedId = input<string | null>(null);
   readonly picked = output<string>();
   readonly closed = output<void>();
@@ -57,10 +52,6 @@ export class CategoryGrid {
   protected readonly query = signal('');
   protected readonly showSearch = computed(() => this.categories().length >= CATEGORY_SEARCH_FROM);
 
-  private tile(c: Category, section: string): Tile {
-    return { key: `${section}:${c.id}`, category: c, notCounted: c.id === this.excludedId() };
-  }
-
   /** A–Z by name, the not-counted category last (R54 AC1). */
   private readonly sorted = computed(() => {
     const excluded = this.excludedId();
@@ -69,33 +60,21 @@ export class CategoryGrid {
     );
   });
 
-  protected readonly recent = computed<Tile[]>(() => {
-    if (this.query().trim()) return []; // searching: one plain list
-    const byId = new Map(this.categories().map((c) => [c.id, c]));
-    return this.recentIds()
-      .map((id) => byId.get(id))
-      .filter((c): c is Category => !!c)
-      .slice(0, RECENT_TILES)
-      .map((c) => this.tile(c, 'recent'));
-  });
-
-  protected readonly all = computed<Tile[]>(() => {
+  /** Every tile in screen order — the arrow keys walk this list. */
+  protected readonly tiles = computed<Tile[]>(() => {
     const q = this.query().trim().toLowerCase();
     return this.sorted()
       .filter((c) => !q || c.name.toLowerCase().includes(q))
-      .map((c) => this.tile(c, 'all'));
+      .map((c) => ({ category: c, notCounted: c.id === this.excludedId() }));
   });
-
-  /** Every tile in screen order — the arrow keys walk this list. */
-  private readonly tiles = computed(() => [...this.recent(), ...this.all()]);
 
   /** The tile that holds the tab stop: the one the user moved to, else the chosen one, else the first. */
   private readonly moved = signal<string | null>(null);
-  protected readonly activeKey = computed(() => {
+  protected readonly activeId = computed(() => {
     const tiles = this.tiles();
     const moved = this.moved();
-    if (moved && tiles.some((t) => t.key === moved)) return moved;
-    return tiles.find((t) => t.category.id === this.selectedId())?.key ?? tiles[0]?.key ?? null;
+    if (moved && tiles.some((t) => t.category.id === moved)) return moved;
+    return (tiles.find((t) => t.category.id === this.selectedId()) ?? tiles[0])?.category.id ?? null;
   });
 
   constructor() {
@@ -103,10 +82,10 @@ export class CategoryGrid {
     // is a tile: the categories may still be loading when the picker opens.
     let started = false;
     effect(() => {
-      const key = this.activeKey();
-      if (started || !key) return;
+      const id = this.activeId();
+      if (started || !id) return;
       started = true;
-      untracked(() => this.focusKey(key));
+      untracked(() => this.focusId(id));
     });
   }
 
@@ -119,12 +98,12 @@ export class CategoryGrid {
   protected searchKey(event: KeyboardEvent): void {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      this.focusKey(this.tiles()[0]?.key ?? null);
+      this.focusId(this.tiles()[0]?.category.id ?? null);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       const tiles = this.tiles();
       if (tiles.length === 1) this.pick(tiles[0].category.id);
-      else this.focusKey(tiles[0]?.key ?? null);
+      else this.focusId(tiles[0]?.category.id ?? null);
     }
   }
 
@@ -132,9 +111,9 @@ export class CategoryGrid {
     this.picked.emit(id);
   }
 
-  protected tileKey(event: KeyboardEvent, key: string): void {
+  protected tileKey(event: KeyboardEvent, id: string): void {
     const tiles = this.tiles();
-    const index = tiles.findIndex((t) => t.key === key);
+    const index = tiles.findIndex((t) => t.category.id === id);
     if (index < 0) return;
     const columns = this.columns(event.target as HTMLElement);
     let next: number | null;
@@ -170,29 +149,15 @@ export class CategoryGrid {
         return;
     }
     event.preventDefault();
-    if (next !== null && next >= 0 && next < tiles.length) this.focusKey(tiles[next].key);
+    if (next !== null && next >= 0 && next < tiles.length) this.focusId(tiles[next].category.id);
   }
 
-  /**
-   * Up / down by one row. The Recent row and the full list are separate grids, so moving between them goes to
-   * the same column in the next section (or its last / first tile when that row is shorter).
-   */
+  /** Up / down by one row; ↓ into a shorter last row: its last tile. */
   private vertical(index: number, columns: number, step: 1 | -1): number | null {
-    const recent = this.recent().length;
-    const inRecent = index < recent;
-    const start = inRecent ? 0 : recent;
-    const count = inRecent ? recent : this.all().length;
-    const pos = index - start;
-    const target = pos + step * columns;
-    if (target >= 0 && target < count) return start + target;
-    // ↓ into a shorter last row of the same section: its last tile.
-    if (step === 1 && Math.floor(target / columns) <= Math.floor((count - 1) / columns)) return start + count - 1;
-    if (step === 1 && inRecent && this.all().length) return recent + Math.min(pos % columns, this.all().length - 1);
-    if (step === -1 && !inRecent && recent) {
-      const lastRowStart = Math.floor((recent - 1) / columns) * columns;
-      return Math.min(lastRowStart + (pos % columns), recent - 1);
-    }
-    return null;
+    const last = this.tiles().length - 1;
+    const target = index + step * columns;
+    if (target >= 0 && target <= last) return target;
+    return step === 1 && Math.floor(target / columns) <= Math.floor(last / columns) ? last : null;
   }
 
   /** Columns of the grid the tile sits in, read from the laid-out CSS grid (auto-fill decides). */
@@ -202,11 +167,11 @@ export class CategoryGrid {
     return getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 1;
   }
 
-  private focusKey(key: string | null): void {
-    if (!key) return;
-    this.moved.set(key);
+  private focusId(id: string | null): void {
+    if (!id) return;
+    this.moved.set(id);
     afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus(),
+      () => this.host.nativeElement.querySelector<HTMLElement>(`[data-id="${id}"]`)?.focus(),
       { injector: this.injector },
     );
   }

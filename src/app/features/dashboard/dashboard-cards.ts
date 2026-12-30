@@ -1,31 +1,23 @@
+import type { NavMode } from '../../core/services/layout.service';
+
 /**
- * v14.1 (R51, design §25.6): every dashboard card below the hero, in its default order. The hero is not here —
- * it is always first; banners are not cards and are always shown (R51 AC4).
- *
- * `half` = from which width the card may share a row with its neighbour (null = always full width). Two half
- * cards next to each other in the resolved order share a row from the WIDER of their two breakpoints; a half
- * card without a half neighbour takes the full row (see `pairCards`).
+ * v14.1 (R51), redrawn in v23.3 (R118 AC9, design §77.2): the cards below the top card, in their usual order. The top card is not
+ * here: it is always first; the salary banner and the over-budget strip are not cards and always show (R51 AC4).
  * A card added in a later version only needs an entry here: stored layouts get it at its default place.
  */
-export type CardHalf = 'tablet' | 'laptop' | null;
-
 export interface DashboardCard {
   id: string;
   label: string;
   icon: string;
-  half: CardHalf;
 }
 
-// v17.0 (R75 AC7, design §35.1): Get started before Insights; "This month vs last", "Last 6 months" and "Daily
-// calendar" became one Trends card (tabs); the category card is "By category" (sorted bars, no donut).
-// v17.9 (R84 AC7): Month recap and Coming up are gone — the Notifications list (bell) has them; saved layouts drop them.
+// The ids are older than the names: saved layouts keep working. Insights went to Notifications in v23.3.
 export const DASHBOARD_CARDS: readonly DashboardCard[] = [
-  { id: 'balance', label: 'My balance', icon: 'account_balance_wallet', half: null },
-  { id: 'setup', label: 'Get started', icon: 'checklist', half: null }, // v14.1 T190 (R52)
-  { id: 'insights', label: 'Insights', icon: 'lightbulb', half: null }, // v14.1 T188 (R49)
-  { id: 'category', label: 'By category', icon: 'bar_chart', half: 'laptop' },
-  { id: 'trends', label: 'Trends', icon: 'show_chart', half: null },
-  { id: 'recent', label: 'Recent expenses', icon: 'receipt_long', half: 'tablet' },
+  { id: 'balance', label: 'My limit', icon: 'account_balance_wallet' },
+  { id: 'setup', label: 'Get started', icon: 'checklist' },
+  { id: 'category', label: 'Spent by category and member', icon: 'bar_chart' },
+  { id: 'trends', label: 'Trend', icon: 'show_chart' },
+  { id: 'recent', label: 'Recent expenses', icon: 'receipt_long' },
 ];
 
 /** v17.0 (R75 AC7): ids saved by older versions → the card that replaced them. */
@@ -64,20 +56,21 @@ export function resolveHidden(stored: readonly string[]): string[] {
 
 export interface CardCell {
   id: string;
-  /** Shares its row from this width; null = full row. */
-  half: CardHalf;
+  /** On the side nav's width, in twelfths: beside the top card 5, else the row shared equally; Get started the whole row. */
+  width: 'five' | 'third' | 'half' | 'full';
+  /** On two columns: the last card, when it would be alone in its row. */
+  wide: boolean;
 }
 
-/** Pairs neighbouring half cards (in order) so a lone half card never leaves an empty half row. */
-export function pairCards(ids: readonly string[]): CardCell[] {
-  const cells: CardCell[] = ids.map((id) => ({ id, half: null }));
-  for (let i = 0; i < cells.length - 1; i++) {
-    const a = cardById(cells[i].id)?.half;
-    const b = cardById(cells[i + 1].id)?.half;
-    if (!a || !b) continue;
-    const half: CardHalf = a === 'laptop' || b === 'laptop' ? 'laptop' : 'tablet';
-    cells[i].half = cells[i + 1].half = half;
-    i++; // the next card is taken
-  }
+/**
+ * The cards with their widths. Get started takes a whole row, so it goes where it breaks none: after the top card on two columns,
+ * after the top row on twelve. The phone has one column and keeps the person's own order.
+ */
+export function layOut(ids: readonly string[], nav: NavMode): CardCell[] {
+  const cards = ids.filter((id) => id !== 'setup');
+  const rest = cards.length - 1;
+  const share = rest === 1 ? 'full' : rest === 2 ? 'half' : 'third';
+  const cells: CardCell[] = cards.map((id, i) => ({ id, width: i ? share : 'five', wide: i === rest && cards.length % 2 === 1 }));
+  if (ids.includes('setup')) cells.splice(nav === 'bar' ? ids.indexOf('setup') : nav === 'rail' ? 0 : 1, 0, { id: 'setup', width: 'full', wide: true });
   return cells;
 }

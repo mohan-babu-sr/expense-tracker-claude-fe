@@ -1,0 +1,22 @@
+@use './page' as page;
+@use './parts' as parts;
+
+app-form-page {
+  display: block;
+  height: 100%;
+
+  @include page.layout;
+  @include parts.all;
+
+  .extras__chips {
+    align-items: center;
+  }
+
+  .form--phone app-save-button {
+    --save-height: 54px;
+  }
+}
+
+.cdk-overlay-pane.form-window.form-window {
+  @include page.window;
+}

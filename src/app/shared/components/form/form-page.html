@@ -1,0 +1,33 @@
+<form class="form" [class.form--phone]="phone()" [class.form--pad]="padOpen()" [attr.aria-labelledby]="titleId" (submit)="$event.preventDefault(); submit()" novalidate>
+  <header class="form__head">
+    <h2 class="form__title" [id]="titleId">{{ formTitle() }}</h2>
+    <button mat-icon-button type="button" class="form__close" aria-label="Close" [disabled]="locked()" (click)="leave()">
+      <mat-icon>close</mat-icon>
+    </button>
+    <ng-content select="[formHead]" />
+  </header>
+  <div class="form__side">
+    <ng-content select="app-form-amount" />
+    @if (!phone()) {
+      <ng-container [ngTemplateOutlet]="extras() ?? null" />
+    }
+  </div>
+  <div class="form__list"><ng-content /></div>
+  @if (phone()) {
+    <ng-container [ngTemplateOutlet]="extras() ?? null" />
+  }
+  @if (padOpen()) {
+    <div class="form__pad">
+      <app-amount-pad (pressed)="pad()?.press($event)" />
+      <button mat-flat-button type="button" class="form__primary" (click)="closePad()">Done</button>
+    </div>
+  } @else {
+    <footer class="form__foot">
+      @if (deleteLabel()) {
+        <button matButton="tonal" type="button" class="form__delete" [disabled]="locked()" (click)="remove.emit()">{{ deleteLabel() }}</button>
+      }
+      <app-save-button class="form__primary" [label]="saveLabel()" [busy]="locked()" [done]="popup().done()" />
+    </footer>
+  }
+  <p class="cdk-visually-hidden" role="alert">{{ alert() }}</p>
+</form>

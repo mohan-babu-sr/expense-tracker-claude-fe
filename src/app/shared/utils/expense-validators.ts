@@ -1,5 +1,5 @@
 import { AbstractControl, ValidationErrors, Validators } from '@angular/forms';
-import { MAX_AMOUNT, maxAmount, twoDecimals } from './validators';
+import { maxAmount, twoDecimals } from './validators';
 import { todayIso } from './date.utils';
 import { evaluateAmount, normaliseExpression } from './amount-expression';
 
@@ -28,24 +28,21 @@ export function amountOf(value: string | number | null | undefined): number | nu
   return r.kind === 'ok' ? r.value : null;
 }
 
+/** The same where 0 is an answer: a month without salary. */
+export function amountOrZero(control: AbstractControl<string | null>): ValidationErrors | null {
+  return isZero(control.value) ? null : amountSum(control);
+}
+/** An amount that may be left out: a trip's budget. */
+export function amountOptional(control: AbstractControl<string | null>): ValidationErrors | null {
+  return control.value ? amountSum(control) : null;
+}
+export const isZero = (value: string | null | undefined): boolean => /^0+(\.0*)?$/.test(value ?? '');
+
 /** "1,200.50" / "₹ 60" → 1200.5 / 60; anything else → NaN. Empty → null. */
 export function readAmount(text: string | null | undefined): number | null {
   const t = (text ?? '').replace(/[₹,\s]/g, '');
   if (!t) return null;
   return /^\d*\.?\d+$|^\d+\.$/.test(t) ? Number(t) : NaN;
-}
-
-/** Amount typed as text (Add several's cells): the same errors as AMOUNT_VALIDATORS give a number field. */
-export function amountText(control: AbstractControl<string | null>): ValidationErrors | null {
-  const value = readAmount(control.value);
-  if (value === null) return { required: true };
-  if (Number.isNaN(value)) return { number: true };
-  if (value < 0.01) return { min: true };
-  const t = String(control.value).replace(/[₹,\s]/g, '');
-  const dot = t.indexOf('.');
-  if (dot >= 0 && t.length - dot - 1 > 2) return { decimals: true };
-  if (value > MAX_AMOUNT) return { tooLarge: true };
-  return null;
 }
 
 /** `YYYY-MM-DD` text, not in the future (R1 AC1). */

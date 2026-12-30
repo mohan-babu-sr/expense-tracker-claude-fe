@@ -14,8 +14,6 @@ import { CategoryGrid } from './category-grid';
 export interface CategoryPickerData {
   categories: Signal<Category[]>;
   selectedId: string | null;
-  /** My most used, most used first (GET /expenses/hints → recentCategoryIds). */
-  recentIds: Signal<string[]>;
   /** R42: the not-counted category — last, with its chip. */
   excludedId: string | null;
 }
@@ -27,7 +25,6 @@ export interface CategoryPickerData {
   template: `<app-category-grid
     [categories]="data.categories()"
     [selectedId]="data.selectedId"
-    [recentIds]="data.recentIds()"
     [excludedId]="data.excludedId"
     (picked)="ref.dismiss($event)"
     (closed)="ref.dismiss()"
@@ -91,10 +88,7 @@ export class CategoryPickerService {
       grid.setInput('selectedId', data.selectedId);
       grid.setInput('excludedId', data.excludedId);
       const lists = effect(
-        () => {
-          grid.setInput('categories', data.categories());
-          grid.setInput('recentIds', data.recentIds());
-        },
+        () => grid.setInput('categories', data.categories()),
         { injector: this.injector },
       );
 

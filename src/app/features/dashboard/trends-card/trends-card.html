@@ -1,22 +1,65 @@
-<section class="trends" aria-labelledby="trends-title">
-  <h2 class="trends__title" id="trends-title">Trends</h2>
-  <app-tab-bar idPrefix="trends" label="Trends view" [tabs]="tabs" [selected]="tab()" (selectedChange)="select($event)" />
+<section class="trend" aria-labelledby="trend-title">
+  <div>
+    <div class="trend__head">
+      <h2 class="trend__title" id="trend-title">Trend</h2>
+      <span class="trend__hint">{{ months().length }} months · tap one</span>
+    </div>
+    <div class="bars" role="group" aria-label="Spent in each month">
+      @if (average(); as avg) {
+        <span class="bars__average" [style.bottom.px]="avg.bottom + 24" aria-hidden="true"></span>
+      }
+      @for (b of bars(); track b.month) {
+        <button type="button" class="bar" [class.bar--on]="b.on" [attr.aria-label]="b.label" [attr.aria-pressed]="b.on" (click)="pickMonth.emit(b.month)">
+          <span class="bar__fill" [style.height.px]="b.height"></span>
+          <span class="bar__letter">{{ b.letter }}</span>
+        </button>
+      }
+    </div>
+    @if (average(); as avg) {
+      <p class="trend__average">Dashed: average, <b>{{ avg.amount | inrCurrency: false }}</b> a month</p>
+    }
+  </div>
 
-  <div class="trends__panel" id="trends-panel" role="tabpanel" [attr.aria-labelledby]="'trends-tab-' + tab()">
-    @switch (tab()) {
-      @case ('month') {
-        @if (running()?.current?.length) {
-          <app-running-total-card [embedded]="true" [data]="running()!" [month]="month()" />
-        } @else {
-          <p class="trends__empty">Your running total starts with this month's first expense.</p>
+  <div class="run">
+    @if (line(); as l) {
+      <p class="run__say" data-testid="running-sentence">
+        <b>{{ l.say.amount | inrCurrency }} {{ l.say.when }}</b>
+        <span>
+          @if (l.say.diff) {
+            {{ l.say.diff | inrCurrency }}
+          }
+          {{ l.say.word }}
+        </span>
+      </p>
+      <div class="run__chart" role="img" aria-describedby="run-words" [attr.aria-label]="'Running total, ' + l.name + (l.previous ? ' and ' + l.previousName : '')"
+        (pointermove)="point($event, l.days, l.end)" (pointerdown)="point($event, l.days, l.end)" (pointerleave)="unpoint()">
+        <svg viewBox="0 0 320 104" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="run__area" [attr.d]="l.area" />
+          <path class="run__before" [attr.d]="l.previous" />
+          <path class="run__now" [attr.d]="l.current" />
+        </svg>
+        @if (l.dot.pointed) {
+          <span class="run__hair" [style.left.%]="l.dot.x"></span>
+        }
+        <span class="run__dot" [style.left.%]="l.dot.x" [style.top.%]="l.dot.y"></span>
+      </div>
+      <p class="cdk-visually-hidden" id="run-words">
+        {{ l.name }}: {{ l.total | inrCurrency }}.
+        @if (l.previousTotal !== null) {
+          {{ l.previousName }}: {{ l.previousTotal | inrCurrency }}.
+        }
+      </p>
+    } @else {
+      <p class="run__empty">Your running total starts with this month's first expense.</p>
+    }
+    <div class="run__foot">
+      @if (line(); as l) {
+        <span class="key" aria-hidden="true"><i class="key__now"></i>{{ l.name }}</span>
+        @if (l.previous) {
+          <span class="key key--before" aria-hidden="true"><i class="key__before"></i>{{ l.previousName }}</span>
         }
       }
-      @case ('months') {
-        <app-trend-chart [embedded]="true" [data]="last6Months()" />
-      }
-      @case ('days') {
-        <app-spend-calendar [embedded]="true" [month]="month()" [byDay]="byDay()" (openDay)="openDay.emit($event)" />
-      }
-    }
+      <button type="button" class="run__days" aria-haspopup="dialog" (click)="calendar()">By day</button>
+    </div>
   </div>
 </section>

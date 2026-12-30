@@ -92,6 +92,14 @@ $palettes: (
   'violet': (#5b4cf0, #ffffff, #eceafe, #a49bff, #15104a, rgba(164, 155, 255, 0.18)),
 );
 
+// v23.3 (R118 AC3): the "Paper layers" of Home's top card, back to front, light then dark; the front one is also the Trend's bars.
+// Emitted on Home only (dashboard-page.scss).
+$home-papers: (
+  'mint': (#e3f5ee, #cde9df, #a5d8c6, #16332b, #1b4538, #28604f),
+  'ocean': (#e2f1fb, #cbe4f5, #a2cfec, #142d40, #1a3e58, #27597b),
+  'violet': (#eceafe, #dad5fc, #bdb5f9, #25224a, #35306b, #4b4494),
+);
+
 // The logo's own colours (DESIGN.md §5) — never follow the colour theme.
 $brand-from: #22c996;
 $brand-to: #0a7f5e;

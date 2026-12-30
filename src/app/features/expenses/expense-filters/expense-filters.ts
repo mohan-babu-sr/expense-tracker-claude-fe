@@ -1,15 +1,11 @@
 import { ConnectedPosition } from '@angular/cdk/overlay';
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { CategoryService } from '../../../core/services/category.service';
-import { GroupService } from '../../../core/services/group.service';
-import { LabelService } from '../../../core/services/label.service';
-import { PAYMENT_METHODS } from '../../../shared/constants';
-import { CountedFilter, PaymentMethod } from '../../../shared/models';
 import { currentMonth, fromIsoDate, toIsoDate } from '../../../shared/utils/date.utils';
 import { ExpenseFilterService, isDefaultFilter } from '../expense-filter.service';
+import { FilterGroups } from '../filter-groups';
 
 type PeriodMode = 'month' | 'range';
 
@@ -20,44 +16,24 @@ type PeriodMode = 'month' | 'range';
 const NARROW_BAR: Record<PeriodMode, number> = { month: 900, range: 1040 };
 
 /**
- * Filter controls (R6): month OR date range, categories (multi), payment method, search.
- * Every change is written straight to ExpenseFilterService (no "Apply" step); the service is
- * the single source of truth, and these controls are re-synced whenever it changes
- * (e.g. a chip was removed or "Clear" was pressed).
- *
- *   layout="inline"  → laptop bar, always one row (v18.0, R85): period, a pill search box, the Category pill and a
- *                      More pill (Payment, Paid by, Counted in a panel); on a narrow bar one Filters pill. An active
- *                      pill shows its value, so no separate chips row
- *   layout="stacked" → full-width fields (mobile bottom sheet)
+ * The laptop's filter bar (R6), always one row (v18.0, R85): month OR date range, a pill search box, the Category pill and a More
+ * pill (Label, Payment, Paid by, Counted in a panel); on a narrow bar one Filters pill. An active pill shows its value, so there is
+ * no separate chips row. Below the laptop: `FilterSheet`.
+ * Every change is written straight to ExpenseFilterService (no "Apply" step); the service is the single source of truth, and these
+ * controls are re-synced whenever it changes (e.g. "Clear" was pressed).
  */
 @Component({
   selector: 'app-expense-filters',
   standalone: false,
   templateUrl: './expense-filters.html',
   styleUrl: './expense-filters.scss',
-  host: { '[class.stacked]': "layout() === 'stacked'" },
+  providers: [FilterGroups],
 })
 export class ExpenseFilters {
   private readonly filters = inject(ExpenseFilterService);
   private readonly destroyRef = inject(DestroyRef);
-
-  readonly layout = input<'inline' | 'stacked'>('inline');
-  /** The mobile page shows search outside the sheet, so the sheet hides it. */
-  readonly showSearch = input(true);
-
-  protected readonly paymentMethods = PAYMENT_METHODS;
-  /** Group members (R13 AC9). */
-  private readonly group = inject(GroupService);
-  protected readonly members = this.group.members;
-  /** R42 AC6 (v12): the Counted filter shows only while a category is actually left out of totals. */
-  protected readonly showCounted = computed(() => !!this.group.excludedCategoryId());
-  protected readonly counted = signal<CountedFilter>('all');
-  protected readonly countedOptions: { value: CountedFilter; label: string }[] = [
-    { value: 'all', label: 'All' },
-    { value: 'yes', label: 'Counted' },
-    { value: 'no', label: 'Not counted' },
-  ];
-  protected readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
+  protected readonly groups = inject(FilterGroups);
+  protected readonly categories = this.groups.categories;
   protected readonly today = new Date();
   protected readonly maxMonth = currentMonth();
 
@@ -65,13 +41,6 @@ export class ExpenseFilters {
   protected readonly month = signal(currentMonth());
   protected readonly rangeStart = new FormControl<Date | null>(null);
   protected readonly rangeEnd = new FormControl<Date | null>(null);
-  protected readonly categoryIds = new FormControl<string[]>([], { nonNullable: true });
-  protected readonly paymentMethod = new FormControl<PaymentMethod | null>(null);
-  protected readonly user = new FormControl<string | null>(null);
-  protected readonly label = new FormControl<string | null>(null);
-  private readonly labelService = inject(LabelService);
-  protected readonly labels = this.labelService.labels;
-  private readonly selectedLabel = signal<string | null>(null);
   protected readonly search = new FormControl('', { nonNullable: true });
   protected readonly canClear = signal(false);
 
@@ -82,23 +51,10 @@ export class ExpenseFilters {
       .map((id) => this.categories().find((c) => c.id === id)?.name)
       .filter((n): n is string => !!n),
   );
-  protected readonly selectedCategoryNames = computed(() => this.categoryNames().join(', '));
-
-  /** v11 pills: the value when set, the filter's name otherwise. */
-  private readonly selectedPayment = signal<PaymentMethod | null>(null);
-  private readonly selectedUser = signal<string | null>(null);
   /** What is on in the panel, in its order (R85 AC3): the pill shows the first and "+n". */
   protected readonly panelNames = computed(() => {
-    const payment = this.selectedPayment();
-    const user = this.selectedUser();
-    const counted = this.counted();
-    return [
-      ...(this.narrow() ? this.categoryNames() : []),
-      this.selectedLabel() && (this.labelService.of([this.selectedLabel()!])[0]?.name ?? 'Label'),
-      payment && (this.paymentMethods.find((m) => m.value === payment)?.label ?? payment),
-      user && (this.members().find((m) => m.id === user)?.name ?? 'Former member'),
-      counted !== 'all' && this.countedOptions.find((o) => o.value === counted)?.label,
-    ].filter((n): n is string => !!n);
+    const groups = this.groups.groups().filter((g) => this.narrow() || g.id !== 'category');
+    return groups.flatMap((g) => (g.id === 'category' ? this.categoryNames() : g.chosen.length ? [this.groups.names(g)] : []));
   });
 
   private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
@@ -112,7 +68,6 @@ export class ExpenseFilters {
   ];
 
   constructor() {
-    this.labelService.refresh().subscribe({ error: () => undefined });
     // Category moved in or out: the open panel's pill and content changed.
     effect(() => {
       this.narrow();
@@ -120,7 +75,6 @@ export class ExpenseFilters {
     });
 
     afterNextRender(() => {
-      if (this.layout() !== 'inline') return;
       const el = this.bar().nativeElement;
       const observer = new ResizeObserver(() => this.measure(el));
       observer.observe(el);
@@ -144,15 +98,7 @@ export class ExpenseFilters {
           this.rangeEnd.setValue(null, { emitEvent: false });
         }
       }
-      this.categoryIds.setValue(f.categoryIds ?? [], { emitEvent: false });
       this.selectedIds.set(f.categoryIds ?? []);
-      this.paymentMethod.setValue(f.paymentMethod ?? null, { emitEvent: false });
-      this.selectedPayment.set(f.paymentMethod ?? null);
-      this.user.setValue(f.userId ?? null, { emitEvent: false });
-      this.selectedUser.set(f.userId ?? null);
-      this.label.setValue(f.labelId ?? null, { emitEvent: false });
-      this.selectedLabel.set(f.labelId ?? null);
-      this.counted.set(f.counted ?? 'all');
       if ((f.q ?? '') !== this.search.value.trim()) this.search.setValue(f.q ?? '', { emitEvent: false });
       this.canClear.set(!isDefaultFilter(f));
     });
@@ -178,19 +124,10 @@ export class ExpenseFilters {
     this.filters.resetPeriod();
   }
 
-  protected onLabelChange(id: string | null): void {
-    this.mode.set('month');
-    this.filters.setLabel(id ?? undefined);
-  }
-
   protected onRangeChange(): void {
     const start = this.rangeStart.value;
     const end = this.rangeEnd.value;
     if (start && end) this.filters.setRange(toIsoDate(start), toIsoDate(end));
-  }
-
-  protected onCategoriesChange(ids: string[]): void {
-    this.filters.setCategories(ids);
   }
 
   /** Category menu (inline bar): tick / untick one category; the menu stays open for more. */
@@ -202,18 +139,6 @@ export class ExpenseFilters {
     event.stopPropagation(); // keep the menu open
     const ids = this.selectedIds();
     this.filters.setCategories(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
-  }
-
-  protected onPaymentChange(value: PaymentMethod | null): void {
-    this.filters.setPaymentMethod(value ?? undefined);
-  }
-
-  protected onUserChange(value: string | null): void {
-    this.filters.setUser(value ?? undefined);
-  }
-
-  protected onCountedChange(value: CountedFilter): void {
-    this.filters.setCounted(value);
   }
 
   private measure(bar: HTMLElement): void {

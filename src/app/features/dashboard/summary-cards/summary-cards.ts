@@ -2,46 +2,15 @@ import { Component, computed, input } from '@angular/core';
 import { Dashboard } from '../../../shared/models';
 import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
 import { currentMonth, monthToDate, todayIso } from '../../../shared/utils/date.utils';
+import { wholePercent } from '../../../shared/utils/percent';
+import { isDarkTheme } from '../chart-utils';
 
-/** "Oct" (whole month), "1 Nov" (only the 1st) or "1–4 Nov" (days 1…toDay) — R7 AC1 v10. */
-function compareToLabel(month: string, toDay: number | null, fmt: Intl.DateTimeFormat): string {
-  const name = fmt.format(monthToDate(month));
-  if (toDay === null) return name;
-  return toDay === 1 ? `1 ${name}` : `1–${toDay} ${name}`;
-}
-
-type PaceStatus = 'on' | 'ahead' | 'over' | 'under';
-
-// The bar compares with everybody's limits, so the words say limits, not budget (R112 AC6).
-const PACE: Record<PaceStatus, { label: string; icon: string }> = {
-  on: { label: 'On pace', icon: 'check_circle' },
-  ahead: { label: 'Ahead of pace', icon: 'speed' },
-  over: { label: 'Over limits', icon: 'error' },
-  under: { label: 'Within limits', icon: 'check_circle' },
-};
-
-/** "Ahead of pace" only when spending runs this many percentage points ahead of the month (avoids day-1 noise). */
-const PACE_SLACK = 5;
-
-export interface Pace {
-  budget: number;
-  spent: number;
-  percent: number;
-  /** Bar width, 0–100. */
-  fill: number;
-  /** Share of the month gone (current month only). */
-  marker: number | null;
-  status: PaceStatus;
-  label: string;
-  icon: string;
-  aria: string;
-}
+const inr = new InrCurrencyPipe();
+const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 
 /**
- * Summary for the selected month — v11 (R39 AC1–AC3, AC6, design §20.2): one indigo hero with the total, the change
- * vs last month (hidden when there is nothing to compare), count + daily average, and the spending pace: the family
- * budget (sum of members' limits) used vs the share of the month gone. All from GET /dashboard.
- * Laptop: hero | My balance side by side; phone: stacked.
+ * The top card (R118 AC3, v23.3, design §77; the limits part since R68 AC2): what is left of everybody's limits, the bar with
+ * today's mark, and three small numbers. Without limits it shows what was spent. All from GET /dashboard.
  */
 @Component({
   selector: 'app-summary-cards',
@@ -51,98 +20,60 @@ export interface Pace {
 })
 export class SummaryCards {
   readonly data = input.required<Dashboard>();
-  /** v8.1 (R21 AC4): the page projects the My balance card beside the hero. */
-  readonly hasBalance = input(false);
 
-  private readonly monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long' });
-  private readonly shortFmt = new Intl.DateTimeFormat('en-IN', { month: 'short' });
-  private readonly inr = new InrCurrencyPipe();
+  private readonly isNow = computed(() => this.data().month === currentMonth());
+  protected readonly monthName = computed(() => monthFmt.format(monthToDate(this.data().month)));
 
-  protected readonly monthName = computed(() => this.monthFmt.format(monthToDate(this.data().month)));
+  private readonly days = computed(() => {
+    const [y, mo] = this.data().month.split('-').map(Number);
+    return new Date(y, mo, 0).getDate();
+  });
+  /** Today counts, as in the safe amount a day. Another month: all its days. */
+  protected readonly daysTile = computed(() => {
+    if (!this.isNow()) return { n: this.days(), text: 'days' };
+    const n = this.days() - Number(todayIso().slice(8)) + 1;
+    return { n, text: n === 1 ? 'day left' : 'days left' };
+  });
 
-  /**
-   * v16.3 (R68 AC2): what is left of the members' limits this month — only when limits exist and the month has
-   * started. Over the limits → `over` with the amount past them. "N days to go" for the current month.
-   */
+  /** Everybody's limits against what was spent; null without limits. */
   protected readonly left = computed(() => {
     const d = this.data();
-    const cur = currentMonth();
     const limits = d.members.reduce((sum, m) => sum + (m.limit ?? 0), 0);
-    if (!limits || d.month > cur) return null;
+    if (limits <= 0) return null;
     const rest = Math.round((limits - d.totalSpent) * 100) / 100;
-    let daysToGo = '';
-    if (d.month === cur) {
-      const [y, mo] = cur.split('-').map(Number);
-      const days = new Date(y, mo, 0).getDate() - Number(todayIso().slice(8));
-      daysToGo = days === 0 ? 'last day' : `${days} ${days === 1 ? 'day' : 'days'} to go`;
-    }
-    return { limits, over: rest < 0, amount: Math.abs(rest), daysToGo };
+    return { limits, over: rest < 0, amount: Math.abs(rest) };
   });
 
-  /** The hero's name (also its region name): what the big number is. */
   protected readonly headline = computed(() => {
     const l = this.left();
-    const month = this.monthName();
-    if (!l) return `Spent in ${month}`;
-    return l.over ? `Over your limits in ${month}` : `Left to spend in ${month}`;
+    const now = this.isNow();
+    const what = !l ? 'spent' : l.over ? 'over the limits' : now ? 'left to spend' : 'left over';
+    const text = `${what} in ${this.monthName()}`;
+    return this.data().members.length > 1 ? `Everyone: ${text}` : text[0].toUpperCase() + text.slice(1);
   });
 
-  /**
-   * Spending UP is bad news, DOWN is good — shown with an arrow AND words (NFR5).
-   * v10 (R7 AC1): the current month is compared with the same days of last month → "7.2% more than 1–4 Nov".
-   * v11 (R39 AC1): null (no pill) when last month had nothing to compare.
-   */
-  protected readonly change = computed(() => {
-    const { changeVsPrevPct: pct, compareTo } = this.data();
-    if (pct === null) return null;
-    const prev = compareToLabel(compareTo.month, compareTo.toDay, this.shortFmt);
-    if (pct === 0) return { icon: 'trending_flat', text: `Same as ${prev}` };
-    const up = pct > 0;
+  /** The bar: the limits used, and for this month how much of it has gone (R39 AC2). */
+  protected readonly pace = computed(() => {
+    const l = this.left();
+    if (!l) return null;
+    const spent = this.data().totalSpent;
+    const used = (spent / l.limits) * 100;
+    const words = `${inr.transform(spent)} of ${inr.transform(l.limits)} spent, ${wholePercent(used)}%`;
+    const bar = { fill: Math.min(100, used), over: l.over };
+    if (!this.isNow()) return { ...bar, marker: null, text: `${wholePercent(used)}% of all limits was used`, aria: words };
+    const gone = (Number(todayIso().slice(8)) / this.days()) * 100;
+    const month = `${Math.round(gone)}% of the month gone`;
     return {
-      icon: up ? 'trending_up' : 'trending_down',
-      text: `${Math.abs(pct)}% ${up ? 'more' : 'less'} than ${prev}`,
+      ...bar,
+      marker: gone,
+      text: `${wholePercent(used)}% used, ${month} (${isDarkTheme() ? 'white' : 'black'} line)`,
+      aria: `${words}; ${month}`,
     };
   });
 
-  /** Current month: "day 4 of 31" (in the hero line, R75 AC5); other months: null. */
-  protected readonly dayText = computed(() => {
-    const month = this.data().month;
-    if (month !== currentMonth()) return null;
-    const [y, mo] = month.split('-').map(Number);
-    return `day ${Number(todayIso().slice(8))} of ${new Date(y, mo, 0).getDate()}`;
-  });
-
-  /**
-   * Spending pace (R39 AC2). Current month: bar = group limit used, marker = share of the month gone.
-   * Past month: used vs budget only. No limits anywhere, or a future month → null (only the day line, if any).
-   */
-  protected readonly pace = computed<Pace | null>(() => {
-    const d = this.data();
-    const cur = currentMonth();
-    if (d.month > cur) return null;
-    const budget = d.members.reduce((sum, m) => sum + (m.limit ?? 0), 0);
-    if (!budget) return null;
-
-    const isCurrent = d.month === cur;
-    const [y, mo] = d.month.split('-').map(Number);
-    const daysInMonth = new Date(y, mo, 0).getDate();
-    const day = isCurrent ? Number(todayIso().slice(8)) : daysInMonth;
-    const used = (d.totalSpent / budget) * 100;
-    const share = (day / daysInMonth) * 100;
-    const status: PaceStatus = used > 100 ? 'over' : !isCurrent ? 'under' : used > share + PACE_SLACK ? 'ahead' : 'on';
-    const percent = Math.round(used);
-    const { label, icon } = PACE[status];
-    const words = `${this.inr.transform(d.totalSpent)} of ${this.inr.transform(budget)} group limit used, ${percent}%`;
-    return {
-      budget,
-      spent: d.totalSpent,
-      percent,
-      fill: Math.min(100, used),
-      marker: isCurrent ? share : null,
-      status,
-      label,
-      icon,
-      aria: isCurrent ? `${words}; ${Math.round(share)}% of the month gone. ${label}.` : `${words}. ${label}.`,
-    };
+  /** Only a group that keeps money out of its totals has this number (R42 AC8). */
+  protected readonly notCounted = computed(() => {
+    const n = this.data().notCounted;
+    return n && (n.used || n.amount > 0) ? n.amount : null;
   });
 }

@@ -11,9 +11,41 @@
   box-shadow: v.$shadow-card;
 }
 
+:host(.wide) .month-picker {
+  display: flex;
+  justify-content: space-between;
+  background: none;
+  box-shadow: none;
+}
+
 .month-picker__label {
   min-width: 84px; // fixed width so the arrows don't jump between "May" and "Sept"
   text-align: center;
   font: var(--mat-sys-title-small);
   font-weight: 700;
+}
+
+.month-picker__name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: v.$touch-target;
+  padding: 0 v.$space-1;
+  border: 0;
+  border-radius: v.$radius-sm;
+  background: none;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+  }
 }

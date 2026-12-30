@@ -280,13 +280,13 @@ html {
       calendar-navigation-button-icon-color: var(--mat-sys-on-surface),
     )
   );
-  // Tables (v5): muted uppercase header row, roomier rows — every mat-table (Expenses, admin Users).
+  // Tables (v5): muted header row, roomier rows — every mat-table (Expenses, admin Users).
   @include mat.table-overrides(
     (
       header-headline-color: var(--mat-sys-on-surface-variant),
       header-headline-weight: 700,
-      header-headline-size: 0.75rem,
-      header-headline-tracking: 0.06em,
+      header-headline-size: 0.8125rem,
+      header-headline-tracking: 0,
       row-item-outline-color: var(--mat-sys-outline-variant),
       header-container-height: 48px,
       row-item-container-height: 60px,
@@ -571,7 +571,6 @@ canvas {
 // v5 tables: header row on the muted surface + soft hover on rows (see table-overrides above).
 // ---------------------------------------------------------------------------
 .mat-mdc-table .mat-mdc-header-cell {
-  text-transform: uppercase;
   background: v.$surface-muted;
 }
 

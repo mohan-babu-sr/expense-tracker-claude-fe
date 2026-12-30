@@ -3,7 +3,6 @@ import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed,
 import { LabelService } from '../../../core/services/label.service';
 import { InlineExpenseEdit } from '../editable-cell/inline-expense-edit.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { PageEvent } from '@angular/material/paginator';
@@ -25,6 +24,7 @@ import { saveBlobResponse } from '../../../shared/utils/download.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { ExpenseSelection, TICK_MAX } from '../expense-selection';
 import { ExpenseTable } from '../expense-table/expense-table';
 import { RefreshService } from '../../../core/services/refresh.service';
@@ -71,7 +71,7 @@ export class ExpensesPage {
   private readonly labels = inject(LabelService);
   private readonly labelPicker = inject(LabelPickerService);
   private readonly labelSaver = inject(LabelSaver);
-  private readonly bottomSheet = inject(MatBottomSheet);
+  private readonly forms = inject(FormWindow);
   protected readonly filter = toSignal(this.filterService.filter$, { initialValue: defaultFilter() });
   protected readonly activeFilterCount = computed(() => countActiveFilters(this.filter()));
   /** Mobile search box (outside the sheet) — same service as the laptop bar. */
@@ -204,17 +204,19 @@ export class ExpensesPage {
     const date = q.get('date') ?? undefined;
     const categoryId = q.get('category') ?? undefined;
     const counted = q.get('counted') ?? undefined; // R42 AC8 (v12): `?counted=no` from the dashboard
+    const userId = q.get('member') ?? undefined; // R118 AC5 (v23.3)
     const labelId = q.get('label') ?? undefined; // R114 AC6 (v22.0): from a trip or the Labels tab
     // R56 AC1 (v14.2): the home-screen shortcut "Add expense" is `/expenses?add=1` — open Add once, as the button does.
     const add = q.get('add') === '1';
-    if (!month && !date && !categoryId && !counted && !labelId && !add) return;
+    if (!month && !date && !categoryId && !counted && !labelId && !userId && !add) return;
     if (add) afterNextRender(() => this.onAdd(), { injector: this.injector });
-    if (month || date || categoryId || counted || labelId) {
+    if (month || date || categoryId || counted || labelId || userId) {
       this.filterService.applyLink({
         month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
         date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
         categoryId: categoryId && /^[a-f\d]{24}$/i.test(categoryId) ? categoryId : undefined,
         labelId: labelId && /^[a-f\d]{24}$/i.test(labelId) ? labelId : undefined,
+        userId: userId && /^[a-f\d]{24}$/i.test(userId) ? userId : undefined,
         counted: counted === 'yes' || counted === 'no' ? counted : undefined,
       });
     }
@@ -257,6 +259,7 @@ export class ExpensesPage {
     this.request?.unsubscribe();
     const size = this.isMobile() ? MOBILE_PAGE_SIZE : this.pageSize();
     this.loadingMore.set(append);
+    if (!append) this.filterService.found.set(null);
     const requested = this.filter();
     this.request = this.expenseService.list(requested, index + 1, size).subscribe({
       next: (res) => {
@@ -270,6 +273,7 @@ export class ExpensesPage {
         // R34: whole-day totals; "Load more" adds the new page's days to the ones already known.
         this.dayTotals.set(append ? { ...this.dayTotals(), ...res.dayTotals } : (res.dayTotals ?? {}));
         this.total.set(res.total);
+        this.filterService.found.set(res.total);
         this.totalAmount.set(res.totalAmount);
         this.notCountedAmount.set(res.notCountedAmount ?? 0);
         this.onlyNotCounted.set(requested.counted === 'no');
@@ -293,7 +297,7 @@ export class ExpensesPage {
 
   /** Mobile: filters in a bottom sheet (R6 AC5). */
   protected openFilterSheet(): void {
-    this.bottomSheet.open(FilterSheet, { ariaLabel: 'Filters' });
+    FilterSheet.open(this.forms);
   }
 
   /** Mobile search box: applied after a 300ms typing pause (R6 AC3). */
@@ -389,7 +393,7 @@ export class ExpensesPage {
 
   protected bulkCategory(origin: ElementRef<HTMLElement>): void {
     this.categoryPicker
-      .open({ categories: this.categoryList, selectedId: null, recentIds: signal<string[]>([]), excludedId: this.groups.excludedCategoryId() }, origin)
+      .open({ categories: this.categoryList, selectedId: null, excludedId: this.groups.excludedCategoryId() }, origin)
       .pipe(filter((id): id is string => !!id))
       .subscribe((categoryId) => this.runBulk({ action: 'update', changes: { categoryId } }));
   }

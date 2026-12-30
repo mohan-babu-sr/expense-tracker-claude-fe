@@ -1,8 +1,5 @@
-<section class="cal" [class.cal--embedded]="embedded()" [attr.aria-labelledby]="embedded() ? null : 'cal-title'">
+<section class="cal" aria-label="Spending by day">
   <div class="cal__head">
-    @if (!embedded()) {
-      <h2 class="cal__title" id="cal-title">Daily spending</h2>
-    }
     @if (busiest(); as b) {
       <span class="cal__busiest">Busiest: {{ b }}</span>
     }

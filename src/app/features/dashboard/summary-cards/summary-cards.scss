@@ -1,192 +1,146 @@
 @use 'variables' as v;
 @use 'mixins' as m;
+@use '../home' as home;
 
-// v11 (design §20.2): phone — hero, then My balance, stacked. Laptop — hero | My balance, equal height;
-// without My balance the hero spans the full width.
-.cards {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: v.$space-4;
-
-  @include m.laptop {
-    gap: v.$space-5;
-  }
-}
-
-.cards--balance {
-  @include m.laptop {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-// ---- Hero (v16.3, R68 AC2, DESIGN.md §6.3): a card with the accent glow top-right; ink text, the number 44 / 48.
-.hero {
+:host {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: v.$space-2;
-  min-width: 0;
-  container-type: inline-size; // lets the total's font follow the card's width (cqi below)
-  padding: v.$space-5;
-  overflow: hidden;
-  border-radius: v.$radius-xl;
-  background:
-    radial-gradient(
-      90% 120% at 100% 0%,
-      light-dark(color-mix(in srgb, var(--app-accent) 20%, transparent), color-mix(in srgb, var(--app-accent) 30%, transparent)),
-      transparent 60%
-    ),
-    v.$surface-card;
-  color: var(--app-ink);
-  box-shadow: v.$shadow-raised;
+}
 
-  @include m.laptop {
-    padding: v.$space-6;
+.hero {
+  @include home.card;
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  border-radius: v.$radius-xl;
+  container-type: inline-size; // the number follows the card's width (cqi)
+
+  > :not(.hero__art) {
+    position: relative;
   }
 }
 
-// v17.0 (R75 AC6, §35.6): on the laptop, alone in its row (no My balance beside it) and with a pace bar, the hero
-// is two columns — the number block left, the pace right — instead of one wide column with empty space.
-@include m.laptop {
-  .cards:not(.cards--balance) .hero:has(> .pace) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: v.$space-2 v.$space-6;
-    justify-items: start;
+.hero__art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 170px;
+  height: auto;
 
-    > * {
-      grid-column: 1;
-    }
-
-    > .pace {
-      grid-column: 2;
-      grid-row: 1 / span 6;
-      align-self: center;
-      justify-self: stretch;
-      margin-top: 0;
-      padding-top: 0;
-    }
+  @include m.tablet-up {
+    width: 270px;
   }
+}
+
+.paper-1 {
+  fill: var(--home-paper-1);
+}
+
+.paper-2 {
+  fill: var(--home-paper-2);
+}
+
+.paper-3 {
+  fill: var(--home-paper-3);
 }
 
 .hero__label {
-  display: flex;
-  align-items: center;
-  gap: v.$space-2;
-  max-width: 100%;
+  margin: 0;
   color: var(--app-muted);
-  font: var(--mat-sys-label-large);
+  font-size: 0.9375rem;
   font-weight: 700;
-
-  mat-icon {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    color: var(--app-accent);
-    font-size: 18px;
-  }
+  line-height: 1.4;
 }
 
 .hero__value {
   @include m.amount;
-  @include m.truncate; // last resort only — the font below shrinks first
-  align-self: stretch;
-  // DESIGN.md §3: 44 / 800 phone, 48 laptop — a little smaller on a narrow card so ₹1,23,45,678.90 still fits.
-  font-size: clamp(1.75rem, 12cqi, 2.75rem);
+  margin: 2px 0 0;
+  // 44 / 52 as drawn; smaller only when a long amount would not fit.
+  font-size: clamp(1.75rem, 13cqi, 2.75rem);
   font-weight: 800;
-  letter-spacing: -0.04em;
   line-height: 1.1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
 
-  @include m.laptop {
-    font-size: clamp(2rem, 10cqi, 3rem);
-  }
-}
-
-.hero__over-word {
-  margin-right: v.$space-2;
-  font-size: 0.55em;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-// Over the limits: the "over" colour + the icon and words (NFR5) — but not while amounts are hidden (R68 AC3).
-.hero--over {
-  .hero__label mat-icon,
-  .hero__value--left {
-    color: var(--app-over);
-  }
-}
-
-:host-context(html[data-amounts-hidden]) .hero--over {
-  .hero__label mat-icon,
-  .hero__value--left {
-    color: inherit;
+  @include m.tablet-up {
+    font-size: clamp(2rem, 11cqi, 3.25rem);
   }
 }
 
 .hero__of {
+  @include m.amount;
+  margin: v.$space-1 0 0;
   color: var(--app-muted);
-  font: var(--mat-sys-body-medium);
+  font-size: 0.9375rem;
+
+  b {
+    color: var(--app-ink);
+  }
 }
 
-// Change vs last month: a translucent pill. The arrow + words carry the meaning (NFR5), so no red/green on indigo.
-.hero__change {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-1;
-  max-width: 100%;
-  padding: 2px v.$space-3 2px v.$space-2;
+.pace {
+  margin-top: auto; // a taller row: the empty room goes above the bar
+}
+
+.pace__track {
+  position: relative;
+  height: 12px;
   border-radius: v.$radius-pill;
   background: v.$surface-muted;
-  font: var(--mat-sys-label-large);
-  text-wrap: balance; // may wrap as a last resort instead of spilling out of the card
-
-  mat-icon {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
 }
 
-// ---- Two quiet stats, spaced apart — no boxes (spacious, R39).
-// v17.0 (R75 AC5): the stats on one line under the number — muted text, bold numbers; wraps on a narrow phone.
-.hero__line {
+.pace__fill {
+  @include home.fill;
+}
+
+.pace__marker {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 20px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--app-ink);
+}
+
+.pace__text {
+  @include home.small;
+  margin: v.$space-2 0 0;
+}
+
+.facts {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: v.$space-2;
+}
+
+.fact {
+  min-width: 0;
   margin: 0;
-  color: var(--app-muted);
-  font: var(--mat-sys-body-medium);
+  padding: 10px 9px 10px 11px;
+  border-radius: v.$radius-md;
+  background: color-mix(in srgb, #{v.$surface-muted} 85%, transparent);
+  color: var(--app-ink);
+  text-decoration: none;
 
-  strong {
+  b {
     @include m.amount;
-    color: var(--app-ink);
-    font-weight: 700;
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  span:not(.cdk-visually-hidden) {
+    @include home.small;
   }
 }
 
-// R42 AC8 (v12): a quiet link under the stats — same hero text colour, 44px tall touch target on the phone.
-.hero__not-counted {
-  @include m.touch-target;
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: v.$space-1;
-  margin-left: -(v.$space-2);
-  padding: 0 v.$space-2;
-  border-radius: v.$radius-pill;
-  color: inherit;
-  font: var(--mat-sys-label-large);
-  text-decoration: none;
-  opacity: 0.9;
-
-  mat-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 18px;
-  }
+a.fact {
+  @include m.motion(background-color);
 
   &:hover {
-    background: v.$surface-muted;
-    opacity: 1;
+    background: var(--app-accent-soft);
   }
 
   &:focus-visible {
@@ -195,114 +149,13 @@
   }
 }
 
-// ---- Spending pace (R39 AC2): at the bottom of the card (margin-top: auto) when the laptop row makes it taller.
-.pace {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-2;
-  align-self: stretch;
-  margin-top: auto;
-  padding-top: v.$space-4;
-}
-
-.pace__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: v.$space-1 v.$space-3;
-}
-
-.pace__text {
-  @include m.amount;
-  font: var(--mat-sys-body-medium);
-
-  strong {
-    font-weight: 700;
-  }
-}
-
-.pace__status {
-  display: inline-flex;
-  align-items: center;
-  gap: v.$space-1;
-  padding: 2px v.$space-3 2px v.$space-2;
-  border-radius: v.$radius-pill;
-  background: var(--app-accent-soft);
-  color: var(--app-accent);
-  font: var(--mat-sys-label-large);
-
-  mat-icon {
-    width: 16px;
-    height: 16px;
-    font-size: 16px;
-  }
-}
-
-// Over budget: the theme's error container — icon + words say it too (NFR5).
-.pace__status--over {
-  background: var(--app-over-soft);
-  color: var(--app-over);
-}
-
-// R68 AC3: no red / green while amounts are hidden (the words stay).
-:host-context(html[data-amounts-hidden]) {
-  .pace__status,
-  .pace__status--over {
-    background: v.$surface-muted;
-    color: inherit;
+// Over the limits: the words say it, the colour underlines it (NFR5); never while amounts are hidden (R68 AC3).
+:host-context(html:not([data-amounts-hidden])) {
+  .hero--over .hero__value {
+    color: var(--app-over);
   }
 
-  .pace__fill,
   .pace__fill--over {
-    background: var(--app-muted);
+    background: var(--app-over);
   }
-}
-
-.pace__track {
-  position: relative;
-  height: 10px;
-  border-radius: v.$radius-pill;
-  background: v.$surface-muted;
-}
-
-.pace__fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: var(--app-accent);
-  transform-origin: left;
-  animation: pace-fill 700ms cubic-bezier(0.2, 0, 0, 1) both;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-.pace__fill--over {
-  background: var(--app-over);
-}
-
-// "Where you should be by today": a thin upright tick that rises above and below the track.
-.pace__marker {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--app-ink);
-  box-shadow: 0 0 0 2px v.$surface-card;
-}
-
-@keyframes pace-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-// ---- My balance slot: the projected card stretches to the row height.
-.balance-slot {
-  display: grid;
-  min-width: 0;
 }

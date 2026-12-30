@@ -1,16 +1,15 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject } from '@angular/core';
 import { AbstractControl, FormBuilder, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { Observable, filter, of, startWith } from 'rxjs';
-import { errorMessage } from '../../../core/interceptors/error.interceptor';
+import { MatDialog } from '@angular/material/dialog';
+import { Observable, filter, of } from 'rxjs';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { formPopup, popupData } from '../../../shared/components/form/form-popup';
+import { FormWindow } from '../../../shared/components/form/form-window';
 import { CATEGORY_COLORS, CATEGORY_ICONS, colorName, iconName } from '../../../shared/constants';
 import { Category, CategoryInput } from '../../../shared/models';
 
@@ -31,7 +30,7 @@ function uniqueNameValidator(existing: string[]): ValidatorFn {
 }
 
 /**
- * Add / edit a category: name, icon picker, color picker, live preview (R5 AC2).
+ * Add / edit a category: the name typed under its icon, count in totals, colour, icon (R5 AC2; v24.0 look: R119).
  * Closes with the saved Category, or undefined when cancelled.
  */
 @Component({
@@ -41,8 +40,8 @@ function uniqueNameValidator(existing: string[]): ValidatorFn {
   styleUrl: './category-dialog.scss',
 })
 export class CategoryDialog {
-  private readonly data = inject<CategoryDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<CategoryDialog, Category>>(MatDialogRef);
+  private readonly data = popupData<CategoryDialogData>();
+  protected readonly popup = formPopup<Category>();
   private readonly categoryService = inject(CategoryService);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
@@ -59,7 +58,6 @@ export class CategoryDialog {
   protected readonly isSystem = !!this.data.category?.isSystem;
   /** R42 AC1: the switch's starting state (true = counted). */
   private readonly initiallyCounted = !this.data.category?.notCounted;
-  protected readonly saving = signal(false);
 
   // When editing, the category's own name is not a "duplicate".
   private readonly otherNames = this.data.existingNames.filter(
@@ -69,7 +67,7 @@ export class CategoryDialog {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: [
       this.data.category?.name ?? '',
-      [Validators.required, Validators.maxLength(30), uniqueNameValidator(this.otherNames)],
+      [Validators.required, Validators.pattern(/\S/), Validators.maxLength(30), uniqueNameValidator(this.otherNames)],
     ],
     icon: [this.data.category?.icon ?? CATEGORY_ICONS[0], Validators.required],
     color: [this.data.category?.color ?? CATEGORY_COLORS[0], Validators.required],
@@ -77,30 +75,18 @@ export class CategoryDialog {
     countInTotals: [{ value: this.initiallyCounted, disabled: !this.isOwner() || this.isSystem }],
   });
 
-  /** Live preview of the chip as the user types/picks. */
-  private readonly value = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
-    requireSync: true,
-  });
-  protected readonly preview = computed<Category>(() => ({
-    id: 'preview',
-    name: this.value().name?.trim() || 'New category',
-    icon: this.value().icon ?? CATEGORY_ICONS[0],
-    color: this.value().color ?? CATEGORY_COLORS[0],
-    isDefault: false,
-    isSystem: false,
-  }));
+  private static readonly NAME_WORDS = { required: 'Name is required', pattern: 'Name is required', maxlength: 'At most 30 characters', duplicate: 'A category with this name already exists' };
+
+  static open(forms: FormWindow, data: CategoryDialogData): Observable<Category | undefined> {
+    return forms.open<CategoryDialog, CategoryDialogData, Category>(CategoryDialog, { data, label: data.category ? 'Edit category' : 'Add category', wide: true, start: 'text' });
+  }
 
   protected nameError(): string {
-    const errors = this.form.controls.name.errors;
-    if (errors?.['required']) return 'Name is required';
-    if (errors?.['maxlength']) return 'Name must be at most 30 characters';
-    if (errors?.['duplicate']) return 'A category with this name already exists';
-    if (errors?.['server']) return errors['server'];
-    return '';
+    return this.popup.error(this.form.controls.name, CategoryDialog.NAME_WORDS);
   }
 
   protected save(): void {
-    if (this.form.invalid || this.saving()) return;
+    if (!this.popup.check(this.form)) return;
     const { countInTotals, ...raw } = this.form.getRawValue();
     const input: CategoryInput = { ...raw, name: raw.name.trim() };
     const changed = countInTotals !== this.initiallyCounted;
@@ -153,36 +139,31 @@ export class CategoryDialog {
   }
 
   private send(input: CategoryInput): void {
-    this.saving.set(true);
     const request = this.data.category
       ? this.categoryService.update(this.data.category.id, input, skipErrorSnackbar())
       : this.categoryService.create(input, skipErrorSnackbar());
 
-    request.subscribe({
-      next: (saved) => {
+    this.popup.send(
+      request,
+      this.form,
+      (saved) => {
         if (input.countInTotals !== undefined) this.groupService.refresh().subscribe({ error: () => undefined });
         this.notification.success(this.isEdit ? 'Category updated' : `Category "${saved.name}" added`);
-        this.dialogRef.close(saved);
+        this.popup.finish(saved);
       },
-      error: (err: HttpErrorResponse) => {
-        this.saving.set(false);
+      (err) => {
+        if (err.status !== 409) return false; // field errors and messages as in every form
         // R42 AC2: someone else made another category the not-counted one meanwhile → ask, then re-send.
-        if (err.status === 409 && err.error?.code === 'NOT_COUNTED_TAKEN') {
+        if (err.error?.code === 'NOT_COUNTED_TAKEN') {
           const current = String(err.error?.current?.name ?? 'Another category');
           this.confirmCountChange(true, false, input.name, current)
             .pipe(filter(Boolean))
             .subscribe(() => this.send({ ...input, replaceNotCounted: true }));
-          return;
+          return true;
         }
-        // 409 duplicate / 400 validation → show under the name field; anything else → snackbar.
-        const fieldMessage = err.error?.errors?.name ?? (err.status === 409 ? err.error?.message : null);
-        if (fieldMessage) {
-          this.form.controls.name.setErrors({ server: fieldMessage });
-          this.form.controls.name.markAsTouched();
-        } else {
-          this.notification.error(errorMessage(err));
-        }
+        this.form.controls.name.setErrors({ server: err.error?.errors?.name ?? err.error?.message ?? 'This name is taken' });
+        return true;
       },
-    });
+    );
   }
 }

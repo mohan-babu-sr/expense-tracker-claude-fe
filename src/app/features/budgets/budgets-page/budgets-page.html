@@ -130,7 +130,7 @@
     @if (items().length) {
       <ul class="budget-list">
         @for (b of items(); track b.id) {
-          <li class="budget-card">
+          <li class="budget-card" [class.budget-card--tap]="isOwner()">
             <div class="budget-card__main">
               <app-budget-progress [spent]="b.spent" [budget]="b.budget" [percent]="b.percent" [status]="b.status" layout="stacked">
                 <app-category-chip [category]="b.category" [wrap]="true" />
@@ -138,16 +138,8 @@
               <ng-container *ngTemplateOutlet="onlyThisMonth; context: { $implicit: onlyText(b.budget, b.normal, 'no budget') }" />
             </div>
             @if (isOwner()) {
-              <button
-                mat-icon-button
-                type="button"
-                class="budget-card__edit"
-                (click)="openDialog(b)"
-                [attr.aria-label]="'Edit budget for ' + b.category?.name"
-                matTooltip="Edit"
-              >
-                <mat-icon>edit</mat-icon>
-              </button>
+              <mat-icon class="budget-card__go" aria-hidden="true">chevron_right</mat-icon>
+              <button type="button" class="budget-card__edit" (click)="openDialog(b)" [attr.aria-label]="'Edit budget for ' + b.category?.name"></button>
             }
           </li>
         }

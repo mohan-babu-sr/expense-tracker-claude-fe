@@ -1,0 +1,13 @@
+<div class="year">
+  <button mat-icon-button type="button" aria-label="Year before" [disabled]="!canBack()" (click)="year.set(year() - 1)"><mat-icon>chevron_left</mat-icon></button>
+  <span class="year__name" aria-live="polite">{{ year() }}</span>
+  <button mat-icon-button type="button" aria-label="Next year" [disabled]="!canNext()" (click)="year.set(year() + 1)"><mat-icon>chevron_right</mat-icon></button>
+</div>
+<div class="months" role="group" [attr.aria-label]="'Months of ' + year()">
+  @for (m of months(); track m.id) {
+    <button type="button" class="months__one" [attr.aria-label]="m.name" [attr.aria-pressed]="m.id === value()" [disabled]="m.off" (click)="picked.emit(m.id)">{{ m.label }}</button>
+  }
+  @if (none()) {
+    <button type="button" class="months__one months__none" [attr.aria-pressed]="!value()" (click)="picked.emit(null)">{{ none() }}</button>
+  }
+</div>

@@ -45,45 +45,15 @@
       </section>
     }
 
-    <div class="amount" [attr.data-size]="amountSize()">
-      <label class="amount__label" for="expense-amount">Amount</label>
-      <label class="amount__line">
-        <span class="amount__rupee" aria-hidden="true">₹</span>
-        <!-- The field is as wide as this copy of its text (iPhone Safari has no `field-sizing`). -->
-        <span class="amount__field">
-        <span class="amount__copy" aria-hidden="true">{{ amountShown() || '0' }}</span>
-        <input
-          #amountInput
-          id="expense-amount"
-          class="amount__input"
-          type="text"
-          autocomplete="off"
-          placeholder="0"
-          aria-describedby="expense-amount-more"
-          [attr.inputmode]="phone() ? 'none' : 'decimal'"
-          [readOnly]="readOnly || saving()"
-          [attr.aria-invalid]="!!amountError()"
-          [value]="amountShown()"
-          (input)="typeAmount(amountInput.value, amountInput)"
-          (focus)="amountFocused(true)"
-          (blur)="amountFocused(false)"
-          (keydown.enter)="amountEnter($event)"
-        />
-        </span>
-        @if (padOpen()) {
-          <span class="amount__caret" aria-hidden="true"></span>
-        }
-      </label>
-      <p class="amount__more" id="expense-amount-more" aria-live="polite">
-        @if (amountError()) {
-          <span class="form__error">{{ amountError() }}</span>
-        } @else if (typing() && sumText()) {
-          <span class="amount__sum" data-testid="amount-sum">{{ sumText() }}</span>
-        } @else if (!phone() && !readOnly && hasHover()) {
-          <span class="amount__tip">You can type 120+330</span>
-        }
-      </p>
-    </div>
+    <app-form-amount
+      fieldId="expense-amount"
+      [control]="form.controls.amount"
+      [error]="serverAmount()"
+      [readOnly]="readOnly || saving()"
+      [padUp]="padOpen()"
+      (focused)="amountFocused()"
+      (entered)="amountEnter()"
+    />
 
     @if (!phone()) {
       <ng-container [ngTemplateOutlet]="extras" />
@@ -92,7 +62,7 @@
 
   <div class="form__list">
     @if (readOnly) {
-      <app-expense-row label="Shop" icon="storefront" [value]="form.controls.merchant.value ?? ''" locked />
+      <app-form-row label="Shop" icon="storefront" [value]="form.controls.merchant.value ?? ''" locked />
     } @else {
       <app-shop-row
         data-part="shop"
@@ -107,7 +77,7 @@
       />
     }
     @if (!phone() || open() !== 'shop') {
-      <app-expense-row
+      <app-form-row
         data-part="category"
         label="Category"
         [icon]="category()?.icon ?? 'category'"
@@ -125,8 +95,8 @@
         @if (open() === 'category') {
           <ng-container [ngTemplateOutlet]="categoryChoices" />
         }
-      </app-expense-row>
-      <app-expense-row
+      </app-form-row>
+      <app-form-row
         data-part="date"
         label="Date"
         icon="calendar_month"
@@ -141,8 +111,8 @@
         @if (open() === 'date') {
           <app-date-panel [value]="form.controls.date.value" (picked)="choose('date', $event)" />
         }
-      </app-expense-row>
-      <app-expense-row
+      </app-form-row>
+      <app-form-row
         data-part="payer"
         label="Paid by"
         [userId]="payer()?.id ?? null"
@@ -159,8 +129,8 @@
         @if (open() === 'payer') {
           <ng-container [ngTemplateOutlet]="payerChoices" />
         }
-      </app-expense-row>
-      <app-expense-row
+      </app-form-row>
+      <app-form-row
         data-part="payment"
         label="Payment"
         [icon]="payment()?.icon ?? 'credit_card'"
@@ -175,7 +145,7 @@
         @if (open() === 'payment') {
           <ng-container [ngTemplateOutlet]="paymentChoices" />
         }
-      </app-expense-row>
+      </app-form-row>
     }
   </div>
 
@@ -202,9 +172,13 @@
       @if (readOnly) {
         <button mat-flat-button type="button" class="form__primary" (click)="cancelled.emit()">Close</button>
       } @else {
-        <button mat-flat-button type="submit" class="form__primary" [disabled]="amountNumber() === null || saving()">
-          {{ saving() ? 'Saving…' : isEdit || !amountText() ? 'Save' : 'Save ' + amountText() }}
-        </button>
+        <app-save-button
+          class="form__primary"
+          [label]="isEdit || !amountText() ? 'Save' : 'Save ' + amountText()"
+          [busy]="saving()"
+          [done]="done()"
+          [disabled]="amountNumber() === null"
+        />
       }
     </footer>
   }

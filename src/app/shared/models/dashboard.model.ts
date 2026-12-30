@@ -36,6 +36,8 @@ export interface MonthRecap {
   overBudget: string[];
   /** Member names whose balance ended below zero. */
   overMembers: string[];
+  /** v23.2 (R117 AC1): the month had a budget or a limit; missing from an older server. */
+  hadLimits?: boolean;
   /** R42 AC9 (v12): spending in the not-counted category that month; null when none (or an older server). */
   notCounted?: { amount: number; categoryName: string } | null;
 }
@@ -59,8 +61,9 @@ export interface Dashboard {
   byCategoryMember: CategoryMemberAmount[];
   /** R36 AC4 calendar: days of the month WITH spending, oldest first (`date` = `YYYY-MM-DD`). */
   byDay: { date: string; amount: number }[];
-  /** Bar chart, oldest → newest, always 6 entries. */
   last6Months: MonthAmount[];
+  /** R118 AC6 (v23.3): the Trend card's bars, oldest → newest; ends with this month, or with the chosen one when it is older than a year. */
+  last12Months?: MonthAmount[];
   /** 5 most recent expenses of the month. */
   recent: Expense[];
   /** Budgets with status 'danger'. */
@@ -74,9 +77,17 @@ export interface Dashboard {
   /** Salary banner for the dashboard month (R17 AC4). The Monthly plan card was removed (R19 AC7). */
   plan: DashboardPlan;
   /** R42 AC8 (v12): the selected month's not-counted spending — "+ ₹2,300 not counted". Missing on older servers. */
-  notCounted?: { amount: number; count: number };
+  notCounted?: { amount: number; count: number; used?: boolean };
   /** R43 AC2 (v12): the family's open Upcoming items due by the end of the CURRENT month (0 for other months). */
   dueThisMonth?: number;
+}
+
+/** GET /dashboard/year (v23.3, R118 AC1). */
+export interface YearTotals {
+  year: string;
+  months: MonthAmount[];
+  /** The group has expenses before this year. */
+  earlier: boolean;
 }
 
 /** v14.1 GET /dashboard/insights (R49, design §25.5). `text` may hold `{amount}`: formatted (and masked) on the client. */

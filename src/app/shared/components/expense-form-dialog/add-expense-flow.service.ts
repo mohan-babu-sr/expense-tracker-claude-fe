@@ -31,10 +31,17 @@ export class AddExpenseFlow {
    */
   private inProgress = false;
 
-  open(prefill?: ExpensePrefill): Observable<Expense | undefined> {
+  /** v23.1 (R116, design §75.1): labels the open page puts on a new expense. Only a trip's page sets them, and clears them when left. */
+  pageLabelIds: string[] = [];
+
+  open(prefill: ExpensePrefill | undefined = this.fromPage()): Observable<Expense | undefined> {
     if (this.inProgress) return of(undefined);
     this.inProgress = true;
     return this.flow(prefill).pipe(finalize(() => (this.inProgress = false)));
+  }
+
+  private fromPage(): ExpensePrefill | undefined {
+    return this.pageLabelIds.length ? { labelIds: this.pageLabelIds } : undefined;
   }
 
   private flow(prefill?: ExpensePrefill): Observable<Expense | undefined> {

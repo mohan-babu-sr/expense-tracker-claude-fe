@@ -1,11 +1,12 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { AuthService } from '../../../core/services/auth.service';
-import { STATUS_TEXT } from '../../../shared/components/budget-progress/budget-progress';
 import { MemberBudget } from '../../../shared/models';
 import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
-import { currentMonth } from '../../../shared/utils/date.utils';
+import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
+import { wholePercent } from '../../../shared/utils/percent';
 
 const inr = new InrCurrencyPipe();
+const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 
 /** "Safe to spend today" (R15 AC6 v8.3): whole rupees per day for the days left, today included. */
 export interface SafeToSpend {
@@ -16,10 +17,8 @@ export interface SafeToSpend {
 }
 
 /**
- * "My balance" (R15 AC6): the signed-in member's balance for the dashboard month (big number + progress),
- * and a compact list of the other members' balances. v11 (R39 AC4, design §20.3): each number once — big balance,
- * "spent of limit", one bar, a status chip + Safe to spend chip; others as avatar · name · bar · balance rows. The dashboard only shows it when a limit is set.
- * Follows the dashboard month because the members' rows come from GET /dashboard?month=.
+ * "My limit" (R118 AC4, v23.3; R15 AC6): first what is safe for me to spend a day, then my bar and what is left; below it the
+ * other members. Another month: what was left over. Home only shows it when somebody has a limit.
  */
 @Component({
   selector: 'app-my-balance-card',
@@ -64,13 +63,30 @@ export class MyBalanceCard {
   });
   protected readonly others = computed(() => this.members().filter((m) => m.user.id !== this.myId() && !m.left));
 
-  /** The API sends one decimal (24.3); the chip shows whole percent. */
-  protected pct(m: MemberBudget): number {
-    return Math.round(m.percent ?? 0);
+
+  /** The big number: a day, or what is left / over; null without a limit of my own. */
+  protected readonly big = computed(() => {
+    const m = this.me();
+    if (!m || m.limit === null || m.balance === null) return null;
+    const month = monthFmt.format(monthToDate(this.month()));
+    const amount = Math.abs(m.balance);
+    if (this.month() !== currentMonth()) return { amount, over: m.balance < 0, unit: m.balance < 0 ? 'over' : 'left over', sub: `at the end of ${month}` };
+    if (m.balance < 0) return { amount, over: true, unit: 'over', sub: `more than my limit for ${month}` };
+    const s = this.safeToSpend();
+    if (!s) return { amount: 0, over: false, unit: 'left', sub: `my limit for ${month} is used up` };
+    return { amount: s.perDay, over: false, unit: s.days === 1 ? 'today' : 'a day', sub: 'safe for me to spend' };
+  });
+
+  /** "₹2,000 given to Ravi · ₹3,000 from Asha" (R98 AC6). */
+  protected readonly moved = computed(() =>
+    (this.me()?.transfers ?? []).map((t) => `${inr.transform(Math.abs(t.amount))} ${t.amount < 0 ? 'given to' : 'from'} ${t.user.name}`).join(' · '),
+  );
+
+  protected width(m: MemberBudget): number {
+    return Math.max(0, Math.min(100, m.percent ?? 0));
   }
 
-  /** Same words + icons as the Budgets page bars (R8 AC3, NFR5). */
-  protected status(m: MemberBudget): { icon: string; label: string } {
-    return m.status ? STATUS_TEXT[m.status] : { icon: 'remove', label: 'No limit' };
+  protected barText(m: MemberBudget): string {
+    return `${wholePercent(m.percent ?? 0)}% of ${m.user.id === this.myId() ? 'my' : `${m.user.name}'s`} limit used`;
   }
 }

@@ -1,0 +1,21 @@
+@let g = group();
+@if (g.id === 'category') {
+  <mat-chip-listbox [aria-label]="g.label" multiple [value]="g.chosen" (change)="choose($event)">
+    @for (o of g.options; track o.id) {
+      <mat-chip-option [value]="o.id">{{ o.label }}</mat-chip-option>
+    }
+  </mat-chip-listbox>
+} @else {
+  <mat-chip-listbox [aria-label]="g.label" [value]="g.chosen[0] ?? ANY" (change)="choose($event)">
+    <mat-chip-option [value]="ANY">{{ g.any }}</mat-chip-option>
+    @for (o of g.options; track o.id) {
+      <mat-chip-option [value]="o.id">
+        @if (o.avatar) {
+          <span class="member"><app-member-avatar [userId]="o.id" [name]="o.label" size="sm" />{{ o.label }}</span>
+        } @else {
+          {{ o.label }}
+        }
+      </mat-chip-option>
+    }
+  </mat-chip-listbox>
+}

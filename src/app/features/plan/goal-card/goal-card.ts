@@ -3,13 +3,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { celebrateOnce } from '../../../shared/utils/motion';
 import { SavingsGoal } from '../../../shared/models';
 import { currentMonth } from '../../../shared/utils/date.utils';
-
-/** Months from `a` to `b` (`YYYY-MM`), e.g. Dec 2026 → Jun 2027 = 6. */
-function monthsFrom(a: string, b: string): number {
-  const [ay, am] = a.split('-').map(Number);
-  const [by, bm] = b.split('-').map(Number);
-  return (by - ay) * 12 + (bm - am);
-}
+import { monthsFrom, savePerMonth } from '../goal-pace';
 
 /**
  * Plan → Savings: the group's one goal (R37 AC2–AC3, design §19.6) — an SVG progress ring + words.
@@ -51,8 +45,8 @@ export class GoalCard {
     return m ? monthsFrom(currentMonth(), m) + 1 : null;
   });
   protected readonly monthly = computed(() => {
-    const left = this.monthsLeft();
-    return left && left > 0 ? Math.ceil(this.remaining() / left) : null;
+    const g = this.goal();
+    return g ? savePerMonth(g.target, this.overall(), g.targetMonth) : null;
   });
   protected readonly passed = computed(() => {
     const left = this.monthsLeft();

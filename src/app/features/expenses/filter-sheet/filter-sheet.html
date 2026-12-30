@@ -1,7 +1,31 @@
-<div class="sheet">
-  <div class="sheet__header">
-    <h2 class="sheet__title">Filters</h2>
-    <button mat-flat-button type="button" (click)="close()">Done</button>
+<app-form-sheet
+  formTitle="Filters"
+  [popup]="popup"
+  [saveLabel]="filters.showLabel()"
+  [clearLabel]="canClear() ? 'Clear' : ''"
+  (save)="popup.close()"
+  (clear)="clear()"
+>
+  <div class="fseg" role="group" aria-label="Period">
+    <button type="button" [attr.aria-pressed]="!byDates()" (click)="useMonth()">Month</button>
+    <button type="button" [attr.aria-pressed]="byDates()" (click)="byDates.set(true)">Dates</button>
   </div>
-  <app-expense-filters layout="stacked" [showSearch]="false" />
-</div>
+  @if (byDates()) {
+    <app-form-row #fromRow label="From" icon="calendar_month" [value]="from() ? dayLabel(from()) : ''">
+      <ng-template><app-date-panel sheet [value]="from()" (picked)="setFrom($event); fromRow.close()" /></ng-template>
+    </app-form-row>
+    <app-form-row #toRow label="To" icon="event" [value]="to() ? dayLabel(to()) : ''">
+      <ng-template><app-date-panel sheet [value]="to()" (picked)="setTo($event); toRow.close()" /></ng-template>
+    </app-form-row>
+  } @else {
+    <app-month-picker wide [month]="filter().month ?? ''" (monthChange)="setMonth($event)" [max]="maxMonth" emptyText="All dates" />
+    @if (canShowAllDates()) {
+      <button mat-button type="button" class="all-dates" (click)="allDates()">Show all dates</button>
+    }
+  }
+  @for (g of filters.groups(); track g.id) {
+    <app-form-row #row [label]="g.label" [icon]="g.icon" [value]="value(g, row.isOpen())" [empty]="g.any">
+      <ng-template><app-filter-chips [group]="g" (picked)="row.close()" /></ng-template>
+    </app-form-row>
+  }
+</app-form-sheet>

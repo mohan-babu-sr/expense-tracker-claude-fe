@@ -22,3 +22,13 @@ export class BalancePipe implements PipeTransform {
     return balance < 0 ? `Over by ${this.inr.transform(-balance)}` : `${this.inr.transform(balance)} left`;
   }
 }
+
+/** The same without "left", where the line says that already: "₹800", "over by ₹200". */
+@Pipe({ name: 'leftAmount', standalone: false, pure: false })
+export class LeftAmountPipe implements PipeTransform {
+  private readonly inr = new InrCurrencyPipe();
+
+  transform(balance: number): string {
+    return balance < 0 ? `over by ${this.inr.transform(-balance)}` : this.inr.transform(balance);
+  }
+}

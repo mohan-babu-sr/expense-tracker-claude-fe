@@ -23,11 +23,6 @@
   width: 100%;
 }
 
-.category-grid__section {
-  @include m.eyebrow;
-  margin: v.$space-2 0 0;
-}
-
 // auto-fill: 4 tiles across a phone, more on a wider sheet; the arrow keys read the real column count.
 .category-grid__tiles {
   display: grid;

@@ -1,0 +1,30 @@
+@use 'variables' as v;
+@use './page' as page;
+
+:host {
+  display: contents;
+}
+
+@include page.chip;
+
+.panel {
+  flex: 1 0 100%;
+  order: -1; // above the buttons
+  min-width: 0;
+}
+
+.sheet {
+  padding-bottom: var(--keyboard, 0);
+}
+
+.sheet__title {
+  margin: 0 0 v.$space-3;
+  font: var(--mat-sys-title-large);
+  font-weight: 700;
+}
+
+.sheet__done {
+  width: 100%;
+  height: 52px;
+  margin-top: v.$space-2;
+}

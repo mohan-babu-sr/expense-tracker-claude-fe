@@ -1,0 +1,127 @@
+@let i = index();
+@let r = row();
+@let page = kind() === 'page';
+<section
+  appFormInline
+  #shell="formInline"
+  tabindex="-1"
+  [class]="page ? 'form form--phone' : 'one one--' + kind()"
+  [class.form--pad]="shell.padOpen()"
+  [attr.aria-label]="title()"
+  (keydown.escape)="escape($event, shell)"
+>
+  @if (kind() !== 'inline') {
+    <header class="form__head">
+      <button mat-icon-button type="button" class="form__close" [attr.aria-label]="page ? 'Back to the list' : 'Close'" (click)="closed.emit()">
+        <mat-icon>close</mat-icon>
+      </button>
+      <h2 class="form__title">{{ title() }}</h2>
+      <ng-container [ngTemplateOutlet]="more" />
+    </header>
+  }
+  <div class="form__side">
+    <app-form-amount
+      [control]="r.controls.amount"
+      [fieldId]="'several-amount'"
+      [band]="!page"
+      [line]="kind() === 'inline'"
+      [error]="message()(r, 'amount')"
+      [attr.data-cell]="i + ':amount'"
+    />
+  </div>
+  <div class="form__list">
+    <app-form-text-row
+      label="Shop"
+      icon="storefront"
+      placeholder="Type the shop"
+      [max]="50"
+      [control]="r.controls.merchant"
+      [error]="message()(r, 'merchant')"
+      [attr.data-cell]="i + ':merchant'"
+    />
+    <app-form-row
+      #categoryRow
+      label="Category"
+      [icon]="category()?.icon ?? 'category'"
+      [color]="category()?.color ?? null"
+      [value]="category()?.name ?? ''"
+      [error]="message()(r, 'categoryId')"
+      [attr.data-cell]="i + ':categoryId'"
+    >
+      <ng-template><app-category-tiles [known]="known()" [value]="r.controls.categoryId.value" (picked)="set('categoryId', $event); categoryRow.close()" /></ng-template>
+    </app-form-row>
+    <app-form-row #dateRow label="Date" icon="calendar_month" [value]="date()" [error]="message()(r, 'date')" [attr.data-cell]="i + ':date'">
+      <ng-template><app-date-panel sheet [value]="r.controls.date.value" (picked)="set('date', $event); dateRow.close()" /></ng-template>
+    </app-form-row>
+    <app-form-row
+      #payerRow
+      label="Paid by"
+      icon="person"
+      [userId]="payer()?.id ?? null"
+      [userName]="payer()?.name ?? ''"
+      [value]="payerName()"
+      [error]="message()(r, 'userId')"
+      [attr.data-cell]="i + ':userId'"
+    >
+      <ng-template>
+        <app-choice-tiles label="Paid by" [columns]="page ? 3 : 4" [tiles]="payerTiles()" [selectedId]="r.controls.userId.value" (picked)="set('userId', $event); payerRow.close()" />
+      </ng-template>
+    </app-form-row>
+    <app-form-row
+      #paymentRow
+      label="Payment"
+      empty="Optional"
+      [icon]="payment()?.icon ?? 'credit_card'"
+      [value]="payment()?.label ?? ''"
+      [error]="message()(r, 'paymentMethod')"
+      [attr.data-cell]="i + ':paymentMethod'"
+    >
+      <ng-template>
+        <app-choice-tiles label="Payment" [columns]="3" [tiles]="paymentTiles" [selectedId]="r.controls.paymentMethod.value ?? ''" (picked)="setPayment($event); paymentRow.close()" />
+      </ng-template>
+    </app-form-row>
+  </div>
+  <div class="extras">
+    <div class="extras__chips">
+      <app-form-chip label="Label" icon="label" done [value]="labels()">
+        <ng-template><app-label-picker embedded [ids]="r.controls.labelIds.value" (changed)="setLabels($event)" /></ng-template>
+      </app-form-chip>
+      <app-form-chip label="Note" done focus="textarea" [value]="r.controls.note.value.trim()">
+        <ng-template><app-form-note [control]="$any(r.controls.note)" placeholder="Anything to remember" /></ng-template>
+      </app-form-chip>
+    </div>
+    @if (message()(r, 'note'); as text) {
+      <p class="ferror">{{ text }}</p>
+    }
+  </div>
+  @if (shell.padOpen()) {
+    <div class="form__pad">
+      <app-amount-pad (pressed)="shell.pad()?.press($event)" />
+      <button mat-flat-button type="button" class="form__primary" (click)="shell.closePad()">Done</button>
+    </div>
+  } @else {
+    <footer class="form__foot">
+      <button matButton="tonal" type="button" class="form__delete" (click)="removed.emit()">Remove</button>
+      @if (kind() === 'inline') {
+        <ng-container [ngTemplateOutlet]="more" />
+      }
+      <button [matButton]="page ? 'filled' : 'tonal'" type="button" class="form__primary" (click)="next.emit()">{{ last() ? 'Done' : 'Next expense' }}</button>
+    </footer>
+  }
+</section>
+
+<ng-template #more>
+  <button mat-icon-button type="button" class="form__more" [matMenuTriggerFor]="menu" aria-label="More for this expense">
+    <mat-icon>more_vert</mat-icon>
+  </button>
+</ng-template>
+<mat-menu #menu="matMenu" xPosition="before">
+  <button mat-menu-item type="button" (click)="repeat.emit()">
+    <mat-icon>event_repeat</mat-icon>
+    <span>Repeat…</span>
+  </button>
+  <button mat-menu-item type="button" [disabled]="full()" (click)="duplicate.emit()">
+    <mat-icon>content_copy</mat-icon>
+    <span>Duplicate</span>
+  </button>
+</mat-menu>

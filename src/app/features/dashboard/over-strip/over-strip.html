@@ -1,0 +1,23 @@
+<section class="over" aria-label="Over budget">
+  <button type="button" class="over__line" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+    <mat-icon aria-hidden="true">warning</mat-icon>
+    <span class="over__words">
+      <b class="over__title">{{ title() }}</b>
+      <span class="over__names">{{ names() }}</span>
+    </span>
+    <mat-icon class="over__more" [class.over__more--open]="open()" aria-hidden="true">expand_more</mat-icon>
+  </button>
+  @if (open()) {
+    <div class="over__body">
+      <ul class="over__rows">
+        @for (r of rows(); track $index) {
+          <li>
+            <span>{{ r.name }} <span class="over__of">of {{ r.of | inrCurrency }}</span></span>
+            <b class="over__by">{{ r.by | inrCurrency }} over</b>
+          </li>
+        }
+      </ul>
+      <a class="over__go" routerLink="/budgets" [queryParams]="{ month: month() }">Open Budgets</a>
+    </div>
+  }
+</section>

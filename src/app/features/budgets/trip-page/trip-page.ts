@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, map, merge } from 'rxjs';
@@ -12,6 +12,7 @@ import { LabelService } from '../../../core/services/label.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { RefreshService } from '../../../core/services/refresh.service';
+import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
 import { STATUS_TEXT } from '../../../shared/components/budget-progress/budget-progress';
 import { LabelFormService } from '../../../shared/components/label-form/label-form.service';
 import { LabelSummary } from '../../../shared/models';
@@ -74,8 +75,11 @@ export class TripPage {
   });
 
   constructor() {
+    // R116 AC1: an expense added here belongs to this trip (header button, rail and the phone's ＋ all use this flow).
+    const addFlow = inject(AddExpenseFlow);
+    inject(DestroyRef).onDestroy(() => (addFlow.pageLabelIds = []));
     effect(() => {
-      this.id();
+      addFlow.pageLabelIds = [this.id()];
       untracked(() => {
         this.trip.set(null);
         this.load();
