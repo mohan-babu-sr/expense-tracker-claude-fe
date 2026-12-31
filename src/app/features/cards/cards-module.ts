@@ -6,6 +6,7 @@ import { BillPage } from './bill-page/bill-page';
 import { CardForm } from './card-form/card-form';
 import { CardView } from './card-view/card-view';
 import { CardsPage } from './cards-page/cards-page';
+import { OwnColour } from './own-colour/own-colour';
 import { RemoveCardSheet } from './remove-card-sheet/remove-card-sheet';
 import { RemovedCardsPage } from './removed-cards-page/removed-cards-page';
 
@@ -22,7 +23,7 @@ const routes: Routes = [
 
 /** Credit cards (v26.0, R122, design §81.6). Imports only SharedModule for UI (CLAUDE.md). */
 @NgModule({
-  declarations: [CardsPage, CardView, BillPage, RemovedCardsPage, CardForm, BillAmountSheet, RemoveCardSheet],
+  declarations: [CardsPage, CardView, BillPage, RemovedCardsPage, CardForm, OwnColour, BillAmountSheet, RemoveCardSheet],
   imports: [SharedModule, RouterModule.forChild(routes)],
 })
 export class CardsModule {}

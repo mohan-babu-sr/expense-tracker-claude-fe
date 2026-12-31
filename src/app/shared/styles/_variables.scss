@@ -132,15 +132,10 @@ $brand-to: #0a7f5e;
 $brand-gold: #ffd166;
 $brand-on: #ffffff; // the ring
 
-// v26.0 (R122): the pictures of credit cards, the same in light and dark and in every colour theme. "shared" = somebody else's card.
+// The two credit cards drawn on the landing page. The app's own: shared/utils/card-colours.ts (v26.2, R128).
 $card-colors: (
   'blue': #3547a8,
   'brown': #7a3e12,
-  'green': #1e6b4f,
-  'plum': #7b2d6e,
-  'black': #22262e,
-  'shared': #4a5568,
-  'another': #7b8494,
 );
 $card-on: #ffffff;
 

@@ -125,3 +125,29 @@
   border-color: transparent;
   background: var(--app-accent-soft);
 }
+
+// v26.2 (R126 AC10): it does itself, or why not. Never cut off: it says what to do.
+.upcoming-item__auto {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 1px;
+  color: var(--app-accent);
+  font: var(--mat-sys-body-small);
+  font-weight: 700;
+
+  mat-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.upcoming-item__auto--off {
+  color: var(--app-muted);
+}
+
+.upcoming-item__auto--wait {
+  color: var(--app-warn);
+}

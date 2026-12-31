@@ -43,7 +43,7 @@
                 <li>
                   <a class="mine" [class.mine--open]="split() && c.id === openId()" [attr.aria-current]="split() && c.id === openId() ? 'true' : null" [routerLink]="['/cards', c.id]" [info]="split() ? 'still' : undefined">
                     <span class="mine__top">
-                      <app-card-picture [colour]="c.colour" />
+                      <app-card-picture [colour]="c.shade ?? c.colour" />
                       <span class="mine__text"><b class="mine__name">{{ c.name }}</b><span class="mine__digits">•••• {{ c.last4 }}</span></span>
                       <b class="mine__left">{{ c.left | inrCurrency }}</b>
                       <mat-icon class="mine__go" aria-hidden="true">chevron_right</mat-icon>
@@ -98,7 +98,7 @@
           <section class="open" [attr.aria-label]="card()?.name ?? 'Card'">
             @if (card(); as c) {
               <header class="open__head">
-                <app-card-picture [colour]="c.colour" />
+                <app-card-picture [colour]="c.shade ?? c.colour" />
                 <h2 class="open__name"><span>{{ c.name }}</span> <span class="open__digits">•••• {{ c.last4 }}</span></h2>
                 <button matButton="tonal" type="button" class="open__edit" (click)="edit(c)">
                   <mat-icon>edit</mat-icon>

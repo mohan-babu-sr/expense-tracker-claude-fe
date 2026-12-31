@@ -11,6 +11,7 @@ export function changeLook(action: Change['action']): { icon: string; over: bool
       return { icon: 'delete', over: true };
     case 'paid':
     case 'done':
+    case 'finished':
       return { icon: 'check_circle', over: false };
     case 'restored':
     case 'unpaid':

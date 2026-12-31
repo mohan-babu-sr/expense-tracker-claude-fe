@@ -83,7 +83,7 @@
           @if (item.card) {
             <app-card-due-item [item]="item.card" (pay)="payCard($event)" />
           } @else {
-            <app-upcoming-item [item]="item.payment!" [undoable]="undoable(item.payment!)" (edit)="edit($event)" (done)="markDone($event)" (undo)="undo($event)" />
+            <app-upcoming-item [item]="item.payment!" [undoable]="undoable(item.payment!)" (edit)="edit($event)" (done)="markDone($event)" (undo)="undo($event)" (view)="view($event)" />
           }
         </li>
       }

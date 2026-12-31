@@ -1,5 +1,5 @@
 <app-form-sheet
-  formTitle="Savings goal"
+  [formTitle]="isEdit ? 'Edit goal' : 'Add goal'"
   [form]="form"
   [popup]="popup"
   [deleteLabel]="isEdit ? 'Delete' : ''"
@@ -19,4 +19,8 @@
       <app-month-tiles none="No month" [value]="form.controls.targetMonth.value" [min]="thisMonth" (picked)="form.controls.targetMonth.setValue($event); monthRow.close()" />
     </ng-template>
   </app-form-row>
+  <app-form-text-row label="In this goal" icon="savings" keys="decimal" placeholder="₹0" [control]="form.controls.saved" [error]="error('saved')" />
+  <ul class="feffect">
+    <li><span>Not in a goal yet</span><span [class.feffect__over]="left() < 0">{{ left() | savings }}</span></li>
+  </ul>
 </app-form-sheet>

@@ -11,7 +11,10 @@ import { RegularEntryDialog } from './regular-entry-dialog/regular-entry-dialog'
 import { RegularItemDialog } from './regular-item-dialog/regular-item-dialog';
 import { WithdrawalDialog } from './withdrawal-dialog/withdrawal-dialog';
 import { ExtraIncomeDialog } from './extra-income-dialog/extra-income-dialog';
-import { GoalCard } from './goal-card/goal-card';
+import { FinishedGoalsSheet } from './finished-goals-sheet/finished-goals-sheet';
+import { GoalParty } from './goal-party/goal-party';
+import { GoalsCard } from './goals-card/goals-card';
+import { ShareOutSheet } from './share-out-sheet/share-out-sheet';
 import { GoalDialog } from './goal-dialog/goal-dialog';
 
 /** Lazy-loaded Plan feature (R17–R19, design §12.5). Imports ONLY SharedModule for UI (CLAUDE.md). */
@@ -26,8 +29,11 @@ import { GoalDialog } from './goal-dialog/goal-dialog';
     RegularItemDialog,
     WithdrawalDialog,
     ExtraIncomeDialog,
-    GoalCard,
+    GoalsCard,
     GoalDialog,
+    GoalParty,
+    ShareOutSheet,
+    FinishedGoalsSheet,
   ],
   // v13.5 (design §24.3): the Notes view (and its Tiptap editor) is its own lazy NotesModule, loaded by PlanPage.
   imports: [SharedModule, PlanRoutingModule],

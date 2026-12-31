@@ -1,13 +1,18 @@
 import { RemindDays } from './upcoming.model';
 
 /** Credit cards (v26.0, R122, design §81). Everything about a bill reaches only the card's owner; the server decides that. */
-export type CardColour = 'blue' | 'brown' | 'green' | 'plum' | 'black';
+
+/** v26.2 (R128): a ready name or `#rrggbb` (shared/utils/card-colours.ts). An answer kept from before v26.2 has only `colour`. */
+interface Coloured<T = string> {
+  shade?: T;
+  colour: T;
+}
 
 /** Body of PUT /cards/:id. Only the last 4 digits, never the full number. */
 export interface CardInput {
   name: string;
   last4: string;
-  colour: CardColour;
+  shade: string;
   billDay: number;
   payDay: number;
   remindDays: RemindDays;
@@ -19,7 +24,7 @@ export interface NewCardInput extends CardInput {
   toPay: number;
 }
 
-export interface CardFields extends CardInput {
+export interface CardFields extends Omit<CardInput, 'shade'>, Coloured {
   id: string;
   /** `YYYY-MM-DD`; null = in use. */
   removedOn: string | null;
@@ -114,43 +119,39 @@ export interface CardList {
 }
 
 /** "Which card?": mine has a name, colour and closing day; somebody else's its owner. */
-export interface CardChoice {
+export interface CardChoice extends Coloured<string | null> {
   id: string;
   name: string | null;
   owner: string | null;
   last4: string;
-  colour: CardColour | null;
   /** Mine only: the open bill closes on this day and began on `openFrom`. */
   closesOn: string | null;
   openFrom: string | null;
 }
 
 /** On an expense; null when I may not know which card it was. */
-export interface CardOnExpense {
+export interface CardOnExpense extends Coloured<string | null> {
   id: string;
   name: string | null;
   owner: string | null;
   last4: string;
-  colour: CardColour | null;
   removed: boolean;
 }
 
 /** GET /cards/due: my open bills, for Upcoming. */
-export interface CardDue {
+export interface CardDue extends Coloured {
   id: string;
   name: string;
   last4: string;
-  colour: CardColour;
   dueOn: string;
   left: number;
   paid: number;
 }
 
 /** What is open on a card of mine, spending not billed yet included. */
-export interface UnpaidCard {
+export interface UnpaidCard extends Coloured {
   id: string;
   name: string;
-  colour: CardColour;
   left: number;
 }
 
@@ -171,9 +172,8 @@ export interface SameBill {
 }
 
 /** Before leaving the group or deleting the account: cards that still have something to pay. */
-export interface UnpaidCard {
+export interface UnpaidCard extends Coloured {
   id: string;
   name: string;
-  colour: CardColour;
   left: number;
 }

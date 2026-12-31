@@ -1,0 +1,26 @@
+<app-form-sheet
+  [formTitle]="item.title"
+  [popup]="popup"
+  [noSave]="!canUndo && !canChange"
+  [clearLabel]="canUndo && canChange ? 'Undo' : ''"
+  [saveLabel]="canChange ? 'Change expense' : 'Undo'"
+  (clear)="popup.close('undo')"
+  (save)="popup.close(canChange ? 'change' : 'undo')"
+>
+  <app-form-amount band [readOnly]="true" [label]="inRegular ? 'Ticked in Plan › Regular' : 'Added to Expenses'" [control]="amount" [hint]="when" />
+  <ul class="feffect">
+    <li><span>Category</span><span>{{ item.category?.name ?? 'Other' }}</span></li>
+    @if (!inRegular) {
+      <li><span>Paid by</span><span>{{ payer }}</span></li>
+      @if (paidWith) {
+        <li><span>Paid with</span><span>{{ paidWith }}</span></li>
+      }
+    }
+    @if (next) {
+      <li><span>Next one</span><span>{{ next }}</span></li>
+    }
+  </ul>
+  @if (canUndo) {
+    <p class="ftext">You can undo it until {{ until }}.{{ canChange ? ' Later you can still change or delete the expense.' : '' }}</p>
+  }
+</app-form-sheet>

@@ -1,9 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, inject, input, output } from '@angular/core';
+import { AuthService } from '../../../core/services/auth.service';
 import { REPEAT_LABELS } from '../../constants';
 import { Upcoming, UpcomingOutcome } from '../../models';
 import { dueLevel } from '../../pipes/days-left.pipe';
 import { daysUntil } from '../../utils/date.utils';
+import { inrExact } from '../../utils/money';
 
 /** R87 AC7: what happened to the money. */
 export const OUTCOME_WORDS: Readonly<Record<UpcomingOutcome, string>> = {
@@ -38,6 +40,9 @@ export class UpcomingItem {
   readonly edit = output<Upcoming>();
   readonly done = output<Upcoming>();
   readonly undo = output<Upcoming>();
+  /** v26.2 (R126 AC6): what an automatic one did. */
+  readonly view = output<Upcoming>();
+  private readonly me = inject(AuthService).userMe;
 
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
 
@@ -46,6 +51,16 @@ export class UpcomingItem {
   protected readonly dueText = computed(() => this.day(this.item().dueDate));
   protected readonly repeatText = computed(() => (this.item().repeat === 'none' ? '' : REPEAT_LABELS[this.item().repeat]));
   protected readonly amount = computed(() => (this.isDone() ? (this.item().paidAmount ?? this.item().amount) : this.item().amount));
+
+  protected readonly auto = computed((): { text: string; icon: string; level?: 'off' | 'wait' } | null => {
+    const { auto, autoPaused, autoWait, byItself, regular, doneAt } = this.item();
+    if (doneAt) return byItself ? { text: 'Automatic', icon: 'event_available' } : null;
+    if (!auto) return null;
+    if (autoPaused) return { text: 'Undone, not automatic this time', icon: 'undo', level: 'off' };
+    if (autoWait?.why === 'salary') return { text: `Not added yet: enter ${auto.userId === this.me()?.user.id ? 'your' : `${autoWait.name}’s`} salary`, icon: 'error', level: 'wait' };
+    if (autoWait) return { text: `Not added: ${inrExact(autoWait.amount ?? 0)} may be there already`, icon: 'error', level: 'wait' };
+    return { text: regular ? 'Automatic, in Regular' : 'Automatic', icon: 'event_available' };
+  });
 
   protected readonly doneText = computed(() => {
     const { doneAt, outcome } = this.item();

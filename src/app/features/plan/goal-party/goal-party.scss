@@ -1,0 +1,291 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// Sizes follow the height of the window (cqh), so it is one picture on a phone, a tablet and a laptop.
+$sea: v.$brand-to;
+$deep: color-mix(in srgb, #{$sea} 82%, black);
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.party {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: var(--mat-sys-background);
+  color: var(--app-ink);
+  line-height: 1.2;
+  text-align: center;
+  animation: party-in 0.25s both;
+}
+
+.sea {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient($sea, $deep 60%);
+  transform: translateY(50%);
+  animation: sea-rise 1.7s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.party--full .sea {
+  height: 112%;
+  transform: translateY(-4%);
+}
+
+.sea__wave {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 200%;
+  max-width: none; // the app's rule for pictures would halve it
+  height: clamp(18px, 4cqh, 40px);
+  fill: $sea;
+  animation: wave 2.5s linear 2; // at most 5 s: nothing moves on its own for longer
+
+  &:first-child {
+    height: clamp(26px, 6cqh, 58px);
+    opacity: 0.35;
+    animation: wave 5s linear reverse;
+  }
+}
+
+.top,
+.low {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 20px;
+}
+
+.top {
+  bottom: calc(50% + clamp(24px, 7cqh, 64px));
+  gap: clamp(6px, 1.4cqh, 14px);
+}
+
+.low {
+  top: calc(50% + clamp(12px, 4cqh, 40px));
+  gap: clamp(12px, 3cqh, 28px);
+  color: v.$brand-on;
+}
+
+.party--full {
+  .top {
+    bottom: calc(50% - 10px);
+    color: v.$brand-on;
+  }
+
+  .low {
+    top: calc(50% + clamp(20px, 5cqh, 44px));
+  }
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(76px, 19cqh, 170px);
+  aspect-ratio: 1;
+  font-size: clamp(20px, 5cqh, 42px);
+  font-weight: 800;
+  animation: pop 0.5s 0.1s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  circle {
+    fill: none;
+    stroke: var(--app-card);
+    stroke-width: 9;
+  }
+
+  .ring__fill {
+    stroke: var(--app-accent);
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 - var(--to));
+    stroke-linecap: round;
+    animation: ring 1.5s 0.2s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+  }
+
+  .ring__tick {
+    inset: 26%;
+    width: 48%;
+    height: 48%;
+    fill: none;
+    stroke: v.$brand-on;
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: none;
+
+    path {
+      stroke-dasharray: 100;
+      animation: tick 0.45s 1.2s ease-out both;
+    }
+  }
+}
+
+.party--full .ring {
+  circle {
+    stroke: color-mix(in srgb, #{v.$brand-on} 25%, transparent);
+  }
+
+  .ring__fill {
+    stroke: v.$brand-gold;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(24px, 5.2cqh, 46px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  animation: up 0.5s 0.7s both;
+}
+
+.name,
+.sum {
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(15px, 2.3cqh, 20px);
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font-weight: 600;
+  animation: up 0.5s 0.8s both;
+}
+
+.sum {
+  animation: up 0.5s 0.95s both;
+
+  b {
+    @include m.amount;
+    font-size: 1.35em;
+    font-weight: 800;
+  }
+
+  small {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.9em;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+
+  button {
+    min-height: 48px;
+    padding: 0 26px;
+    border: 0;
+    border-radius: v.$radius-pill;
+    background: v.$brand-on;
+    color: $deep;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid v.$brand-gold;
+      outline-offset: 2px;
+    }
+  }
+
+  .buttons__quiet {
+    background: color-mix(in srgb, #{v.$brand-on} 14%, transparent);
+    color: v.$brand-on;
+  }
+}
+
+.bit {
+  position: absolute;
+  top: -6%;
+  background: v.$brand-gold;
+  animation: fall var(--time) var(--wait) cubic-bezier(0.3, 0.3, 0.6, 1) both;
+}
+
+.bit--1 {
+  background: v.$brand-on;
+}
+
+.bit--2 {
+  background: color-mix(in srgb, #{v.$brand-from} 45%, white);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .party,
+  .party * {
+    animation: none !important;
+  }
+
+  .bit {
+    transform: translateY(var(--y)) rotate(var(--turn));
+  }
+}
+
+@keyframes party-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sea-rise {
+  from {
+    transform: translateY(108%);
+  }
+}
+
+@keyframes wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes ring {
+  from {
+    stroke-dashoffset: calc(107 - var(--to));
+  }
+}
+
+@keyframes tick {
+  from {
+    stroke-dashoffset: 100;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@keyframes fall {
+  to {
+    transform: translateY(115cqh) rotate(var(--end));
+  }
+}

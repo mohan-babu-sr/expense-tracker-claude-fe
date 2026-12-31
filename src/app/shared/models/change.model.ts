@@ -4,7 +4,7 @@ export interface Change {
   /** ISO time. */
   at: string;
   area: ChangeArea;
-  action: 'set' | 'added' | 'changed' | 'removed' | 'deleted' | 'restored' | 'paid' | 'unpaid' | 'done' | 'reopened';
+  action: 'set' | 'added' | 'changed' | 'removed' | 'deleted' | 'restored' | 'paid' | 'unpaid' | 'done' | 'reopened' | 'finished';
   /** "Asha" / "You". */
   who: string;
   /** "deleted a withdrawal". */

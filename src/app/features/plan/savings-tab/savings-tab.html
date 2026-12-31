@@ -53,8 +53,8 @@
         }
       </section>
 
-      <!-- R37: the group's one goal — beside Overall on laptop (have vs aiming for), below it on phones -->
-      <app-goal-card [goal]="s.goal" [overall]="s.overall" (edit)="editGoal()" (remove)="removeGoal()" />
+      <!-- R37, R127: beside Overall on laptop (have vs aiming for), below it on phones -->
+      <app-goals-card [savings]="s" (add)="openGoal(null)" (edit)="openGoal($event)" (use)="useGoal($event)" (share)="shareOut()" (finished)="openFinished()" />
 
       <!-- R20 AC4 -->
       <section class="card" aria-labelledby="extra-title">
@@ -105,7 +105,11 @@
                 <span class="row__icon row__icon--out" aria-hidden="true"><mat-icon>south_west</mat-icon></span>
                 <div class="row__text">
                   <span class="row__name">{{ w.reason }}</span>
-                  <span class="row__meta">{{ w.date | date: 'd MMM y' }} · by {{ w.recordedBy.name }}</span>
+                  <span class="row__meta">{{ w.date | date: 'd MMM y' }}
+                    @if (goalOf(w); as from) {
+                      · from {{ from }}
+                    }
+                    · by {{ w.recordedBy.name }}</span>
                 </div>
                 <span class="row__amount row__amount--out">−{{ w.amount | inrCurrency }}</span>
                 <button mat-icon-button type="button" (click)="remove(w)" [attr.aria-label]="'Delete withdrawal ' + w.reason" matTooltip="Delete">

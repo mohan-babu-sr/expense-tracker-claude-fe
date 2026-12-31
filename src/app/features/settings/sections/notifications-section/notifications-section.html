@@ -23,8 +23,8 @@
   <h2 class="group__label">What you get, on all your devices</h2>
   <ul class="group-list">
     <li app-settings-row icon="savings" label="Budget warnings" hint="At 80% and when a budget or your limit is passed" [switchOn]="prefs().budget" [disabled]="savingPrefs()" (switched)="setBudget($event)"></li>
-    <li app-settings-row icon="calendar_month" label="Month recap" hint="On the 1st: spent, saved and top category" [switchOn]="prefs().recap" [disabled]="savingPrefs()" (switched)="setRecap($event)"></li>
-    <li app-settings-row icon="event_upcoming" label="Payment reminders" hint="You choose these on each payment, in Upcoming and in Plan › Regular" link="/upcoming"></li>
+    <li app-settings-row icon="calendar_month" label="Month recap" hint="On the 1st: spent, saved, top category and money not in a goal" [switchOn]="prefs().recap" [disabled]="savingPrefs()" (switched)="setRecap($event)"></li>
+    <li app-settings-row icon="event_upcoming" label="Payment reminders" hint="Chosen on each payment, in Upcoming and Plan › Regular; always for automatic ones" link="/upcoming"></li>
   </ul>
 </div>
 

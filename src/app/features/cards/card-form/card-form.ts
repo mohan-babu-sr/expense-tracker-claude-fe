@@ -1,6 +1,7 @@
-import { Component, ElementRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, TemplateRef, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, Validators } from '@angular/forms';
+import { MatBottomSheet } from '@angular/material/bottom-sheet';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Observable, catchError, debounceTime, distinctUntilChanged, filter, map, of, switchMap } from 'rxjs';
@@ -14,7 +15,8 @@ import { AMOUNT_WORDS, formPopup, popupData } from '../../../shared/components/f
 import { REMIND_TILES } from '../../../shared/components/form/form-tiles';
 import { FormWindow } from '../../../shared/components/form/form-window';
 import { REMIND_OPTIONS } from '../../../shared/constants';
-import { CardColour, CardDates, CardDetails, CardFields, CardInput, RemindDays, SameBill } from '../../../shared/models';
+import { CardDates, CardDetails, CardFields, CardInput, RemindDays, SameBill } from '../../../shared/models';
+import { READY_COLOURS, hexOf, inkOn } from '../../../shared/utils/card-colours';
 import { cardDays, cardDaysShort, payByText, shortDate } from '../../../shared/utils/card-text';
 import { ordinal } from '../../../shared/utils/date.utils';
 import { amountOf, amountOptional, isZero } from '../../../shared/utils/expense-validators';
@@ -22,14 +24,6 @@ import { saveOnce } from '../../../shared/utils/save-once';
 
 /** The saved card, or 'remove' = the person pressed Remove (the page asks). */
 export type CardFormResult = CardDetails | 'remove';
-
-const COLOURS: { id: CardColour; name: string }[] = [
-  { id: 'blue', name: 'Blue' },
-  { id: 'brown', name: 'Brown' },
-  { id: 'green', name: 'Green' },
-  { id: 'plum', name: 'Plum' },
-  { id: 'black', name: 'Black' },
-];
 
 /** Add / edit a card (v26.0, R122 AC1, AC13, AC22, design §81.6). Only the last 4 digits: there is no field for more. */
 @Component({
@@ -46,15 +40,19 @@ export class CardForm {
   private readonly router = inject(Router);
   private readonly once = saveOnce();
   protected readonly popup = formPopup<CardFormResult>();
-  protected readonly phone = inject(LayoutService).isPhone;
+  private readonly sheets = inject(MatBottomSheet);
+  private readonly layout = inject(LayoutService);
+  protected readonly phone = this.layout.isPhone;
   protected readonly card = popupData<{ card?: CardFields }>().card;
-  protected readonly colours = COLOURS;
+  protected readonly colours = READY_COLOURS;
+  protected readonly hexOf = hexOf;
+  protected readonly inkOn = inkOn;
   protected readonly remindTiles = REMIND_TILES;
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     name: [this.card?.name ?? '', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(30)]],
     last4: [this.card?.last4 ?? '', [Validators.required, Validators.pattern(/^\d{4}$/)]],
-    colour: [this.card?.colour ?? ('blue' as CardColour)],
+    shade: [this.card ? (this.card.shade ?? this.card.colour) : 'blue'],
     billDay: [this.card?.billDay ?? 0, Validators.min(1)],
     payDay: [this.card?.payDay ?? 0, Validators.min(1)],
     remindDays: [this.card?.remindDays ?? (3 as RemindDays)],
@@ -65,7 +63,7 @@ export class CardForm {
 
   protected readonly line = computed(() => {
     const { billDay, payDay } = this.value();
-    return billDay && payDay ? (this.phone() ? cardDaysShort : cardDays)(billDay, payDay) : '';
+    return billDay && payDay ? (this.layout.navMode() === 'side' ? cardDays : cardDaysShort)(billDay, payDay) : '';
   });
   protected readonly billDay = computed(() => (this.value().billDay ? `${ordinal(this.value().billDay)} of the month` : ''));
   protected readonly payDay = computed(() => {
@@ -73,6 +71,26 @@ export class CardForm {
     return !payDay ? '' : billDay ? payByText(billDay, payDay) : ordinal(payDay);
   });
   protected readonly remind = computed(() => REMIND_OPTIONS.find((r) => r.value === this.value().remindDays)!.label);
+
+  // ---- Colour (v26.2, R128, design §83.7) ----------------------------------------------------------------------
+  /** `#rrggbb` when it isn't one of the ready ones. */
+  protected readonly own = computed(() => (this.value().shade.startsWith('#') ? this.value().shade : ''));
+  /** The picker in place (tablet, laptop); on the phone it is a sheet of its own. */
+  protected readonly picking = signal(false);
+
+  protected choose(id: string): void {
+    this.set('shade', id);
+    this.picking.set(false);
+  }
+
+  protected openOwn(sheet: TemplateRef<unknown>): void {
+    if (this.phone()) this.sheets.open(sheet, { ariaLabel: 'Your own colour', autoFocus: 'dialog' });
+    else this.picking.update((open) => !open);
+  }
+
+  protected closeOwn(): void {
+    this.sheets.dismiss();
+  }
 
   // ---- Another bill day or pay-by day (AC13) ------------------------------------------------------------------
   /** What the next bill becomes; the server works it out with the same function it saves by. */
@@ -167,7 +185,7 @@ export class CardForm {
   }
 
   // ---- Fields -------------------------------------------------------------------------------------------------
-  protected set<K extends 'billDay' | 'payDay' | 'remindDays' | 'colour'>(field: K, value: number | CardColour): void {
+  protected set<K extends 'billDay' | 'payDay' | 'remindDays' | 'shade'>(field: K, value: number | string): void {
     this.form.controls[field].setValue(value as never);
     this.form.controls[field].markAsDirty();
   }

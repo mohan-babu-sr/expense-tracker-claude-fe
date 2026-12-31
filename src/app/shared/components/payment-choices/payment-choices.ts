@@ -42,7 +42,7 @@ export class PaymentChoices {
     const list = withOwn(this.cards(), this.own());
     return !list.length || this.method() !== 'Card'
       ? []
-      : list.map((c) => ({ id: c.id, colour: c.colour, title: cardLine(c), line: c.closesOn || c.owner ? billOf(c, this.date(), this.mine()) : 'Can’t be chosen any more' }));
+      : list.map((c) => ({ id: c.id, colour: c.shade ?? c.colour, title: cardLine(c), line: c.closesOn || c.owner ? billOf(c, this.date(), this.mine()) : 'Can’t be chosen any more' }));
   });
 
   protected choose(id: string): void {

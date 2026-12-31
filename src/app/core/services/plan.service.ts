@@ -3,11 +3,13 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
 import {
   ExtraIncomeInput,
+  GoalAmount,
   PlanMonth,
   RegularEntry,
   RegularItem,
   RegularItemInput,
   Savings,
+  SavingsGoalChange,
   SavingsGoalInput,
   WithdrawalInput,
 } from '../../shared/models';
@@ -123,13 +125,31 @@ export class PlanService {
     return this.http.delete<void>(`${this.savingsUrl}/extra-income/${id}`);
   }
 
-  /** R37: set or change the group's one goal (upsert); returns the updated savings. 400s carry field errors. */
-  setGoal(input: SavingsGoalInput, context?: HttpContext): Observable<Savings> {
-    return this.http.put<Savings>(`${this.savingsUrl}/goal`, input, { context });
+  // ---- Savings goals (R37; several since v26.2, R127, design §83.5). Each answer is the updated savings. ----
+  addGoal(input: SavingsGoalInput, requestId: string, context?: HttpContext): Observable<Savings> {
+    return this.http.post<Savings>(`${this.savingsUrl}/goals`, input, { context, headers: onceHeaders(requestId) });
   }
 
-  deleteGoal(): Observable<void> {
-    return this.http.delete<void>(`${this.savingsUrl}/goal`);
+  updateGoal(id: string, input: SavingsGoalChange, context?: HttpContext): Observable<Savings> {
+    return this.http.put<Savings>(`${this.savingsUrl}/goals/${id}`, input, { context });
+  }
+
+  /** `share`: money shared out, remembered for "As last time". */
+  setGoalAmounts(goals: GoalAmount[], share: boolean, context?: HttpContext): Observable<Savings> {
+    return this.http.put<Savings>(`${this.savingsUrl}/goals/amounts`, { goals, share }, { context });
+  }
+
+  reopenGoal(id: string): Observable<Savings> {
+    return this.http.post<Savings>(`${this.savingsUrl}/goals/${id}/reopen`, {});
+  }
+
+  deleteGoal(id: string): Observable<void> {
+    return this.http.delete<void>(`${this.savingsUrl}/goals/${id}`);
+  }
+
+  /** I have seen the animation. Nothing to say when it fails: it plays once more another day. */
+  cheered(id: string): Observable<void> {
+    return this.http.post<void>(`${this.savingsUrl}/goals/${id}/cheered`, {}, { context: quietContext() });
   }
 
   private remember(plan: PlanMonth): void {

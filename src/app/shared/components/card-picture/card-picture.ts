@@ -1,5 +1,5 @@
 import { Component, booleanAttribute, computed, input } from '@angular/core';
-import { CardColour } from '../../models';
+import { edgeOf, hexOf, inkOn } from '../../utils/card-colours';
 
 /**
  * A card as a picture (v26.0, design §81.6). Small: in a row, only its colour. `large`: with name, last 4 digits and a line below.
@@ -8,7 +8,7 @@ import { CardColour } from '../../models';
 @Component({
   selector: 'app-card-picture',
   standalone: false,
-  template: `<span class="card" [class]="'card card--' + (colour() ?? 'shared')" [class.card--large]="large()">
+  template: `<span class="card" [class]="edge() ? 'card card--' + edge() : 'card'" [class.card--large]="large()" [style.--card]="hex()" [style.--card-ink]="ink()">
     <span class="card__chip"></span>
     @if (large()) {
       <span class="card__name">{{ name() || 'New card' }}</span>
@@ -22,10 +22,14 @@ import { CardColour } from '../../models';
   host: { 'aria-hidden': 'true' },
 })
 export class CardPicture {
-  readonly colour = input<CardColour | 'another' | null>(null);
+  /** v26.2 (R128): a ready colour, `#rrggbb`, "another", or null. */
+  readonly colour = input<string | null>(null);
   readonly large = input(false, { transform: booleanAttribute });
   readonly name = input('');
   readonly last4 = input('');
   readonly line = input('');
+  protected readonly hex = computed(() => hexOf(this.colour() ?? 'shared'));
+  protected readonly ink = computed(() => inkOn(this.hex()));
+  protected readonly edge = computed(() => edgeOf(this.hex()));
   protected readonly digits = computed(() => this.last4().padEnd(4, '•'));
 }

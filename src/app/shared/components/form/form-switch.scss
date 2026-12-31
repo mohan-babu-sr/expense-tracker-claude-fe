@@ -1,0 +1,30 @@
+@use 'variables' as v;
+@use 'row' as row;
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 6px;
+}
+
+.switch__icon {
+  @include row.icon;
+}
+
+.switch__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.switch__name {
+  display: block;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+}
+
+.switch__hint {
+  display: block;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}

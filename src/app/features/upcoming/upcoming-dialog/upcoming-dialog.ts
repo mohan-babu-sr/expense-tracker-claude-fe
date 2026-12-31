@@ -1,20 +1,26 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, Validators } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { AbstractControl, FormBuilder, FormControl, Validators } from '@angular/forms';
+import { Observable, catchError, debounceTime, distinctUntilChanged, filter, map, of, switchMap } from 'rxjs';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
+import { AuthService } from '../../../core/services/auth.service';
+import { CardService } from '../../../core/services/card.service';
 import { CategoryService } from '../../../core/services/category.service';
+import { ExpenseService } from '../../../core/services/expense.service';
+import { GroupService } from '../../../core/services/group.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
 import { AMOUNT_WORDS, formPopup, popupData } from '../../../shared/components/form/form-popup';
 import { REMIND_TILES } from '../../../shared/components/form/form-tiles';
 import { FormWindow } from '../../../shared/components/form/form-window';
-import { REMIND_OPTIONS, REPEAT_LABELS, REPEAT_OPTIONS } from '../../../shared/constants';
-import { RemindDays, Repeat, Upcoming, UpcomingInput } from '../../../shared/models';
+import { PAYMENT_METHOD_MAP, REMIND_OPTIONS, REPEAT_LABELS, REPEAT_OPTIONS } from '../../../shared/constants';
+import { PaymentMethod, RemindDays, Repeat, Upcoming, UpcomingInput } from '../../../shared/models';
 import { rupees } from '../../../shared/utils/amount-text';
-import { dayLabel } from '../../../shared/utils/date.utils';
+import { cardDigits, cardName } from '../../../shared/utils/card-text';
+import { dayLabel, todayIso } from '../../../shared/utils/date.utils';
 import { amountOf, amountSum } from '../../../shared/utils/expense-validators';
+import { Paid, withOwn } from '../../../shared/utils/payment-key';
 import { saveOnce } from '../../../shared/utils/save-once';
 
 export interface UpcomingDialogData {
@@ -46,6 +52,8 @@ export class UpcomingDialog {
   protected readonly phone = inject(LayoutService).isPhone;
 
   protected readonly isEdit = !!this.item;
+  private readonly me = inject(AuthService).userMe()?.user;
+  protected readonly today = todayIso();
   protected readonly remindTiles = REMIND_TILES;
   protected readonly repeatTiles = REPEAT_OPTIONS.map((r) => ({ ...r, id: r.value }));
 
@@ -57,8 +65,48 @@ export class UpcomingDialog {
     repeat: [this.item?.repeat ?? ('none' as Repeat), Validators.required],
     remindDays: [this.item?.remindDays ?? (3 as RemindDays), Validators.required], // R87 AC6
     note: [this.item?.note ?? '', Validators.maxLength(200)],
+    // v26.2 (R126 AC1): added to Expenses by itself; by whom, and how it is paid.
+    auto: new FormControl(!!this.item?.auto, { nonNullable: true }),
+    userId: [this.item?.auto?.userId ?? this.me?.id ?? ''],
+    method: [this.item?.auto?.method ?? (null as PaymentMethod | null), (c: AbstractControl) => (this.asksPayment() && !c.value ? { required: true } : null)],
+    cardId: [this.item?.auto?.card?.id ?? (null as string | null)],
   });
-  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  /** AC4: the same bill in Plan › Regular: nothing to pay here. */
+  protected readonly regular = toSignal(
+    this.form.valueChanges.pipe(
+      map(() => JSON.stringify([this.form.value.auto, this.form.value.title?.trim(), this.form.value.dueDate])),
+      distinctUntilChanged(),
+      debounceTime(350),
+      switchMap(() => {
+        const { auto, title, dueDate } = this.form.value;
+        return auto && title?.trim() && dueDate ? this.upcoming.inRegular(title.trim(), dueDate).pipe(catchError(() => of(null))) : of(null);
+      }),
+      map((found) => found?.name ?? null),
+    ),
+    { initialValue: this.item?.regular?.name ?? null },
+  );
+
+  private readonly members = inject(GroupService).members;
+  private readonly people = computed(() => {
+    const list = this.members().map(({ id, name }) => ({ id, name }));
+    const own = this.item?.auto;
+    return own && !list.some((u) => u.id === own.userId) ? [...list, { id: own.userId, name: own.userName }] : list;
+  });
+  protected readonly payer = computed(() => this.people().find((u) => u.id === this.value().userId));
+  protected readonly payerName = computed(() => (this.value().userId === this.me?.id ? 'You' : (this.payer()?.name ?? '')));
+  protected readonly payerTiles = computed(() => this.people().map((u) => ({ id: u.id, label: u.id === this.me?.id ? 'You' : u.name, userId: u.id, userName: u.name })));
+
+  private readonly cardService = inject(CardService);
+  private readonly cards = this.cardService.choices;
+  protected readonly ownCard = this.item?.auto?.card;
+  /** The one of my latest expense: chosen when Card is tapped. */
+  protected readonly lastCard = signal<string | null>(null);
+  protected readonly payment = computed(() => (this.value().method ? PAYMENT_METHOD_MAP[this.value().method!] : null));
+  private readonly card = computed(() => (this.value().method === 'Card' && withOwn(this.cards(), this.ownCard).find((c) => c.id === this.value().cardId)) || null);
+  protected readonly paymentText = computed(() => (this.card() ? cardName(this.card()!) : (this.payment()?.label ?? '')));
+  protected readonly cardTail = computed(() => (this.card() ? cardDigits(this.card()!) : ''));
+
   private readonly categories = toSignal(inject(CategoryService).getChoices(), { initialValue: [] });
 
   protected readonly category = computed(() => this.categories().find((c) => c.id === this.value().categoryId));
@@ -69,6 +117,33 @@ export class UpcomingDialog {
     const amount = amountOf(this.value().amount);
     return this.isEdit || amount === null ? 'Save' : `Save ${rupees(amount)}`;
   });
+
+  constructor() {
+    this.cardService.loadChoices();
+    const { auto, method, cardId } = this.form.controls;
+    // Switched on: the way I paid last, as in Add expense.
+    const expenses = inject(ExpenseService);
+    auto.valueChanges
+      .pipe(
+        filter((on) => on && !method.value),
+        switchMap(() => expenses.hints().pipe(catchError(() => of(null)))),
+        takeUntilDestroyed(),
+      )
+      .subscribe((h) => {
+        if (!h?.paymentMethod || method.value) return;
+        this.lastCard.set(h.cardId ?? null);
+        cardId.setValue(h.paymentMethod === 'Card' ? (h.cardId ?? null) : null);
+        method.setValue(h.paymentMethod);
+      });
+  }
+
+  private asksPayment(): boolean {
+    return !!this.form?.value.auto && !this.regular();
+  }
+
+  protected pay({ paymentMethod, cardId }: Paid): void {
+    this.form.patchValue({ method: paymentMethod, cardId });
+  }
 
   static open(forms: FormWindow, data: UpcomingDialogData = {}): Observable<UpcomingDialogResult | undefined> {
     return forms.open<UpcomingDialog, UpcomingDialogData, UpcomingDialogResult>(UpcomingDialog, {
@@ -88,6 +163,10 @@ export class UpcomingDialog {
       repeat: {},
       remindDays: {},
       note: { else: 'At most 200 characters' },
+      auto: {},
+      userId: {},
+      method: { required: 'Choose one' },
+      cardId: {},
     };
     return this.popup.error(this.form.controls[field], words[field]);
   }
@@ -101,6 +180,7 @@ export class UpcomingDialog {
   }
 
   protected save(): void {
+    this.form.controls.method.updateValueAndValidity(); // depends on the switch and on Regular
     if (!this.popup.check(this.form)) return;
     const v = this.form.getRawValue();
     const input: UpcomingInput = {
@@ -111,6 +191,7 @@ export class UpcomingDialog {
       repeat: v.repeat!,
       remindDays: v.remindDays!,
       note: v.note?.trim() || null,
+      auto: v.auto ? { userId: v.userId!, method: v.method, cardId: v.method === 'Card' ? v.cardId : null } : null,
     };
     const request = this.item
       ? this.upcoming.update(this.item.id, input, skipErrorSnackbar())

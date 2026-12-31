@@ -143,6 +143,26 @@ export const QUESTIONS: LegalText = {
       ],
     },
     {
+      id: 'automatic',
+      title: 'Can a payment be added by itself?',
+      summary: 'Yes. Open it in Upcoming and turn on Automatic. On the due date it is added to Expenses in the morning, and your group gets a message.',
+      full: [
+        'Choose who pays and how. The app only writes it down; it never moves money.',
+        'Wrong this time? Tap the message, then Undo: possible until the end of the next day, for anyone in the group. Later the payer can still change or delete the expense.',
+        'A bill that is in Plan › Regular too is only ticked there, so it never counts twice. A regular payment with a due day has the same switch.',
+        'It waits, and tells you, when the payer’s salary for the month is missing or a similar expense is there already.',
+      ],
+    },
+    {
+      id: 'goals',
+      title: 'How do several savings goals work?',
+      summary: 'Plan › Savings › Add goal. You decide how much of your savings belongs to each goal; the rest is “not in a goal yet”.',
+      full: [
+        'After a month ends, tap Share it out. Everyone in the group sees and can change the goals.',
+        'A withdrawal can come from a goal. When you use a reached goal, it moves to Finished goals.',
+      ],
+    },
+    {
       id: 'hidden-amounts',
       title: 'Why do amounts show as ₹ ••••?',
       summary: 'The eye button hides every amount when someone can see your screen. Tap it again to show them.',

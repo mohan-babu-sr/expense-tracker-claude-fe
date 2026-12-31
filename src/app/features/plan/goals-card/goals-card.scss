@@ -1,0 +1,220 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../plan' as plan;
+
+@include plan.cards;
+
+:host {
+  display: block;
+  align-self: stretch; // as high as Overall savings beside it on a laptop
+  min-width: 0;
+}
+
+.goals {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+}
+
+.goals .card__title {
+  align-items: center;
+  min-height: 32px;
+  margin-bottom: v.$space-1;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-height: v.$touch-target;
+  margin-block: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--app-accent);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    border-radius: v.$radius-xs;
+    outline: 2px solid var(--app-accent);
+  }
+
+  mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+}
+
+.link--foot {
+  align-self: flex-start;
+  margin: auto 0 -8px;
+  padding-top: 6px;
+  color: var(--app-muted);
+}
+
+.hint {
+  margin: 0 0 v.$space-2;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.pot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-3;
+  min-height: 48px;
+  margin: v.$space-1 0 v.$space-2;
+  padding: 6px v.$space-2 6px 14px;
+  border-radius: 18px;
+  background: v.$surface-muted;
+  font: var(--mat-sys-body-medium);
+
+  b {
+    @include m.amount;
+  }
+
+  button {
+    flex: none;
+  }
+}
+
+.pot--over {
+  background: var(--app-warn-soft);
+
+  b {
+    color: var(--app-warn);
+  }
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+}
+
+.goal__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+  min-height: 72px;
+  padding: v.$space-2 0;
+  border: 0;
+  border-radius: v.$radius-sm;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+  }
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  font-size: 0.8125rem;
+  font-weight: 800;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    transform: rotate(-90deg);
+  }
+
+  mat-icon {
+    color: var(--app-accent);
+  }
+}
+
+.ring__track,
+.ring__fill {
+  fill: none;
+  stroke-width: 5;
+}
+
+.ring__track {
+  stroke: v.$surface-muted;
+}
+
+.ring__fill {
+  @include m.motion(stroke-dashoffset);
+  stroke: var(--app-accent);
+  stroke-dasharray: 100;
+  stroke-linecap: round;
+}
+
+.goal__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.goal__name {
+  @include m.truncate;
+  font: var(--mat-sys-title-small);
+  font-weight: 700;
+}
+
+.goal__sum,
+.goal__line {
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.goal__sum b {
+  @include m.amount;
+  color: var(--app-ink);
+}
+
+.goal__use {
+  flex: none;
+}
+
+.goal__go {
+  flex: none;
+  margin-right: -4px;
+  color: var(--app-muted);
+}
+
+.empty {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: start;
+  gap: v.$space-3;
+
+  p {
+    margin: 0;
+    color: var(--app-muted);
+  }
+}
+
+.empty__icon {
+  @include m.icon-avatar(44px, 22px);
+  background: var(--mat-sys-primary-container);
+  color: var(--mat-sys-on-primary-container);
+}

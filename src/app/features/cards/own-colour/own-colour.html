@@ -1,0 +1,19 @@
+<div
+  #field
+  class="field"
+  tabindex="0"
+  role="slider"
+  aria-label="Strength and brightness"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="percent(light())"
+  [attr.aria-valuetext]="'Strength ' + percent(strength()) + ' %, brightness ' + percent(light()) + ' %'"
+  [style.--hue]="'hsl(' + hue() + ' 100% 50%)'"
+  (pointerdown)="press($event)"
+  (pointermove)="point($event)"
+  (keydown)="key($event)"
+>
+  <span class="field__dot" [style.left.%]="strength() * 100" [style.top.%]="100 - light() * 100" [style.background]="hex()"></span>
+</div>
+<input class="hue" type="range" min="0" max="359" aria-label="Colour" [value]="hue()" (input)="setHue($event)" />
+<p class="note">The writing turns white or dark by itself.</p>

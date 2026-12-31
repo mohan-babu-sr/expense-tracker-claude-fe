@@ -8,7 +8,7 @@
     @for (c of l; track c.id) {
       <li>
         <a class="removed__row" [routerLink]="['/cards', c.id]">
-          <app-card-picture class="removed__card" [colour]="c.colour" />
+          <app-card-picture class="removed__card" [colour]="c.shade ?? c.colour" />
           <span class="removed__text">
             <b>{{ c.name }}</b>
             <span>•••• {{ c.last4 }} · Removed on {{ c.removedOn | date: 'd MMM y' }}</span>

@@ -1,0 +1,78 @@
+<section class="card goals" aria-labelledby="goals-title">
+  <div class="card__title">
+    <h2 class="card__heading" id="goals-title">Savings goals</h2>
+    @if (goals().length) {
+      <button type="button" class="link" (click)="add.emit()"><mat-icon aria-hidden="true">add</mat-icon>Add goal</button>
+    }
+  </div>
+  @if (goals().length) {
+    @if (pot() > 0) {
+      <div class="pot">
+        <span><b>{{ pot() | inrCurrency }}</b> not in a goal yet</span>
+        @if (canShare()) {
+          <button matButton="tonal" type="button" (click)="share.emit()">Share it out</button>
+        }
+      </div>
+    } @else if (pot() < 0) {
+      <div class="pot pot--over">
+        <span><b>{{ -pot() | inrCurrency }}</b> more in the goals than you have saved</span>
+        <button matButton="tonal" type="button" (click)="share.emit()">Correct it</button>
+      </div>
+    } @else {
+      <p class="hint">{{ savings().overall > 0 ? 'All your savings are in a goal.' : 'Nothing is saved yet to put into a goal.' }}</p>
+    }
+    <ul class="list">
+      @for (g of goals(); track g.goal.id) {
+        <li class="goal">
+          <button type="button" class="goal__main" (click)="edit.emit(g.goal)">
+            <span class="ring" aria-hidden="true">
+              <svg viewBox="0 0 48 48">
+                <circle class="ring__track" cx="24" cy="24" r="20" />
+                @if (g.pct) {
+                  <circle class="ring__fill" cx="24" cy="24" r="20" pathLength="100" [style.stroke-dashoffset]="100 - g.pct" />
+                }
+              </svg>
+              @if (g.reached) {
+                <mat-icon>check</mat-icon>
+              } @else {
+                <span>{{ g.pct }}%</span>
+              }
+            </span>
+            <span class="goal__text">
+              <span class="cdk-visually-hidden">Edit the goal</span>
+              <span class="goal__name">{{ g.goal.name }}</span>
+              <span class="goal__sum">
+                @if (g.reached) {
+                  <b>{{ g.goal.target | inrCurrency }}</b> · Goal reached
+                } @else {
+                  <b>{{ g.goal.saved | inrCurrency }}</b> of {{ g.goal.target | inrCurrency }}<span class="cdk-visually-hidden">, {{ g.pct }}%</span>
+                }
+              </span>
+              @if (g.line) {
+                <span class="goal__line">{{ g.line }}</span>
+              }
+            </span>
+            @if (!g.reached) {
+              <mat-icon class="goal__go" aria-hidden="true">chevron_right</mat-icon>
+            }
+          </button>
+          @if (g.reached) {
+            <button matButton="tonal" type="button" class="goal__use" (click)="use.emit(g.goal)">Use it<span class="cdk-visually-hidden">: {{ g.goal.name }}</span></button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="empty">
+      <span class="empty__icon" aria-hidden="true"><mat-icon>flag</mat-icon></span>
+      <p>Saving for something? Add a goal, such as a trip, a car or emergency money, and see how close you are.</p>
+      <button mat-flat-button type="button" (click)="add.emit()">
+        <mat-icon>add</mat-icon>
+        Add goal
+      </button>
+    </div>
+  }
+  @if (savings().finished.length; as n) {
+    <button type="button" class="link link--foot" (click)="finished.emit()">Finished goals ({{ n }})<mat-icon aria-hidden="true">chevron_right</mat-icon></button>
+  }
+</section>

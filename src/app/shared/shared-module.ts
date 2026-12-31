@@ -60,6 +60,7 @@ import { AmountPad } from './components/amount-pad/amount-pad';
 import { ChoiceTiles } from './components/choice-tiles/choice-tiles';
 import { DatePanel } from './components/date-panel/date-panel';
 import { FormRow } from './components/form/form-row';
+import { FormSwitch } from './components/form/form-switch';
 import { FormTextRow } from './components/form/form-text-row';
 import { FormAmount } from './components/form/form-amount';
 import { FormPage } from './components/form/form-page';
@@ -205,6 +206,7 @@ const DECLARATIONS = [
   DatePanel,
   FormRow, // v24.0 (R119): the parts of every form
   FormTextRow,
+  FormSwitch, // v26.2
   FormAmount,
   FormPage,
   FormSheet,

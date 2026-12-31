@@ -47,6 +47,10 @@
     </app-form-row>
   }
 
+  @if (dueDay()) {
+    <app-form-switch label="Automatic" icon="event_available" hint="Ticked as paid on the due day" [control]="form.controls.auto" />
+  }
+
   <ng-template #extras>
     <div class="extras">
       <div class="extras__chips">

@@ -23,4 +23,4 @@ export function billOf(card: CardChoice, date: string, mine = true): string {
 
 /** The cards to choose from, and the expense's own one when it can't be chosen any more (removed, not shared now). */
 export const withOwn = (choices: readonly CardChoice[], own?: CardOnExpense | null): CardChoice[] =>
-  !own || choices.some((c) => c.id === own.id) ? [...choices] : [...choices, { id: own.id, name: own.name, owner: own.owner, last4: own.last4, colour: own.colour, closesOn: null, openFrom: null }];
+  !own || choices.some((c) => c.id === own.id) ? [...choices] : [...choices, { id: own.id, name: own.name, owner: own.owner, last4: own.last4, colour: own.colour, shade: own.shade, closesOn: null, openFrom: null }];

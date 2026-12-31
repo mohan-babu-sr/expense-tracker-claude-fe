@@ -32,6 +32,9 @@ export interface RegularEntry {
   dueDate?: string | null;
   paidAt: string | null;
   paidBy: NamedUser | null;
+  /** v26.2 (R126 AC12): will be ticked by itself on the due day; was ticked by itself. */
+  auto?: boolean;
+  byItself?: boolean;
 }
 
 /** The numbers of the formula (R19 AC1–AC2) — shared by GET /plan and the dashboard card. */
@@ -83,6 +86,8 @@ export interface RegularItem {
   dueDay?: number | null;
   /** Days before the due day; 0 = Off. */
   remindDays?: RemindDays;
+  /** v26.2 (R126 AC12): ticked by itself on the due day. */
+  auto?: boolean;
   /** Next month it's due from the current month on; null = ended. */
   nextDue: string | null;
 }
@@ -96,6 +101,7 @@ export interface RegularItemInput {
   note: string | null;
   dueDay: number | null;
   remindDays: RemindDays;
+  auto: boolean;
 }
 
 /** One row of the savings history (R19 AC6). */
@@ -116,6 +122,8 @@ export interface Withdrawal {
   amount: number;
   date: string;
   reason: string;
+  /** v26.2 (R127): the goal it came from; null = money not in a goal. */
+  goalId: string | null;
   recordedBy: NamedUser;
 }
 
@@ -123,6 +131,9 @@ export interface WithdrawalInput {
   amount: number;
   date: string;
   reason: string;
+  goalId: string | null;
+  /** The goal is finished. */
+  finish: boolean;
 }
 
 /** R20 AC1 — must match the server's EXTRA_INCOME_SOURCES. */
@@ -138,21 +149,42 @@ export interface ExtraIncome {
   recordedBy: NamedUser;
 }
 
-/** The group's one savings goal (R37, design §19.6). */
+/** A savings goal of the group (R37; several since v26.2, R127, design §83.5). */
 export interface SavingsGoal {
+  id: string;
   name: string;
   target: number;
   /** `YYYY-MM`; null = no deadline. */
   targetMonth: string | null;
+  /** Money in this goal. */
+  saved: number;
+  /** What the last Share out added. */
+  lastAdd: number | null;
+  /** The animation I haven't seen yet. */
+  cheer: 'half' | 'full' | null;
+  finishedOn: string | null;
   updatedBy: { id: string; name: string } | null;
   updatedAt: string;
 }
 
-/** PUT /savings/goal body. */
+/** POST /savings/goals. */
 export interface SavingsGoalInput {
   name: string;
   target: number;
   targetMonth: string | null;
+  saved?: number;
+}
+
+/** PUT /savings/goals/:id: `saved` only when it was changed; `from` = what was shown before. */
+export interface SavingsGoalChange extends SavingsGoalInput {
+  from?: number;
+}
+
+/** PUT /savings/goals/amounts. */
+export interface GoalAmount {
+  id: string;
+  from: number;
+  to: number;
 }
 
 export interface ExtraIncomeInput {
@@ -177,6 +209,8 @@ export interface Savings {
   /** Newest first. */
   extraIncome: ExtraIncome[];
   withdrawals: Withdrawal[];
-  /** R37: null when the group has no goal. */
-  goal: SavingsGoal | null;
+  /** v26.2 (R127): open goals, oldest first; the finished ones; the money that isn't in a goal (below 0: more in them than saved). */
+  goals: SavingsGoal[];
+  finished: SavingsGoal[];
+  pot: number;
 }

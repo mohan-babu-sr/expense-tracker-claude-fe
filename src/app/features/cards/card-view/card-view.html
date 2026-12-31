@@ -1,15 +1,17 @@
-<!-- v26.0 (R122, design §81.6). The order follows the size: phone = to pay, bill, next, older; tablet = older bills second; laptop = two columns. -->
+<!-- v26.0 (R122, design §81.6). The order follows the size: phone = to pay, bill, next, older; tablet = older bills second; laptop = two columns, row by row. -->
 @switch (shape()) {
   @case ('wide') {
+    <!-- v26.2 (R128 AC4): boxes beside each other are equally high, so the rows follow what there is. -->
     <div class="view view--wide">
-      <div class="view__column">
-        <ng-container [ngTemplateOutlet]="hero" />
-        <ng-container [ngTemplateOutlet]="older" />
-      </div>
-      <div class="view__column">
+      <ng-container [ngTemplateOutlet]="hero" />
+      @if (bill()) {
         <ng-container [ngTemplateOutlet]="last" />
+        <ng-container [ngTemplateOutlet]="older" />
         <ng-container [ngTemplateOutlet]="next" />
-      </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="next" />
+        <ng-container [ngTemplateOutlet]="older" />
+      }
     </div>
   }
   @case ('tablet') {
@@ -36,7 +38,21 @@
     <section class="hero" aria-labelledby="card-left">
       <h2 class="hero__label" id="card-left">{{ t.label }}</h2>
       <p class="hero__value" data-testid="card-left">{{ card().left | inrCurrency }}</p>
-      <p class="hero__line">{{ t.line }}</p>
+      @if (idle(); as line) {
+        <p class="hero__line">{{ line }}</p>
+        <dl class="hero__dates">
+          <div>
+            <dt>Next bill closes</dt>
+            <dd>{{ date(card().next.closesOn) }}, {{ inDays(card().next.closesOn) }}</dd>
+          </div>
+          <div>
+            <dt>To pay by</dt>
+            <dd>{{ date(card().next.dueOn) }}</dd>
+          </div>
+        </dl>
+      } @else {
+        <p class="hero__line">{{ t.line }}</p>
+      }
       @if (t.chip; as chip) {
         <span class="track" aria-hidden="true"><span class="track__fill" [style.width.%]="t.pct"></span></span>
         <p class="hero__more">
@@ -103,7 +119,7 @@
       </div>
       <p class="box__hint">Closes on {{ date(n.closesOn) }}, to pay by {{ date(n.dueOn) }}</p>
       <ul class="spent">
-        @for (r of rows(); track trackRow(r)) {
+        @for (r of shownRows(); track trackRow(r)) {
           <li class="spent__row">
             <span class="spent__icon" aria-hidden="true" [style.--category-color]="r.category?.color ?? null"><mat-icon [fontIcon]="r.category?.icon ?? 'help_outline'" /></span>
             <span class="spent__text">
@@ -125,6 +141,9 @@
           <li class="spent__none">Nothing on it yet. Choose this card when you add an expense.</li>
         }
       </ul>
+      @if (rows().length > shownRows().length) {
+        <button type="button" class="box__link box__all" (click)="allRows.set(true)">Show all {{ rows().length }}</button>
+      }
     </section>
   }
 </ng-template>

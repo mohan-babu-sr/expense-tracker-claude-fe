@@ -5,12 +5,15 @@ import { NotificationService } from '../../../core/services/notification.service
 import { PlanService } from '../../../core/services/plan.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { sourceOption } from '../../../shared/constants';
-import { ExtraIncome, Savings, SavingsMonth, Withdrawal } from '../../../shared/models';
+import { ExtraIncome, Savings, SavingsGoal, SavingsMonth, Withdrawal } from '../../../shared/models';
 import { monthToDate } from '../../../shared/utils/date.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { ExtraIncomeDialog } from '../extra-income-dialog/extra-income-dialog';
 import { FormWindow } from '../../../shared/components/form/form-window';
+import { FinishedGoalsSheet } from '../finished-goals-sheet/finished-goals-sheet';
 import { GoalDialog } from '../goal-dialog/goal-dialog';
+import { GoalParty } from '../goal-party/goal-party';
+import { ShareOutSheet } from '../share-out-sheet/share-out-sheet';
 import { WithdrawalDialog } from '../withdrawal-dialog/withdrawal-dialog';
 import { SalaryPrivacyService } from '../../../shared/privacy/salary-privacy.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -43,6 +46,9 @@ export class SavingsTab {
   protected readonly savings = signal<Savings | null>(null);
   /** v13.3 (UX-PLAN-001): first load failed → error state with Try again. */
   protected readonly loadError = signal(false);
+  /** Celebrated here already: an answer on its way may still ask for it. */
+  private readonly cheered = new Set<string>();
+  private partyOpen = false;
   protected readonly monthDate = monthToDate;
   protected readonly sourceOption = sourceOption;
 
@@ -57,17 +63,17 @@ export class SavingsTab {
   protected load(): void {
     this.loadError.set(false);
     this.planService.getSavings().subscribe({
-      next: (s) => this.savings.set(s),
+      next: (s) => this.show(s),
       error: () => this.loadError.set(!this.savings()),
     });
   }
 
-  protected withdraw(): void {
+  protected withdraw(use?: SavingsGoal): void {
     const s = this.savings();
     if (!s) return;
-    WithdrawalDialog.open(this.forms, { overall: s.overall })
+    WithdrawalDialog.open(this.forms, { savings: s, use })
       .pipe(filter(Boolean))
-      .subscribe((updated) => this.savings.set(updated));
+      .subscribe((updated) => this.show(updated));
   }
 
   /** History bar (v5.1): share of the month's salary saved, 0–100. A short month shows a small red stub. */
@@ -77,31 +83,59 @@ export class SavingsTab {
     return Math.min(100, Math.round((m.actual / m.salaryTotal) * 100));
   }
 
-  /** R37: set (no goal yet) or edit the group's goal. */
-  protected editGoal(): void {
+  // ---- Savings goals (R37; several since v26.2, R127, design §83.6) ----
+  protected openGoal(goal: SavingsGoal | null): void {
     const s = this.savings();
     if (!s) return;
-    GoalDialog.open(this.forms, { goal: s.goal, overall: s.overall })
+    GoalDialog.open(this.forms, { goal, pot: s.pot })
       .pipe(filter(Boolean))
-      .subscribe((result) => (result === 'delete' ? this.removeGoal() : this.savings.set(result)));
+      .subscribe((result) => (result === 'delete' ? this.removeGoal(goal!) : this.show(result)));
   }
 
-  protected removeGoal(): void {
-    const g = this.savings()?.goal;
-    if (!g) return;
+  protected useGoal(use: SavingsGoal): void {
+    this.withdraw(use);
+  }
+
+  protected shareOut(): void {
+    ShareOutSheet.open(this.forms, this.savings()!)
+      .pipe(filter(Boolean))
+      .subscribe((updated) => this.show(updated));
+  }
+
+  protected openFinished(): void {
+    FinishedGoalsSheet.open(this.forms, this.savings()!.finished)
+      .pipe(filter(Boolean))
+      .subscribe((result) => ('id' in result ? this.removeGoal(result) : this.show(result)));
+  }
+
+  private removeGoal(g: SavingsGoal): void {
     ConfirmDialog.open(this.dialog, {
-      title: 'Remove the savings goal?',
-      message: `${g.name} · ${inrExact(g.target)} — your savings stay as they are.`,
-      confirmText: 'Remove',
+      title: 'Delete this goal?',
+      message: g.saved > 0 ? `${g.name}. The ${inrExact(g.saved)} in it stay in your savings, not in a goal.` : `${g.name}. Your savings stay as they are.`,
     })
       .pipe(
         filter(Boolean),
-        switchMap(() => this.planService.deleteGoal()),
+        switchMap(() => this.planService.deleteGoal(g.id)),
       )
       .subscribe(() => {
-        this.notification.success('Goal removed');
+        this.notification.success('Goal deleted');
         this.load();
       });
+  }
+
+  /** New numbers, then what there is to celebrate (AC8), one after the other. */
+  private show(savings: Savings): void {
+    this.savings.set(savings);
+    const next = savings.goals.find((g) => g.cheer && !this.cheered.has(g.id + g.cheer));
+    if (!next || this.partyOpen) return;
+    this.partyOpen = true;
+    this.cheered.add(next.id + next.cheer);
+    this.planService.cheered(next.id).subscribe({ error: () => undefined });
+    GoalParty.open(this.dialog, next).subscribe((use) => {
+      this.partyOpen = false;
+      if (use) this.useGoal(next);
+      else this.show(this.savings()!);
+    });
   }
 
   protected addExtra(): void {
@@ -109,7 +143,7 @@ export class SavingsTab {
     if (!start) return;
     ExtraIncomeDialog.open(this.forms, { planStartMonth: start })
       .pipe(filter(Boolean))
-      .subscribe((updated) => this.savings.set(updated));
+      .subscribe((updated) => this.show(updated));
   }
 
   protected removeExtra(e: ExtraIncome): void {
@@ -128,10 +162,14 @@ export class SavingsTab {
       });
   }
 
+  protected goalOf(w: Withdrawal): string | null {
+    return this.savings()?.goals.find((g) => g.id === w.goalId)?.name ?? null;
+  }
+
   protected remove(w: Withdrawal): void {
     ConfirmDialog.open(this.dialog, {
       title: 'Delete this withdrawal?',
-      message: `${w.reason} · ${inrExact(w.amount)} — the amount goes back into the overall savings.`,
+      message: `${w.reason} · ${inrExact(w.amount)} — the amount goes back ${this.goalOf(w) ? `into ${this.goalOf(w)}` : 'into the overall savings'}.`,
     })
       .pipe(
         filter(Boolean),

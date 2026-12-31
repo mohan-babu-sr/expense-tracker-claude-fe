@@ -1,0 +1,14 @@
+<app-form-sheet formTitle="Finished goals" noSave [popup]="popup">
+  <ul class="done">
+    @for (g of goals; track g.id) {
+      <li class="done__row">
+        <span class="done__text">
+          <b class="done__name">{{ g.name }}</b>
+          <span>{{ g.target | inrCurrency }} · {{ g.finishedOn | date: 'd MMM y' }}</span>
+        </span>
+        <button matButton="tonal" type="button" (click)="reopen(g)">Open again<span class="cdk-visually-hidden">: {{ g.name }}</span></button>
+        <button mat-icon-button type="button" (click)="popup.close(g)" [attr.aria-label]="'Delete ' + g.name"><mat-icon>delete</mat-icon></button>
+      </li>
+    }
+  </ul>
+</app-form-sheet>

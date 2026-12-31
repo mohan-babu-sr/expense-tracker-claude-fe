@@ -1,4 +1,4 @@
-<app-form-sheet #shell formTitle="Withdraw from savings" [form]="form" [popup]="popup" [saveLabel]="saveLabel()" (save)="save()">
+<app-form-sheet #shell [formTitle]="use ? 'Use “' + use.name + '”' : 'Withdraw from savings'" [form]="form" [popup]="popup" [saveLabel]="saveLabel()" (save)="save()">
   <app-form-amount
     band
     [control]="form.controls.amount"
@@ -11,8 +11,21 @@
       <app-date-panel sheet [value]="form.controls.date.value" (picked)="form.controls.date.setValue($event); dateRow.close()" />
     </ng-template>
   </app-form-row>
+  @if (tiles.length > 1) {
+    <app-form-row #fromRow label="From" icon="flag" [value]="from()">
+      <ng-template>
+        <app-choice-tiles label="From" [columns]="2" [tiles]="tiles" [selectedId]="form.controls.from.value" (picked)="form.controls.from.setValue($event); fromRow.close()" />
+      </ng-template>
+    </app-form-row>
+    @if (goal()) {
+      <app-form-switch label="The goal is finished" icon="check_circle" hint="It moves to “Finished goals”" [control]="form.controls.finish" />
+    }
+  }
   <ul class="feffect" aria-label="What is left">
     <li><span>Savings now</span><span>{{ overall | savings }}</span></li>
     <li><span>After this</span><span [class.feffect__over]="after() < 0">{{ after() | savings }}</span></li>
+    @if (inGoal(); as g) {
+      <li><span>{{ g.label }}</span><span [class.feffect__over]="g.left < 0">{{ g.left | savings }}</span></li>
+    }
   </ul>
 </app-form-sheet>

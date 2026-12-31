@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, Subscription, catchError, filter, forkJoin, interval, of, switchMap, tap } from 'rxjs';
 import { LayoutService } from '../../../core/services/layout.service';
+import { ExpenseService } from '../../../core/services/expense.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
@@ -10,10 +12,12 @@ import { quietContext } from '../../../core/interceptors/http-context.tokens';
 import { CardService } from '../../../core/services/card.service';
 import { CardPayments } from '../../../shared/components/card-payment-sheet/card-payment-sheet';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
+import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
 import { OUTCOME_WORDS } from '../../../shared/components/upcoming-item/upcoming-item';
 import { CardDue, Upcoming } from '../../../shared/models';
 import { inrExact } from '../../../shared/utils/money';
 import { currentMonth, daysUntil, monthLabel } from '../../../shared/utils/date.utils';
+import { AddedSheet } from '../added-sheet/added-sheet';
 import { MarkDoneSheet } from '../mark-done-sheet/mark-done-sheet';
 import { FormWindow } from '../../../shared/components/form/form-window';
 import { UpcomingDialog } from '../upcoming-dialog/upcoming-dialog';
@@ -60,6 +64,7 @@ export class UpcomingPage {
   private readonly dialog = inject(MatDialog);
   private readonly forms = inject(FormWindow);
   private readonly layout = inject(LayoutService);
+  private readonly expenses = inject(ExpenseService);
   private readonly expenseEvents = inject(ExpenseEventsService);
   private readonly datePipe = new DatePipe(inject(LOCALE_ID));
 
@@ -112,7 +117,21 @@ export class UpcomingPage {
     this.status() === 'done' ? 'Last 50 payments marked done' : 'Payments you know are coming',
   );
 
+  /** v26.2 (R126 AC6): the payment whose message was tapped; opened when the Done list is there. */
+  private wanted: string | null = null;
+
   constructor() {
+    const route = inject(ActivatedRoute);
+    const router = inject(Router);
+    route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((q) => {
+      const added = q.get('added');
+      if (!added) return;
+      this.wanted = added === 'all' ? null : added;
+      if (this.status() === 'done') this.load();
+      else this.status.set('done');
+      // Leaves the address, so the same message works again.
+      void router.navigate([], { relativeTo: route, queryParams: { added: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    });
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
@@ -143,6 +162,7 @@ export class UpcomingPage {
       next: ([list, due]) => {
         this.cards.set(due);
         this.items.set(list);
+        this.openWanted(list);
       },
       error: () => this.loadError.set(!this.items()), // a failed refresh keeps what is on screen
     });
@@ -190,6 +210,30 @@ export class UpcomingPage {
         this.notification.success('Undone: the payment is open again');
         this.load();
       });
+  }
+
+  private openWanted(list: Upcoming[]): void {
+    if (!this.wanted || this.status() !== 'done') return;
+    const item = list.find((i) => i.id === this.wanted);
+    this.wanted = null;
+    if (item?.byItself) this.view(item);
+    else if (!item) this.notification.success('It was undone. The payment is under Open.');
+  }
+
+  protected view(item: Upcoming): void {
+    AddedSheet.open(this.forms, item)
+      .pipe(filter(Boolean))
+      .subscribe((what) => (what === 'undo' ? this.undo(item) : this.changeExpense(item.expenseId!)));
+  }
+
+  private changeExpense(id: string): void {
+    this.expenses
+      .get(id)
+      .pipe(
+        switchMap((expense) => ExpenseFormDialog.open(this.dialog, this.layout.fullScreenForms(), { expense })),
+        filter(Boolean),
+      )
+      .subscribe(() => this.load());
   }
 
   protected undoable(item: Upcoming): boolean {

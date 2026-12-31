@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, Subject, tap } from 'rxjs';
 import { Upcoming, UpcomingDoneInput, UpcomingDoneResult, UpcomingInput } from '../../shared/models';
 import { onceHeaders } from '../../shared/utils/request-id';
+import { quietContext } from '../interceptors/http-context.tokens';
 import { API_URL } from './api-url';
 
 /** /api/upcoming (R14, design §9.2). */
@@ -26,6 +27,11 @@ export class UpcomingService {
 
   update(id: string, input: UpcomingInput, context?: HttpContext): Observable<Upcoming> {
     return this.announce(this.http.put<Upcoming>(`${this.url}/${id}`, input, { context }));
+  }
+
+  /** The regular payment with this name in the month of `date`, or null (v26.2, R126 AC4). */
+  inRegular(title: string, date: string): Observable<{ name: string } | null> {
+    return this.http.get<{ name: string } | null>(`${this.url}/in-regular`, { params: { title, date }, context: quietContext() });
   }
 
   delete(id: string): Observable<void> {

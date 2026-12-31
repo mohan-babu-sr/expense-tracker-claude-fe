@@ -126,4 +126,24 @@
     color: var(--app-over);
     font: var(--mat-sys-body-medium);
   }
+
+  // Something to know, with an icon.
+  .fnote {
+    display: flex;
+    gap: v.$space-3;
+    margin: v.$space-2 0;
+    padding: v.$space-3 14px;
+    border-radius: 18px;
+    background: v.$surface-muted;
+    font: var(--mat-sys-body-medium);
+
+    mat-icon {
+      flex: none;
+      color: var(--app-accent);
+    }
+
+    p {
+      margin: 0;
+    }
+  }
 }

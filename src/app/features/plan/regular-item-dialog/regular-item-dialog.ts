@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, ValidationErrors, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { skipErrorSnackbar } from '../../../core/interceptors/http-context.tokens';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -63,6 +63,7 @@ export class RegularItemDialog {
       note: [this.item?.note ?? '', Validators.maxLength(200)],
       dueDay: [this.item?.dueDay ?? 0], // R92 AC1; 0 = no fixed day
       remindDays: [this.item?.remindDays ?? (3 as RemindDays)],
+      auto: new FormControl(!!this.item?.auto, { nonNullable: true }), // v26.2 (R126 AC12)
     },
     { validators: endAfterStart },
   );
@@ -125,6 +126,7 @@ export class RegularItemDialog {
       note: v.note?.trim() || null,
       dueDay: v.dueDay || null,
       remindDays: v.remindDays ?? 3,
+      auto: v.auto && !!v.dueDay,
     };
     const request = this.item
       ? this.planService.updateItem(this.item.id, input, skipErrorSnackbar())

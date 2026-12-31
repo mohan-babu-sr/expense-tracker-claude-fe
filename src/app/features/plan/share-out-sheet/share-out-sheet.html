@@ -1,0 +1,19 @@
+<app-form-sheet
+  [formTitle]="over ? 'Correct the goals' : 'Share it out'"
+  [form]="form"
+  [popup]="popup"
+  [clearLabel]="last ? 'As last time' : ''"
+  (clear)="asLast()"
+  (save)="save()"
+>
+  <app-form-amount band [readOnly]="true" [label]="over ? 'More than you have saved' : 'Not in a goal yet'" [control]="form.controls.pot" />
+  @for (g of goals; track g.id; let i = $index) {
+    <app-form-text-row icon="flag" keys="decimal" placeholder="₹0" [label]="g.name" [control]="amounts.at(i)" [hint]="need(g)" [error]="error(i)" />
+  }
+  <ul class="feffect" aria-live="polite">
+    <li><span>{{ rest().label }}</span><span [class.feffect__over]="rest().bad">{{ rest().value }}</span></li>
+  </ul>
+  @if (popup.error(form, { left: over ? 'Take a little more out of the goals.' : 'That is more than there is to share.' }); as wrong) {
+    <p class="ferror">{{ wrong }}</p>
+  }
+</app-form-sheet>

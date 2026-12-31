@@ -241,4 +241,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'A new group ends with its code, ready to share',
     'Six boxes for the email code',
   ],
+  '26.2': [
+    'Automatic payments: switch it on in Upcoming or Plan › Regular; on the due day it is done by itself, with a message and Undo',
+    'Several savings goals: share out what you saved, with a small party at half and at the full amount',
+    'Cards: 11 colours, or any colour you like',
+    'On the laptop, the two boxes of a card are equally high',
+  ],
 };

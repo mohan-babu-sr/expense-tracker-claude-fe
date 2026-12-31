@@ -39,6 +39,40 @@
     </ng-template>
   </app-form-row>
 
+  <app-form-switch
+    label="Automatic"
+    icon="event_available"
+    [control]="form.controls.auto"
+    [hint]="regular() ? 'Ticked in Regular on the due date' : 'Added to Expenses on the due date'"
+  />
+  @if (value().auto) {
+    @if (regular(); as name) {
+      <div class="fnote" role="status">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <p><b>“{{ name }}” is in Plan › Regular too.</b> It is only ticked there, so it never counts twice.</p>
+      </div>
+    } @else {
+      <app-form-row #payerRow label="Paid by" icon="person" [userId]="payer()?.id ?? null" [userName]="payer()?.name ?? ''" [value]="payerName()" [error]="error('userId')">
+        <ng-template>
+          <app-choice-tiles label="Paid by" [columns]="phone() ? 3 : 5" [tiles]="payerTiles()" [selectedId]="form.controls.userId.value" (picked)="form.controls.userId.setValue($event); payerRow.close()" />
+        </ng-template>
+      </app-form-row>
+      <app-form-row #paymentRow label="Paid with" [icon]="payment()?.icon ?? 'credit_card'" [value]="paymentText()" [tail]="cardTail()" [error]="error('method') || error('cardId')">
+        <ng-template>
+          <app-payment-choices
+            [method]="form.controls.method.value"
+            [cardId]="form.controls.cardId.value"
+            [date]="value().dueDate || today"
+            [mine]="payerName() === 'You'"
+            [own]="ownCard"
+            [last]="lastCard()"
+            (picked)="pay($event); $event.done && paymentRow.close()"
+          />
+        </ng-template>
+      </app-form-row>
+    }
+  }
+
   <ng-template #extras>
     <div class="extras">
       <div class="extras__chips">

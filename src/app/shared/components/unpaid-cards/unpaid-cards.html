@@ -1,7 +1,7 @@
 <ul class="unpaid">
   @for (c of cards(); track c.id) {
     <li>
-      <app-card-picture [colour]="c.colour" />
+      <app-card-picture [colour]="c.shade ?? c.colour" />
       <span class="unpaid__text"><b>{{ c.name }}</b><span>{{ c.left | inrCurrency }} to pay</span></span>
       <button mat-flat-button type="button" (click)="pay.emit(c.id)">Pay<span class="cdk-visually-hidden">&nbsp;{{ c.name }}</span></button>
     </li>

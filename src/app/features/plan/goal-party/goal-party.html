@@ -1,0 +1,56 @@
+<div class="party" [class.party--full]="full" [style.--to]="pct">
+  <div class="sea" aria-hidden="true">
+    @for (wave of [1, 2]; track wave) {
+      <svg class="sea__wave" viewBox="0 0 400 20" preserveAspectRatio="none">
+        <path d="M0 20V10C25 -2 75 -2 100 10S175 22 200 10S275 -2 300 10S375 22 400 10V20Z" />
+      </svg>
+    }
+  </div>
+  @for (p of confetti; track $index) {
+    <i
+      aria-hidden="true"
+      [class]="'bit bit--' + p.colour"
+      [style.left]="p.x"
+      [style.width]="p.w"
+      [style.height]="p.h"
+      [style.border-radius]="p.round"
+      [style.--time]="p.time"
+      [style.--wait]="p.wait"
+      [style.--y]="p.y"
+      [style.--turn]="p.turn"
+      [style.--end]="p.end"
+    ></i>
+  }
+  <div class="top">
+    <div class="ring" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="44" />
+        <circle class="ring__fill" cx="50" cy="50" r="44" pathLength="100" />
+      </svg>
+      @if (full) {
+        <svg class="ring__tick" viewBox="0 0 100 100"><path pathLength="100" d="M12 54 38 80 88 24" /></svg>
+      } @else {
+        <span>{{ pct }}%</span>
+      }
+    </div>
+    <h2 class="title" id="party-title">{{ full ? 'Goal reached' : 'Halfway there' }}</h2>
+    <p class="name">{{ goal.name }}</p>
+  </div>
+  <div class="low">
+    @if (full) {
+      <p class="sum"><b>{{ goal.saved | inrCurrency }}</b> saved</p>
+      <div class="buttons">
+        <button type="button" (click)="ref.close(true)">Use it</button>
+        <button type="button" class="buttons__quiet" (click)="ref.close()">Later</button>
+      </div>
+    } @else {
+      <p class="sum">
+        <b>{{ goal.saved | inrCurrency }}</b> of {{ goal.target | inrCurrency }}
+        <small>{{ goal.target - goal.saved | inrCurrency }} to go</small>
+      </p>
+      <div class="buttons">
+        <button type="button" (click)="ref.close()">Close</button>
+      </div>
+    }
+  </div>
+</div>

@@ -1,6 +1,6 @@
 <div class="upcoming-item">
   <a class="upcoming-item__main upcoming-item__main--button" [routerLink]="['/cards', item().id]">
-    <app-card-picture class="upcoming-item__avatar" [colour]="item().colour" />
+    <app-card-picture class="upcoming-item__avatar" [colour]="item().shade ?? item().colour" />
     <span class="upcoming-item__text">
       <span class="upcoming-item__title">{{ item().name }}</span>
       <span class="upcoming-item__meta upcoming-item__meta--whole">

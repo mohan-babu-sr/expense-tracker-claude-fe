@@ -7,7 +7,7 @@ import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/a
 import { FormWindow } from '../../../shared/components/form/form-window';
 import { CardDetails, CardPayment, CardRow } from '../../../shared/models';
 import { billName, billResult, dueChip, expenseCount, shortDate } from '../../../shared/utils/card-text';
-import { dayLabel } from '../../../shared/utils/date.utils';
+import { dayLabel, daysUntil } from '../../../shared/utils/date.utils';
 import { inrExact } from '../../../shared/utils/money';
 import { refundDates } from '../../../shared/utils/refund';
 import { amountsHidden } from '../../../shared/utils/privacy';
@@ -15,6 +15,10 @@ import { BillAmountSheet } from '../bill-amount-sheet/bill-amount-sheet';
 
 /** Older bills shown before "Show all". */
 const HISTORY_SHOWN = 6;
+
+/** Rows of the next bill on a laptop, so its box is about as high as the one beside it (R128 AC4). */
+const ROWS_WITH_BILL = 5;
+const ROWS_ALONE = 4;
 
 /** "Wed 20 Jan" / "Today": lists say the day without the date twice. */
 const day = (iso: string) => dayLabel(iso).replace(/^(Today|Yesterday),.*/, '$1');
@@ -62,6 +66,17 @@ export class CardView {
     };
   });
 
+  /** Laptop, nothing to pay: the box has room for the next dates. null = the usual line. */
+  protected readonly idle = computed(() => {
+    const bill = this.bill();
+    if (this.shape() !== 'wide' || (bill && bill.state !== 'nothing')) return null;
+    return bill ? 'Nothing is left on the last bill' : 'There is no bill yet';
+  });
+  protected readonly inDays = (iso: string) => {
+    const days = daysUntil(iso);
+    return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+  };
+
   protected readonly allHistory = signal(false);
   protected readonly history = computed(() => (this.allHistory() ? this.card().history : this.card().history.slice(0, HISTORY_SHOWN)));
 
@@ -75,6 +90,11 @@ export class CardView {
         refunded: r.kind === 'expense' && r.refund ? { dates: refundDates(r) } : null,
       };
     }),
+  );
+
+  protected readonly allRows = signal(false);
+  protected readonly shownRows = computed(() =>
+    this.shape() !== 'wide' || this.allRows() ? this.rows() : this.rows().slice(0, this.bill() ? ROWS_WITH_BILL : ROWS_ALONE),
   );
 
   protected readonly paidOn = (p: CardPayment) => `Paid on ${dayLabel(p.date).replace(/^(Today|Yesterday), /, '')}`;

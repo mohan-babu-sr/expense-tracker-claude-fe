@@ -9,13 +9,35 @@
   (remove)="popup.close('remove')"
 >
   <div formSide class="look">
-    <app-card-picture class="look__card" large [colour]="value().colour" [name]="value().name.trim()" [last4]="value().last4" [line]="line()" />
+    <app-card-picture class="look__card" large [colour]="value().shade" [name]="value().name.trim()" [last4]="value().last4" [line]="line()" />
     <div class="look__colours" role="group" aria-label="Colour">
       @for (c of colours; track c.id) {
-        <button type="button" class="look__colour" [class]="'look__colour look__colour--' + c.id" [attr.aria-label]="c.name" [attr.aria-pressed]="value().colour === c.id" (click)="set('colour', c.id)"></button>
+        <button type="button" class="look__colour" [style.--card]="c.hex" [attr.aria-label]="c.name" [attr.aria-pressed]="value().shade === c.id" (click)="choose(c.id)"></button>
       }
+      <button
+        type="button"
+        class="look__colour look__colour--own"
+        [class.look__colour--mine]="!!own()"
+        [style.--card]="own() || null"
+        [style.--ink]="own() ? inkOn(own()) : null"
+        aria-label="Your own colour"
+        [attr.aria-pressed]="!!own()"
+        [attr.aria-expanded]="phone() ? null : picking()"
+        (click)="openOwn(ownSheet)"
+      >
+        <mat-icon aria-hidden="true">palette</mat-icon>
+      </button>
     </div>
-    @if (!phone()) {
+    @if (picking() && !phone()) {
+      <app-own-colour class="look__own" [value]="hexOf(value().shade)" (picked)="set('shade', $event)" />
+    }
+    <ng-template #ownSheet>
+      <h2 class="own__title">Your own colour</h2>
+      <app-card-picture class="own__card" large [colour]="value().shade" [name]="value().name.trim()" [last4]="value().last4" [line]="line()" />
+      <app-own-colour [value]="hexOf(value().shade)" (picked)="set('shade', $event)" />
+      <button mat-flat-button type="button" class="own__done" (click)="closeOwn()">Done</button>
+    </ng-template>
+    @if (!phone() && !picking()) {
       <p class="only4">Only the last 4 digits. Never the full number, expiry date or CVV.</p>
     }
   </div>
@@ -36,14 +58,7 @@
   @if (!card) {
     <app-form-text-row label="To pay now" icon="payments" placeholder="₹0" keys="decimal" [control]="form.controls.toPay" [error]="error('toPay')" [hint]="value().toPay ? 'left on the last bill' : ''" />
   }
-  <div class="share">
-    <span class="share__icon" aria-hidden="true"><mat-icon>group</mat-icon></span>
-    <span class="share__text">
-      <span class="share__name" id="card-share">Others can pay with it</span>
-      <span class="share__hint" id="card-share-hint">Only I see the bill and payments</span>
-    </span>
-    <mat-slide-toggle hideIcon aria-labelledby="card-share" aria-describedby="card-share-hint" [formControl]="form.controls.shared" />
-  </div>
+  <app-form-switch label="Others can pay with it" icon="group" hint="Only I see the bill and payments" [control]="form.controls.shared" />
 
   <div class="notes" aria-live="polite">
     @if (change(); as c) {

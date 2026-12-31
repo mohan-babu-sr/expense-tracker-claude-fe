@@ -1,0 +1,39 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.done {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.done__row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-1;
+  min-height: 64px;
+
+  & + & {
+    border-top: 1px solid var(--app-line);
+  }
+
+  button {
+    flex: none;
+  }
+}
+
+.done__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.done__name {
+  @include m.truncate;
+  color: var(--app-ink);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+}

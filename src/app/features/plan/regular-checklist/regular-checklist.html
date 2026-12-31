@@ -54,13 +54,16 @@
               <span class="row__meta">
                 <!-- v18.5 (R92 AC6): when it is due and how soon -->
                 @if (e.paidAt) {
-                  <strong>Paid</strong> by {{ e.paidBy?.name }} · {{ e.paidAt | date: 'd MMM' }}
+                  <strong>Paid</strong>{{ e.byItself ? ', automatic' : ' by ' + (e.paidBy?.name ?? 'Former member') }} · {{ e.paidAt | date: 'd MMM' }}
                 } @else if (e.dueDate) {
                   {{ e.dueDate | date: 'd MMM' }} ·
                   @if (due(e.dueDate); as d) {
                     <span class="row__due" [class.row__due--soon]="d.soon" [class.row__due--late]="d.late">{{ d.text }}</span>
                   } @else {
                     Not paid yet
+                  }
+                  @if (e.auto) {
+                    · Automatic
                   }
                 } @else {
                   {{ everyLabel(e.every) }} · {{ e.id ? 'Not paid yet' : 'No due day' }}
