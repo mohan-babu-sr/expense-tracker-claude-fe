@@ -53,7 +53,15 @@
       [padUp]="padOpen()"
       (focused)="amountFocused()"
       (entered)="amountEnter()"
-    />
+    >
+      @if (left(); as l) {
+        <div class="form__refund">
+          <app-refund-tag [expense]="l" />
+          <b>{{ l.amount | inrCurrency }} counts as spending</b>
+          <span>{{ refundDates(l) }}</span>
+        </div>
+      }
+    </app-form-amount>
 
     @if (!phone()) {
       <ng-container [ngTemplateOutlet]="extras" />
@@ -134,7 +142,9 @@
         data-part="payment"
         label="Payment"
         [icon]="payment()?.icon ?? 'credit_card'"
-        [value]="payment()?.label ?? ''"
+        [value]="paymentText()"
+        [tail]="cardTail()"
+        [hint]="billHint()"
         [error]="error('paymentMethod')"
         [open]="open() === 'payment'"
         [popup]="phone()"
@@ -146,6 +156,10 @@
           <ng-container [ngTemplateOutlet]="paymentChoices" />
         }
       </app-form-row>
+      <!-- v26.0 (R123): a window of its own, stored at once -->
+      @if (isEdit && (!readOnly || refund())) {
+        <app-form-row data-part="refund" label="Refund" icon="undo" popup [value]="refundText()" [locked]="readOnly" [disabled]="saving()" (toggled)="openRefund()" />
+      }
     }
   </div>
 
@@ -240,7 +254,16 @@
   <app-choice-tiles label="Paid by" [columns]="phone() ? 3 : 5" [tiles]="payerTiles()" [selectedId]="form.controls.userId.value" (picked)="choose('userId', $event)" />
 </ng-template>
 <ng-template #paymentChoices>
-  <app-choice-tiles label="Payment" [columns]="phone() ? 3 : 5" [tiles]="paymentTiles" [selectedId]="form.controls.paymentMethod.value" (picked)="choose('paymentMethod', $event)" />
+  <app-payment-choices
+    [columns]="phone() ? 3 : 5"
+    [method]="paymentValue()"
+    [cardId]="cardId()"
+    [date]="form.controls.date.value ?? ''"
+    [mine]="mine()"
+    [own]="data().expense?.card"
+    [last]="lastCard()"
+    (picked)="choosePayment($event)"
+  />
 </ng-template>
 <ng-template #noteField>
   <textarea

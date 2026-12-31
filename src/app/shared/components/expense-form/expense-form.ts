@@ -9,12 +9,13 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseService } from '../../../core/services/expense.service';
 import { GroupService } from '../../../core/services/group.service';
+import { CardService } from '../../../core/services/card.service';
 import { LabelService } from '../../../core/services/label.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PlanService } from '../../../core/services/plan.service';
-import { PAYMENT_METHODS, PAYMENT_METHOD_MAP } from '../../constants';
-import { Category, Expense, ExpenseInput, ExpenseUser, PaymentMethod, ShopSuggestion } from '../../models';
+import { PAYMENT_METHOD_MAP } from '../../constants';
+import { Category, Expense, ExpenseInput, ExpenseRefund, ExpenseUser, PaymentMethod, ShopSuggestion } from '../../models';
 import { PadKey } from '../amount-pad/amount-pad';
 import { ChoiceTile } from '../choice-tiles/choice-tiles';
 import { LabelPickerService } from '../label-picker/label-picker.service';
@@ -24,6 +25,11 @@ import { dayLabel, currentMonth, monthToDate, todayIso } from '../../utils/date.
 import { maxAmount, twoDecimals } from '../../utils/validators';
 import { amountOf, amountSum, expenseErrorMessage, isoDateNotFuture } from '../../utils/expense-validators';
 import { rupees } from '../../utils/amount-text';
+import { cardDigits, cardName, shortDate } from '../../utils/card-text';
+import { Paid, billOf, withOwn } from '../../utils/payment-key';
+import { fullPrice, paise, refundDates } from '../../utils/refund';
+import { FormWindow } from '../form/form-window';
+import { RefundSheet } from '../refund-sheet/refund-sheet';
 import { FormAmount } from '../form/form-amount';
 import { tickTime } from '../form/form-popup';
 import { orderCategories } from '../../utils/order-categories';
@@ -60,6 +66,7 @@ export interface ExpensePrefill {
   note?: string | null;
   merchant?: string | null;
   paymentMethod?: PaymentMethod | null;
+  cardId?: string | null;
   /** `YYYY-MM-DD`; default today. */
   date?: string;
   /** Paid by; default me. */
@@ -150,6 +157,8 @@ export class ExpenseFormComponent implements OnInit {
     note: ['' as string | null, Validators.maxLength(200)],
     // v23.0 (R115 AC3): required here; the server still takes expenses without one (Add several, older apps).
     paymentMethod: [null as PaymentMethod | null, Validators.required],
+    // v26.0 (R122): with Card; null = another card.
+    cardId: [null as string | null],
     // Required; same name as the API field, so 400 field errors map onto it directly.
     userId: [this.defaultUserId, Validators.required],
     labelIds: [[] as string[]],
@@ -212,16 +221,20 @@ export class ExpenseFormComponent implements OnInit {
     this.lockText = expense ? this.auth.lockText(expense) : '';
     // reset(): the starting values don't count as the user's changes (the form stays pristine).
     this.form.reset({
-      amount: String(expense?.amount ?? prefill?.amount ?? ''),
+      // v26.0 (R123): the price; the refund has its own row.
+      amount: String(expense ? fullPrice(expense) : (prefill?.amount ?? '')),
       categoryId: expense?.categoryId ?? prefill?.categoryId ?? '',
       date: expense ? expense.date.slice(0, 10) : (prefill?.date ?? todayIso()),
       merchant: expense?.merchant ?? prefill?.merchant ?? '',
       note: expense?.note ?? prefill?.note?.slice(0, 200) ?? '',
       paymentMethod: expense?.paymentMethod ?? prefill?.paymentMethod ?? null,
+      cardId: expense ? (expense.card?.id ?? null) : (prefill?.cardId ?? null),
       userId: expense?.userId ?? prefill?.userId ?? this.defaultUserId,
       labelIds: expense?.labelIds ?? prefill?.labelIds ?? [],
       salary: null,
     });
+    this.refund.set(expense?.refund ?? null);
+    this.cards.loadChoices();
     this.ownCategory = !!this.form.controls.categoryId.value;
     if (this.readOnly) this.form.disable();
     else this.loadHints();
@@ -340,9 +353,54 @@ export class ExpenseFormComponent implements OnInit {
   protected readonly payerTiles = computed<ChoiceTile[]>(() =>
     this.userOptions().map((u) => ({ id: u.id, label: u.id === this.defaultUserId ? 'You' : u.name, userId: u.id, userName: u.name })),
   );
-  protected readonly paymentTiles: ChoiceTile[] = PAYMENT_METHODS.map((p) => ({ id: p.value, label: p.label, icon: p.icon }));
   protected readonly paymentValue = toSignal(this.form.controls.paymentMethod.valueChanges, { initialValue: null });
   protected readonly payment = computed(() => (this.paymentValue() ? PAYMENT_METHOD_MAP[this.paymentValue()!] : null));
+
+  // ---- Which card (v26.0, R122 AC4) ------------------------------------------------------------------------------
+  private readonly cards = inject(CardService);
+  protected readonly cardId = toSignal(this.form.controls.cardId.valueChanges, { initialValue: null });
+  private readonly card = computed(() => (this.paymentValue() === 'Card' && withOwn(this.cards.choices(), this.data().expense?.card).find((c) => c.id === this.cardId())) || null);
+  protected readonly mine = computed(() => this.userIdValue() === this.defaultUserId);
+  protected readonly paymentText = computed(() => (this.card() ? cardName(this.card()!) : (this.payment()?.label ?? '')));
+  protected readonly cardTail = computed(() => (this.card() ? cardDigits(this.card()!) : ''));
+  protected readonly billHint = computed(() => {
+    const card = this.card();
+    return card && (card.closesOn || card.owner) && !this.readOnly ? billOf(card, this.dateValue() || todayIso(), this.mine()) : '';
+  });
+  /** The one of my latest expense: chosen when Card is tapped. */
+  protected readonly lastCard = signal<string | null>(null);
+
+  protected choosePayment({ paymentMethod, cardId, done }: Paid & { done: boolean }): void {
+    this.form.controls.cardId.setValue(cardId);
+    if (done) return this.choose('paymentMethod', paymentMethod ?? '');
+    this.form.controls.paymentMethod.setValue(paymentMethod);
+    this.form.controls.paymentMethod.markAsDirty();
+  }
+
+  // ---- Refund (v26.0, R123) ----------------------------------------------------------------------------------------
+  private readonly forms = inject(FormWindow);
+  /** Stored by its own window at once; here it is only taken off the typed price. */
+  protected readonly refund = signal<ExpenseRefund | null>(null);
+  protected readonly refundText = computed(() => (this.refund() ? `${rupees(this.refund()!.amount)}, ${shortDate(this.refund()!.date)}` : 'Add'));
+  /** What is left of the price typed now, as the lists will show it. */
+  protected readonly left = computed(() => {
+    const refund = this.refund();
+    return refund && this.amountNumber() !== null ? { amount: Math.max(0, paise(this.amountNumber()! - refund.amount)), refund, date: this.dateValue()! } : null;
+  });
+  protected readonly refundDates = refundDates;
+  private stored: Expense | null = null;
+
+  protected openRefund(): void {
+    if (this.saving()) return;
+    this.open.set(null);
+    this.padOpen.set(false);
+    RefundSheet.open(this.forms, this.stored ?? this.data().expense!)
+      .pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe((e) => {
+        this.stored = e;
+        this.refund.set(e.refund ?? null);
+      });
+  }
 
   private readonly categoryTpl = viewChild.required<TemplateRef<unknown>>('categoryTpl');
   private readonly dateTpl = viewChild.required<TemplateRef<unknown>>('dateTpl');
@@ -448,7 +506,11 @@ export class ExpenseFormComponent implements OnInit {
       .subscribe((h) => {
         this.recentCategoryIds.set(h?.recentCategoryIds ?? []);
         const pm = this.form.controls.paymentMethod;
-        if (!this.isEdit && h?.paymentMethod && !pm.value && pm.pristine) pm.setValue(h.paymentMethod);
+        this.lastCard.set(h?.cardId ?? null);
+        if (!this.isEdit && h?.paymentMethod && !pm.value && pm.pristine) {
+          if (h.paymentMethod === 'Card') this.form.controls.cardId.setValue(h.cardId ?? null);
+          pm.setValue(h.paymentMethod);
+        }
       });
   }
 
@@ -528,7 +590,7 @@ export class ExpenseFormComponent implements OnInit {
   }
 
   /** Only after a tap on Save, or when the server says so. */
-  protected error(field: Exclude<keyof typeof this.form.controls, 'labelIds'>): string {
+  protected error(field: Exclude<keyof typeof this.form.controls, 'labelIds' | 'cardId'>): string {
     const e = this.form.controls[field].errors;
     if (!e || (!this.tried() && !e['server'])) return '';
     if (e['required'] && (field === 'categoryId' || field === 'paymentMethod')) return 'Choose one';
@@ -554,13 +616,16 @@ export class ExpenseFormComponent implements OnInit {
       return;
     }
     const v = this.form.getRawValue();
+    const back = this.refund()?.amount ?? 0;
+    if (this.amountNumber()! < back) return this.serverAmount.set('The refund is more than this');
     const input: ExpenseInput = {
-      amount: amountOf(v.amount) ?? NaN, // valid form → always a number
+      amount: paise((amountOf(v.amount) ?? NaN) - back), // valid form → always a number
       categoryId: v.categoryId!,
       date: v.date!,
       merchant: v.merchant?.trim() || null,
       note: v.note?.trim() || null,
       paymentMethod: v.paymentMethod || null,
+      ...(v.paymentMethod === 'Card' && { cardId: v.cardId }),
       userId: v.userId!,
       // Only what was changed here: somebody may have put a label on it meanwhile.
       ...((this.isEdit ? this.form.controls.labelIds.dirty : v.labelIds?.length) && { labelIds: v.labelIds! }),
@@ -569,7 +634,7 @@ export class ExpenseFormComponent implements OnInit {
     // R31 (design §18.6): an edit that changes the amount or month of a closed month asks first — v13.3 also a
     // category change into / out of the not-counted one (R42), which moves money too.
     // (Adding into a closed month never asks — recording a forgotten expense is normal, R31 AC4.)
-    const old = this.data().expense;
+    const old = this.stored ?? this.data().expense;
     if (old && !closedMonthConfirmed) {
       const excluded = this.excludedId();
       const lines = closedMonthEffects(
@@ -645,7 +710,8 @@ export class ExpenseFormComponent implements OnInit {
       this.notification.error(fieldErrors['labelIds']);
       return;
     }
-    for (const [field, text] of Object.entries(fieldErrors)) {
+    for (const [name, text] of Object.entries(fieldErrors)) {
+      const field = name === 'cardId' ? 'paymentMethod' : name;
       if (field === 'amount') this.serverAmount.set(text);
       if (field === 'note') continue; // no row of its own: a message
       const control = this.form.get(field);

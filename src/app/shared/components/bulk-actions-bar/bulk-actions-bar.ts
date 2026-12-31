@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import { CardService } from '../../../core/services/card.service';
 import { PAYMENT_METHODS } from '../../constants';
-import { PaymentMethod } from '../../models';
+import { ExpenseBulkFields } from '../../models';
+import { cardLine } from '../../utils/card-text';
 
 /**
  * Select many — the actions bar (v14.3, R58 AC3, design §25.11): "3 selected · ₹1,250" and Change category /
@@ -31,7 +33,7 @@ export class BulkActionsBar {
 
   /** The Category button (the picker opens next to it on the laptop). */
   readonly changeCategory = output<ElementRef<HTMLElement>>();
-  readonly changePayment = output<PaymentMethod | null>();
+  readonly changePayment = output<Pick<ExpenseBulkFields, 'paymentMethod' | 'cardId'>>();
   readonly changeDate = output<void>();
   readonly changeLabels = output<void>();
   readonly delete = output<void>();
@@ -41,5 +43,7 @@ export class BulkActionsBar {
   readonly clear = output<void>();
 
   protected readonly paymentMethods = PAYMENT_METHODS;
+  protected readonly cards = inject(CardService).choices;
+  protected readonly line = cardLine;
   protected readonly categoryButton = viewChild.required('category', { read: ElementRef<HTMLElement> });
 }

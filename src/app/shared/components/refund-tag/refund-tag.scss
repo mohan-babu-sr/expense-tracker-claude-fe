@@ -1,0 +1,25 @@
+@use 'variables' as v;
+
+:host {
+  display: inline-flex;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-1;
+  padding: 3px 10px 3px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: var(--refund-tag, var(--app-accent-soft));
+  color: var(--app-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+
+  mat-icon {
+    width: 15px;
+    height: 15px;
+    font-size: 15px;
+  }
+}

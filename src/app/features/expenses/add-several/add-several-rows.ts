@@ -16,6 +16,8 @@ export interface RowValue {
   merchant: string;
   note: string;
   paymentMethod: PaymentMethod | null;
+  /** v26.0: with Card; null = another card. Not in an older draft. */
+  cardId: string | null;
   userId: string;
   /** v24.0; not in a draft of an older version. */
   labelIds: string[];
@@ -28,6 +30,7 @@ export type RowGroup = FormGroup<{
   merchant: FormControl<string>;
   note: FormControl<string>;
   paymentMethod: FormControl<PaymentMethod | null>;
+  cardId: FormControl<string | null>;
   userId: FormControl<string>;
   labelIds: FormControl<string[]>;
 }>;
@@ -49,6 +52,7 @@ export function rowGroup(v: RowValue): RowGroup {
     }),
     note: new FormControl(v.note, { nonNullable: true, validators: Validators.maxLength(200) }),
     paymentMethod: new FormControl<PaymentMethod | null>(v.paymentMethod),
+    cardId: new FormControl<string | null>(v.cardId ?? null),
     userId: new FormControl(v.userId, { nonNullable: true, validators: Validators.required }),
     labelIds: new FormControl(v.labelIds, { nonNullable: true }),
   });
@@ -71,6 +75,7 @@ export function toInput(v: RowValue): ExpenseInput {
     merchant: v.merchant.trim() || null,
     note: v.note.trim() || null,
     paymentMethod: v.paymentMethod,
+    ...(v.paymentMethod === 'Card' && { cardId: v.cardId }),
     userId: v.userId,
     ...(v.labelIds.length && { labelIds: v.labelIds }),
   };

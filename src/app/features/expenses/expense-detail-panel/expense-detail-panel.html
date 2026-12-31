@@ -10,6 +10,13 @@
     </header>
 
     <p class="panel__amount" data-testid="panel-amount">{{ e.amount | inrCurrency }}</p>
+    @if (e.refund) {
+      <p class="panel__refund">
+        <app-refund-tag [expense]="e" />
+        <span>{{ fullPrice(e) | inrCurrency }} before the refund</span>
+        <span>{{ refundDates(e) }}</span>
+      </p>
+    }
     <div class="panel__category">
       <app-category-chip [category]="e.category" />
       @if (group.isExcluded(e.categoryId)) {
@@ -41,7 +48,7 @@
       </div>
       <div class="panel__fact">
         <dt>Payment</dt>
-        <dd>{{ (e.paymentMethod | paymentMethodLabel) || '—' }}</dd>
+        <dd>{{ (e.paymentMethod | paymentMethodLabel: e.card) || '—' }}</dd>
       </div>
       <div class="panel__fact">
         <dt>Paid by</dt>

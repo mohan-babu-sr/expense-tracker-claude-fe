@@ -9,6 +9,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, catchError, debounceTime, map, of } from 'rxjs';
 import { errorMessage } from '../../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../../core/services/auth.service';
+import { CardService } from '../../../../core/services/card.service';
 import { CategoryService } from '../../../../core/services/category.service';
 import { ExpenseEventsService } from '../../../../core/services/expense-events.service';
 import { ExpenseService } from '../../../../core/services/expense.service';
@@ -95,6 +96,7 @@ export class AddSeveralPage implements LeaveCheck {
   protected readonly known = computed(() => ({ all: this.categories(), recent: this.recentIds() }));
   /** My last payment method (R33 AC2) — new rows start with it. */
   private lastPayment: PaymentMethod | null = null;
+  private lastCard: string | null = null;
 
   protected readonly rows = new FormArray<RowGroup>([]);
   /** Counts every change of the rows (signals for the list and the footer). */
@@ -157,6 +159,7 @@ export class AddSeveralPage implements LeaveCheck {
   });
 
   constructor() {
+    inject(CardService).loadChoices();
     this.rows.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.changed());
     const saved = this.me ? this.draft.load(this.me) : null;
     if (saved) {
@@ -176,10 +179,14 @@ export class AddSeveralPage implements LeaveCheck {
       .subscribe((h) => {
         this.recentIds.set(h?.recentCategoryIds ?? []);
         this.lastPayment = h?.paymentMethod ?? null;
+        this.lastCard = (this.lastPayment === 'Card' && h?.cardId) || null;
         // Rows nobody has touched yet get my last payment method too.
         for (const r of this.rows.controls) {
           const pm = r.controls.paymentMethod;
-          if (!pm.value && pm.pristine && isEmptyRow(r.getRawValue())) pm.setValue(this.lastPayment);
+          if (!pm.value && pm.pristine && isEmptyRow(r.getRawValue())) {
+            pm.setValue(this.lastPayment);
+            r.controls.cardId.setValue(this.lastCard);
+          }
         }
       });
     let before: number | null = null;
@@ -202,7 +209,7 @@ export class AddSeveralPage implements LeaveCheck {
 
   /** A new row: the date of the row above (or today), Paid by me, my last payment method (R55 AC2). */
   private blank(date = this.today): RowValue {
-    return { date, amount: '', categoryId: '', merchant: '', note: '', paymentMethod: this.lastPayment, userId: this.me, labelIds: [] };
+    return { date, amount: '', categoryId: '', merchant: '', note: '', paymentMethod: this.lastPayment, cardId: this.lastCard, userId: this.me, labelIds: [] };
   }
 
   protected addRow(focus = true): RowGroup | null {
@@ -370,6 +377,7 @@ export class AddSeveralPage implements LeaveCheck {
       const control = this.rows.at(cell.row).controls[cell.col] as { setValue(v: unknown): void; markAsDirty(): void };
       control.setValue(above);
       control.markAsDirty();
+      if (cell.col === 'paymentMethod') this.rows.at(cell.row).controls.cardId.setValue(this.rows.at(cell.row - 1).controls.cardId.value);
     }
   }
 
@@ -397,6 +405,7 @@ export class AddSeveralPage implements LeaveCheck {
         if (!col) return;
         const read = readCell(col, raw, this.categories(), this.today);
         const control = row.controls[col] as AbstractControl;
+        if (col === 'paymentMethod') row.controls.cardId.setValue(null); // "card" in a paste = another card (R122 AC5)
         if ('error' in read) {
           unreadable++;
           if (col === 'categoryId' || col === 'paymentMethod') control.setValue(col === 'categoryId' ? '' : null);
@@ -459,7 +468,7 @@ export class AddSeveralPage implements LeaveCheck {
   private handleError(err: HttpErrorResponse, entries: RowGroup[], options: SaveOptions): void {
     if (err.status === 400 && Array.isArray(err.error?.errors)) {
       for (const e of err.error.errors as BatchRowError[]) {
-        const control = entries[e.index]?.get(e.field);
+        const control = entries[e.index]?.get(e.field === 'cardId' ? 'paymentMethod' : e.field);
         if (control) {
           stickyError(control, 'server', e.message);
           control.markAsTouched();

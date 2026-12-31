@@ -1,0 +1,84 @@
+<app-form-page
+  class="card-form"
+  [formTitle]="card ? 'Edit card' : 'Add card'"
+  [form]="form"
+  [popup]="popup"
+  saveLabel="Save card"
+  [deleteLabel]="card ? 'Remove' : ''"
+  (save)="save()"
+  (remove)="popup.close('remove')"
+>
+  <div formSide class="look">
+    <app-card-picture class="look__card" large [colour]="value().colour" [name]="value().name.trim()" [last4]="value().last4" [line]="line()" />
+    <div class="look__colours" role="group" aria-label="Colour">
+      @for (c of colours; track c.id) {
+        <button type="button" class="look__colour" [class]="'look__colour look__colour--' + c.id" [attr.aria-label]="c.name" [attr.aria-pressed]="value().colour === c.id" (click)="set('colour', c.id)"></button>
+      }
+    </div>
+    @if (!phone()) {
+      <p class="only4">Only the last 4 digits. Never the full number, expiry date or CVV.</p>
+    }
+  </div>
+
+  <app-form-text-row label="Name" placeholder="Everyday card" [control]="form.controls.name" [max]="30" [error]="error('name')" />
+  <app-form-text-row label="Last 4 digits" icon="credit_card" placeholder="1234" keys="numeric" [control]="form.controls.last4" [max]="4" [error]="error('last4')" />
+  <app-form-row #billRow label="Bill day" icon="receipt_long" [value]="billDay()" [error]="error('billDay')" why="The day the bank makes the bill. In a shorter month it is the last day.">
+    <ng-template><app-day-tiles needed [value]="value().billDay" (picked)="set('billDay', $event); billRow.close()" /></ng-template>
+  </app-form-row>
+  <app-form-row #payRow label="Pay by" icon="calendar_month" [value]="payDay()" [error]="error('payDay')" why="The last day to pay the bill.">
+    <ng-template><app-day-tiles needed [value]="value().payDay" (picked)="set('payDay', $event); payRow.close()" /></ng-template>
+  </app-form-row>
+  <app-form-row #remindRow label="Remind" icon="notifications" [value]="remind()" why="Only you get it. Also on the last day, and each day while it is late.">
+    <ng-template>
+      <app-choice-tiles label="Remind" [columns]="4" [tiles]="remindTiles" [selectedId]="'' + value().remindDays" (picked)="set('remindDays', +$event); remindRow.close()" />
+    </ng-template>
+  </app-form-row>
+  @if (!card) {
+    <app-form-text-row label="To pay now" icon="payments" placeholder="₹0" keys="decimal" [control]="form.controls.toPay" [error]="error('toPay')" [hint]="value().toPay ? 'left on the last bill' : ''" />
+  }
+  <div class="share">
+    <span class="share__icon" aria-hidden="true"><mat-icon>group</mat-icon></span>
+    <span class="share__text">
+      <span class="share__name" id="card-share">Others can pay with it</span>
+      <span class="share__hint" id="card-share-hint">Only I see the bill and payments</span>
+    </span>
+    <mat-slide-toggle hideIcon aria-labelledby="card-share" aria-describedby="card-share-hint" [formControl]="form.controls.shared" />
+  </div>
+
+  <div class="notes" aria-live="polite">
+    @if (change(); as c) {
+      <div class="change" #changeBox>
+        <p class="change__title"><mat-icon aria-hidden="true">info</mat-icon>{{ c.title }}</p>
+        <dl class="change__rows">
+          @for (r of c.rows; track r.label) {
+            <div>
+              <dt>{{ r.label }}</dt>
+              <dd>{{ r.value }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    }
+    @for (u of same().upcoming; track u.id) {
+      <div class="same">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <p>
+          <b>“{{ u.title }}” is in Upcoming too.</b> Keep one, or you get two reminders.
+          <button type="button" (click)="dropUpcoming(u)">Remove it from Upcoming</button>
+        </p>
+      </div>
+    }
+    @for (r of same().regular; track r.id) {
+      <div class="same">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <p>
+          <b>“{{ r.title }}” is a regular payment too.</b> In the plan it would count twice: the bill, and what you paid with the card.
+          <button type="button" (click)="openRegular()">Open Plan › Regular</button>
+        </p>
+      </div>
+    }
+  </div>
+  @if (phone()) {
+    <p class="only4">Only the last 4 digits. Never the full number, expiry date or CVV.</p>
+  }
+</app-form-page>

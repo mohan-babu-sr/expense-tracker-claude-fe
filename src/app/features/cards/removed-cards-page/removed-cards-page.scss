@@ -1,0 +1,63 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use 'home' as home;
+@use '../cards' as cards;
+
+@include cards.head;
+
+.removed {
+  @include m.list-card;
+  max-width: 640px;
+  box-sizing: border-box;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.removed__row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 72px;
+  color: var(--app-ink);
+  text-decoration: none;
+
+  &:focus-visible {
+    border-radius: v.$radius-sm;
+    outline: 2px solid var(--app-accent);
+  }
+
+  mat-icon {
+    flex: none;
+    margin-right: -4px;
+    color: var(--app-muted);
+  }
+}
+
+.removed__card {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.removed__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+
+  b {
+    @include m.truncate;
+  }
+
+  span {
+    @include home.small;
+  }
+}
+
+.text {
+  max-width: 640px;
+  margin: v.$space-3 v.$space-1 0;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+}

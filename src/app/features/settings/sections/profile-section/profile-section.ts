@@ -16,6 +16,7 @@ import { ChangePinDialog } from '../../change-pin-dialog/change-pin-dialog';
 import { ExportDataSheet } from '../../export-data-sheet/export-data-sheet';
 import { openMyName } from '../../name-sheet/names';
 import { PasskeysDialog } from '../../passkeys-dialog/passkeys-dialog';
+import { CardPayments } from '../../../../shared/components/card-payment-sheet/card-payment-sheet';
 import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
 
 /**
@@ -32,6 +33,7 @@ export class ProfileSection {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly payments = inject(CardPayments);
   private readonly forms = inject(FormWindow);
   private readonly router = inject(Router);
   private readonly notification = inject(NotificationService);
@@ -75,7 +77,7 @@ export class ProfileSection {
 
   /** R82 AC3: "Export my data first" closes the delete sheet with 'export' → the export sheet opens. */
   protected openDelete(): void {
-    DeleteAccountSheet.open(this.popups).subscribe((r) => {
+    DeleteAccountSheet.open(this.popups, this.payments).subscribe((r) => {
       if (r === 'export') ExportDataSheet.open(this.popups);
     });
   }

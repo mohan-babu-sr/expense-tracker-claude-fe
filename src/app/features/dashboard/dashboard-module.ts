@@ -1,4 +1,5 @@
 import { NgModule } from '@angular/core';
+import { MonthBarsModule } from '../../shared/month-bars/month-bars-module';
 import { SharedModule } from '../../shared/shared-module';
 
 import { CategoryChart } from './category-chart/category-chart';
@@ -6,7 +7,6 @@ import { DashboardPage } from './dashboard-page/dashboard-page';
 import { DashboardRoutingModule } from './dashboard-routing-module';
 import { SummaryCards } from './summary-cards/summary-cards';
 import { MyBalanceCard } from './my-balance-card/my-balance-card';
-import { MonthRecapDialog } from './month-recap-dialog/month-recap-dialog';
 import { SpendCalendar } from './spend-calendar/spend-calendar';
 import { CustomiseDialog } from './customise-dialog/customise-dialog';
 import { CalendarSheet } from './calendar-sheet/calendar-sheet';
@@ -23,7 +23,6 @@ import { TrendsCard } from './trends-card/trends-card';
     SummaryCards,
     CategoryChart,
     MyBalanceCard,
-    MonthRecapDialog, // v16.3 (R68 AC4)
     SpendCalendar,
     CustomiseDialog,
     CalendarSheet,
@@ -33,6 +32,6 @@ import { TrendsCard } from './trends-card/trends-card';
     SetupCard,
     TrendsCard,
   ],
-  imports: [SharedModule, DashboardRoutingModule],
+  imports: [SharedModule, MonthBarsModule, DashboardRoutingModule],
 })
 export class DashboardModule {}

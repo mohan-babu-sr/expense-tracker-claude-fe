@@ -2,7 +2,7 @@ import { Component, Type, computed, effect, inject, signal, untracked } from '@a
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { SalaryPrivacyService } from '../salary-privacy.service';
+import { SalaryPrivacyService } from '../../../shared/privacy/salary-privacy.service';
 
 export type PlanTab = 'month' | 'regular' | 'savings' | 'notes';
 const TABS: readonly PlanTab[] = ['month', 'regular', 'savings', 'notes'];

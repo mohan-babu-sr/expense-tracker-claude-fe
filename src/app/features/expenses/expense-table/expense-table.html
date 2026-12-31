@@ -87,7 +87,7 @@
       <ng-container matColumnDef="paymentMethod">
         <th mat-header-cell *matHeaderCellDef>Method</th>
         <td mat-cell *matCellDef="let e" class="nowrap">
-          <app-editable-cell [expense]="e" field="paymentMethod">{{ (e.paymentMethod | paymentMethodLabel) || '—' }}</app-editable-cell>
+          <app-editable-cell [expense]="e" field="paymentMethod">{{ (e.paymentMethod | paymentMethodLabel: e.card) || '—' }}</app-editable-cell>
         </td>
       </ng-container>
 
@@ -95,6 +95,9 @@
         <th mat-header-cell *matHeaderCellDef class="amount">Amount</th>
         <td mat-cell *matCellDef="let e" class="amount">
           <app-editable-cell [expense]="e" field="amount" data-testid="cell-amount">{{ e.amount | inrCurrency }}</app-editable-cell>
+          @if (e.refund) {
+            <span class="refunded"><s><span class="cdk-visually-hidden">before the refund&nbsp;</span>{{ fullPrice(e) | inrCurrency }}</s><app-refund-tag [expense]="e" /></span>
+          }
         </td>
       </ng-container>
 

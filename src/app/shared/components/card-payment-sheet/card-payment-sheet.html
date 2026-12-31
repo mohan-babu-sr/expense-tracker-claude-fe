@@ -1,0 +1,32 @@
+<app-form-sheet
+  [formTitle]="payment ? 'Edit payment' : 'Pay ' + card.name"
+  [form]="form"
+  [popup]="popup"
+  [saveLabel]="saveLabel()"
+  [deleteLabel]="payment ? 'Delete' : ''"
+  (save)="save()"
+  (remove)="remove()"
+>
+  <app-form-amount band label="Amount paid" fieldId="card-payment-amount" [hint]="hint()" [control]="form.controls.amount" [error]="error('amount')" />
+  @if (!payment) {
+    <div class="parts" role="group" aria-label="How much">
+      <button type="button" [attr.aria-pressed]="part() === 'all'" (click)="set('all')">All</button>
+      <button type="button" [attr.aria-pressed]="part() === 'half'" (click)="set('half')">Half</button>
+      <button type="button" [attr.aria-pressed]="part() === 'other'" (click)="other()">{{ otherLabel() }}</button>
+    </div>
+  }
+  <app-form-row #dateRow label="Date paid" icon="calendar_month" [value]="date()" [error]="error('date')">
+    <ng-template>
+      <app-date-panel sheet [from]="card.firstPayment" [value]="form.controls.date.value" (picked)="form.controls.date.setValue($event); dateRow.close()" />
+    </ng-template>
+  </app-form-row>
+  <ul class="feffect" aria-label="After this" aria-live="polite">
+    @for (e of effect(); track e.label) {
+      <li>
+        <span>{{ e.label }}</span>
+        <span>{{ e.value }}</span>
+      </li>
+    }
+  </ul>
+  <p class="ftext">{{ text() }}</p>
+</app-form-sheet>

@@ -6,6 +6,8 @@ import { GroupService } from '../../../core/services/group.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { Expense } from '../../models';
 import { PaymentMethodLabelPipe } from '../../pipes/payment-method-label.pipe';
+import { cardName } from '../../utils/card-text';
+import { fullPrice } from '../../utils/refund';
 import { payerName } from '../../utils/former-member';
 
 /**
@@ -77,6 +79,8 @@ export class ExpenseListItem {
     });
   }
 
+  protected readonly fullPrice = fullPrice;
+
   protected onTap(): void {
     if (this.selecting()) this.toggleSelect.emit(this.expense());
     else this.edit.emit(this.expense());
@@ -98,7 +102,7 @@ export class ExpenseListItem {
     return [
       who,
       e.category?.name,
-      e.paymentMethod ? this.paymentLabel.transform(e.paymentMethod) : null,
+      e.card ? cardName(e.card) : e.paymentMethod ? this.paymentLabel.transform(e.paymentMethod) : null,
       this.showDate() ? this.datePipe.transform(e.date, 'd MMM') : null,
       e.merchant && e.note ? e.note : null, // note only if it isn't already the title
     ]

@@ -22,25 +22,38 @@ export interface MonthAmount {
   amount: number;
 }
 
-/** GET /api/dashboard/recap — one month in short, opened from its notification (R32 AC1, R84 AC7, design §18.7, §44.5). No salaries. */
+/** GET /api/dashboard/recap — a finished month in four short pages (v25.0, R121 AC11–AC14, design §80.5; R32, R84 AC7). No salaries. */
 export interface MonthRecap {
   /** `YYYY-MM` — the month that ended. */
   month: string;
   spent: number;
-  /** vs the month before (full months); null when that month had no spending. */
-  changePct: number | null;
   /** Actual savings; negative = short; null before the plan start. */
   saved: number | null;
-  topCategory: { name: string; amount: number } | null;
   /** e.g. "Food budget", "Group limits". */
   overBudget: string[];
   /** Member names whose balance ended below zero. */
   overMembers: string[];
-  /** v23.2 (R117 AC1): the month had a budget or a limit; missing from an older server. */
-  hadLimits?: boolean;
-  /** R42 AC9 (v12): spending in the not-counted category that month; null when none (or an older server). */
-  notCounted?: { amount: number; categoryName: string } | null;
+  /** v23.2 (R117 AC1): the month had a budget or a limit. */
+  hadLimits: boolean;
+  /** R42 AC9 (v12): spending in the not-counted category that month; null when none. */
+  notCounted: { amount: number; categoryName: string } | null;
+  /** The month before; 0 = no expenses then. */
+  prevSpent: number;
+  prevSaved: number | null;
+  /** All members' limits together; null without limits. */
+  limits: { total: number; left: number } | null;
+  /** The five biggest. */
+  categories: CategoryAmount[];
+  biggestChange: { name: string; now: number; before: number } | null;
+  members: { id: string | null; name: string; spent: number; limit: number | null; left: number | null }[];
+  /** The month that has just ended; only then `goal` and `idea`. */
+  isLatest: boolean;
+  goal: { name: string; target: number; saved: number } | null;
+  idea: RecapIdea | null;
 }
+
+/** One useful next step (R121 AC13). */
+export type RecapIdea = { kind: 'budgets' } | { kind: 'budget'; category: { id: string; name: string }; amount: number } | { kind: 'goal' };
 
 export interface Dashboard {
   month: string;

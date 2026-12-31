@@ -1,0 +1,156 @@
+<!-- v26.0 (R122, design §81.6). The order follows the size: phone = to pay, bill, next, older; tablet = older bills second; laptop = two columns. -->
+@switch (shape()) {
+  @case ('wide') {
+    <div class="view view--wide">
+      <div class="view__column">
+        <ng-container [ngTemplateOutlet]="hero" />
+        <ng-container [ngTemplateOutlet]="older" />
+      </div>
+      <div class="view__column">
+        <ng-container [ngTemplateOutlet]="last" />
+        <ng-container [ngTemplateOutlet]="next" />
+      </div>
+    </div>
+  }
+  @case ('tablet') {
+    <div class="view">
+      <ng-container [ngTemplateOutlet]="hero" />
+      <ng-container [ngTemplateOutlet]="older" />
+      <ng-container [ngTemplateOutlet]="last" />
+      <ng-container [ngTemplateOutlet]="next" />
+    </div>
+  }
+  @default {
+    <div class="view">
+      <ng-container [ngTemplateOutlet]="hero" />
+      <ng-container [ngTemplateOutlet]="last" />
+      <ng-container [ngTemplateOutlet]="next" />
+      <ng-container [ngTemplateOutlet]="older" />
+    </div>
+  }
+}
+
+<ng-template #hero>
+  @if (!removed()) {
+    @let t = top();
+    <section class="hero" aria-labelledby="card-left">
+      <h2 class="hero__label" id="card-left">{{ t.label }}</h2>
+      <p class="hero__value" data-testid="card-left">{{ card().left | inrCurrency }}</p>
+      <p class="hero__line">{{ t.line }}</p>
+      @if (t.chip; as chip) {
+        <span class="track" aria-hidden="true"><span class="track__fill" [style.width.%]="t.pct"></span></span>
+        <p class="hero__more">
+          <span class="duechip" [class]="'duechip duechip--' + chip.level"><mat-icon aria-hidden="true" [fontIcon]="chip.icon" />{{ chip.text }}</span>
+          <span class="hero__paid">{{ t.paid }}</span>
+        </p>
+      }
+      @if (card().left > 0) {
+        <button mat-flat-button type="button" class="hero__pay" (click)="pay()">Record payment</button>
+      }
+    </section>
+  }
+</ng-template>
+
+<ng-template #last>
+  @if (bill(); as b) {
+    <section class="box" aria-labelledby="last-bill">
+      <div class="box__head">
+        <h2 class="box__title" id="last-bill">{{ billName(b.closesOn) }}</h2>
+        @if (!removed()) {
+          <button type="button" class="box__link" (click)="correct()">Correct amount</button>
+        }
+      </div>
+      <ul class="lines">
+        @if (b.opening) {
+          <li><span>To pay when you added the card</span><b>{{ b.bank | inrCurrency }}</b></li>
+        } @else {
+          <li><span>{{ expenseCount(b.count) }}, {{ date(b.from) }} to {{ date(b.closesOn) }}</span><b>{{ b.spent | inrCurrency }}</b></li>
+          @if (b.carry) {
+            <li><span>{{ b.carry < 0 ? 'Paid too much on' : 'Left from' }} the bill of {{ date(b.carryFrom!) }}</span><b>{{ b.carry | inrCurrency }}</b></li>
+          }
+          @if (b.bank !== null) {
+            <li><span>Not in the app</span><b>{{ b.notInApp | inrCurrency }}</b></li>
+            <li><span>Bill from the bank</span><b>{{ b.bank | inrCurrency }}</b></li>
+          }
+        }
+        @if (b.movedLater) {
+          <li><span>{{ b.movedLater < 0 ? 'Paid later on' : 'Left from' }} the bill of {{ date(b.carryFrom!) }}</span><b>{{ b.movedLater | inrCurrency }}</b></li>
+        }
+        @for (p of b.payments; track p.id) {
+          <li class="lines__pay">
+            <button type="button" [disabled]="removed()"  (click)="editPayment(p)">
+              <span>{{ paidOn(p) }}<span class="cdk-visually-hidden">, change</span></span>
+              <b class="lines__good">{{ -p.amount | inrCurrency }}</b>
+              @if (!removed()) {
+                <mat-icon aria-hidden="true">chevron_right</mat-icon>
+              }
+            </button>
+          </li>
+        }
+        <li><span>Left to pay</span><b>{{ card().left | inrCurrency }}</b></li>
+      </ul>
+    </section>
+  }
+</ng-template>
+
+<ng-template #next>
+  @if (!removed()) {
+    @let n = card().next;
+    <section class="box" aria-labelledby="next-bill">
+      <div class="box__head">
+        <h2 class="box__title" id="next-bill">Next bill so far</h2>
+        <b class="box__sum" data-testid="next-bill">{{ n.soFar | inrCurrency }}</b>
+      </div>
+      <p class="box__hint">Closes on {{ date(n.closesOn) }}, to pay by {{ date(n.dueOn) }}</p>
+      <ul class="spent">
+        @for (r of rows(); track trackRow(r)) {
+          <li class="spent__row">
+            <span class="spent__icon" aria-hidden="true" [style.--category-color]="r.category?.color ?? null"><mat-icon [fontIcon]="r.category?.icon ?? 'help_outline'" /></span>
+            <span class="spent__text">
+              <span class="spent__title">{{ r.title }}</span>
+              <span class="spent__meta">{{ r.meta }}</span>
+              @if (r.refunded; as f) {
+                <span class="spent__meta">{{ f.dates }}</span>
+                <app-refund-tag class="spent__tag" [expense]="r" />
+              }
+            </span>
+            <span class="spent__end">
+              <b>{{ r.amount | inrCurrency }}</b>
+              @if (r.refunded) {
+                <s><span class="cdk-visually-hidden">before the refund&nbsp;</span>{{ r.full | inrCurrency }}</s>
+              }
+            </span>
+          </li>
+        } @empty {
+          <li class="spent__none">Nothing on it yet. Choose this card when you add an expense.</li>
+        }
+      </ul>
+    </section>
+  }
+</ng-template>
+
+<ng-template #older>
+  @if (history().length) {
+    <section class="box" aria-labelledby="card-history">
+      <h2 class="box__title" id="card-history">{{ removed() ? 'Older bills' : 'History' }}</h2>
+      <ul class="bills">
+        @for (b of history(); track b.id) {
+          @let r = result(b);
+          <li>
+            <a class="bills__row" [routerLink]="['/cards', card().id, 'bills', b.id]">
+              <span class="bills__text">
+                <b>{{ billName(b.closesOn) }}</b>
+                <span class="bills__result" [class.bills__result--bad]="r.bad">{{ r.text }}</span>
+              </span>
+              <b class="bills__amount">{{ b.total | inrCurrency }}</b>
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </a>
+          </li>
+        }
+      </ul>
+      @if (card().history.length > history().length) {
+        <button type="button" class="box__link" (click)="allHistory.set(true)">Show all {{ card().history.length }}</button>
+      }
+    </section>
+  }
+</ng-template>

@@ -2,8 +2,9 @@ import { Injectable, computed, effect, inject, signal, untracked } from '@angula
 import { BehaviorSubject, Observable, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { GroupService } from '../../core/services/group.service';
-import { CountedFilter, Expense, ExpenseFilter, PaymentMethod } from '../../shared/models';
+import { CountedFilter, Expense, ExpenseFilter } from '../../shared/models';
 import { currentMonth } from '../../shared/utils/date.utils';
+import { readPayKey } from '../../shared/utils/payment-key';
 
 /** R6 AC1 / AC4: the default is "this month, no other filters". */
 export const defaultFilter = (): ExpenseFilter => ({ month: currentMonth() });
@@ -38,7 +39,9 @@ function normalize(f: ExpenseFilter): ExpenseFilter {
   }
   if (f.labelId) out.labelId = f.labelId;
   if (f.categoryIds?.length) out.categoryIds = [...f.categoryIds];
-  if (f.paymentMethod) out.paymentMethod = f.paymentMethod;
+  if (f.cardId) out.cardId = f.cardId;
+  if (f.cardId) out.paymentMethod = 'Card';
+  else if (f.paymentMethod) out.paymentMethod = f.paymentMethod;
   if (f.userId) out.userId = f.userId;
   if (f.q?.trim()) out.q = f.q.trim();
   if (f.counted === 'yes' || f.counted === 'no') out.counted = f.counted; // 'all' is the default → left out
@@ -136,8 +139,10 @@ export class ExpenseFilterService {
     this.set({ ...this.value, categoryIds });
   }
 
-  setPaymentMethod(paymentMethod: PaymentMethod | undefined): void {
-    this.set({ ...this.value, paymentMethod });
+  /** v26.0: "UPI", "Card", or one card (`payKey`). */
+  setPayment(key: string | undefined): void {
+    const { paymentMethod, cardId } = readPayKey(key ?? '');
+    this.set({ ...this.value, paymentMethod: paymentMethod ?? undefined, cardId: cardId ?? undefined });
   }
 
   setUser(userId: string | undefined): void {
@@ -157,19 +162,20 @@ export class ExpenseFilterService {
    * R36 AC2 / AC4: a link from the dashboard ("Food in Dec", "3 Dec") shows exactly that — any older filters
    * (search, member…) are dropped so they can't hide the rows, and it's ONE emit, so ONE fetch.
    */
-  applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter; labelId?: string; userId?: string }): void {
+  applyLink(link: { month?: string; date?: string; categoryId?: string; counted?: CountedFilter; labelId?: string; userId?: string; cardId?: string; from?: string; to?: string }): void {
     this.monthChosen = true;
-    const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : { month: link.month ?? (link.labelId ? undefined : currentMonth()) };
+    const f: ExpenseFilter = link.date ? { from: link.date, to: link.date } : link.from && link.to ? { from: link.from, to: link.to } : { month: link.month ?? (link.labelId ? undefined : currentMonth()) };
     if (link.labelId) f.labelId = link.labelId;
     if (link.categoryId) f.categoryIds = [link.categoryId];
     if (link.userId) f.userId = link.userId; // v23.3: Home's Spent by member
+    if (link.cardId) f.cardId = link.cardId; // v26.0: a card's bill
     if (link.counted) f.counted = link.counted; // R42 AC8: the hero's "+ ₹X not counted" link
     this.set(f);
   }
 
   /** v18.0 (R85 AC5): "Clear these" in the laptop's panel — one emit, so one fetch. */
   clearPanel(withCategories: boolean): void {
-    const { paymentMethod, userId, counted, categoryIds, labelId, ...rest } = this.value;
+    const { paymentMethod, cardId, userId, counted, categoryIds, labelId, ...rest } = this.value;
     this.set(withCategories ? rest : { ...rest, categoryIds });
   }
 
@@ -208,6 +214,7 @@ export class ExpenseFilterService {
     if (f.to && e.date > f.to) return false;
     if (f.categoryIds?.length && !f.categoryIds.includes(e.categoryId)) return false;
     if (f.paymentMethod && e.paymentMethod !== f.paymentMethod) return false;
+    if (f.cardId && e.card?.id !== f.cardId) return false;
     if (f.userId && e.userId !== f.userId) return false;
     if (f.labelId && !e.labelIds?.includes(f.labelId)) return false;
     const q = f.q?.trim().toLowerCase();

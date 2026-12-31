@@ -27,8 +27,8 @@
           @if (hidden()) {
             <!-- R77 AC5: the same unlock as the eye in Salaries (PIN, or Face ID / fingerprint when set up) -->
             <button summaryAction matButton="tonal" type="button" class="show-button" (click)="privacy.toggle()">
-              <mat-icon aria-hidden="true">{{ hasPasskey() ? 'fingerprint' : 'visibility' }}</mat-icon>
-              {{ hasPasskey() ? 'Show with Face ID' : 'Show with PIN' }}
+              <mat-icon aria-hidden="true">{{ privacy.hasPasskey() ? 'fingerprint' : 'visibility' }}</mat-icon>
+              {{ privacy.hasPasskey() ? 'Show with Face ID' : 'Show with PIN' }}
             </button>
           }
         </app-plan-summary>

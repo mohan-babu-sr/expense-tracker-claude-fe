@@ -76,35 +76,42 @@ $status: (
   over: (#b42318, #fdecea, #ff8a7a, rgba(255, 138, 122, 0.14)),
 );
 
+// Dark is one soft black for all three colours (v26.0, R124, design §81.9); only the accents and Home's papers keep the colour.
+$dark-bg: #0e0f11;
+$dark-card: #191b1e;
+$dark-card-muted: #282b2f;
+$dark-ink: #f4f5f6;
+$dark-muted: #a8acb3;
+
 // The user's colour theme (Settings › Look & feel › Colour, v24.1 R120 AC1, design §79.1): page, cards, text and accent, (light, dark).
 // Every text pair keeps ≥ 4.5:1 (ui/colour-themes). ⚠ bg is also in settings.service.ts, theme-init.js and index.html (status bar).
 $palettes: (
   'mint': (
-    bg: (#dcede6, #0c1b16),
-    card: (#ffffff, #14271f),
-    card-muted: (#eaf3ef, #1d352b),
-    ink: (#0b1f18, #eff7f3),
-    muted: (#48605a, #a3bbb1),
+    bg: (#dcede6, $dark-bg),
+    card: (#ffffff, $dark-card),
+    card-muted: (#eaf3ef, $dark-card-muted),
+    ink: (#0b1f18, $dark-ink),
+    muted: (#48605a, $dark-muted),
     accent: (#08765a, #3ddba8),
     on-accent: (#ffffff, #04241a),
     accent-soft: (#ddf1e8, #1c4234),
   ),
   'lake': (
-    bg: (#dae8f2, #0b1822),
-    card: (#ffffff, #13232f),
-    card-muted: (#e9f1f7, #1c3140),
-    ink: (#0a1a26, #eef5fa),
-    muted: (#47596a, #a2b5c4),
+    bg: (#dae8f2, $dark-bg),
+    card: (#ffffff, $dark-card),
+    card-muted: (#e9f1f7, $dark-card-muted),
+    ink: (#0a1a26, $dark-ink),
+    muted: (#47596a, $dark-muted),
     accent: (#0a5f94, #6cc4ff),
     on-accent: (#ffffff, #03243a),
     accent-soft: (#d0e4f3, #1b3d54),
   ),
   'plum': (
-    bg: (#f1e3ee, #1d121b),
-    card: (#ffffff, #291a26),
-    card-muted: (#f6edf4, #382535),
-    ink: (#23101f, #f8eff6),
-    muted: (#665163, #c2abbd),
+    bg: (#f1e3ee, $dark-bg),
+    card: (#ffffff, $dark-card),
+    card-muted: (#f6edf4, $dark-card-muted),
+    ink: (#23101f, $dark-ink),
+    muted: (#665163, $dark-muted),
     accent: (#86307a, #f2a0e0),
     on-accent: (#ffffff, #3a0a33),
     accent-soft: (#f0d9eb, #4a2a44),
@@ -124,6 +131,18 @@ $brand-from: #22c996;
 $brand-to: #0a7f5e;
 $brand-gold: #ffd166;
 $brand-on: #ffffff; // the ring
+
+// v26.0 (R122): the pictures of credit cards, the same in light and dark and in every colour theme. "shared" = somebody else's card.
+$card-colors: (
+  'blue': #3547a8,
+  'brown': #7a3e12,
+  'green': #1e6b4f,
+  'plum': #7b2d6e,
+  'black': #22262e,
+  'shared': #4a5568,
+  'another': #7b8494,
+);
+$card-on: #ffffff;
 
 // v21.0 (R113 AC6, design §72.4): the landing page: (light, dark), the same in every colour theme. Emitted as --landing-* on that
 // page only (landing-page.scss), so the app's first load stays as small as it was. The gold is $brand-gold.

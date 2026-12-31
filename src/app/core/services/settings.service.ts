@@ -56,11 +56,13 @@ const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
 const PALETTES: readonly ColourTheme[] = ['mint', 'lake', 'plum'];
 /** v24.1 (R120 AC2): the themes before v24.1 → the ones that took their place. ⚠ Same in theme-init.js. */
 const OLD_PALETTES: Readonly<Record<string, ColourTheme>> = { ocean: 'lake', violet: 'plum' };
+/** v26.0 (R124): dark is one soft black for all three colours. ⚠ Same in theme-init.js and index.html. */
+const DARK_PAGE = '#0e0f11';
 /** Status bar = page colour, [light, dark] (`bg` in shared/styles/_variables.scss). ⚠ Same in theme-init.js; checked by ui/colour-themes. */
 const PAGE_COLOURS: Readonly<Record<ColourTheme, readonly [string, string]>> = {
-  mint: ['#dcede6', '#0c1b16'],
-  lake: ['#dae8f2', '#0b1822'],
-  plum: ['#f1e3ee', '#1d121b'],
+  mint: ['#dcede6', DARK_PAGE],
+  lake: ['#dae8f2', DARK_PAGE],
+  plum: ['#f1e3ee', DARK_PAGE],
 };
 const TEXT_SIZES: readonly TextSize[] = ['small', 'default', 'large', 'larger'];
 const DENSITIES: readonly Density[] = ['comfortable', 'compact'];

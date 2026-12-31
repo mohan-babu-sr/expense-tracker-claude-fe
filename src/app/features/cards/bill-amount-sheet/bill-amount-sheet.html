@@ -1,0 +1,28 @@
+<app-form-sheet
+  [formTitle]="title"
+  [form]="form"
+  [popup]="popup"
+  saveLabel="Save amount"
+  [clearLabel]="bill.bank !== null && !bill.opening ? 'Use the app’s sum' : ''"
+  (clear)="reset()"
+  (save)="save()"
+>
+  <app-form-amount band label="Amount on the bank’s bill" fieldId="bill-amount" [hint]="hint()" [control]="form.controls.amount" [error]="error()" />
+  <div aria-live="polite">
+    @if (diff() > 0) {
+      <p class="fhead" id="bill-diff">{{ diffText() }} is not in the app. What is it?</p>
+      <div class="ways" role="group" aria-labelledby="bill-diff">
+        <button type="button" class="way" [attr.aria-pressed]="!add()" (click)="add.set(false)">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          <span><b>Only correct the bill</b><small>I’ll look for a missed expense later</small></span>
+        </button>
+        <button type="button" class="way" [attr.aria-pressed]="add()" (click)="add.set(true)">
+          <mat-icon aria-hidden="true">add</mat-icon>
+          <span><b>Add it as an expense</b><small>Fees or interest: real spending</small></span>
+        </button>
+      </div>
+    } @else if (diff() < 0) {
+      <p class="fwarn">The app counted {{ diffText() }} more. Look for an expense entered twice, or paid another way.</p>
+    }
+  </div>
+</app-form-sheet>

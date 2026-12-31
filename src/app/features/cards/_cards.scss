@@ -1,0 +1,194 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use 'home' as home;
+
+// What the card pages share (v26.0, design §81.6).
+
+@mixin head {
+  .head {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    min-height: v.$touch-target;
+    margin-bottom: v.$space-4;
+  }
+
+  .head__button {
+    flex: none;
+    background: v.$surface-card;
+    box-shadow: v.$shadow-card;
+  }
+
+  .head__title {
+    @include m.truncate;
+    flex: 1;
+    margin: 0 v.$space-1;
+    font: var(--mat-sys-headline-small);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+}
+
+@mixin hero {
+  .hero {
+    @include m.hero-surface;
+    container-type: inline-size;
+
+    @include m.laptop {
+      padding: v.$space-5;
+    }
+  }
+
+  .hero__label {
+    margin: 0;
+    color: var(--app-muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .hero__value {
+    @include m.amount;
+    margin: 2px 0 0;
+    font-size: clamp(1.75rem, 13cqi, 2.75rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+  }
+
+  .hero__line {
+    @include home.small;
+    margin: 2px 0 0;
+  }
+}
+
+@mixin box {
+  .box {
+    @include home.card;
+    flex: none;
+    gap: 0;
+  }
+
+  .box__head {
+    @include home.head;
+  }
+
+  .box__title {
+    @include home.title;
+    font-size: 1.0625rem;
+  }
+
+  .box__link {
+    @include home.text-link;
+  }
+}
+
+/// Lines of a bill: the word, then the amount.
+@mixin lines {
+  .lines {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li:not(.lines__pay),
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: v.$space-3;
+      min-height: 43px;
+      padding-block: v.$space-2;
+      box-sizing: border-box;
+    }
+
+    li {
+      border-top: 1px solid var(--app-line);
+    }
+
+    span {
+      min-width: 0;
+      color: var(--app-muted);
+      font-size: 0.9375rem;
+      font-weight: 500;
+    }
+
+    b {
+      @include m.amount;
+      flex: none;
+      font-size: 0.9375rem;
+    }
+
+    button {
+      width: 100%;
+      min-height: v.$touch-target;
+      padding-inline: 0;
+      border: 0;
+      border-radius: v.$radius-sm;
+      background: none;
+      color: var(--app-ink);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: default;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--app-accent);
+      }
+
+      b {
+        margin-left: auto;
+      }
+
+      mat-icon {
+        flex: none;
+        margin: 0 -4px 0 -6px;
+        color: var(--app-muted);
+      }
+    }
+  }
+
+  .lines .lines__good {
+    color: var(--app-accent);
+  }
+}
+
+/// "Due in 2 days", "2 days late", "Paid": the word and the icon say it, the colour helps (NFR5).
+@mixin due-chip {
+  .duechip {
+    --chip-bg: #{v.$surface-muted};
+    --chip-ink: var(--app-ink);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 5px v.$space-3 5px v.$space-2;
+    border-radius: v.$radius-pill;
+    background: var(--chip-bg);
+    color: var(--chip-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+
+    mat-icon {
+      width: 17px;
+      height: 17px;
+      font-size: 17px;
+    }
+  }
+
+  .duechip--soon {
+    --chip-bg: var(--app-warn-soft);
+    --chip-ink: var(--app-warn);
+  }
+
+  .duechip--late {
+    --chip-bg: var(--app-over-soft);
+    --chip-ink: var(--app-over);
+  }
+
+  .duechip--paid {
+    --chip-bg: var(--app-accent-soft);
+    --chip-ink: var(--app-accent);
+  }
+}

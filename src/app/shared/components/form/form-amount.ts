@@ -104,6 +104,11 @@ export class FormAmount implements PadTarget {
     this.write(key === 'clear' ? '' : key === 'back' ? now.slice(0, -1) : applyKey(now, key));
   }
 
+  /** A button beside it: type another amount. */
+  type(): void {
+    this.field().nativeElement.focus();
+  }
+
   leave(): void {
     this.field().nativeElement.blur();
   }

@@ -31,6 +31,13 @@ const routes: Routes = [
     canMatch: [memberGuard],
     loadChildren: () => import('./features/upcoming/upcoming-module').then((m) => m.UpcomingModule),
   },
+  // v26.0 (R122, design §81.6): credit cards.
+  {
+    path: 'cards',
+    title: 'Cards · ExpenseTracker',
+    canMatch: [memberGuard],
+    loadChildren: () => import('./features/cards/cards-module').then((m) => m.CardsModule),
+  },
   {
     path: 'budgets',
     title: 'Budgets · ExpenseTracker',

@@ -1,3 +1,4 @@
+import { CardOnExpense } from './card.model';
 import { Category } from './category.model';
 
 /** Must match the server enum (server/src/models/expense.model.ts). */
@@ -12,9 +13,19 @@ export interface ExpenseUser {
 }
 
 /** Expense as returned by the API (design §1, R1–R4). */
+/** Money that came back (v26.0, R123). */
+export interface ExpenseRefund {
+  amount: number;
+  date: string;
+}
+
 export interface Expense {
   id: string;
+  /** What counts: the price less a refund. The full price is `fullPrice(expense)`. */
   amount: number;
+  refund?: ExpenseRefund | null;
+  /** v26.0 (R122): null when I may not know which card it was. */
+  card?: CardOnExpense | null;
   categoryId: string;
   /** Populated category (may be null only in edge cases). */
   category: Category | null;
@@ -43,6 +54,8 @@ export interface ExpenseInput {
   paymentMethod?: PaymentMethod | null;
   /** Must be an active member of the group; missing → the signed-in user (server). */
   userId: string;
+  /** v26.0 (R122): null = another card; left out = stays. */
+  cardId?: string | null;
   /** v22.0 (R114 AC15): left out = the expense's labels stay as they are. */
   labelIds?: string[];
   /** POST only (R30): "Add anyway" after the possible-duplicate warning. */
@@ -61,6 +74,8 @@ export interface ExpenseHints {
   categoryId: string | null;
   /** My latest payment method. */
   paymentMethod: PaymentMethod | null;
+  /** v26.0 (R122 AC4): the card of my latest expense, while I may still use it. */
+  cardId?: string | null;
   /** v14.2 (R54 AC1): my most used categories, last 60 days, most used first (≤ 8). */
   recentCategoryIds: string[];
 }
@@ -115,6 +130,8 @@ export interface BatchDuplicate {
 export interface ExpenseBulkFields {
   categoryId?: string;
   paymentMethod?: PaymentMethod | null;
+  /** v26.0: goes with paymentMethod Card. */
+  cardId?: string | null;
   date?: string;
 }
 

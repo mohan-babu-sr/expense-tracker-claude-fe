@@ -51,6 +51,7 @@ export class BudgetsPage {
   private summaryMonth = '';
   private readonly categories = signal<Category[]>([]);
   private request?: Subscription;
+  private readonly toAdd = signal<string | null>(null);
   private waiting?: Subscription;
 
   protected readonly isOwner = this.auth.isOwner;
@@ -121,6 +122,25 @@ export class BudgetsPage {
         this.month.set(m!);
         void router.navigate([], { relativeTo: route, queryParams: { month: null }, queryParamsHandling: 'merge', replaceUrl: true });
       });
+    // v25.0 (R121 AC13): the recap's idea opens the form of that category, once this month's budgets are here.
+    route
+      .queryParamMap.pipe(
+        map((q) => q.get('add')),
+        filter((id) => !!id),
+        takeUntilDestroyed(),
+      )
+      .subscribe((id) => {
+        this.toAdd.set(id);
+        void router.navigate([], { relativeTo: route, queryParams: { add: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
+    effect(() => {
+      const id = this.toAdd();
+      if (!id || !this.summary()) return;
+      untracked(() => {
+        this.toAdd.set(null);
+        if (this.isOwner()) this.openDialog(undefined, id);
+      });
+    });
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
@@ -194,23 +214,25 @@ export class BudgetsPage {
   }
 
   /** Add or edit a category budget (owner only). */
-  protected openDialog(existing?: BudgetStatus): void {
+  protected openDialog(existing?: BudgetStatus, categoryId?: string): void {
     // Tapped before the categories arrived: wait for them, or the form would say that every category has a budget.
-    if (existing || this.categories().length) return this.showDialog(existing);
+    if (existing || this.categories().length) return this.showDialog(existing, categoryId);
     this.waiting?.unsubscribe(); // tapped twice → one form
     this.waiting = this.categoryService.getAll().subscribe((list) => {
       this.categories.set(list);
-      this.showDialog();
+      this.showDialog(undefined, categoryId);
     });
   }
 
-  private showDialog(existing?: BudgetStatus): void {
+  private showDialog(existing?: BudgetStatus, categoryId?: string): void {
+    const budgeted = this.items().map((i) => i.category!.id);
     BudgetDialog.open(this.forms, {
       month: this.month(),
       existing,
+      categoryId: budgeted.includes(categoryId ?? '') ? undefined : categoryId,
       // R42 AC3 (v12): the not-counted category can't have a budget (its spending is never tracked).
       categories: this.categories().filter((c) => !c.notCounted),
-      budgetedCategoryIds: this.items().map((i) => i.category!.id),
+      budgetedCategoryIds: budgeted,
     }).subscribe((result) =>
       this.afterForm(result, 'Budget', (amount, month, months) => this.budgetService.save({ categoryId: existing!.category!.id, amount, month, months })),
     );

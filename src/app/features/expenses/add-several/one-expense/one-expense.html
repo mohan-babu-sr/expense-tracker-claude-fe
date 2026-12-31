@@ -72,12 +72,21 @@
       label="Payment"
       empty="Optional"
       [icon]="payment()?.icon ?? 'credit_card'"
-      [value]="payment()?.label ?? ''"
+      [value]="paymentText()"
+      [tail]="cardTail()"
+      [hint]="billHint()"
       [error]="message()(r, 'paymentMethod')"
       [attr.data-cell]="i + ':paymentMethod'"
     >
       <ng-template>
-        <app-choice-tiles label="Payment" [columns]="3" [tiles]="paymentTiles" [selectedId]="r.controls.paymentMethod.value ?? ''" (picked)="setPayment($event); paymentRow.close()" />
+        <app-payment-choices
+          optional
+          [method]="r.controls.paymentMethod.value"
+          [cardId]="r.controls.cardId.value"
+          [date]="r.controls.date.value"
+          [mine]="payerName() === 'You'"
+          (picked)="setPayment($event); $event.done && paymentRow.close()"
+        />
       </ng-template>
     </app-form-row>
   </div>

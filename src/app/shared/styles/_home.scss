@@ -1,7 +1,7 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-// v23.3 (R118, design §77; measures from "V18 Design/I18 - Home screen"): what the cards of Home share.
+// v23.3 (R118, design §77; measures from "V18 Design/I18 - Home screen"): what the cards of Home and of the Year page (v25.0) share.
 
 // Two columns from here: a rail and two cards of at least 300 px (the rail itself starts at 600 px).
 @mixin two-columns {
@@ -93,4 +93,36 @@
   color: var(--app-muted);
   font-size: 0.84375rem;
   line-height: 1.4;
+}
+
+/// The segmented track of the app (DESIGN.md §6.2), at a card's size.
+@mixin segments {
+  display: flex;
+  padding: v.$space-1;
+  border-radius: v.$radius-pill;
+  background: v.$surface-muted;
+}
+
+@mixin segment {
+  min-height: 40px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    background: v.$surface-card;
+    box-shadow: v.$shadow-card;
+    color: var(--app-ink);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 1px;
+  }
 }

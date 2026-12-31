@@ -1,12 +1,15 @@
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { AuthService } from '../../../../core/services/auth.service';
+import { CardService } from '../../../../core/services/card.service';
 import { GroupService } from '../../../../core/services/group.service';
 import { LabelService } from '../../../../core/services/label.service';
 import { ChoiceTile } from '../../../../shared/components/choice-tiles/choice-tiles';
 import { FormInline } from '../../../../shared/components/form/form-inline';
-import { PAYMENT_METHODS, PAYMENT_METHOD_MAP } from '../../../../shared/constants';
-import { Category, PaymentMethod } from '../../../../shared/models';
+import { PAYMENT_METHOD_MAP } from '../../../../shared/constants';
+import { Category } from '../../../../shared/models';
+import { cardDigits, cardName } from '../../../../shared/utils/card-text';
 import { dayLabel } from '../../../../shared/utils/date.utils';
+import { Paid, billOf } from '../../../../shared/utils/payment-key';
 import { Column, MAX_ROWS, RowGroup } from '../add-several-rows';
 
 /**
@@ -37,6 +40,7 @@ export class OneExpense {
 
   private readonly me = inject(AuthService).userMe()?.user.id;
   private readonly members = inject(GroupService).members;
+  private readonly cards = inject(CardService).choices;
   private readonly labelService = inject(LabelService);
   private readonly value = signal<ReturnType<RowGroup['getRawValue']> | null>(null);
 
@@ -57,10 +61,10 @@ export class OneExpense {
   protected readonly payerTiles = computed<ChoiceTile[]>(() =>
     this.members().map((m) => ({ id: m.id, label: m.id === this.me ? 'You' : m.name, userId: m.id, userName: m.name })),
   );
-  protected readonly paymentTiles: ChoiceTile[] = [
-    ...PAYMENT_METHODS.map((p) => ({ id: p.value, label: p.label, icon: p.icon })),
-    { id: '', label: 'Not given', icon: 'money_off' },
-  ];
+  private readonly card = computed(() => (this.value()?.paymentMethod === 'Card' && this.cards().find((c) => c.id === this.value()?.cardId)) || null);
+  protected readonly paymentText = computed(() => (this.card() ? cardName(this.card()!) : (this.payment()?.label ?? '')));
+  protected readonly cardTail = computed(() => (this.card() ? cardDigits(this.card()!) : ''));
+  protected readonly billHint = computed(() => (this.card() ? billOf(this.card()!, this.value()!.date, this.payerName() === 'You') : ''));
 
   constructor() {
     this.labelService.refresh().subscribe({ error: () => undefined });
@@ -76,8 +80,9 @@ export class OneExpense {
     this.change(field, value);
   }
 
-  protected setPayment(id: string): void {
-    this.change('paymentMethod', (id || null) as PaymentMethod | null);
+  protected setPayment({ paymentMethod, cardId }: Paid): void {
+    this.change('cardId', cardId);
+    this.change('paymentMethod', paymentMethod);
   }
 
   protected setLabels(ids: string[]): void {

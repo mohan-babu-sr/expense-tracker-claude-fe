@@ -7,7 +7,9 @@ import { CategoryPickerService } from '../../../shared/components/category-picke
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { PAYMENT_METHODS } from '../../../shared/constants';
 import { Expense } from '../../../shared/models';
+import { cardLine } from '../../../shared/utils/card-text';
 import { AMOUNT_VALIDATORS, expenseErrorMessage, readAmount } from '../../../shared/utils/expense-validators';
+import { withOwn } from '../../../shared/utils/payment-key';
 import { InlineExpenseEdit, InlineField, InlineValue } from './inline-expense-edit.service';
 
 type State = 'view' | 'editing' | 'confirming' | 'asking' | 'saving';
@@ -54,6 +56,8 @@ export class EditableCell {
   private pending: InlineValue = null;
   protected readonly question = signal('');
   protected readonly paymentMethods = PAYMENT_METHODS;
+  protected readonly cards = computed(() => withOwn(this.edit?.cards.choices() ?? [], this.expense().card));
+  protected readonly line = cardLine;
   protected readonly positions: ConnectedPosition[] = [
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 }, // the amount, at the right edge
@@ -65,7 +69,7 @@ export class EditableCell {
   protected readonly label = computed(() => this.edit?.label(this.field()) ?? '');
   protected readonly ariaLabel = computed(() => {
     const e = this.expense();
-    return `${this.capital(this.label())} ${this.edit?.show(this.field(), this.edit.current(e, this.field())) ?? ''}, press F2 to edit`;
+    return `${this.capital(this.label())} ${this.edit?.show(this.field(), this.edit.current(e, this.field()), e) ?? ''}, press F2 to edit`;
   });
   protected readonly error = signal('');
   private notSavedTimer?: ReturnType<typeof setTimeout>;
@@ -151,6 +155,7 @@ export class EditableCell {
     const raw = this.control.value;
     const value: InlineValue = field === 'amount' ? readAmount(raw) : field === 'paymentMethod' ? raw || null : raw.trim();
     const before = this.edit.current(this.expense(), field);
+    if (field === 'amount' && Number(value) < (this.expense().refund?.amount ?? 0)) return this.error.set('The refund is more than this');
     if ((value ?? '') === (before ?? '')) return this.toView(false); // nothing changed
     this.decide(value);
   }
@@ -170,7 +175,7 @@ export class EditableCell {
       return;
     }
     if (!this.settings.settings().confirmTableEdits) return this.save();
-    this.question.set(`Change ${edit.label(field)} from ${edit.show(field, edit.current(e, field))} to ${edit.show(field, value)}?`);
+    this.question.set(`Change ${edit.label(field)} from ${edit.show(field, edit.current(e, field), e)} to ${edit.show(field, value, e)}?`);
     this.state.set('confirming');
   }
 

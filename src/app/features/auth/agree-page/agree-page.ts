@@ -7,6 +7,7 @@ import { LEGAL } from '../../../core/legal';
 import { AuthService } from '../../../core/services/auth.service';
 import { DeleteAccountSheet } from '../../../shared/components/delete-account-sheet/delete-account-sheet';
 import { EmailDialog } from '../../../shared/components/email-dialog/email-dialog';
+import { CardPayments } from '../../../shared/components/card-payment-sheet/card-payment-sheet';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
@@ -24,6 +25,7 @@ export class AgreePage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly payments = inject(CardPayments);
 
   /** Read once: after agreeing the account no longer says so, and the words must not change while the page leaves. */
   protected readonly firstTime = !!this.auth.userMe()?.user.mustAgree;
@@ -58,7 +60,7 @@ export class AgreePage {
   }
 
   protected deleteAccount(): void {
-    DeleteAccountSheet.open(this.popups);
+    DeleteAccountSheet.open(this.popups, this.payments).subscribe();
   }
 
   protected signOut(): void {

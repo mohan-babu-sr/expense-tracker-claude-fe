@@ -44,7 +44,8 @@ const PRIVACY: LegalText = {
         'Your name, mobile number, email and the money details you and your group enter. Never your face or fingerprint.',
       full: [
         'Your account: your name, mobile number, email address (for sign-in codes and PIN resets), your group and your role in it, and your PIN — kept only as a one-way scrambled form (a hash), never as the PIN itself.',
-        'What you enter: expenses (amount, date, category, who paid, notes), salaries, the month plan and regular items, budgets, savings goals and withdrawals, upcoming payments, extra income, transfers between members, labels and trips, and month notes.',
+        'What you enter: expenses (amount, date, category, who paid, notes), salaries, the month plan and regular items, budgets, savings goals and withdrawals, upcoming payments, extra income, transfers between members, labels and trips, refunds, and month notes.',
+        'Your credit cards, if you add them: a name you choose, a colour, the last 4 digits, the bill day and the pay-by day, the amount of the bank’s bill, and the payments you record. Never the full card number, the expiry date or the CVV; there is no field for them. The app isn’t connected to your bank.',
         'Who changed what: when someone in your group changes or deletes a limit, budget, transfer, saving, income, trip, regular or upcoming payment or an expense, or adds an expense in someone else’s name, the app keeps who did it, when, and the values before and after. For a salary it keeps only that it changed, not the amount.',
         'Your devices: if you set up fingerprint / Face ID, the fingerprint or face stays on your device — we store only a public key for each device, with its name (like "Safari on iPhone"), when it was added and when it was last used. If you turn on notifications, we store the delivery address your browser gives for them.',
         'Feedback you send from the app: your message, the app version and the kind of device (like "iPhone · installed app").',
@@ -73,6 +74,7 @@ const PRIVACY: LegalText = {
         'Your group sees the shared expenses and plan. Salaries stay hidden until unlocked, and other members’ mobile numbers are masked.',
       full: [
         'Members of your group see the group’s expenses, budgets, transfers, plan, upcoming payments and savings, the list of changes, and each other’s names.',
+        'Your cards’ bills and payments are seen only by you. If you let others pay with a card, they see that it is yours and its last 4 digits, not the name you gave it. On an expense, only you and the person who paid it see which card it was; the others see "Card".',
         'Salaries are shared with the group but stay hidden on screen until a member unlocks them with their own PIN or Face ID.',
         'Members see each other’s mobile numbers only as the last 5 digits, and never each other’s email.',
         'If you leave a group or are removed from it, its members still see what you entered there, under your name.',
@@ -100,8 +102,9 @@ const PRIVACY: LegalText = {
       full: [
         'Your account and everything you enter stay until you delete the account — you can do it at any time in Settings › Your account, and it happens at once.',
         'When you delete your account, your account details, sign-in (PIN, Face ID devices, email), notifications and private notes go. The expenses you paid, your transfers, your salaries and the plan history stay in the group under the name "Former member", so the group’s months still add up. If you are the group’s last member, the group and everything in it are deleted with your account.',
+        'A removed card keeps its bills and payments, so you can look at them. When you leave the group or are removed, they are deleted and the card is closed; its name stays on the expenses for you and whoever paid them. When you delete your account, the cards are deleted too.',
         'When you leave a group or are removed from it, what you entered there stays in that group under your name, and your private notes there are deleted. If you are the last member, leaving deletes the group and everything in it.',
-        'Deleted expenses, labels and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
+        'Deleted expenses, labels, card payments and upcoming payments are kept for 30 days, so they can be brought back, then removed for good.',
         'Sign-in and email codes expire within minutes. The record of sent emails is kept 3 days, the record of sent notifications 120 days.',
         'Your notifications are kept in the app for 90 days, then deleted; Clear all deletes them sooner. They also go when you leave your group or delete your account.',
         'The list of changes keeps each entry for 12 months. After you delete your account your entries there say "Former member".',
@@ -118,7 +121,7 @@ const PRIVACY: LegalText = {
         'See and correct your data in the app; download all of it as an Excel file and delete your account in Settings.',
       full: [
         'You can see and correct your details and everything you entered directly in the app.',
-        'Download everything your group entered, and your own details and notifications, as an Excel file in Settings › Privacy & data › Export my data.',
+        'Download everything your group entered, and your own details, cards and notifications, as an Excel file in Settings › Privacy & data › Export my data.',
         'You can delete your account yourself in Settings › Your account (what goes and what stays is under "How long"), or write to {email} and we delete it for you.',
         'Or write to {email} for a copy. We reply within 2 working days.',
         'You can withdraw your agreement at any time by deleting your account.',

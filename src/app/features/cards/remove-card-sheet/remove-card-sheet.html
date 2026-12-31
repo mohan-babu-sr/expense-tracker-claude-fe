@@ -1,0 +1,30 @@
+@if (card.owed > 0) {
+  <app-form-sheet formTitle="Pay first, then remove" noSave [popup]="popup">
+    <p class="ftext">{{ card.name }} still has something to pay. Record the payment and you can remove it.</p>
+    <ul class="feffect" aria-label="To pay">
+      @if (card.left > 0) {
+        <li><span>{{ bill }}</span><span>{{ card.left | inrCurrency }}</span></li>
+      }
+      @if (since > 0) {
+        <li><span>Spent since, not billed yet</span><span>{{ since | inrCurrency }}</span></li>
+      }
+      <li><span>To pay</span><span>{{ card.owed | inrCurrency }}</span></li>
+    </ul>
+    <div class="buttons">
+      <button mat-flat-button type="button" (click)="popup.close('pay')">Record payment</button>
+      <button matButton="tonal" type="button" class="keep" (click)="popup.close()">Keep card</button>
+    </div>
+  </app-form-sheet>
+} @else {
+  <app-form-sheet [formTitle]="'Remove ' + card.name + '?'" noSave [popup]="popup">
+    <p class="paid"><mat-icon aria-hidden="true">check</mat-icon>Everything is paid</p>
+    <ul class="facts">
+      <li><mat-icon aria-hidden="true">credit_card</mat-icon><span><b>Goes:</b> you can’t choose this card any more, and its reminders stop.</span></li>
+      <li><mat-icon aria-hidden="true">history</mat-icon><span><b>Stays:</b> old expenses keep the card’s name. Its bills and payments are under Removed cards.</span></li>
+    </ul>
+    <div class="buttons buttons--two">
+      <button matButton="tonal" type="button" class="keep" [disabled]="popup.saving()" (click)="popup.close()">Cancel</button>
+      <button matButton="tonal" type="button" class="remove" [disabled]="popup.saving()" (click)="remove()">Remove card</button>
+    </div>
+  </app-form-sheet>
+}

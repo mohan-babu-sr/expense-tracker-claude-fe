@@ -4,7 +4,12 @@
       <select #editor class="ec__input" [formControl]="control" [attr.aria-label]="'New ' + label()">
         <option value="">None</option>
         @for (p of paymentMethods; track p.value) {
-          <option [value]="p.value">{{ p.label }}</option>
+          @if (p.value === 'Card') {
+            @for (c of cards(); track c.id) {
+              <option [value]="'card:' + c.id">{{ line(c) }}</option>
+            }
+          }
+          <option [value]="p.value">{{ p.value === 'Card' && cards().length ? 'Another card' : p.label }}</option>
         }
       </select>
     } @else {

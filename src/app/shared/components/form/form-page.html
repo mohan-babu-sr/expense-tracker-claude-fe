@@ -8,6 +8,7 @@
   </header>
   <div class="form__side">
     <ng-content select="app-form-amount" />
+    <ng-content select="[formSide]" />
     @if (!phone()) {
       <ng-container [ngTemplateOutlet]="extras() ?? null" />
     }

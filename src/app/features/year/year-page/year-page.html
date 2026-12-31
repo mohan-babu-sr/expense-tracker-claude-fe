@@ -1,0 +1,191 @@
+<!-- v25.0 (R121, design §80.3) -->
+<header class="head">
+  <button mat-icon-button type="button" class="head__button" aria-label="Back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
+  <h1 class="head__title" [appSlimTitle]="year()" [slimBack]="back" aria-live="polite">{{ year() }}</h1>
+  <button mat-icon-button type="button" class="head__button" aria-label="Year before" [disabled]="!canGoBack()" (click)="go(-1)"><mat-icon>chevron_left</mat-icon></button>
+  <button mat-icon-button type="button" class="head__button" aria-label="Year after" [disabled]="!canGoOn()" (click)="go(1)"><mat-icon>chevron_right</mat-icon></button>
+  <span class="head__space"></span>
+  @if (details()?.total) {
+    @if (phone()) {
+      <button mat-icon-button type="button" class="head__button" aria-label="Download as Excel" [disabled]="exporting()" (click)="excel()"><mat-icon>download</mat-icon></button>
+    } @else {
+      <button matButton="tonal" type="button" class="head__excel" aria-label="Download as Excel" [disabled]="exporting()" (click)="excel()">
+        <mat-icon>download</mat-icon>
+        Excel
+      </button>
+    }
+  }
+</header>
+
+@if (details(); as d) {
+  @if (!d.total) {
+    <app-empty-state icon="bar_chart" [title]="'No expenses in ' + d.year" [message]="d.toDay ? 'Your year starts with its first expense.' : 'Go to another year with the arrows.'" />
+  } @else {
+    <div class="year">
+      <section class="card card--4 card--hero" aria-labelledby="year-spent">
+        <h2 class="hero__label" id="year-spent">{{ title() }}</h2>
+        <p class="hero__value">{{ d.total | inrCurrency: false }}</p>
+        @if (against(); as a) {
+          @if (a.bold || a.text) {
+            <p class="hero__against"><b>{{ a.bold }}</b> {{ a.text }}</p>
+          }
+        }
+        <div class="tiles">
+          <div class="tile">
+            @if (average() !== null) {
+              <b>{{ average() | inrCurrency: false }}</b><span>a month on average</span>
+            } @else {
+              <span>Average a month: {{ after }}</span>
+            }
+          </div>
+          @if (saved() !== 'none') {
+            <div class="tile" data-testid="year-saved">
+              @switch (saved()) {
+                @case ('later') {
+                  <span>Saved: {{ after }}</span>
+                }
+                @case ('hidden') {
+                  <b><span aria-hidden="true">₹ ••••</span><span class="cdk-visually-hidden">Hidden</span></b><span>saved</span>
+                }
+                @case ('shown') {
+                  @let sum = savings()!.total;
+                  <b [class.tile__short]="sum < 0 && !hidden()">{{ (hidden() ? sum : sum < 0 ? -sum : sum) | inrCurrency: false }}</b>
+                  <span>{{ sum < 0 && !hidden() ? 'short' : 'saved' }}</span>
+                }
+              }
+            </div>
+          }
+        </div>
+        @if (saved() === 'hidden') {
+          <button matButton="tonal" type="button" class="hero__show" [disabled]="saving()" (click)="showSaved()">
+            <mat-icon>{{ privacy.hasPasskey() ? 'fingerprint' : 'visibility' }}</mat-icon>
+            {{ privacy.hasPasskey() ? 'Show with Face ID' : 'Show with PIN' }}
+          </button>
+        }
+        @for (note of notes(); track note) {
+          <p class="hero__note">{{ note }}</p>
+        }
+      </section>
+
+      <section class="card card--8 card--months" aria-labelledby="year-months">
+        <div class="card__head">
+          <h2 class="card__title" id="year-months">Months</h2>
+          @if (saved() === 'hidden' || saved() === 'shown') {
+            <div class="switch" role="group" aria-label="Show">
+              <button type="button" class="switch__one" [attr.aria-pressed]="mode() === 'spent'" (click)="showSpent()">Spent</button>
+              <button type="button" class="switch__one" [attr.aria-pressed]="mode() === 'saved'" (click)="showSaved(true)">Saved</button>
+            </div>
+          }
+        </div>
+        <div class="months">
+          <app-month-bars [label]="(mode() === 'saved' ? 'Saved' : 'Spent') + ' in each month of ' + d.year" [months]="bars()" [height]="phone() ? 146 : 172" (pick)="open($event)" />
+          <p class="key" aria-hidden="true">
+            <span><i class="key__now"></i>{{ d.year }}</span>
+            @if (hasMarks()) {
+              <span><i class="key__before"></i>{{ before() }}</span>
+            }
+          </p>
+        </div>
+      </section>
+
+      @if (changes().length) {
+        <section class="card card--5" aria-labelledby="year-changes">
+          <div class="card__head">
+            <h2 class="card__title" id="year-changes">What changed most</h2>
+            <span class="card__hint">{{ changesHint() }}</span>
+          </div>
+          <ul class="rows">
+            @for (c of changes(); track c.category?.id) {
+              <li class="row">
+                <ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: c.category }" />
+                <div class="row__mid">
+                  <p class="row__top"><span class="row__name">{{ c.category?.name ?? 'Uncategorised' }}</span> <b class="row__amount">{{ c.amount | inrCurrency }} {{ c.word }}</b></p>
+                  <span class="diff" aria-hidden="true"><span class="diff__fill" [class.diff__fill--more]="c.diff > 0" [style.width.%]="c.width"></span></span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="card" [class]="'card card--' + widths().where" aria-labelledby="year-where">
+        <div class="card__head">
+          <h2 class="card__title" id="year-where">Where it went</h2>
+          @if (byMonth()) {
+            <span class="card__hint">month by month</span>
+          }
+        </div>
+        <ul class="rows">
+          @for (c of categories(); track c.category?.id) {
+            <li class="row">
+              <ng-container [ngTemplateOutlet]="tile" [ngTemplateOutletContext]="{ $implicit: c.category }" />
+              <div class="row__mid">
+                <p class="row__top">
+                  <span class="row__name">{{ c.category?.name ?? 'Uncategorised' }}</span>
+                  <span class="row__amount"><b>{{ c.amount | inrCurrency: false }}</b>&ngsp;<span class="row__pct">{{ c.pct }}%</span></span>
+                </p>
+                @if (byMonth()) {
+                  <span class="spark" aria-hidden="true">
+                    @for (h of c.heights; track $index) {
+                      <span class="spark__bar" [class.spark__bar--none]="!h" [style.height.%]="h" [style.background]="c.category?.color"></span>
+                    }
+                  </span>
+                } @else {
+                  <span class="track" aria-hidden="true"><span class="track__fill" [style.width.%]="c.width" [style.background]="c.category?.color"></span></span>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+        @if (more() > 0) {
+          <button type="button" class="more" (click)="allCategories.set(!allCategories())">{{ allCategories() ? 'Show less' : more() + ' more' }}</button>
+        }
+      </section>
+
+      @if (people().length) {
+        <section class="card" [class]="'card card--' + widths().who" aria-labelledby="year-who">
+          <div class="card__head"><h2 class="card__title" id="year-who">Who paid</h2></div>
+          <ul class="rows">
+            @for (p of people(); track p.id) {
+              <li class="row">
+                <app-member-avatar [userId]="p.id" [name]="p.person" size="lg" />
+                <div class="row__mid">
+                  <p class="row__top">
+                    <span class="row__name">{{ p.name }}</span>
+                    <span class="row__amount"><b>{{ p.amount | inrCurrency: false }}</b>&ngsp;<span class="row__pct">{{ p.pct }}%</span></span>
+                  </p>
+                  <span class="track" aria-hidden="true"><span class="track__fill" [style.width.%]="p.pct" [style.background]="p.colour"></span></span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (remember().length) {
+        <section class="card" [class]="'card card--' + widths().remember" aria-labelledby="year-remember">
+          <div class="card__head"><h2 class="card__title" id="year-remember">Worth remembering</h2></div>
+          <ul class="rows" [class.rows--two]="widths().remember === 12 && remember().length > 1">
+            @for (r of remember(); track r.what) {
+              <li class="row">
+                <span class="row__tile row__tile--plain" aria-hidden="true"><mat-icon [fontIcon]="r.icon" /></span>
+                <p class="row__mid row__top">
+                  <span class="row__name">{{ r.what }} <span class="row__which">{{ r.which }}</span></span>
+                  <b class="row__amount">{{ r.amount | inrCurrency }}</b>
+                </p>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+} @else if (loadError()) {
+  <app-load-error title="Couldn't load this year" (retry)="load()" />
+} @else {
+  <app-skeleton page="year" variant="dashboard" />
+}
+
+<ng-template #tile let-category>
+  <span class="row__tile" [style.background]="category?.color ?? 'var(--app-muted)'" aria-hidden="true"><mat-icon [fontIcon]="category?.icon ?? 'help_outline'" /></span>
+</ng-template>

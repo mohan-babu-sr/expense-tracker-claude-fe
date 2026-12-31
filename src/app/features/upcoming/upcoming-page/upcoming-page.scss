@@ -15,6 +15,12 @@
   min-width: 0;
 }
 
+.open__note {
+  margin: v.$space-4 v.$space-1;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+}
+
 .group + .group {
   margin-top: v.$space-5;
 }

@@ -1,6 +1,6 @@
 @use 'variables' as v;
 @use 'mixins' as m;
-@use '../home' as home;
+@use 'home' as home;
 
 :host {
   display: flex;
@@ -24,36 +24,12 @@
   color: var(--app-muted);
 }
 
-// The segmented track of the app (DESIGN.md §6.2), at this card's size.
 .tabs {
-  display: flex;
-  padding: v.$space-1;
-  border-radius: v.$radius-pill;
-  background: v.$surface-muted;
+  @include home.segments;
 }
 
 .tabs__one {
-  min-height: 40px;
-  padding: 0 15px;
-  border: 0;
-  border-radius: v.$radius-pill;
-  background: none;
-  color: var(--app-muted);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
-
-  &[aria-pressed='true'] {
-    background: v.$surface-card;
-    box-shadow: v.$shadow-card;
-    color: var(--app-ink);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--app-accent);
-    outline-offset: 1px;
-  }
+  @include home.segment;
 }
 
 .rows {

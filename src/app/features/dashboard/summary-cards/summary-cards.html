@@ -7,7 +7,12 @@
   </svg>
 
   <div class="hero__main">
-    <h2 class="hero__label" id="hero-label">{{ headline() }}</h2>
+    <div class="hero__top">
+      <h2 class="hero__label" id="hero-label">{{ headline() }}</h2>
+      @if (hasRecap()) {
+        <button type="button" class="hero__recap" aria-haspopup="dialog" (click)="recap.emit()">Recap</button>
+      }
+    </div>
     @if (left(); as l) {
       <p class="hero__value" data-testid="hero-left" [appCountUp]="l.amount" [splitPaise]="true"></p>
       <p class="hero__of">of {{ l.limits | inrCurrency }} · <b data-testid="total-spent">{{ data().totalSpent | inrCurrency }}</b> spent</p>

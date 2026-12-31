@@ -12,6 +12,7 @@ import {
   ExpenseHints,
   ExpenseInput,
   ExpensePage,
+  ExpenseRefund,
   PageSize,
 } from '../../shared/models';
 import { quietContext, skipErrorSnackbar } from '../interceptors/http-context.tokens';
@@ -28,6 +29,7 @@ export function toFilterParams(filter: ExpenseFilter): HttpParams {
   }
   if (filter.categoryIds?.length) params = params.set('categoryIds', filter.categoryIds.join(','));
   if (filter.paymentMethod) params = params.set('paymentMethod', filter.paymentMethod);
+  if (filter.cardId) params = params.set('cardId', filter.cardId); // v26.0 (R122 AC7)
   if (filter.userId) params = params.set('userId', filter.userId);
   if (filter.labelId) params = params.set('labelId', filter.labelId); // R114 AC6
   if (filter.q?.trim()) params = params.set('q', filter.q.trim());
@@ -54,6 +56,15 @@ export class ExpenseService {
   /** `context`: e.g. skipErrorSnackbar() when the form maps 400 field errors inline. */
   create(input: ExpenseInput, context?: HttpContext): Observable<Expense> {
     return this.http.post<Expense>(this.url, input, { context });
+  }
+
+  /** v26.0 (R123): money that came back; the expense's `amount` in the answer is what is left. */
+  setRefund(id: string, refund: ExpenseRefund, context?: HttpContext): Observable<Expense> {
+    return this.http.put<Expense>(`${this.url}/${id}/refund`, refund, { context });
+  }
+
+  removeRefund(id: string, context?: HttpContext): Observable<Expense> {
+    return this.http.delete<Expense>(`${this.url}/${id}/refund`, { context });
   }
 
   update(id: string, input: ExpenseInput, context?: HttpContext): Observable<Expense> {

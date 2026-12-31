@@ -1,0 +1,374 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use 'home' as home;
+
+// On the phone the page colour fills the screen; in the window the four parts are cards on it.
+.recap {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-height: calc(100dvh - 48px);
+  padding: 22px v.$space-5;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.recap--phone {
+  height: 100%;
+  max-height: none;
+  padding: calc(#{v.$space-3} + env(safe-area-inset-top)) 0 calc(#{v.$space-4} + env(safe-area-inset-bottom));
+}
+
+.marks {
+  display: flex;
+  gap: 6px;
+  padding: 0 18px;
+}
+
+.marks__one {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  height: v.$touch-target;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &::before {
+    height: 5px;
+    border-radius: v.$radius-pill;
+    background: color-mix(in srgb, var(--app-muted) 35%, transparent);
+    content: '';
+  }
+
+  &[aria-current='true']::before {
+    background: var(--app-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -4px;
+    border-radius: v.$radius-sm;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2;
+
+  .recap--phone & {
+    padding: 0 v.$space-3 0 18px;
+  }
+}
+
+.head__title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.head__close {
+  background: v.$surface-card;
+}
+
+// ---- pages ----
+.track {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  @include m.no-scrollbar;
+}
+
+.recap--phone .page {
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 14px 18px;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  outline-offset: -3px;
+  @include m.no-scrollbar;
+}
+
+.all {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  min-height: 0;
+  margin: 14px 0 v.$space-4;
+  overflow-y: auto;
+
+  .page {
+    min-width: 0;
+    padding: 18px 20px;
+    border-radius: v.$radius-lg;
+    background: v.$surface-card;
+  }
+
+  .page--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.title {
+  margin: 0 0 v.$space-2;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+
+  .recap--phone & {
+    margin-bottom: 14px;
+    font-size: 1.875rem;
+    letter-spacing: -0.03em;
+  }
+}
+
+.number {
+  @include m.amount;
+  margin: 0;
+  font-size: clamp(1.75rem, 11vw, 2.625rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+
+  .all & {
+    font-size: 2.125rem;
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: v.$space-4;
+  height: 124px;
+  margin: v.$space-3 0;
+
+  .recap--phone & {
+    height: clamp(150px, 36vh, 300px);
+    margin: 22px 0 14px;
+  }
+}
+
+.column {
+  @include m.amount;
+  box-sizing: border-box;
+  min-height: 58px;
+  margin: 0;
+  padding: 8px v.$space-3;
+  border-radius: 18px 18px 8px 8px;
+  background: color-mix(in srgb, var(--app-accent) 30%, #{v.$surface-card});
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  b {
+    display: block;
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+}
+
+.column--now {
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+}
+
+// ---- lines ----
+.say,
+.note {
+  @include m.amount;
+  margin: 0;
+  padding: v.$space-3 14px;
+  border-radius: v.$radius-md;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.say {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.say--good {
+  background: var(--app-accent-soft);
+
+  .recap--phone & {
+    background: v.$surface-card;
+  }
+
+  mat-icon {
+    color: var(--app-accent);
+  }
+}
+
+.say--over {
+  background: var(--app-over-soft);
+  color: var(--app-over);
+}
+
+.note {
+  margin-top: v.$space-2;
+  background: v.$surface-muted;
+
+  .recap--phone & {
+    background: v.$surface-card;
+  }
+}
+
+.small {
+  @include home.small;
+  @include m.amount;
+  margin: v.$space-1 0 0;
+}
+
+.small--first {
+  margin: 0 0 v.$space-3;
+}
+
+.small--over {
+  color: var(--app-over);
+  font-weight: 600;
+}
+
+// ---- rows ----
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 48px;
+  padding: 3px 0;
+
+  .recap--phone & {
+    min-height: 64px;
+  }
+}
+
+// Phone, who paid: more room for the line about the limit.
+.recap--phone .rows--people .row {
+  min-height: 84px;
+}
+
+.row__tile {
+  @include m.icon-avatar(36px, 20px);
+  flex: none;
+  border-radius: v.$radius-sm;
+  color: var(--category-on-color);
+
+  .recap--phone & {
+    @include m.icon-avatar(40px, 22px);
+    border-radius: 14px;
+  }
+}
+
+.row__mid {
+  flex: 1;
+  min-width: 0;
+}
+
+.row__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 v.$space-2;
+  margin: 0;
+}
+
+.row__name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.row__amount {
+  @include m.amount;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.bar {
+  @include home.track(8px);
+  margin-top: 5px;
+
+  .recap--phone & {
+    height: 10px;
+    background: v.$surface-card;
+  }
+}
+
+.bar__fill {
+  @include home.fill;
+}
+
+.bar__fill--over {
+  background: var(--app-over);
+}
+
+.bar--goal,
+.recap--phone .bar--goal {
+  background: color-mix(in srgb, var(--app-muted) 25%, transparent);
+}
+
+// ---- idea and buttons ----
+.idea {
+  margin-top: 18px;
+}
+
+.idea__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.idea__text {
+  @include home.small;
+  @include m.amount;
+  margin: 2px 0 10px;
+  font-size: 0.875rem;
+}
+
+.idea__go {
+  max-width: 100%;
+
+  .recap--phone & {
+    --mat-button-tonal-container-color: #{v.$surface-card};
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: v.$space-2;
+
+  .recap--phone & {
+    padding: v.$space-2 18px 0;
+  }
+}
+
+.actions__next {
+  flex: 1;
+  min-height: 52px;
+  font-size: 1rem;
+}

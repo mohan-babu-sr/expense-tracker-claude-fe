@@ -13,6 +13,7 @@ import { GroupCodeSheet } from '../../group-code-sheet/group-code-sheet';
 import { LeaveGroupSheet } from '../../leave-group-sheet/leave-group-sheet';
 import { MemberSheet } from '../../member-sheet/member-sheet';
 import { openGroupName } from '../../name-sheet/names';
+import { CardPayments } from '../../../../shared/components/card-payment-sheet/card-payment-sheet';
 import { ResponsiveDialogService } from '../../../../core/services/responsive-dialog.service';
 
 /**
@@ -32,6 +33,7 @@ export class MembersSection {
   private readonly auth = inject(AuthService);
   private readonly dialog = inject(MatDialog);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly payments = inject(CardPayments);
   private readonly forms = inject(FormWindow);
   private readonly groupService = inject(GroupService);
   private readonly notification = inject(NotificationService);
@@ -166,6 +168,6 @@ export class MembersSection {
   });
 
   protected openLeave(): void {
-    LeaveGroupSheet.open(this.popups);
+    LeaveGroupSheet.open(this.popups, this.payments).subscribe();
   }
 }

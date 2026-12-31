@@ -1,14 +1,17 @@
 import { DatePipe } from '@angular/common';
 import { Component, LOCALE_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
-import { EMPTY, Subscription, catchError, filter, interval, switchMap, tap } from 'rxjs';
+import { EMPTY, Subscription, catchError, filter, forkJoin, interval, of, switchMap, tap } from 'rxjs';
 import { LayoutService } from '../../../core/services/layout.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { UpcomingService } from '../../../core/services/upcoming.service';
+import { quietContext } from '../../../core/interceptors/http-context.tokens';
+import { CardService } from '../../../core/services/card.service';
+import { CardPayments } from '../../../shared/components/card-payment-sheet/card-payment-sheet';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { OUTCOME_WORDS } from '../../../shared/components/upcoming-item/upcoming-item';
-import { Upcoming } from '../../../shared/models';
+import { CardDue, Upcoming } from '../../../shared/models';
 import { inrExact } from '../../../shared/utils/money';
 import { currentMonth, daysUntil, monthLabel } from '../../../shared/utils/date.utils';
 import { MarkDoneSheet } from '../mark-done-sheet/mark-done-sheet';
@@ -18,15 +21,25 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RefreshService } from '../../../core/services/refresh.service';
 import { haptic } from '../../../shared/utils/motion';
 
+/** A payment of the group, or the bill of a card of mine (v26.0, R122 AC21). */
+interface UpcomingRow {
+  id: string;
+  due: string;
+  amount: number;
+  payment?: Upcoming;
+  card?: CardDue;
+}
+
 interface UpcomingGroup {
   key: string;
   title: string;
-  items: Upcoming[];
+  items: UpcomingRow[];
   /** null = no total (the Done list). */
   total: number | null;
 }
 
-const sum = (items: Upcoming[]) => items.reduce((s, i) => s + i.amount, 0);
+const row = (payment: Upcoming): UpcomingRow => ({ id: payment.id, due: payment.dueDate.slice(0, 10), amount: payment.amount, payment });
+const sum = (items: UpcomingRow[]) => items.reduce((s, i) => s + i.amount, 0);
 
 /**
  * Upcoming page (R14 AC2–AC5; v18.1 R87): open payments grouped Overdue / This week / Next 30 days / Later, each with its
@@ -41,6 +54,8 @@ const sum = (items: Upcoming[]) => items.reduce((s, i) => s + i.amount, 0);
 })
 export class UpcomingPage {
   private readonly upcomingService = inject(UpcomingService);
+  private readonly cardService = inject(CardService);
+  private readonly payments = inject(CardPayments);
   private readonly notification = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
   private readonly forms = inject(FormWindow);
@@ -50,6 +65,8 @@ export class UpcomingPage {
 
   protected readonly status = signal<'open' | 'done'>('open');
   protected readonly items = signal<Upcoming[] | null>(null);
+  /** My open card bills, for me only; null = they could not load. */
+  protected readonly cards = signal<CardDue[] | null>([]);
   private request?: Subscription;
   /** Ticks every 30 s, so Undo leaves the Done list when its 10 minutes are over (R90 AC1). */
   private readonly clock = signal(Date.now());
@@ -62,8 +79,9 @@ export class UpcomingPage {
       { key: 'next30', title: 'Next 30 days', items: [], total: 0 },
       { key: 'later', title: 'Later', items: [], total: 0 },
     ];
-    for (const item of this.items() ?? []) {
-      const days = daysUntil(item.dueDate);
+    const cards = (this.cards() ?? []).map((card): UpcomingRow => ({ id: card.id, due: card.dueOn, amount: card.left, card }));
+    for (const item of [...cards, ...(this.items() ?? []).map(row)].sort((a, b) => a.due.localeCompare(b.due))) {
+      const days = daysUntil(item.due);
       groups[days < 0 ? 0 : days <= 7 ? 1 : days <= 30 ? 2 : 3].items.push(item);
     }
     return groups.filter((g) => g.items.length).map((g) => ({ ...g, total: sum(g.items) }));
@@ -76,7 +94,7 @@ export class UpcomingPage {
       const key = this.datePipe.transform(item.doneAt, 'yyyy-MM') ?? '';
       const title = key === currentMonth() ? 'This month' : monthLabel(key);
       if (!groups.has(key)) groups.set(key, { key, title, items: [], total: null });
-      groups.get(key)!.items.push(item);
+      groups.get(key)!.items.push(row(item));
     }
     return [...groups.values()];
   });
@@ -99,6 +117,7 @@ export class UpcomingPage {
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
+    this.cardService.changed$.pipe(takeUntilDestroyed()).subscribe(() => this.load());
     interval(30_000)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.clock.set(Date.now()));
@@ -119,10 +138,19 @@ export class UpcomingPage {
   protected load(): void {
     this.request?.unsubscribe(); // switching Open / Done quickly: the newer request wins
     this.loadError.set(false);
-    this.request = this.upcomingService.list(this.status()).subscribe({
-      next: (list) => this.items.set(list),
+    const cards = this.status() === 'open' ? this.cardService.due(quietContext()).pipe(catchError(() => of(null))) : of([]);
+    this.request = forkJoin([this.upcomingService.list(this.status()), cards]).subscribe({
+      next: ([list, due]) => {
+        this.cards.set(due);
+        this.items.set(list);
+      },
       error: () => this.loadError.set(!this.items()), // a failed refresh keeps what is on screen
     });
+  }
+
+  /** AC21: a card's bill is paid, never "marked done": the expenses are already counted. */
+  protected payCard(card: CardDue): void {
+    this.payments.openFor(card.id).subscribe();
   }
 
   protected add(): void {

@@ -8,10 +8,10 @@ try {
   if (['small', 'large', 'larger'].indexOf(s.textSize) >= 0) document.documentElement.setAttribute('data-text-size', s.textSize);
   if (s.density === 'compact') document.documentElement.setAttribute('data-density', 'compact');
   var p = { ocean: 'lake', violet: 'plum' }[s.palette] || s.palette, t = s.theme, own = t === 'light' || t === 'dark';
-  var bg = { mint: ['#dcede6', '#0c1b16'], lake: ['#dae8f2', '#0b1822'], plum: ['#f1e3ee', '#1d121b'] };
+  var bg = { mint: '#dcede6', lake: '#dae8f2', plum: '#f1e3ee' }; // dark: one soft black for all (v26.0, R124)
   if (p === 'lake' || p === 'plum') document.documentElement.setAttribute('data-palette', p);
   else p = 'mint';
   if (own) document.documentElement.setAttribute('data-theme', t);
   var ms = document.querySelectorAll('meta[name="theme-color"]'), i;
-  for (i = 0; i < ms.length; i++) ms[i].content = bg[p][(own ? t : ms[i].media).indexOf('dark') >= 0 ? 1 : 0];
+  for (i = 0; i < ms.length; i++) ms[i].content = (own ? t : ms[i].media).indexOf('dark') >= 0 ? '#0e0f11' : bg[p];
 } catch (e) {}

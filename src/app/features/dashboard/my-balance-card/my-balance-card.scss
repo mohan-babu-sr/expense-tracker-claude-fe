@@ -1,6 +1,6 @@
 @use 'variables' as v;
 @use 'mixins' as m;
-@use '../home' as home;
+@use 'home' as home;
 
 :host {
   display: flex;

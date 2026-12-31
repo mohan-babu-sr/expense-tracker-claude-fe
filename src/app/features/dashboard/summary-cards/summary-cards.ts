@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { Dashboard } from '../../../shared/models';
 import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
 import { currentMonth, monthToDate, todayIso } from '../../../shared/utils/date.utils';
@@ -20,6 +20,9 @@ const monthFmt = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 })
 export class SummaryCards {
   readonly data = input.required<Dashboard>();
+  readonly recap = output<void>();
+  /** v25.0 (R121 AC14): a finished month with expenses has a recap. */
+  protected readonly hasRecap = computed(() => this.data().month < currentMonth() && this.data().totalSpent > 0);
 
   private readonly isNow = computed(() => this.data().month === currentMonth());
   protected readonly monthName = computed(() => monthFmt.format(monthToDate(this.data().month)));

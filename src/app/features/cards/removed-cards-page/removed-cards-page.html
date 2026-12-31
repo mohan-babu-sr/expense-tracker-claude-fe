@@ -1,0 +1,30 @@
+<header class="head">
+  <button mat-icon-button type="button" class="head__button" aria-label="Back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
+  <h1 class="head__title" appSlimTitle="Removed cards" [slimBack]="back">Removed cards</h1>
+</header>
+
+@if (list(); as l) {
+  <ul class="removed">
+    @for (c of l; track c.id) {
+      <li>
+        <a class="removed__row" [routerLink]="['/cards', c.id]">
+          <app-card-picture class="removed__card" [colour]="c.colour" />
+          <span class="removed__text">
+            <b>{{ c.name }}</b>
+            <span>•••• {{ c.last4 }} · Removed on {{ c.removedOn | date: 'd MMM y' }}</span>
+          </span>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </a>
+      </li>
+    }
+  </ul>
+  @if (l.length) {
+    <p class="text">You can’t pay with them any more. Their bills and payments stay here, and old expenses keep the card’s name.</p>
+  } @else {
+    <app-empty-state icon="credit_card" title="No removed cards" message="Cards you remove are listed here with their bills." />
+  }
+} @else if (loadError()) {
+  <app-load-error title="Couldn't load the removed cards" (retry)="load()" />
+} @else {
+  <app-skeleton page="cards-removed" variant="list" [count]="3" />
+}

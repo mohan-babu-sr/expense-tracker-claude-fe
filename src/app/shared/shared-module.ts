@@ -71,6 +71,12 @@ import { FormInline } from './components/form/form-inline';
 import { MonthTiles } from './components/form/month-tiles';
 import { DayTiles } from './components/form/day-tiles';
 import { SaveButton } from './components/form/save-button';
+import { CardPicture } from './components/card-picture/card-picture';
+import { CardPaymentSheet } from './components/card-payment-sheet/card-payment-sheet';
+import { PaymentChoices } from './components/payment-choices/payment-choices';
+import { RefundSheet } from './components/refund-sheet/refund-sheet';
+import { RefundTag } from './components/refund-tag/refund-tag';
+import { UnpaidCards } from './components/unpaid-cards/unpaid-cards';
 import { ShopRow } from './components/expense-form/shop-row';
 import { AboveKeyboardDirective } from './directives/above-keyboard.directive';
 import { ExpenseFormDialog } from './components/expense-form-dialog/expense-form-dialog';
@@ -209,6 +215,12 @@ const DECLARATIONS = [
   MonthTiles,
   DayTiles,
   SaveButton,
+  CardPicture, // v26.0 (R122)
+  CardPaymentSheet,
+  PaymentChoices,
+  RefundSheet, // v26.0 (R123)
+  RefundTag,
+  UnpaidCards,
   ShopRow,
   AboveKeyboardDirective,
   FirstRunSheet, // v16.2 (R67 AC1): Home once after creating a group; v16.9 (R74 AC12): Settings › Help & about

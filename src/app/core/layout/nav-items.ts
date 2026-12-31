@@ -11,6 +11,8 @@ export interface NavItem {
 const DASHBOARD_ITEM: NavItem = { path: '/dashboard', label: 'Home', icon: 'home' };
 const EXPENSES_ITEM: NavItem = { path: '/expenses', label: 'Expenses', icon: 'receipt_long' };
 export const UPCOMING_ITEM: NavItem = { path: '/upcoming', label: 'Upcoming', icon: 'event_upcoming' };
+/** v26.0 (R122 AC2): in More on the phone, in the side menu elsewhere. */
+export const CARDS_ITEM: NavItem = { path: '/cards', label: 'Cards', icon: 'credit_card' };
 export const PLAN_ITEM: NavItem = { path: '/plan', label: 'Plan', icon: 'payments' };
 
 /**
@@ -20,8 +22,8 @@ export const PLAN_ITEM: NavItem = { path: '/plan', label: 'Plan', icon: 'payment
  */
 export const BUDGETS_ITEM: NavItem = { path: '/budgets', label: 'Budgets', icon: 'savings' };
 
-/** The 5 main pages (R10, R14, v4 R17–R19) — laptop side nav + toolbar titles. */
-export const NAV_ITEMS: readonly NavItem[] = [DASHBOARD_ITEM, EXPENSES_ITEM, UPCOMING_ITEM, BUDGETS_ITEM, PLAN_ITEM];
+/** The main pages (R10, R14, v4 R17–R19) — laptop side nav + toolbar titles. */
+export const NAV_ITEMS: readonly NavItem[] = [DASHBOARD_ITEM, EXPENSES_ITEM, UPCOMING_ITEM, CARDS_ITEM, BUDGETS_ITEM, PLAN_ITEM];
 
 /**
  * Phone bar (v5): 2 tabs · centre Add · 2 tabs. Split in halves so the template can put the Add button between

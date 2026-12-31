@@ -9,7 +9,11 @@
   <span class="row__label">{{ label() }}<span class="cdk-visually-hidden">, </span></span>
   <span class="row__value">
     @if (value()) {
-      <span class="row__text">{{ value() }}</span>
+      @if (tail()) {
+        <span class="row__text row__text--tail"><span class="row__cut">{{ value() }}</span>&nbsp;{{ tail() }}</span>
+      } @else {
+        <span class="row__text">{{ value() }}</span>
+      }
     } @else {
       <span class="row__text row__text--empty" [class.row__text--error]="!!error()">{{ error() || (locked() ? '—' : empty()) }}</span>
     }

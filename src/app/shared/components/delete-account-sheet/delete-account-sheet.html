@@ -1,70 +1,88 @@
 <!-- v17.5 (R80 AC1, design §40.3): what goes, what stays, who takes over — before anything happens. -->
-<form class="pop" [formGroup]="form" (ngSubmit)="deleteWithPin()" novalidate>
-  <div class="dialog-head">
-    <span class="dialog-head__icon delete__icon" aria-hidden="true"><mat-icon>person_remove</mat-icon></span>
-    <h2 class="pop__title" id="delete-account-title">Delete my account</h2>
+@if (preview()?.cards?.length) {
+  <!-- v26.0 (R122 AC16) -->
+  <div class="pop">
+    <h2 class="pop__title" id="delete-account-title">Pay your cards first</h2>
+    <p class="pop__hint">You can delete your account when all your cards are paid.</p>
+    <app-unpaid-cards [cards]="preview()!.cards!" (pay)="close({ pay: $event })" />
+    <div class="pop__actions"><button matButton="tonal" type="button" (click)="close()">Not now</button></div>
   </div>
+} @else {
+  <form class="pop" [formGroup]="form" (ngSubmit)="deleteWithPin()" novalidate>
+    <div class="dialog-head">
+      <span class="dialog-head__icon delete__icon" aria-hidden="true"><mat-icon>person_remove</mat-icon></span>
+      <h2 class="pop__title" id="delete-account-title">Delete my account</h2>
+    </div>
 
-  @if (preview(); as p) {
-    @if (p.lastMember) {
-      <div class="delete__warning" role="note">
-        <mat-icon aria-hidden="true">warning</mat-icon>
-        <div>
-          <p>
-            You are the only member of <strong>“{{ p.groupName }}”</strong>. The group and
-            <strong>everything in it</strong> are deleted: expenses, plan, budgets, categories, notes.
-          </p>
-          @if (p.pendingCount > 0) {
-            <p>{{ pendingLine() }}</p>
-          }
+    @if (preview(); as p) {
+      @if (p.lastMember) {
+        <div class="delete__warning" role="note">
+          <mat-icon aria-hidden="true">warning</mat-icon>
+          <div>
+            <p>
+              You are the only member of <strong>“{{ p.groupName }}”</strong>. The group and
+              <strong>everything in it</strong> are deleted: expenses, plan, budgets, categories, notes.
+            </p>
+            @if (p.pendingCount > 0) {
+              <p>{{ pendingLine() }}</p>
+            }
+          </div>
         </div>
+      }
+
+      <ul class="delete__facts">
+        <li>
+          <strong>Goes:</strong>
+          your account, sign-in (PIN, Face ID devices, email), notifications and your private notes.
+        </li>
+        @if (p.closesCards) {
+          <li>
+            <strong>Your cards go too,</strong> with their bills and payments.
+            @if (!p.lastMember) {
+              Whoever could pay with one gets a message, without an amount.
+            }
+          </li>
+        }
+        <!-- v17.6 (R81 AC7): no group → no group lines -->
+        @if (!p.lastMember && p.groupName) {
+          <li>
+            <strong>Stays in the group as “Former member”:</strong>
+            the expenses you paid, your salaries and the plan history, so the group’s months still add up.
+          </li>
+        }
+        @if (p.nextOwner; as next) {
+          <li>
+            <strong>{{ next.name }} becomes the group's owner</strong>
+            — the member who joined first.
+          </li>
+        }
+      </ul>
+      <p class="pop__hint">It can’t be undone. Backups age out within 12 months.</p>
+
+      <!-- v17.7 (R82 AC3, design §42.5): a member of a group can take a copy first -->
+      @if (p.groupName) {
+        <button matButton type="button" class="delete__export" (click)="exportFirst()">
+          <mat-icon>download</mat-icon>
+          Export my data first
+        </button>
+      }
+
+      <app-confirm-identity [pin]="form.controls.pin" [busy]="deleting()" [(error)]="passkeyError" (passkey)="deleteWithPasskey($event)" />
+
+      <div class="pop__actions delete__actions">
+        <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+        <button mat-flat-button class="delete__confirm" type="submit" [disabled]="deleting()">
+          {{ deleting() ? 'Deleting…' : buttonText() }}
+        </button>
       </div>
+    } @else if (loadError(); as message) {
+      <p class="delete__error" role="alert"><mat-icon aria-hidden="true">error</mat-icon> {{ message }}</p>
+      <div class="pop__actions">
+        <button matButton="tonal" type="button" (click)="close()">Cancel</button>
+        <button mat-flat-button type="button" (click)="load()">Try again</button>
+      </div>
+    } @else {
+      <p class="pop__hint" role="status">Checking what will happen…</p>
     }
-
-    <ul class="delete__facts">
-      <li>
-        <strong>Goes:</strong>
-        your account, sign-in (PIN, Face ID devices, email), notifications and your private notes.
-      </li>
-      <!-- v17.6 (R81 AC7): no group → no group lines -->
-      @if (!p.lastMember && p.groupName) {
-        <li>
-          <strong>Stays in the group as “Former member”:</strong>
-          the expenses you paid, your salaries and the plan history, so the group’s months still add up.
-        </li>
-      }
-      @if (p.nextOwner; as next) {
-        <li>
-          <strong>{{ next.name }} becomes the group's owner</strong>
-          — the member who joined first.
-        </li>
-      }
-    </ul>
-    <p class="pop__hint">It can’t be undone. Backups age out within 12 months.</p>
-
-    <!-- v17.7 (R82 AC3, design §42.5): a member of a group can take a copy first -->
-    @if (p.groupName) {
-      <button matButton type="button" class="delete__export" (click)="exportFirst()">
-        <mat-icon>download</mat-icon>
-        Export my data first
-      </button>
-    }
-
-    <app-confirm-identity [pin]="form.controls.pin" [busy]="deleting()" [(error)]="passkeyError" (passkey)="deleteWithPasskey($event)" />
-
-    <div class="pop__actions delete__actions">
-      <button matButton="tonal" type="button" (click)="close()">Cancel</button>
-      <button mat-flat-button class="delete__confirm" type="submit" [disabled]="deleting()">
-        {{ deleting() ? 'Deleting…' : buttonText() }}
-      </button>
-    </div>
-  } @else if (loadError(); as message) {
-    <p class="delete__error" role="alert"><mat-icon aria-hidden="true">error</mat-icon> {{ message }}</p>
-    <div class="pop__actions">
-      <button matButton="tonal" type="button" (click)="close()">Cancel</button>
-      <button mat-flat-button type="button" (click)="load()">Try again</button>
-    </div>
-  } @else {
-    <p class="pop__hint" role="status">Checking what will happen…</p>
-  }
-</form>
+  </form>
+}

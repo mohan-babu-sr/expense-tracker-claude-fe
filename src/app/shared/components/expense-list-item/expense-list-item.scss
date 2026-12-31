@@ -209,3 +209,9 @@
   background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
 }
 
+// v26.0 (R123 AC2): before the refund.
+.expense-item__was {
+  @include m.amount;
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+}

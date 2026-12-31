@@ -9,6 +9,7 @@ import { DeleteAccountSheet } from '../../../shared/components/delete-account-sh
 import { markFirstRun } from '../../../shared/utils/first-run';
 import { groupChoiceForm, groupChoiceValue } from '../group-choice/group-choice';
 import { TouchedErrorStateMatcher } from '../touched-error-matcher';
+import { CardPayments } from '../../../shared/components/card-payment-sheet/card-payment-sheet';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
@@ -28,6 +29,7 @@ export class NoGroupPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly payments = inject(CardPayments);
 
   protected readonly me = this.auth.userMe;
   protected readonly exit = computed(() => this.me()?.groupExit ?? null);
@@ -74,7 +76,7 @@ export class NoGroupPage {
   }
 
   protected deleteAccount(): void {
-    DeleteAccountSheet.open(this.popups);
+    DeleteAccountSheet.open(this.popups, this.payments).subscribe();
   }
 
   protected signOut(): void {

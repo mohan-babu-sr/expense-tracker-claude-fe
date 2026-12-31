@@ -8,7 +8,7 @@
       enterkeyhint="done"
       [id]="fieldId()"
       [type]="pin() ? 'password' : 'text'"
-      [attr.inputmode]="pin() ? 'numeric' : null"
+      [attr.inputmode]="pin() ? 'numeric' : keys()"
       [attr.maxlength]="max()"
       [attr.aria-label]="label()"
       [attr.autocomplete]="autocomplete()"

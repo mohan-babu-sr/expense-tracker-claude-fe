@@ -3,14 +3,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ExpenseEventsService } from '../../../core/services/expense-events.service';
-import { PasskeyService } from '../../../core/services/passkey.service';
 import { PlanService } from '../../../core/services/plan.service';
 import { FormWindow } from '../../../shared/components/form/form-window';
 import { SalaryDialog } from '../../../shared/components/salary-dialog/salary-dialog';
 import { PlanMonth, SalaryRow } from '../../../shared/models';
 import { SlimBarService } from '../../../core/services/slim-bar.service';
 import { addMonths, currentMonth, monthLabel } from '../../../shared/utils/date.utils';
-import { SalaryPrivacyService } from '../salary-privacy.service';
+import { SalaryPrivacyService } from '../../../shared/privacy/salary-privacy.service';
 import { RefreshService } from '../../../core/services/refresh.service';
 
 const monthName = (m: string) => monthLabel(m);
@@ -35,12 +34,6 @@ export class MonthTab {
   /** R22: every salary (mine too) + totals hidden until the PIN is entered (state shared with the Savings tab). */
   protected readonly privacy = inject(SalaryPrivacyService);
   protected readonly hidden = computed(() => !this.privacy.revealed());
-  /** v17.2 (R77 AC5): the Show button says "Face ID" only when this device can use my passkey (as the PIN dialog). */
-  private readonly passkeys = inject(PasskeyService);
-  protected readonly hasPasskey = computed(
-    () => this.passkeys.supported() && (this.auth.userMe()?.passkeyCount ?? 0) > 0,
-  );
-
   protected readonly month = signal(currentMonth());
   protected readonly maxMonth = addMonths(currentMonth(), 12);
   protected readonly plan = signal<PlanMonth | null>(null);

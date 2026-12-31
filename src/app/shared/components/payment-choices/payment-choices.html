@@ -1,0 +1,22 @@
+<app-choice-tiles label="Payment" [columns]="columns()" [tiles]="tiles()" [selectedId]="method() ?? ''" (picked)="choose($event)" />
+@if (choices().length) {
+  <h3 class="which" id="which-card">Which card?</h3>
+  <div class="cards" role="group" aria-labelledby="which-card">
+    @for (c of choices(); track c.id) {
+      <button type="button" class="card" [attr.aria-pressed]="cardId() === c.id" (click)="chooseCard(c.id)">
+        <app-card-picture [colour]="c.colour" />
+        <span class="card__text"><b>{{ c.title }}</b><small>{{ c.line }}</small></span>
+        @if (cardId() === c.id) {
+          <mat-icon aria-hidden="true">check</mat-icon>
+        }
+      </button>
+    }
+    <button type="button" class="card" [attr.aria-pressed]="!cardId()" (click)="chooseCard(null)">
+      <app-card-picture colour="another" />
+      <span class="card__text"><b>Another card</b><small>Debit card, or one not saved here</small></span>
+      @if (!cardId()) {
+        <mat-icon aria-hidden="true">check</mat-icon>
+      }
+    </button>
+  </div>
+}

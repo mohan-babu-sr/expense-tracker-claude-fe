@@ -14,3 +14,4 @@ export * from './plan.model';
 export * from './note.model';
 export * from './notification.model';
 export * from './label.model';
+export * from './card.model';

@@ -1,0 +1,163 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.bars {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.bars__average {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1.5px dashed var(--app-muted);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.bars__zero {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--app-muted);
+  opacity: 0.55;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  border-radius: v.$radius-sm;
+  background: none;
+  color: var(--app-muted);
+  font: inherit;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover .bar__fill {
+      background: var(--month-bar-hot, color-mix(in srgb, var(--app-accent) 55%, var(--home-paper-3)));
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: 1px;
+  }
+}
+
+.bar__fill {
+  width: var(--month-bar-width, 68%);
+  max-width: var(--month-bar-max, 24px);
+  border-radius: 6px 6px 2px 2px;
+  background: var(--month-bar, var(--home-paper-3));
+  @include m.motion(height);
+}
+
+// Ended short (v25.0, R121 AC7): from the line downwards; the words say it too.
+.bar__fill--below,
+.bar:hover .bar__fill--below,
+.bar--hot:not(.bar--on) .bar__fill--below {
+  border-radius: 2px 2px 6px 6px;
+  background: var(--app-over);
+}
+
+// The same month last year.
+.bar__mark {
+  position: absolute;
+  width: calc(var(--month-bar-width, 68%) + 4px);
+  max-width: calc(var(--month-bar-max, 24px) + 6px);
+  height: 3px;
+  margin-bottom: -1px;
+  border-radius: 2px;
+  background: var(--app-ink);
+  opacity: 0.75;
+}
+
+.bar--off {
+  cursor: default;
+}
+
+.bar__letter {
+  height: 24px;
+  font-size: 13px; // fixed: twelve letters side by side
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.bar--on {
+  color: var(--app-ink);
+
+  .bar__letter {
+    font-weight: 800;
+  }
+
+  .bar__fill,
+  &:hover .bar__fill {
+    background: var(--app-accent);
+  }
+}
+
+.bar--hot:not(.bar--on) .bar__fill {
+  background: var(--month-bar-hot, color-mix(in srgb, var(--app-accent) 55%, var(--home-paper-3)));
+}
+
+// v24.1 (R120 AC5): the details of one month, above its bar; may stand over the card's title.
+.details {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(236px, 100%);
+  padding: v.$space-3 14px;
+  border-radius: v.$radius-md;
+  background: var(--app-ink);
+  color: var(--app-bg);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  box-shadow: v.$shadow-raised;
+  pointer-events: none; // the mouse goes on to the next bar
+
+  &::after {
+    position: absolute;
+    top: 100%;
+    left: clamp(14px, var(--arrow), calc(100% - 14px));
+    border: 7px solid transparent;
+    border-top-color: var(--app-ink);
+    margin-left: -7px;
+    content: '';
+  }
+
+  b {
+    @include m.amount;
+    font-size: 1.25rem;
+  }
+}
+
+.details__go {
+  min-height: v.$touch-target;
+  margin-top: v.$space-2;
+  border: 0;
+  border-radius: v.$radius-pill;
+  background: var(--app-bg);
+  color: var(--app-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  pointer-events: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--app-bg);
+    outline-offset: 2px;
+  }
+}

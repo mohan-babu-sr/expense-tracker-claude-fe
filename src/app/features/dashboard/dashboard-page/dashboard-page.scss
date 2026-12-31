@@ -2,7 +2,7 @@
 @use 'mixins' as m;
 @use 'sass:list';
 @use 'sass:map';
-@use '../home' as home;
+@use 'home' as home;
 
 @mixin papers($name) {
   $p: map.get(v.$home-papers, $name);

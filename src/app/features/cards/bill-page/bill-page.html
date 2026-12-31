@@ -1,0 +1,71 @@
+<header class="head">
+  <button mat-icon-button type="button" class="head__button" aria-label="Back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
+  <h1 class="head__title" [appSlimTitle]="title()" [slimBack]="back">{{ title() }}</h1>
+</header>
+
+@if (error() === 'gone') {
+  <app-empty-state icon="receipt_long" title="This bill isn’t here" message="The card belongs to somebody else, or the bill is gone." />
+} @else if (data()) {
+  @let b = data()!.bill;
+  @let c = data()!.card;
+  @let r = result();
+  <div class="bill">
+    <section class="box" aria-labelledby="bill-total">
+      <h2 class="hero__label" id="bill-total">{{ c.name }} •••• {{ c.last4 }}</h2>
+      <p class="hero__value">{{ b.total | inrCurrency }}</p>
+      <p class="result"><span class="duechip" [class]="'duechip duechip--' + (r.bad ? 'late' : 'paid')"><mat-icon aria-hidden="true" [fontIcon]="r.icon" />{{ r.text }}</span></p>
+      @if (r.more) {
+        <p class="hero__line">{{ r.more }}</p>
+      }
+    </section>
+
+    @if (b.payments.length) {
+      <h2 class="bill__title">Payments</h2>
+      <section class="box box--lines">
+        <ul class="lines">
+          @for (p of b.payments; track p.id) {
+            <li class="lines__pay">
+              <button type="button" [disabled]="!!c.removedOn"  (click)="edit(p)">
+                <span><span class="cdk-visually-hidden">Change the payment of </span>{{ day(p) }}</span>
+                <b>{{ p.amount | inrCurrency }}</b>
+                @if (!c.removedOn) {
+                  <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <div class="bill__title bill__title--row">
+      <h2>The bill</h2>
+      @if (!c.removedOn) {
+        <button type="button" class="box__link" (click)="correct()">Correct amount</button>
+      }
+    </div>
+    <section class="box box--lines">
+      <ul class="lines">
+        @if (b.opening) {
+          <li><span>To pay when you added the card</span><b>{{ b.bank | inrCurrency }}</b></li>
+        } @else {
+          <li><span>{{ date(b.from) }} to {{ date(b.closesOn) }}, {{ expenseCount(b.count) }}</span><b>{{ b.spent | inrCurrency }}</b></li>
+          @if (b.carry + b.movedLater; as carry) {
+            <li><span>{{ carry < 0 ? 'Paid too much on' : 'Left from' }} the bill of {{ date(b.carryFrom!) }}</span><b>{{ carry | inrCurrency }}</b></li>
+          }
+          @if (b.bank !== null) {
+            <li><span>Not in the app</span><b>{{ b.notInApp | inrCurrency }}</b></li>
+          }
+        }
+        <li><span>Due</span><b>{{ b.dueOn | date: 'd MMM y' }}</b></li>
+      </ul>
+    </section>
+    @if (b.count) {
+      <a matButton="tonal" class="bill__show" routerLink="/expenses" [queryParams]="{ cardId: c.id, from: b.from, to: b.closesOn }">Show {{ b.count === 1 ? 'this expense' : 'these ' + expenseCount(b.count) }}</a>
+    }
+  </div>
+} @else if (error()) {
+  <app-load-error title="Couldn't load this bill" (retry)="load()" />
+} @else {
+  <app-skeleton page="card-bill" variant="hero-list" />
+}

@@ -145,3 +145,23 @@
     margin-top: v.$space-2;
   }
 }
+
+// v26.0 (R123): what is left after a refund, under the price.
+.form__refund {
+  --refund-tag: #{v.$surface-card};
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: v.$space-1;
+  margin-top: v.$space-2;
+  font: var(--mat-sys-body-medium);
+
+  span {
+    color: var(--app-muted);
+    font: var(--mat-sys-body-small);
+  }
+}
+
+.form--phone .form__refund {
+  align-items: center;
+}

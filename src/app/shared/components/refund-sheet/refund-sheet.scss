@@ -1,0 +1,5 @@
+@use '../form/choice-pills' as c;
+
+.parts {
+  @include c.pills;
+}

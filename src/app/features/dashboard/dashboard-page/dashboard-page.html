@@ -37,7 +37,7 @@
 
   <!-- R118, design §77.2: the top card first, then this device's order; the widths come from `cells` -->
   <div class="board">
-    <app-summary-cards class="board__top" [class.board__top--alone]="!cells().length" [data]="d" />
+    <app-summary-cards class="board__top" [class.board__top--alone]="!cells().length" [data]="d" (recap)="recap(month())" />
     @for (cell of cells(); track cell.id) {
       <div class="board__cell" [class]="'board__cell board__cell--' + cell.width" [class.board__cell--last]="cell.wide" [attr.data-card]="cell.id">
         @switch (cell.id) {

@@ -1,0 +1,63 @@
+@use 'variables' as v;
+
+.buttons {
+  display: grid;
+  gap: v.$space-3;
+  margin-top: v.$space-4;
+
+  button {
+    height: 52px;
+  }
+}
+
+.buttons--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.keep {
+  --mat-button-tonal-container-color: var(--app-accent-soft);
+  --mat-button-tonal-label-text-color: var(--app-accent);
+}
+
+.remove {
+  --mat-button-tonal-container-color: var(--app-over-soft);
+  --mat-button-tonal-label-text-color: var(--app-over);
+}
+
+.paid {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: v.$space-3 0;
+  padding: 5px v.$space-3 5px v.$space-2;
+  border-radius: v.$radius-pill;
+  background: var(--app-accent-soft);
+  color: var(--app-accent);
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+  }
+}
+
+.facts {
+  display: grid;
+  gap: v.$space-3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: v.$space-3;
+    font: var(--mat-sys-body-medium);
+  }
+
+  mat-icon {
+    flex: none;
+    color: var(--app-accent);
+  }
+}

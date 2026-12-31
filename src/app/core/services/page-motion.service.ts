@@ -33,6 +33,7 @@ export class PageMotion {
       prefersReducedMotion() ||
       !nav?.previousNavigation || // the first page
       before === after || // only the query
+      nav.extras.info === 'still' || // another card beside the list (v26.0)
       routeFlag(from, 'bare') ||
       routeFlag(to, 'bare') || // sign-in and sign-out
       !!document.querySelector('.cdk-overlay-backdrop, mat-snack-bar-container'); // it would be drawn over them

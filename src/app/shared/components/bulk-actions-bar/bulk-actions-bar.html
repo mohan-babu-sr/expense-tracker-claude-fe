@@ -28,9 +28,14 @@
     </button>
     <mat-menu #paymentMenu="matMenu">
       @for (p of paymentMethods; track p.value) {
-        <button mat-menu-item type="button" (click)="changePayment.emit(p.value)">{{ p.label }}</button>
+        @if (p.value === 'Card') {
+          @for (c of cards(); track c.id) {
+            <button mat-menu-item type="button" (click)="changePayment.emit({ paymentMethod: 'Card', cardId: c.id })">{{ line(c) }}</button>
+          }
+        }
+        <button mat-menu-item type="button" (click)="changePayment.emit(p.value === 'Card' ? { paymentMethod: 'Card', cardId: null } : { paymentMethod: p.value })">{{ p.value === 'Card' && cards().length ? 'Another card' : p.label }}</button>
       }
-      <button mat-menu-item type="button" (click)="changePayment.emit(null)">None</button>
+      <button mat-menu-item type="button" (click)="changePayment.emit({ paymentMethod: null })">None</button>
     </mat-menu>
     <button mat-button type="button" class="bar__action" [disabled]="busy() || !!exportOnly()" (click)="changeDate.emit()">
       <mat-icon>event</mat-icon>

@@ -18,6 +18,9 @@
   @if (items(); as list) {
     @if (status() === 'open') {
       @if (groups().length) {
+        @if (!cards()) {
+          <p class="open__note" role="status">Couldn’t load your card bills. They are missing here.</p>
+        }
         <!-- v18.1 (R87 AC1): laptop = the list with the total beside it -->
         <div class="open">
           <section class="hero" aria-labelledby="due-title">
@@ -37,6 +40,9 @@
           <div class="open__list">
             @for (g of groups(); track g.key) {
               <ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{ $implicit: g }" />
+            }
+            @if (cards()?.length) {
+              <p class="open__note">The tick on a card opens “Record payment”, not “Mark done”, so it never becomes an expense.</p>
             }
           </div>
         </div>
@@ -73,7 +79,13 @@
     </h2>
     <ul class="group__list">
       @for (item of g.items; track item.id) {
-        <li><app-upcoming-item [item]="item" [undoable]="undoable(item)" (edit)="edit($event)" (done)="markDone($event)" (undo)="undo($event)" /></li>
+        <li>
+          @if (item.card) {
+            <app-card-due-item [item]="item.card" (pay)="payCard($event)" />
+          } @else {
+            <app-upcoming-item [item]="item.payment!" [undoable]="undoable(item.payment!)" (edit)="edit($event)" (done)="markDone($event)" (undo)="undo($event)" />
+          }
+        </li>
       }
     </ul>
   </section>

@@ -235,3 +235,13 @@
   padding-right: 0;
 }
 
+// v26.0 (R123 AC2): the price before the refund, and that some of it came back.
+.refunded {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: v.$space-2;
+  color: var(--app-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}

@@ -224,4 +224,15 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Trend: tap or point at a month to see its details',
     'Pages and tabs glide, and the title stays in a slim bar on top. On the laptop: keys N, / and ?',
   ],
+  '25.0': [
+    'Your whole year on one page: tap the month’s name on Home, then See the whole year',
+    'What changed against last year, what you saved, and an Excel file of the year',
+    'New month recap in four short pages; Home has a Recap button in every finished month',
+  ],
+  '26.0': [
+    'Credit cards: what is on the next bill, what to pay by when, and reminders only for you (More › Cards)',
+    'Pay with a card: choose which one when you add an expense; others can use yours without seeing the bill',
+    'Refund on an expense: all or part of it, still one entry',
+    'Dark mode is a soft black now, in all three colours',
+  ],
 };

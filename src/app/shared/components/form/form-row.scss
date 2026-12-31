@@ -15,6 +15,10 @@
     flex: none;
     height: 54px;
   }
+
+  .row__hint {
+    color: var(--app-muted); // the accent is too light on the tinted row
+  }
 }
 
 .row {
@@ -69,6 +73,17 @@
   @include m.truncate;
   @include row.value;
   max-width: 100%;
+}
+
+.row__text--tail {
+  display: flex;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.row__cut {
+  @include m.truncate;
 }
 
 .row__text--empty {

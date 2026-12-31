@@ -10,7 +10,8 @@ import { currentMonth, monthToDate } from '../../../shared/utils/date.utils';
 const short = new Intl.DateTimeFormat('en-IN', { month: 'short' });
 const long = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 
-/** "Months in 2026" (R118 AC1, v23.3): the year's months with what they cost; a tap closes with that month. */
+/** "Months in 2026" (R118 AC1, v23.3): the year's months with what they cost; a tap closes with that month, the
+ * button with the year ("2026"; v25.0, R121 AC2). */
 @Component({
   selector: 'app-month-sheet',
   standalone: false,

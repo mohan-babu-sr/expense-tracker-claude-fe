@@ -89,6 +89,15 @@ export const QUESTIONS: LegalText = {
       full: ['Settings › Help & about › How a month works shows it again in three short pages.'],
     },
     {
+      id: 'whole-year',
+      title: 'Where do I see the whole year?',
+      summary: 'On Home, tap the month’s name, then “See the whole year”. In a finished month, “Recap” in the top card shows that month in short.',
+      full: [
+        'This year is compared with the same days of last year. Averages count finished months only.',
+        'What was saved is hidden until you show it with Face ID or your PIN, because it would give the salaries away. The Excel file of the year has no salaries and no savings.',
+      ],
+    },
+    {
       id: 'safe-to-spend',
       title: 'What is “Safe to spend”?',
       summary: 'On Home: what you have left this month, divided by the days left (today included).',
@@ -142,6 +151,25 @@ export const QUESTIONS: LegalText = {
       ],
     },
     {
+      id: 'card-payment',
+      title: 'Why is a card payment not an expense?',
+      summary: 'What you bought with the card is counted already, on the day you bought it. Paying the bill would count it twice.',
+      full: [
+        'Add each purchase as an expense and choose the card under Payment. It counts in that month, in its category and in the budgets.',
+        'When you pay the bill, use Record payment on the card’s page or the tick in Upcoming. It lowers what is left to pay and changes no total.',
+        'Fees and interest are on the bank’s bill but not in the app: type the bank’s amount with Correct amount, then add the difference as an expense.',
+      ],
+    },
+    {
+      id: 'refund',
+      title: 'I got money back. Where do I put it?',
+      summary: 'Open the expense and tap Refund. Enter all of it or a part, and the day it came back.',
+      full: [
+        'It stays one expense: only what is left counts as spending, in the month of the expense, and the old amount is still shown.',
+        'On a card, a refund lowers the bill that is open on the day it came back.',
+      ],
+    },
+    {
       id: 'not-counted',
       title: 'What is the not-counted category?',
       summary: 'One category for money that wasn’t yours — like cash from parents. Its expenses stay in your list but not in the totals.',
@@ -164,6 +192,7 @@ export const QUESTIONS: LegalText = {
       summary: 'Your group sees the shared expenses and plan. Salaries stay hidden until unlocked; your private notes are only yours.',
       full: [
         'Members see each other’s mobile numbers only as the last 5 digits, and never each other’s email. More in the [Privacy policy](/privacy?part=who-can-see).',
+        'Your cards’ bills and payments are only yours, also when others may pay with the card.',
       ],
     },
     {
@@ -178,6 +207,7 @@ export const QUESTIONS: LegalText = {
       summary: 'Settings › Your account › Delete my account. The sheet tells you what goes and what stays before anything happens.',
       full: [
         'Your account, sign-in and private notes go. The expenses you paid and your transfers stay in the group as “Former member”, so its months still add up. If you are the only member, the whole group is deleted.',
+        'Your credit cards must be paid first; the sheet lists them. They go with the account.',
       ],
     },
     {

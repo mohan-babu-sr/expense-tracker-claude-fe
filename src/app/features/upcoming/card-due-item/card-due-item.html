@@ -1,0 +1,16 @@
+<div class="upcoming-item">
+  <a class="upcoming-item__main upcoming-item__main--button" [routerLink]="['/cards', item().id]">
+    <app-card-picture class="upcoming-item__avatar" [colour]="item().colour" />
+    <span class="upcoming-item__text">
+      <span class="upcoming-item__title">{{ item().name }}</span>
+      <span class="upcoming-item__meta upcoming-item__meta--whole">
+        <span class="upcoming-item__due" [class]="'upcoming-item__due--' + level()">{{ level() === 'overdue' ? (item().dueOn | daysLeft) : due() }}</span>
+        · {{ more() }}
+      </span>
+    </span>
+    <span class="upcoming-item__amount">{{ item().left | inrCurrency }}</span>
+  </a>
+  <button type="button" class="upcoming-item__tick" (click)="pay.emit(item())" matTooltip="Record payment" [attr.aria-label]="'Record payment, ' + item().name">
+    <mat-icon aria-hidden="true">check</mat-icon>
+  </button>
+</div>

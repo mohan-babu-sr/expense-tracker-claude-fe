@@ -1,10 +1,11 @@
 import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, computed, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, of } from 'rxjs';
-import { Upcoming } from '../../shared/models';
+import { Subscription, catchError, forkJoin, merge, of } from 'rxjs';
+import { CardDue, Upcoming } from '../../shared/models';
 import { backgroundContext } from '../interceptors/http-context.tokens';
 import { dueLevel } from '../../shared/pipes/days-left.pipe';
+import { CardService } from './card.service';
 import { AuthService } from './auth.service';
 import { InstallService } from './install.service';
 import { SettingsService } from './settings.service';
@@ -17,8 +18,9 @@ type BadgingNavigator = Navigator & {
 };
 
 /** R56 AC2: what the badge counts — open items overdue or due within 7 days. */
-export function badgeCount(items: readonly Upcoming[]): number {
-  return items.filter((u) => !u.doneAt && dueLevel(u.dueDate) !== 'later').length;
+export function badgeCount(items: readonly Upcoming[], cards: readonly CardDue[] = []): number {
+  const soon = (day: string) => dueLevel(day) !== 'later';
+  return items.filter((u) => !u.doneAt && soon(u.dueDate)).length + cards.filter((c) => soon(c.dueOn)).length; // v26.0: my card bills
 }
 
 /**
@@ -37,6 +39,7 @@ export class AppBadgeService {
   private readonly settings = inject(SettingsService);
   private readonly install = inject(InstallService);
   private readonly upcoming = inject(UpcomingService);
+  private readonly cards = inject(CardService);
   private readonly nav = this.document.defaultView?.navigator as BadgingNavigator | undefined;
   private request?: Subscription;
   /** Only this setting — a theme change mustn't recount. */
@@ -55,7 +58,7 @@ export class AppBadgeService {
       untracked(() => this.refresh());
     });
     const destroyRef = inject(DestroyRef);
-    this.upcoming.changed$.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refresh());
+    merge(this.upcoming.changed$, this.cards.changed$).pipe(takeUntilDestroyed(destroyRef)).subscribe(() => this.refresh());
     const onVisible = () => this.document.visibilityState === 'visible' && this.refresh();
     this.document.addEventListener('visibilitychange', onVisible);
     destroyRef.onDestroy(() => this.document.removeEventListener('visibilitychange', onVisible));
@@ -70,11 +73,10 @@ export class AppBadgeService {
       this.show(0);
       return;
     }
-    this.request = this.upcoming
-      // In the background: no progress bar, no error snackbar, no sign-in redirect.
-      .list('open', backgroundContext())
+    // In the background: no progress bar, no error snackbar, no sign-in redirect.
+    this.request = forkJoin([this.upcoming.list('open', backgroundContext()), this.cards.due(backgroundContext())])
       .pipe(catchError(() => of(null))) // offline / signed out meanwhile: leave the badge as it was
-      .subscribe((items) => items && this.show(badgeCount(items)));
+      .subscribe((due) => due && this.show(badgeCount(...due)));
   }
 
   private show(count: number): void {

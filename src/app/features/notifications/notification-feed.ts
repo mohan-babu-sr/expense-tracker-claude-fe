@@ -50,6 +50,9 @@ function look({ kind, title }: AppNotification): { icon: string; tone: Tone } {
       return { icon: 'swap_horiz', tone: 'accent' };
     case 'expense': // v19.7 (R105 AC4)
       return { icon: 'receipt_long', tone: 'accent' };
+    case 'card': // v26.0 (R122 AC18, AC20)
+      if (/late$/.test(title)) return { icon: 'warning', tone: 'over' };
+      return / due /.test(title) ? { icon: 'credit_card', tone: 'warn' } : { icon: /new bill$/.test(title) ? 'receipt_long' : 'credit_card', tone: 'accent' };
     default:
       return { icon: 'verified_user', tone: 'accent' };
   }

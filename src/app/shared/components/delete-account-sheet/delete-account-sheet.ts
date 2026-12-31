@@ -4,13 +4,15 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, switchMap } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DeleteConfirm, DeletePreview } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { PIN_PATTERN } from '../../../shared/utils/validators';
+import { CardPayments } from '../card-payment-sheet/card-payment-sheet';
+import { PayCard, payThenBack } from '../unpaid-cards/unpaid-cards';
 import { PASSKEY_FAILED } from '../confirm-identity/confirm-identity';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
@@ -34,8 +36,8 @@ export class DeleteAccountSheet {
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
-  private readonly dialogRef = inject<MatDialogRef<DeleteAccountSheet, DeleteSheetResult>>(MatDialogRef, { optional: true });
-  private readonly sheetRef = inject<MatBottomSheetRef<DeleteAccountSheet, DeleteSheetResult>>(MatBottomSheetRef, {
+  private readonly dialogRef = inject<MatDialogRef<DeleteAccountSheet, DeleteSheetResult | PayCard>>(MatDialogRef, { optional: true });
+  private readonly sheetRef = inject<MatBottomSheetRef<DeleteAccountSheet, DeleteSheetResult | PayCard>>(MatBottomSheetRef, {
     optional: true,
   });
 
@@ -62,12 +64,13 @@ export class DeleteAccountSheet {
   }
 
   /** Emits `'export'` when the person chose Export my data first (the opener opens that sheet), else undefined. */
-  static open(popups: ResponsiveDialogService): Observable<DeleteSheetResult | undefined> {
-    return popups.open<DeleteAccountSheet, undefined, DeleteSheetResult>(DeleteAccountSheet, {
+  static open(popups: ResponsiveDialogService, payments: CardPayments): Observable<DeleteSheetResult | undefined> {
+    const closed = popups.open<DeleteAccountSheet, undefined, DeleteSheetResult | PayCard>(DeleteAccountSheet, {
       label: 'Delete my account',
       labelledBy: 'delete-account-title',
       autoFocus: 'dialog', // not the PIN field: read first, then decide
     });
+    return closed.pipe(switchMap((r) => payThenBack<DeleteSheetResult>(r, payments, () => DeleteAccountSheet.open(popups, payments))));
   }
 
   protected load(): void {
@@ -100,6 +103,7 @@ export class DeleteAccountSheet {
       },
       error: (err: HttpErrorResponse) => {
         this.deleting.set(false);
+        if (err.error?.code === 'CARDS_NOT_PAID') return this.load(); // something was bought meanwhile
         if ('passkey' in confirm) this.passkeyError.set(PASSKEY_FAILED);
         else if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
       },
@@ -111,7 +115,7 @@ export class DeleteAccountSheet {
     this.close('export');
   }
 
-  protected close(result?: DeleteSheetResult): void {
+  protected close(result?: DeleteSheetResult | PayCard): void {
     this.dialogRef?.close(result);
     this.sheetRef?.dismiss(result);
   }

@@ -6,6 +6,7 @@ import { LabelService } from '../../../core/services/label.service';
 import { GroupService } from '../../../core/services/group.service';
 import { Expense } from '../../../shared/models';
 import { addDaysIso, fromIsoDate, todayIso } from '../../../shared/utils/date.utils';
+import { fullPrice } from '../../../shared/utils/refund';
 import { payerName } from '../../../shared/utils/former-member';
 
 /** R34: a "Wed, 3 Dec · ₹1,250" row before each day's expenses. */
@@ -68,6 +69,7 @@ export class ExpenseTable {
   readonly checkAll = output<boolean>();
 
   /** v11 (R41 AC2): what first (category + merchant), then who, how, how much. */
+  protected readonly fullPrice = fullPrice;
   private readonly allColumns = ['select', 'description', 'user', 'paymentMethod', 'amount', 'actions'];
   private readonly layout = inject(LayoutService);
   /** R57 AC1: with the panel open the table is narrower — Method goes (the panel shows it), and so does the note. v19.2: also on

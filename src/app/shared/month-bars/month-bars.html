@@ -1,0 +1,36 @@
+<div class="bars" role="group" [style.height.px]="height() + 24" [attr.aria-label]="label()">
+  @if (dashed(); as bottom) {
+    <span class="bars__average" [style.bottom.px]="bottom" aria-hidden="true"></span>
+  }
+  @if (zeroLine(); as bottom) {
+    <span class="bars__zero" [style.bottom.px]="bottom" aria-hidden="true"></span>
+  }
+  @for (b of bars(); track b.month; let i = $index) {
+    @if (b.off) {
+      <span class="bar bar--off" aria-hidden="true"><span class="bar__letter">{{ b.letter }}</span></span>
+    } @else {
+      <button type="button" class="bar" [class.bar--on]="b.on" [class.bar--hot]="details()?.index === i" [attr.aria-label]="b.label" [attr.aria-pressed]="b.on ?? null"
+        (click)="press(i, $event)" (pointerenter)="hover(i, $event)" (pointerleave)="leave()" (focus)="focus(i, $event)" (blur)="blur($event)">
+        <span class="bar__fill" [class.bar__fill--below]="b.below" [style.height.px]="b.height" [style.margin-bottom.px]="b.foot"></span>
+        @if (b.line !== null) {
+          <span class="bar__mark" [style.bottom.px]="b.line + 24"></span>
+        }
+        <span class="bar__letter">{{ b.letter }}</span>
+      </button>
+      @if (bubble(); as d) {
+        @if (d.index === i) {
+          <div class="details" data-testid="trend-details" [style.left.px]="d.left" [style.bottom.px]="d.bottom" [style.--arrow.px]="d.arrow">
+            <span>{{ d.title }}</span>
+            <b>{{ d.amount }}</b>
+            @for (line of d.lines; track line) {
+              <span>{{ line }}</span>
+            }
+            @if (d.go) {
+              <button type="button" class="details__go" (click)="go(d.month)" (blur)="blur($event)">Open {{ d.go }}</button>
+            }
+          </div>
+        }
+      }
+    }
+  }
+</div>

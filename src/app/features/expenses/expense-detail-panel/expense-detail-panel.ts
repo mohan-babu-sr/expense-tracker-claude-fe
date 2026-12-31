@@ -6,6 +6,7 @@ import { LabelService } from '../../../core/services/label.service';
 import { LabelSaver } from '../../../shared/components/label-picker/label-saver.service';
 import { Expense } from '../../../shared/models';
 import { fromIsoDate } from '../../../shared/utils/date.utils';
+import { fullPrice, refundDates } from '../../../shared/utils/refund';
 import { payerName } from '../../../shared/utils/former-member';
 
 const longDate = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -33,6 +34,8 @@ export class ExpenseDetailPanel {
   readonly delete = output<Expense>();
 
   protected readonly auth = inject(AuthService);
+  protected readonly fullPrice = fullPrice;
+  protected readonly refundDates = refundDates;
   protected readonly payerName = payerName; // v17.5 (R80 AC2)
   protected readonly group = inject(GroupService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);

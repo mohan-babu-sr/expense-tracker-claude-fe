@@ -1,0 +1,62 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../cards' as cards;
+
+@include cards.head;
+@include cards.hero;
+@include cards.box;
+@include cards.lines;
+@include cards.due-chip;
+
+.bill {
+  max-width: 640px;
+}
+
+.box {
+  container-type: inline-size;
+}
+
+.box--lines {
+  padding-block: 6px;
+
+  li:first-child {
+    border-top: 0;
+  }
+
+  .lines li:not(.lines__pay),
+  .lines button {
+    min-height: 54px;
+  }
+}
+
+.result {
+  margin: v.$space-2 0 0;
+}
+
+.bill__title {
+  margin: v.$space-4 v.$space-1 v.$space-2;
+  color: var(--app-muted);
+  font-size: 0.9375rem;
+  font-weight: 700;
+
+  h2 {
+    margin: 0;
+    font: inherit;
+  }
+}
+
+.bill__title--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: v.$space-2 0;
+}
+
+.bill__show {
+  --mat-button-tonal-container-color: #{v.$surface-card};
+  --mat-button-tonal-label-text-color: var(--app-accent);
+  width: 100%;
+  height: 48px;
+  margin-top: 14px;
+  box-shadow: v.$shadow-card;
+}

@@ -13,6 +13,8 @@ import { LimitForm, LimitFormData, LimitFormResult } from '../limit-form';
 export interface BudgetDialogData extends LimitFormData {
   /** Editing this budget; absent = adding a new one. */
   existing?: BudgetStatus;
+  /** Chosen already when adding (the recap's idea, v25.0). */
+  categoryId?: string;
   categories: Category[];
   /** Categories that have a budget in this month: not offered again when adding. */
   budgetedCategoryIds: string[];
@@ -38,7 +40,7 @@ export class BudgetDialog extends LimitForm<BudgetDialogData> {
 
   protected readonly form = inject(FormBuilder).group({
     // Target can't be changed while editing: remove and add instead.
-    target: [this.existing?.category?.id ?? '', Validators.required],
+    target: [this.existing?.category?.id ?? this.data.categoryId ?? '', Validators.required],
     amount: [String(this.existing?.budget ?? ''), amountSum],
   });
   private readonly value = toSignal(this.form.valueChanges.pipe(map(() => this.form.getRawValue())), { initialValue: this.form.getRawValue() });

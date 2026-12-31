@@ -1,5 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
+import { catchError, of } from 'rxjs';
+import { quietContext } from '../../interceptors/http-context.tokens';
+import { CardService } from '../../services/card.service';
+import { inrExact } from '../../../shared/utils/money';
 import { AuthService } from '../../services/auth.service';
 import { GroupService } from '../../services/group.service';
 import { NotificationService } from '../../services/notification.service';
@@ -7,7 +12,7 @@ import { SettingsService } from '../../services/settings.service';
 import { SignOutService } from '../../services/sign-out.service';
 import { APP_VERSION } from '../../app-version';
 import { memberColorIndex, memberColorKey } from '../../../shared/utils/member-color';
-import { CATEGORIES_ITEM, NavItem, PLAN_ITEM, SETTINGS_ITEM, UPCOMING_ITEM } from '../nav-items';
+import { CARDS_ITEM, CATEGORIES_ITEM, NavItem, PLAN_ITEM, SETTINGS_ITEM, UPCOMING_ITEM } from '../nav-items';
 
 interface MoreRow extends NavItem {
   sub: string;
@@ -51,10 +56,18 @@ export class MoreSheet {
     };
   });
 
+  /** v26.0 (R122, design §81.6): asked when the sheet opens; without an answer the row says what it is. */
+  private readonly due = toSignal(this.auth.userMe()?.group ? inject(CardService).due(quietContext()).pipe(catchError(() => of([]))) : of([]), { initialValue: [] });
+  private readonly toPay = computed(() => {
+    const left = this.due().reduce((sum, c) => sum + c.left, 0);
+    return left > 0 ? `${inrExact(left)} to pay` : 'Credit cards and their bills';
+  });
+
   protected readonly rows = computed<readonly MoreRow[]>(() =>
     this.userMe()
       ? [
           { ...UPCOMING_ITEM, sub: 'Bills and payments due' },
+          { ...CARDS_ITEM, sub: this.toPay() },
           { ...PLAN_ITEM, sub: 'Salary, regular payments, savings' },
           { ...CATEGORIES_ITEM, sub: 'Names, icons and colours' },
           { ...SETTINGS_ITEM, sub: 'Profile, alerts, appearance' },

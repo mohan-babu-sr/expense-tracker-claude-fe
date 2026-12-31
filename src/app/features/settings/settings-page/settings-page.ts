@@ -22,6 +22,7 @@ import { openGroupName, openMyName } from '../name-sheet/names';
 import { PasskeysDialog } from '../passkeys-dialog/passkeys-dialog';
 import { SafeToSpendDialog } from '../safe-to-spend-dialog/safe-to-spend-dialog';
 import { groupsOf, resolveSection, SearchContext, SectionContext, sectionsFor, SettingsPopup } from '../settings-sections';
+import { CardPayments } from '../../../shared/components/card-payment-sheet/card-payment-sheet';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
@@ -44,6 +45,7 @@ export class SettingsPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly popups = inject(ResponsiveDialogService);
+  private readonly payments = inject(CardPayments);
   private readonly forms = inject(FormWindow);
   private readonly groupService = inject(GroupService);
   private readonly signOuts = inject(SignOutService);
@@ -117,7 +119,7 @@ export class SettingsPage {
     // v17.7 (R82 AC3): "Export my data first" in the delete sheet opens the export sheet
     'delete-account': () => {
       if (this.ctx().isMember) {
-        DeleteAccountSheet.open(this.popups).subscribe((r) => {
+        DeleteAccountSheet.open(this.popups, this.payments).subscribe((r) => {
           if (r === 'export') this.openers['export-data']();
         });
       }
@@ -138,7 +140,7 @@ export class SettingsPage {
       if (this.ctx().isOwner) GroupCodeSheet.open(this.popups);
     },
     'leave-group': () => {
-      if (this.ctx().isMember) LeaveGroupSheet.open(this.popups);
+      if (this.ctx().isMember) LeaveGroupSheet.open(this.popups, this.payments).subscribe();
     },
   };
   private readonly requestedOpen = toSignal(this.route.queryParamMap.pipe(map((q) => q.get('open'))), {

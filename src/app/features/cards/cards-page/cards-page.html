@@ -1,0 +1,137 @@
+@if (alone()) {
+  <header class="head">
+    <button mat-icon-button type="button" class="head__button" aria-label="Back" (click)="back()"><mat-icon>arrow_back</mat-icon></button>
+    <h1 class="head__title" [appSlimTitle]="card()?.name ?? 'Card'" [slimBack]="back">{{ card()?.name ?? 'Card' }}</h1>
+    @if (card(); as c) {
+      @if (!c.removedOn) {
+        <button mat-icon-button type="button" class="head__button" aria-label="Edit card" (click)="edit(c)"><mat-icon>edit</mat-icon></button>
+      }
+    }
+  </header>
+  <div class="alone"><ng-container [ngTemplateOutlet]="one" /></div>
+} @else {
+  <app-page-header title="Cards">
+    @if (!phone() && list()?.mine?.length) {
+      <button mat-flat-button type="button" (click)="add()">
+        <mat-icon>add</mat-icon>
+        Add card
+      </button>
+    }
+  </app-page-header>
+
+  @if (list(); as l) {
+    @if (!l.mine.length && !l.shared.length && !l.removed) {
+      <app-empty-state
+        icon="credit_card"
+        title="No cards yet"
+        message="Add a credit card to see what is on the next bill and when to pay it. Only the last 4 digits are kept."
+        actionLabel="Add card"
+        (action)="add()"
+      />
+    } @else {
+      <div class="page" [class.page--split]="split() && !!openId()">
+        <div class="list">
+          @if (mine().length) {
+            <section class="hero" aria-labelledby="cards-total">
+              <h2 class="hero__label" id="cards-total">To pay on all my cards</h2>
+              <p class="hero__value" data-testid="cards-total">{{ total() | inrCurrency }}</p>
+              <p class="hero__line">{{ nextText() }}</p>
+            </section>
+            <h2 class="list__title">My cards</h2>
+            <ul class="list__cards">
+              @for (c of mine(); track c.id) {
+                <li>
+                  <a class="mine" [class.mine--open]="split() && c.id === openId()" [attr.aria-current]="split() && c.id === openId() ? 'true' : null" [routerLink]="['/cards', c.id]" [info]="split() ? 'still' : undefined">
+                    <span class="mine__top">
+                      <app-card-picture [colour]="c.colour" />
+                      <span class="mine__text"><b class="mine__name">{{ c.name }}</b><span class="mine__digits">•••• {{ c.last4 }}</span></span>
+                      <b class="mine__left">{{ c.left | inrCurrency }}</b>
+                      <mat-icon class="mine__go" aria-hidden="true">chevron_right</mat-icon>
+                    </span>
+                    @if (partPaid(c); as p) {
+                      <span class="mine__part">
+                        <span class="track" aria-hidden="true"><span class="track__fill" [style.width.%]="p.pct"></span></span>
+                        <span>{{ p.text }}</span>
+                      </span>
+                    }
+                    <span class="mine__more">
+                      @if (c.bill && c.bill.state !== 'nothing') {
+                        @let chip = dueChip(c.bill);
+                        <span class="duechip" [class]="'duechip duechip--' + chip.level"><mat-icon aria-hidden="true" [fontIcon]="chip.icon" />{{ chip.text }}</span>
+                      } @else {
+                        <span class="duechip"><mat-icon aria-hidden="true">check</mat-icon>Nothing to pay</span>
+                      }
+                      <span class="mine__next">Next bill so far <b>{{ c.next.soFar | inrCurrency }}</b></span>
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+          @if (l.shared.length) {
+            <h2 class="list__title">Shared with me</h2>
+            <ul class="list__cards">
+              @for (s of l.shared; track s.id) {
+                <li class="mine">
+                  <span class="mine__top">
+                    <app-card-picture />
+                    <span class="mine__text">
+                      <b class="mine__name">{{ s.owner }}’s card</b>
+                      <span class="mine__shared">•••• {{ s.last4 }} · you can pay with it, only {{ s.owner }} sees the bill</span>
+                    </span>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+          @if (phone() || !mine().length) {
+            <button matButton="tonal" type="button" class="list__add" (click)="add()">
+              <mat-icon>add</mat-icon>
+              Add card
+            </button>
+          }
+          @if (l.removed) {
+            <a class="list__removed" routerLink="/cards/removed">Removed cards ({{ l.removed }})<mat-icon aria-hidden="true">chevron_right</mat-icon></a>
+          }
+        </div>
+        @if (split() && openId()) {
+          <section class="open" [attr.aria-label]="card()?.name ?? 'Card'">
+            @if (card(); as c) {
+              <header class="open__head">
+                <app-card-picture [colour]="c.colour" />
+                <h2 class="open__name"><span>{{ c.name }}</span> <span class="open__digits">•••• {{ c.last4 }}</span></h2>
+                <button matButton="tonal" type="button" class="open__edit" (click)="edit(c)">
+                  <mat-icon>edit</mat-icon>
+                  Edit
+                </button>
+              </header>
+            }
+            <ng-container [ngTemplateOutlet]="one" />
+          </section>
+        }
+      </div>
+    }
+  } @else if (loadError()) {
+    <app-load-error title="Couldn't load your cards" (retry)="loadList()" />
+  } @else {
+    <app-skeleton page="cards" variant="hero-list" />
+  }
+}
+
+<ng-template #one>
+  @if (card(); as c) {
+    @if (cardError() !== 'gone') {
+      @if (c.removedOn) {
+        <p class="gone">Removed on {{ c.removedOn | date: 'd MMM y' }}. Its bills stay here to look at.</p>
+      }
+      <app-card-view [card]="c" />
+    }
+  }
+  @if (cardError() === 'gone') {
+    <app-empty-state icon="credit_card" title="This card isn’t here" message="It was removed, or it belongs to somebody else." />
+  } @else if (cardError() === 'failed') {
+    <app-load-error title="Couldn't load this card" (retry)="loadCard(openId()!)" />
+  } @else if (!card()) {
+    <app-skeleton page="card" variant="hero-list" />
+  }
+</ng-template>

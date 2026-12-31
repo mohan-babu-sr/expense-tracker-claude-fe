@@ -2,16 +2,20 @@ import { Injectable, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Observable, Subject, catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { CardService } from '../../../core/services/card.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { ExpenseService } from '../../../core/services/expense.service';
 import { GroupService } from '../../../core/services/group.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { PAYMENT_METHOD_MAP } from '../../../shared/constants';
-import { Expense, ExpenseInput, PaymentMethod } from '../../../shared/models';
+import { Expense, ExpenseInput } from '../../../shared/models';
+import { cardLine } from '../../../shared/utils/card-text';
 import { closedMonthEffects } from '../../../shared/utils/closed-month';
 import { currentMonth } from '../../../shared/utils/date.utils';
 import { inrExact } from '../../../shared/utils/money';
+import { payKey, readPayKey, withOwn } from '../../../shared/utils/payment-key';
+import { fullPrice, paise } from '../../../shared/utils/refund';
 
 /** What can be edited in the table (R59 AC1, as changed in T202: no date cell). */
 export type InlineField = 'amount' | 'merchant' | 'note' | 'paymentMethod' | 'categoryId';
@@ -34,6 +38,7 @@ const LABELS: Record<InlineField, string> = {
 export class InlineExpenseEdit {
   private readonly auth = inject(AuthService);
   private readonly expenses = inject(ExpenseService);
+  readonly cards = inject(CardService);
   private readonly group = inject(GroupService);
   private readonly layout = inject(LayoutService);
   private readonly notification = inject(NotificationService);
@@ -51,10 +56,14 @@ export class InlineExpenseEdit {
   }
 
   /** The value as the confirm says it: "₹250", "UPI", "Food", "“Swiggy”", "empty". */
-  show(field: InlineField, value: InlineValue): string {
+  show(field: InlineField, value: InlineValue, e?: Expense): string {
     if (field === 'amount') return inrExact(Number(value));
     if (value === null || value === '') return field === 'paymentMethod' ? 'none' : 'empty';
-    if (field === 'paymentMethod') return PAYMENT_METHOD_MAP[value as PaymentMethod]?.label ?? String(value);
+    if (field === 'paymentMethod') {
+      const { paymentMethod, cardId } = readPayKey(String(value));
+      const card = cardId && withOwn(this.cards.choices(), e?.card).find((c) => c.id === cardId);
+      return card ? cardLine(card) : PAYMENT_METHOD_MAP[paymentMethod!].label;
+    }
     if (field === 'categoryId') return this.categories().find((c) => c.id === value)?.name ?? 'another category';
     return `“${value}”`;
   }
@@ -62,7 +71,8 @@ export class InlineExpenseEdit {
   current(e: Expense, field: InlineField): InlineValue {
     if (field === 'merchant') return e.merchant ?? '';
     if (field === 'note') return e.note ?? '';
-    if (field === 'paymentMethod') return e.paymentMethod ?? null;
+    if (field === 'paymentMethod') return payKey(e.paymentMethod, e.card?.id) || null;
+    if (field === 'amount') return fullPrice(e); // v26.0 (R123): the price is what is typed, the refund stays
     return e[field];
   }
 
@@ -70,7 +80,7 @@ export class InlineExpenseEdit {
   closedLines(e: Expense, field: InlineField, value: InlineValue): string[] {
     if (field !== 'amount' && field !== 'categoryId') return [];
     const excluded = this.group.excludedCategoryId();
-    const after = field === 'amount' ? { amount: Number(value), categoryId: e.categoryId } : { amount: e.amount, categoryId: String(value) };
+    const after = field === 'amount' ? { amount: Number(value) - (e.refund?.amount ?? 0), categoryId: e.categoryId } : { amount: e.amount, categoryId: String(value) };
     return closedMonthEffects(
       { date: e.date, amount: e.amount, counted: e.categoryId !== excluded },
       { date: e.date, amount: after.amount, counted: after.categoryId !== excluded },
@@ -103,17 +113,18 @@ export class InlineExpenseEdit {
     const v = { ...this.currentAll(e), ...patch };
     const text = (t: InlineValue) => (typeof t === 'string' && t.trim() ? t.trim() : null);
     return {
-      amount: Number(v.amount),
+      amount: paise(Number(v.amount) - (e.refund?.amount ?? 0)),
       categoryId: String(v.categoryId),
       date: e.date,
       merchant: text(v.merchant),
       note: text(v.note),
-      paymentMethod: (v.paymentMethod as PaymentMethod | null) ?? null,
+      ...readPayKey(String(v.paymentMethod ?? '')),
       userId: e.userId,
     };
   }
 
   private currentAll(e: Expense): Record<InlineField, InlineValue> {
-    return { amount: e.amount, categoryId: e.categoryId, merchant: e.merchant ?? '', note: e.note ?? '', paymentMethod: e.paymentMethod ?? null };
+    const now = (field: InlineField) => this.current(e, field);
+    return { amount: now('amount'), categoryId: e.categoryId, merchant: now('merchant'), note: now('note'), paymentMethod: now('paymentMethod') };
   }
 }

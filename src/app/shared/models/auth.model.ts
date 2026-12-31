@@ -1,5 +1,7 @@
 /** Accounts & sessions — API shapes from design §8.3 (R13). */
 
+import type { UnpaidCard } from './card.model';
+
 export type UserRole = 'owner' | 'member';
 export type UserStatus = 'pending' | 'active' | 'disabled';
 
@@ -130,6 +132,10 @@ export interface DeletePreview {
   nextOwner: { id: string; name: string } | null;
   /** Only when `lastMember`: people waiting to join, who are turned away. */
   pendingCount: number;
+  /** v26.0 (R122 AC16): my cards that are not paid yet. While there is one, neither is possible. Not in the admin's preview. */
+  cards?: UnpaidCard[];
+  /** I have cards here: they are closed with it. */
+  closesCards?: boolean;
 }
 
 /** POST /me/delete — the PIN, or the Face ID / fingerprint answer to the 'verify' challenge. */

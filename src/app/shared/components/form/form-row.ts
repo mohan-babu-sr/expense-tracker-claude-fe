@@ -22,6 +22,8 @@ import { FormShell } from './form-shell';
 export class FormRow {
   readonly label = input.required<string>();
   readonly value = input('');
+  /** The end of the value, never cut off: a card's last digits. */
+  readonly tail = input('');
   /** The icon's own colour (a category). */
   readonly icon = input('category');
   readonly color = input<string | null>(null);
@@ -38,7 +40,7 @@ export class FormRow {
   readonly why = input('');
   readonly open = input(false);
   /** Opens a sheet instead of unfolding. */
-  readonly popup = input(false);
+  readonly popup = input(false, { transform: booleanAttribute });
   /** Somebody else's expense: only to read. */
   readonly locked = input(false, { transform: booleanAttribute });
   readonly disabled = input(false);

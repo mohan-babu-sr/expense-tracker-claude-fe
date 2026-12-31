@@ -22,6 +22,8 @@ export class FormTextRow {
   readonly autocomplete = input('off');
   /** A PIN: dots and the number keyboard. */
   readonly pin = input(false, { transform: booleanAttribute });
+  /** Digits or an amount in a text row: the number keyboard. */
+  readonly keys = input<'numeric' | 'decimal' | null>(null);
   readonly fieldId = input(`form-text-${nextId++}`);
 
   protected readonly shell = inject(FormShell, { optional: true });

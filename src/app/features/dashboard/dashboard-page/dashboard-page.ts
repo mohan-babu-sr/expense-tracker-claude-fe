@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, Injector, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, filter, map } from 'rxjs';
+import { Observable, Subscription, filter, map } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/services/auth.service';
@@ -25,13 +25,14 @@ import { HomeSetup } from '../home-setup';
 import { removeKey } from '../../../shared/utils/storage';
 import { celebrateOnce } from '../../../shared/utils/motion';
 import { takeFirstRun } from '../../../shared/utils/first-run';
-import { MonthRecapDialog, underBudget } from '../month-recap-dialog/month-recap-dialog';
+import { underBudget } from '../../../shared/utils/recap';
+import type { RecapResult } from '../../recap/open-month-recap';
 import { FirstRunSheet } from '../../../shared/components/first-run-sheet/first-run-sheet';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /** Until v17.8: the recap closed on this device (R32 AC2). The card is gone (R84 AC7) → the key is removed. */
 const OLD_RECAP_KEY = 'recapDismissed';
-/** `?recap=` of a recap notification. */
+/** `?recap=` of a recap notification, `?month=` of the Year page. */
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long' });
 const dayMonth = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
@@ -49,6 +50,7 @@ const dayMonth = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'shor
 })
 export class DashboardPage {
   private readonly dashboardService = inject(DashboardService);
+  private readonly injector = inject(Injector);
   private readonly dialog = inject(MatDialog);
   private readonly forms = inject(FormWindow);
   private readonly popups = inject(ResponsiveDialogService);
@@ -119,6 +121,17 @@ export class DashboardPage {
         takeUntilDestroyed(),
       )
       .subscribe((m) => this.showRecap(m));
+    // v25.0 (R121 AC3): "Open October" on the Year page. Off the address again, so the arrows and the link don't disagree.
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(
+        map((q) => q.get('month')),
+        filter((m) => !!m && MONTH.test(m) && m <= currentMonth()),
+        takeUntilDestroyed(),
+      )
+      .subscribe((m) => {
+        this.month.set(m!);
+        void this.router.navigate([], { queryParams: { month: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
     // R35 AC1: pull to refresh in the installed app
     inject(RefreshService)
       .refresh$.pipe(takeUntilDestroyed())
@@ -177,20 +190,40 @@ export class DashboardPage {
   /** R84 AC7: takes `?recap=` off the address (a reload or Back must not open it again), then opens that month's recap. */
   private showRecap(month: string): void {
     void this.router.navigate([], { queryParams: { recap: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.recap(month);
+  }
+
+  /** v25.0 (R121 AC14): also the button in the top card of a finished month. */
+  protected recap(month: string): void {
     const gone = () => this.notify.error('That recap is no longer available');
     if (!MONTH.test(month)) return gone();
     this.dashboardService.recap(month).subscribe({
-      next: (recap) => (recap ? this.openRecap(recap) : gone()),
-      // 400 = older than the server gives out; anything else is a connection / server problem
+      next: (recap) => (recap ? void this.openRecap(recap) : gone()),
+      // 400 = not a finished month; anything else is a connection / server problem
       error: (err: HttpErrorResponse) => (err.status === 400 ? gone() : this.notify.error(errorMessage(err))),
     });
   }
 
-  /** v16.3 (R68 AC4): the recap in full; "See <Month> on Home" moves Home to that month. */
-  private openRecap(recap: MonthRecap): void {
-    MonthRecapDialog.open(this.dialog, recap, this.layout.navMode() === 'bar').subscribe((result) => {
+  /** The window is loaded when it is opened (design §80.5). "See November on Home" moves Home to that month. */
+  private async openRecap(recap: MonthRecap): Promise<void> {
+    if (this.recapOpen) return; // tapped twice
+    this.recapOpen = true;
+    try {
+      const { openMonthRecap } = await import('../../recap/open-month-recap');
+      this.watchRecap(recap, openMonthRecap(this.injector, recap));
+    } catch {
+      this.recapOpen = false;
+      this.notify.error("Couldn't open the recap. Check your connection and try again");
+    }
+  }
+  private recapOpen = false;
+
+  private watchRecap(recap: MonthRecap, closed: Observable<RecapResult | undefined>): void {
+    closed.subscribe((result) => {
+      this.recapOpen = false;
       if (result === 'see') this.month.set(recap.month);
-      if (underBudget(recap) && celebrateOnce(`recap:${recap.month}`)) this.celebrateRecap.set(monthName.format(monthToDate(recap.month)));
+      else if (result) void this.router.navigate([result.path], { queryParams: result.query });
+      if (recap.isLatest && underBudget(recap) && celebrateOnce(`recap:${recap.month}`)) this.celebrateRecap.set(monthName.format(monthToDate(recap.month)));
     });
   }
 

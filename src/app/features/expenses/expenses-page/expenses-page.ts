@@ -1,5 +1,6 @@
 import { DOCUMENT, Location } from '@angular/common';
 import { Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { CardService } from '../../../core/services/card.service';
 import { LabelService } from '../../../core/services/label.service';
 import { InlineExpenseEdit } from '../editable-cell/inline-expense-edit.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -17,10 +18,11 @@ import { NotificationService } from '../../../core/services/notification.service
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { ExpenseFormDialog } from '../../../shared/components/expense-form-dialog/expense-form-dialog';
 import { AddExpenseFlow } from '../../../shared/components/expense-form-dialog/add-expense-flow.service';
-import { Expense, ExpenseBulkInput, ExpenseBulkResult, MissingSalary, PageSize, PaymentMethod } from '../../../shared/models';
+import { Expense, ExpenseBulkFields, ExpenseBulkInput, ExpenseBulkResult, MissingSalary, PageSize } from '../../../shared/models';
 import { closedMonthEffects, closedMonthLines } from '../../../shared/utils/closed-month';
 import { currentMonth, fromIsoDate, monthLabel, monthToDate, todayIso } from '../../../shared/utils/date.utils';
 import { saveBlobResponse } from '../../../shared/utils/download.utils';
+import { fullPrice } from '../../../shared/utils/refund';
 import { inrExact } from '../../../shared/utils/money';
 import { ExpenseFilterService, countActiveFilters, defaultFilter } from '../expense-filter.service';
 import { FilterSheet } from '../filter-sheet/filter-sheet';
@@ -69,6 +71,7 @@ export class ExpensesPage {
   private readonly filterService = inject(ExpenseFilterService);
   private readonly addFlow = inject(AddExpenseFlow);
   private readonly labels = inject(LabelService);
+  private readonly cards = inject(CardService);
   private readonly labelPicker = inject(LabelPickerService);
   private readonly labelSaver = inject(LabelSaver);
   private readonly forms = inject(FormWindow);
@@ -138,6 +141,7 @@ export class ExpensesPage {
   }
 
   constructor() {
+    this.cards.loadChoices(); // names of cards in the filter, quick edit and Select many
     // R57: an id in the address that isn't in the loaded list → fetch it alone; gone (deleted / not mine to see) → close.
     effect(() => {
       const id = this.panelId();
@@ -206,13 +210,19 @@ export class ExpensesPage {
     const categoryId = q.get('category') ?? undefined;
     const counted = q.get('counted') ?? undefined; // R42 AC8 (v12): `?counted=no` from the dashboard
     const userId = q.get('member') ?? undefined; // R118 AC5 (v23.3)
+    const id = (name: string) => (/^[a-f\d]{24}$/i.test(q.get(name) ?? '') ? q.get(name)! : undefined);
+    const day = (name: string) => (/^\d{4}-\d{2}-\d{2}$/.test(q.get(name) ?? '') ? q.get(name)! : undefined);
+    const cardId = id('cardId'); // v26.0 (R122 AC12): with `from` and `to`, a card's bill
     const labelId = q.get('label') ?? undefined; // R114 AC6 (v22.0): from a trip or the Labels tab
     // R56 AC1 (v14.2): the home-screen shortcut "Add expense" is `/expenses?add=1` — open Add once, as the button does.
     const add = q.get('add') === '1';
-    if (!month && !date && !categoryId && !counted && !labelId && !userId && !add) return;
+    if (!month && !date && !categoryId && !counted && !labelId && !userId && !cardId && !add) return;
     if (add) afterNextRender(() => this.onAdd(), { injector: this.injector });
-    if (month || date || categoryId || counted || labelId || userId) {
+    if (month || date || categoryId || counted || labelId || userId || cardId) {
       this.filterService.applyLink({
+        cardId,
+        from: day('from'),
+        to: day('to'),
         month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
         date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
         categoryId: categoryId && /^[a-f\d]{24}$/i.test(categoryId) ? categoryId : undefined,
@@ -345,11 +355,12 @@ export class ExpensesPage {
   /** R33 AC4: a new expense with the same values — today, spent by me. Same Add flow (salary first, duplicates). */
   protected onAddAgain(e: Expense): void {
     this.addFlow.open({
-      amount: e.amount,
+      amount: fullPrice(e), // R123 AC5: without the refund
       categoryId: e.categoryId,
       merchant: e.merchant,
       note: e.note,
       paymentMethod: e.paymentMethod,
+      cardId: this.cards.choices().find((c) => c.id === e.card?.id)?.id, // one I may still use
       labelIds: this.labels.of(e.labelIds).filter((l) => !l.trip || l.trip.to >= todayIso()).map((l) => l.id), // AC4: not a finished trip
     }).subscribe();
   }
@@ -399,8 +410,8 @@ export class ExpensesPage {
       .subscribe((categoryId) => this.runBulk({ action: 'update', changes: { categoryId } }));
   }
 
-  protected bulkPayment(paymentMethod: PaymentMethod | null): void {
-    this.runBulk({ action: 'update', changes: { paymentMethod } });
+  protected bulkPayment(changes: Pick<ExpenseBulkFields, 'paymentMethod' | 'cardId'>): void {
+    this.runBulk({ action: 'update', changes });
   }
 
   protected bulkDate(): void {

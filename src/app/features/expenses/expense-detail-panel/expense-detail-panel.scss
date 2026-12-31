@@ -102,3 +102,14 @@
 .panel__delete {
   color: var(--mat-sys-error);
 }
+
+// v26.0 (R123)
+.panel__refund {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: v.$space-1;
+  margin: 0 0 v.$space-3;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-medium);
+}

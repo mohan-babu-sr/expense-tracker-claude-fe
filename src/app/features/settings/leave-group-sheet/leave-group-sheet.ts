@@ -4,11 +4,14 @@ import { FormBuilder, Validators } from '@angular/forms';
 import { MatBottomSheetRef } from '@angular/material/bottom-sheet';
 import { MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
+import { Observable, switchMap } from 'rxjs';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { DeleteConfirm, DeletePreview } from '../../../shared/models';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
+import { CardPayments } from '../../../shared/components/card-payment-sheet/card-payment-sheet';
+import { PayCard, payThenBack } from '../../../shared/components/unpaid-cards/unpaid-cards';
 import { PASSKEY_FAILED } from '../../../shared/components/confirm-identity/confirm-identity';
 import { PIN_PATTERN } from '../../../shared/utils/validators';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
@@ -31,8 +34,8 @@ export class LeaveGroupSheet {
   private readonly auth = inject(AuthService);
   private readonly notification = inject(NotificationService);
   private readonly router = inject(Router);
-  private readonly dialogRef = inject<MatDialogRef<LeaveGroupSheet>>(MatDialogRef, { optional: true });
-  private readonly sheetRef = inject<MatBottomSheetRef<LeaveGroupSheet>>(MatBottomSheetRef, { optional: true });
+  private readonly dialogRef = inject<MatDialogRef<LeaveGroupSheet, PayCard>>(MatDialogRef, { optional: true });
+  private readonly sheetRef = inject<MatBottomSheetRef<LeaveGroupSheet, PayCard>>(MatBottomSheetRef, { optional: true });
 
   protected readonly preview = signal<DeletePreview | null>(null);
   protected readonly loadError = signal<string | null>(null);
@@ -53,8 +56,9 @@ export class LeaveGroupSheet {
     this.load();
   }
 
-  static open(popups: ResponsiveDialogService): void {
-    popups.open(LeaveGroupSheet, { label: 'Leave group', labelledBy: 'leave-group-title', autoFocus: 'dialog' });
+  static open(popups: ResponsiveDialogService, payments: CardPayments): Observable<undefined> {
+    const closed = popups.open<LeaveGroupSheet, undefined, PayCard>(LeaveGroupSheet, { label: 'Leave group', labelledBy: 'leave-group-title', autoFocus: 'dialog' });
+    return closed.pipe(switchMap((r) => payThenBack<undefined>(r, payments, () => LeaveGroupSheet.open(popups, payments))));
   }
 
   protected load(): void {
@@ -94,14 +98,15 @@ export class LeaveGroupSheet {
       },
       error: (err: HttpErrorResponse) => {
         this.leaving.set(false);
+        if (err.error?.code === 'CARDS_NOT_PAID') return this.load(); // something was bought meanwhile
         if ('passkey' in confirm) this.passkeyError.set(PASSKEY_FAILED);
         else if (!applyServerErrors(this.form, err)) this.notification.error(errorMessage(err));
       },
     });
   }
 
-  protected close(): void {
-    this.dialogRef?.close();
-    this.sheetRef?.dismiss();
+  protected close(result?: PayCard): void {
+    this.dialogRef?.close(result);
+    this.sheetRef?.dismiss(result);
   }
 }

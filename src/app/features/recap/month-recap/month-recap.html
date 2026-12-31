@@ -1,0 +1,156 @@
+<!-- v25.0 (R121 AC11–AC15, design §80.5) -->
+<div class="recap" [class.recap--phone]="phone">
+  @if (phone) {
+    <div class="marks" role="group" aria-label="Pages of the recap">
+      @for (p of pages; track p; let i = $index) {
+        <button type="button" class="marks__one" [attr.aria-label]="'Page ' + (i + 1) + ' of ' + pages.length" [attr.aria-current]="at() === i" (click)="go(i)"></button>
+      }
+    </div>
+  }
+  <div class="head">
+    <h2 class="head__title" id="recap-title">{{ title }}</h2>
+    <button mat-icon-button type="button" class="head__close" aria-label="Close" (click)="close()"><mat-icon>close</mat-icon></button>
+  </div>
+
+  @if (phone) {
+    <div class="track" #track (scroll)="scrolled()">
+      @for (p of pages; track p; let i = $index; let last = $last) {
+        <section class="page" [attr.inert]="at() === i ? null : ''" [attr.tabindex]="at() === i ? 0 : null" [attr.aria-labelledby]="'recap-' + p">
+          <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: p, last }" />
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="all">
+      @for (p of pages; track p; let last = $last; let odd = $odd) {
+        <section class="page" [class.page--wide]="last && !odd" [attr.aria-labelledby]="'recap-' + p">
+          <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="{ $implicit: p, last }" />
+        </section>
+      }
+    </div>
+  }
+
+  <div class="actions">
+    @if (phone) {
+      <button matButton="filled" type="button" class="actions__next" (click)="forward()">{{ at() < pages.length - 1 ? 'Next' : december ? 'See your ' + year : 'See ' + month + ' on Home' }}</button>
+    } @else {
+      <button [matButton]="december ? 'tonal' : 'filled'" type="button" (click)="close('see')">See {{ month }} on Home</button>
+      @if (december) {
+        <button matButton="filled" type="button" (click)="last()">See your {{ year }}</button>
+      }
+    }
+  </div>
+</div>
+
+<ng-template #content let-page let-last="last">
+  <h3 class="title" [id]="'recap-' + page">{{ titleOf(page) }}</h3>
+  @switch (page) {
+    @case ('spent') {
+      @if (recap.prevSpent || hidden()) {
+        <p class="number">{{ recap.spent | inrCurrency }}</p>
+      }
+      @if (recap.prevSpent) {
+        <div class="columns">
+          <p class="column" [style.height.%]="columns().before"><b>{{ recap.prevSpent | inrCurrency: false }}</b> {{ before }}</p>
+          <p class="column column--now" [style.height.%]="columns().now"><b>{{ recap.spent | inrCurrency: false }}</b> {{ month }}</p>
+        </div>
+      }
+      @if (over) {
+        <p class="say say--over"><mat-icon aria-hidden="true">warning</mat-icon><span><b>Ended over:</b> {{ over }}</span></p>
+      } @else if (good) {
+        <p class="say say--good">
+          <mat-icon aria-hidden="true">verified</mat-icon>
+          @if (recap.limits; as l) {
+            <span>Under your limits: {{ l.left | inrCurrency }} left of {{ l.total | inrCurrency }}</span>
+          } @else {
+            <span>Under budget all month</span>
+          }
+        </p>
+      }
+      @if (recap.notCounted; as nc) {
+        <p class="small" data-testid="recap-not-counted">{{ nc.amount | inrCurrency }} not counted ({{ nc.categoryName }})</p>
+      }
+    }
+    @case ('where') {
+      <ul class="rows">
+        @for (c of categories(); track c.category?.id) {
+          <li class="row">
+            <span class="row__tile" [style.background]="c.category?.color ?? 'var(--app-muted)'" aria-hidden="true"><mat-icon [fontIcon]="c.category?.icon ?? 'help_outline'" /></span>
+            <div class="row__mid">
+              <p class="row__top"><span class="row__name">{{ c.category?.name ?? 'Uncategorised' }}</span> <b class="row__amount">{{ c.amount | inrCurrency }}</b></p>
+              <span class="bar" aria-hidden="true"><span class="bar__fill" [style.width.%]="c.width" [style.background]="c.category?.color"></span></span>
+            </div>
+          </li>
+        }
+      </ul>
+      @if (change(); as c) {
+        <p class="note"><b>Biggest change:</b> {{ c.name }}, {{ c.text }}</p>
+      }
+    }
+    @case ('who') {
+      @if (recap.limits; as l) {
+        @if (phone) {
+          <p class="note"><b>Together {{ recap.spent | inrCurrency }}</b> of {{ l.total | inrCurrency }}</p>
+        }
+      }
+      <ul class="rows rows--people">
+        @for (m of people(); track $index) {
+          <li class="row">
+            <app-member-avatar [userId]="m.id" [name]="m.name" size="lg" />
+            <div class="row__mid">
+              <p class="row__top"><span class="row__name">{{ m.shown }}</span> <b class="row__amount">{{ m.spent | inrCurrency }}</b></p>
+              <span class="bar" aria-hidden="true"><span class="bar__fill" [class.bar__fill--over]="m.over" [style.width.%]="m.width" [style.background]="m.over ? null : m.colour"></span></span>
+              @if (m.limit !== null) {
+                <p class="small" [class.small--over]="m.over">
+                  @if (hidden()) {
+                    Limit {{ m.limit | inrCurrency }}
+                  } @else if (m.over) {
+                    {{ -m.left! | inrCurrency }} over {{ m.limit | inrCurrency }}
+                  } @else {
+                    {{ m.left | inrCurrency }} left of {{ m.limit | inrCurrency }}
+                  }
+                </p>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+    @case ('saved') {
+      @if (hidden()) {
+        <p class="number">{{ recap.saved | inrCurrency }}</p>
+      }
+      @if (savedAgainst(); as text) {
+        <p class="small small--first">{{ text }}</p>
+      }
+      @if (goal(); as g) {
+        <div class="note">
+          <p class="row__top"><b class="row__name">{{ g.name }}</b> <b class="row__amount">{{ g.saved | inrCurrency }} of {{ g.target | inrCurrency }}</b></p>
+          <span class="bar bar--goal" aria-hidden="true"><span class="bar__fill" [style.width.%]="g.width"></span></span>
+          <p class="small">
+            @if (g.reached) {
+              Goal reached
+            } @else {
+              {{ g.rest | inrCurrency }} to go{{ g.time }}
+            }
+          </p>
+        </div>
+      }
+    }
+  }
+  @if (last && idea) {
+    <div class="idea">
+      <p class="idea__title">One idea for {{ next }}</p>
+      <p class="idea__text">
+        {{ idea.text }}
+        @if (idea.amount !== null) {
+          It was {{ idea.amount | inrCurrency }} in {{ month }}.
+        }
+      </p>
+      <button matButton="tonal" type="button" class="idea__go" (click)="close(idea.to)">
+        <mat-icon>{{ idea.icon }}</mat-icon>
+        {{ idea.button }}
+      </button>
+    </div>
+  }
+</ng-template>

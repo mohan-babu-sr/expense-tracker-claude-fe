@@ -12,7 +12,7 @@ import { ExtraIncomeDialog } from '../extra-income-dialog/extra-income-dialog';
 import { FormWindow } from '../../../shared/components/form/form-window';
 import { GoalDialog } from '../goal-dialog/goal-dialog';
 import { WithdrawalDialog } from '../withdrawal-dialog/withdrawal-dialog';
-import { SalaryPrivacyService } from '../salary-privacy.service';
+import { SalaryPrivacyService } from '../../../shared/privacy/salary-privacy.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RefreshService } from '../../../core/services/refresh.service';
 

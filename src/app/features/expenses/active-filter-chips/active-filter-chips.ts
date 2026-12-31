@@ -1,11 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../core/services/auth.service';
+import { CardService } from '../../../core/services/card.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { GroupService } from '../../../core/services/group.service';
 import { LabelService } from '../../../core/services/label.service';
 import { PAYMENT_METHOD_MAP } from '../../../shared/constants';
 import { currentMonth, fromIsoDate, monthToDate } from '../../../shared/utils/date.utils';
+import { cardLine } from '../../../shared/utils/card-text';
 import { ExpenseFilterService, defaultFilter } from '../expense-filter.service';
 
 interface FilterChip {
@@ -36,6 +38,7 @@ export class ActiveFilterChips {
   private readonly members = inject(GroupService).members;
   private readonly auth = inject(AuthService);
   private readonly labels = inject(LabelService);
+  private readonly cards = inject(CardService).choices;
 
   protected readonly chips = computed<FilterChip[]>(() => {
     const f = this.filter();
@@ -66,7 +69,8 @@ export class ActiveFilterChips {
     }
 
     if (f.paymentMethod) {
-      chips.push({ key: 'pay', icon: 'payments', label: PAYMENT_METHOD_MAP[f.paymentMethod].label, remove: () => s.setPaymentMethod(undefined) });
+      const card = f.cardId && this.cards().find((c) => c.id === f.cardId);
+      chips.push({ key: 'pay', icon: card ? 'credit_card' : 'payments', label: card ? cardLine(card) : PAYMENT_METHOD_MAP[f.paymentMethod].label, remove: () => s.setPayment(undefined) });
     }
 
     if (f.userId) {

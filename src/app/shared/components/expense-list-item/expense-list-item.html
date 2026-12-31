@@ -66,6 +66,10 @@
     <!-- R42 AC5 (v12): a not-counted row is muted and says so in words under the amount -->
     <span class="expense-item__end">
       <span class="expense-item__amount">{{ expense().amount | inrCurrency }}</span>
+      @if (expense().refund) {
+        <s class="expense-item__was"><span class="cdk-visually-hidden">before the refund&nbsp;</span>{{ fullPrice(expense()) | inrCurrency }}</s>
+        <app-refund-tag [expense]="expense()" />
+      }
       @if (notCounted()) {
         <app-not-counted-chip />
       }

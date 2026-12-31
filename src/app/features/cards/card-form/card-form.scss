@@ -1,0 +1,183 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../../../shared/components/form/row' as row;
+
+:host {
+  display: block;
+  height: 100%;
+}
+
+.look {
+  display: grid;
+  justify-items: center;
+  gap: v.$space-4;
+  margin-block: auto;
+}
+
+.look__card {
+  width: min(100%, 300px);
+
+  // A small phone: the rows need the room.
+  @media (max-width: 599.98px) and (max-height: 760px) {
+    width: 200px;
+    font-size: 0.8em;
+  }
+}
+
+.look__colours {
+  display: flex;
+  gap: v.$space-1;
+}
+
+.look__colour {
+  @include m.touch-target;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+
+  &::before {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--card);
+    content: '';
+  }
+
+  // Chosen = a ring, not only a colour (NFR5).
+  &[aria-pressed='true']::before {
+    box-shadow:
+      0 0 0 3px var(--side, #{v.$surface-card}),
+      0 0 0 5px var(--app-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -1px;
+  }
+}
+
+@each $name, $colour in v.$card-colors {
+  .look__colour--#{$name} {
+    --card: #{$colour};
+  }
+}
+
+.only4 {
+  margin: v.$space-3 0;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+  text-align: center;
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.share__icon {
+  @include row.icon;
+}
+
+.share__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.share__name {
+  display: block;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+}
+
+.share__hint {
+  display: block;
+  color: var(--app-muted);
+  font: var(--mat-sys-body-small);
+}
+
+.notes:empty {
+  display: none;
+}
+
+.change {
+  margin: v.$space-3 0 v.$space-1;
+  padding: v.$space-3 14px;
+  border: 2px solid var(--app-accent);
+  border-radius: 18px;
+}
+
+.change__title {
+  display: flex;
+  align-items: center;
+  gap: v.$space-2;
+  margin: 0 0 v.$space-1;
+  font: var(--mat-sys-label-large);
+  font-weight: 700;
+
+  mat-icon {
+    flex: none;
+    color: var(--app-accent);
+  }
+}
+
+.change__rows {
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: v.$space-3;
+    padding-block: 5px;
+    font: var(--mat-sys-body-medium);
+  }
+
+  dt {
+    color: var(--app-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+    text-align: end;
+  }
+}
+
+.same {
+  display: flex;
+  gap: v.$space-3;
+  margin: v.$space-3 0 v.$space-1;
+  padding: v.$space-3 14px v.$space-1;
+  border-radius: 18px;
+  background: var(--app-warn-soft);
+
+  mat-icon {
+    flex: none;
+    color: var(--app-warn);
+  }
+
+  p {
+    margin: 0;
+    font: var(--mat-sys-body-medium);
+  }
+
+  button {
+    display: block;
+    min-height: v.$touch-target;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--app-warn);
+    font: var(--mat-sys-label-large);
+    font-weight: 700;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--app-warn);
+    }
+  }
+}
