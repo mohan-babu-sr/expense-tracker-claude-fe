@@ -133,12 +133,7 @@
   }
 }
 
-// v17.3 (design §38.2): Terms of use / Privacy policy — long text reads better in a wider column.
-.shell__content--bare.shell__content--reading {
-  max-width: v.$reading-content-width;
-}
-
-// v21.0 (design §72.2): the landing page has its own header, footer and widths.
+// v21.0 (design §72.2), v26.1 (§82.4): these pages have their own header, footer and widths.
 .shell__content--bare.shell__content--full {
   max-width: none;
   padding: 0;

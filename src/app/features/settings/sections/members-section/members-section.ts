@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { EMPTY, catchError, filter, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { GroupService } from '../../../../core/services/group.service';
+import { InviteService } from '../../../../core/services/invite.service';
 import { NotificationService } from '../../../../core/services/notification.service';
 import { RefreshService } from '../../../../core/services/refresh.service';
 import { FormWindow } from '../../../../shared/components/form/form-window';
@@ -55,28 +56,7 @@ export class MembersSection {
   }
 
   // ---- Invite (R13 AC7; v16.7 R72 AC4) ----
-  protected copyCode(code: string): void {
-    // Clipboard API needs https or localhost; on plain-http LAN testing it is missing → say so.
-    if (!navigator.clipboard) {
-      this.notification.error(`Copy not available here — the code is ${code}`);
-      return;
-    }
-    navigator.clipboard.writeText(code).then(
-      () => this.notification.success('Group code copied'),
-      () => this.notification.error(`Couldn't copy — the code is ${code}`),
-    );
-  }
-
-  /** The phone's share sheet (WhatsApp, Messages…); where there is none, copy the code instead. */
-  protected shareInvite(code: string, groupName: string): void {
-    if (typeof navigator.share !== 'function') {
-      this.copyCode(code);
-      return;
-    }
-    navigator
-      .share({ title: 'Join ' + groupName, text: `Join "${groupName}" on ExpenseTracker — use the group code ${code} when you create your account.` })
-      .catch(() => undefined); // closing the share sheet is not an error
-  }
+  protected readonly invite = inject(InviteService);
 
   // ---- Join requests (R13 AC2) ----
   protected approve(member: GroupMember): void {

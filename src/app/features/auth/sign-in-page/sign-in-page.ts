@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { Router } from '@angular/router';
@@ -17,6 +18,7 @@ import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 import { emailAddress, indianMobile, normalizeMobile } from '../../../shared/utils/validators';
 import { readText, writeText } from '../../../shared/utils/storage';
+import { ringClosed } from '../ring-closed';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 type Method = 'mobile' | 'email';
@@ -33,6 +35,8 @@ const METHOD_KEY = 'signin.method';
  * v15.0 (R61 AC8): otherwise (or after a fingerprint sign-in), a one-time "Add an email" for accounts without one.
  *
  * v16.1 (R66 AC4, design §31.8): switch first, then the form, then "or" and the Face ID / fingerprint button.
+ *
+ * v26.1 (R125, design §82.5): the ring fills with the PIN's digits and closes with a tick; a wrong PIN shakes.
  *
  * v15.2 (R63, design §29.2): a Mobile | Email switch. Email = a 6-digit code instead of the PIN (CodeStep); the PIN,
  * its lock and other devices are untouched. The choice is remembered on this device.
@@ -75,6 +79,19 @@ export class SignInPage {
   private options: AuthenticationOptions | null = null;
   private optionsAt = 0;
 
+  // ---- v26.1 (R125 AC12–AC13, design §82.5): the ring ----
+  private readonly pin = toSignal(this.form.controls.pin.valueChanges, { initialValue: '' });
+  protected readonly codeDigits = signal(0);
+  protected readonly fill = computed(() => {
+    if (this.passkeyBusy()) return 0.5;
+    if (this.method() === 'mobile') return (this.pin() ?? '').length / 4;
+    return this.emailStep() === 'code' ? this.codeDigits() / 6 : 0;
+  });
+  protected readonly closing = signal(false);
+  /** The PIN field shakes once. */
+  protected readonly wrong = signal(false);
+  private readonly pinInput = viewChild<ElementRef<HTMLInputElement>>('pinInput');
+
   constructor() {
     // `supported` is known a moment after start-up → prefetch as soon as it is true, and keep them fresh.
     effect(() => {
@@ -111,7 +128,7 @@ export class SignInPage {
       }
       this.options = null; // a challenge is single use
       const me = await this.passkeys.signInOnDevice(options);
-      void this.router.navigateByUrl(this.auth.landingUrl(me)).then(() => this.offerEmail(me)); // no PIN known → it asks
+      void this.enter(me).then(() => this.offerEmail(me)); // no PIN known → it asks
     } catch (err) {
       this.passkeyBusy.set(false);
       this.prefetch();
@@ -162,7 +179,7 @@ export class SignInPage {
     this.submitting.set(true);
     this.codeError.set(null);
     this.auth.signInEmailVerify(this.emailForm.controls.email.value.trim(), code).subscribe({
-      next: (me) => void this.router.navigateByUrl(this.auth.landingUrl(me)).then(() => this.offerPasskey(me)),
+      next: (me) => void this.enter(me).then(() => this.offerPasskey(me)),
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
         this.codeError.set(err.error?.errors?.code ?? errorMessage(err));
@@ -171,6 +188,7 @@ export class SignInPage {
   }
 
   protected backToEmail(): void {
+    this.codeDigits.set(0);
     this.emailStep.set('email');
     this.codeError.set(null);
   }
@@ -189,15 +207,25 @@ export class SignInPage {
     this.auth.login(normalizeMobile(mobile), pin).subscribe({
       next: (me) => {
         this.slowFlag.stop();
-        void this.router.navigateByUrl(this.auth.landingUrl(me)).then(() => this.offerPasskey(me, pin));
+        void this.enter(me).then(() => this.offerPasskey(me, pin));
       },
       error: (err: HttpErrorResponse) => {
         this.slowFlag.stop();
         this.submitting.set(false);
         if (!applyServerErrors(this.form, err)) this.formError.set(errorMessage(err));
         this.form.controls.pin.reset(); // never leave a wrong PIN in the field
+        if (err.status !== 401) return;
+        this.wrong.set(true);
+        this.pinInput()?.nativeElement.focus();
       },
     });
+  }
+
+  /** The ring closes with its tick, then the first page (AC13). */
+  private async enter(me: Me): Promise<void> {
+    this.closing.set(true);
+    await ringClosed();
+    await this.router.navigateByUrl(this.auth.landingUrl(me));
   }
 
   /**

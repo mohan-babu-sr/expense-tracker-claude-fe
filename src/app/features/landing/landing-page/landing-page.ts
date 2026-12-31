@@ -3,11 +3,15 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inj
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { SettingsService } from '../../../core/services/settings.service';
+import { between, onScroll } from '../../../shared/public/on-scroll';
 import { prefersReducedMotion } from '../../../shared/utils/motion';
 
 /**
  * The public front page in a browser (v21.0, R113, design §72; approved picture I14). It is drawn before the server has
  * answered "who am I?", so nothing here may need the server.
+ *
+ * v26.1 (R125, design §82.3): tilted phone (LandingHero), four moments (LandingStory), a header that floats and marks the part being read. What follows
+ * the scrolling is set here as CSS variables, once per frame; the movement itself is transform and opacity only.
  */
 @Component({
   selector: 'app-landing-page',
@@ -26,14 +30,19 @@ export class LandingPage implements AfterViewInit {
   private readonly deviceDark = inject(DOCUMENT).defaultView!.matchMedia('(prefers-color-scheme: dark)');
   private readonly deviceIsDark = signal(this.deviceDark.matches);
 
-  /** Only the picture of the theme in use is loaded (AC6). */
-  protected readonly picture = computed(() => {
+  /** Only the pictures of the theme in use are loaded (AC6). */
+  protected readonly scheme = computed((): 'light' | 'dark' => {
     const theme = this.settings.settings().theme;
-    const dark = theme === 'system' ? this.deviceIsDark() : theme === 'dark';
-    return `landing/home-${dark ? 'dark' : 'light'}.webp`;
+    return (theme === 'system' ? this.deviceIsDark() : theme === 'dark') ? 'dark' : 'light';
   });
+  // ---- What follows the scrolling (R125 AC7, AC10, AC11) ----
+  protected readonly solid = signal(false);
+  protected readonly reading = signal('');
+  protected readonly stepsDone = signal(0);
+
 
   protected readonly links = [
+    { id: 'story', text: 'How it works' },
     { id: 'month', text: 'Your month' },
     { id: 'features', text: 'Features' },
     { id: 'privacy', text: 'Privacy' },
@@ -64,6 +73,7 @@ export class LandingPage implements AfterViewInit {
   ];
 
   constructor() {
+    onScroll((scroller) => this.look(scroller));
     // Signed in after all: no mark on this device yet, or signed in in another tab (AC3).
     effect(() => {
       const me = this.auth.me();
@@ -82,6 +92,30 @@ export class LandingPage implements AfterViewInit {
     this.scroller = this.host.closest('mat-sidenav-content');
     const id = this.route.snapshot.fragment; // opened as /welcome#questions
     if (id) this.show(id, false);
+  }
+
+  private look(scroller: HTMLElement): void {
+    const { scrollTop, scrollHeight, clientHeight: screen } = scroller;
+    const part = (selector: string) => this.host.querySelector<HTMLElement>(selector)!;
+    const still = prefersReducedMotion();
+    const set = (el: HTMLElement, name: string, value: number) => el.style.setProperty(name, value.toFixed(3));
+    this.solid.set(scrollTop > 40);
+    set(part('.header'), '--read', between(scrollTop / Math.max(1, scrollHeight - screen)));
+    set(part('.stage'), '--h', still ? 0 : between(scrollTop / screen));
+    const steps = part('.steps');
+    const done = still ? 1 : between((screen * 0.8 - steps.getBoundingClientRect().top) / (screen * 0.45));
+    set(steps, '--s', done);
+    this.stepsDone.set(this.steps.filter((_, i) => done > i * 0.42 + 0.05).length);
+    const last = part('.last');
+    set(last, '--e', still ? 1 : between((screen - last.getBoundingClientRect().top) / screen));
+
+    this.reading.set(this.links.filter((l) => part(`#${l.id}`).getBoundingClientRect().top < screen * 0.45).at(-1)?.id ?? '');
+    const link = part('.header__nav').querySelectorAll('a')[this.links.findIndex((l) => l.id === this.reading())];
+    const mark = part('.header__mark').style;
+    mark.opacity = link ? '1' : '0';
+    if (!link) return;
+    mark.width = `${link.offsetWidth}px`;
+    mark.translate = `${link.offsetLeft}px`;
   }
 
   /** Scrolls to a part and moves the keyboard focus there. The router alone does neither, nor anything on a second press. */

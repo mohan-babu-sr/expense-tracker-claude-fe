@@ -1,0 +1,72 @@
+@use '../public' as p;
+
+:host {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  max-width: none;
+  overflow: visible;
+}
+
+path,
+circle {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 7;
+}
+
+.track {
+  stroke: var(--public-ring);
+}
+
+.base {
+  stroke: var(--public-ring-base);
+}
+
+.white {
+  stroke: var(--public-on-deep);
+
+  @include p.moves {
+    transition: stroke-dashoffset 0.4s p.$ease;
+  }
+}
+
+.slice {
+  stroke: var(--app-brand-gold);
+}
+
+.icon {
+  position: absolute;
+  inset: 0;
+  width: 1em;
+  height: 1em;
+  margin: auto;
+  color: var(--public-on-deep);
+  font-size: var(--ring-icon, 42px);
+}
+
+.draws {
+  stroke-dasharray: 1;
+}
+
+@include p.moves {
+  .draws {
+    animation: draw 1.5s p.$ease 0.15s both;
+  }
+
+  .draws--later {
+    animation-duration: 0.8s;
+    animation-delay: 0.8s;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

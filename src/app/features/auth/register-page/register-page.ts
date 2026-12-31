@@ -11,18 +11,21 @@ import {
   viewChild
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map, startWith } from 'rxjs';
 import { FormBuilder, Validators } from '@angular/forms';
 import { ErrorStateMatcher } from '@angular/material/core';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
 import { LEGAL } from '../../../core/legal';
 import { AuthService, homeUrl } from '../../../core/services/auth.service';
+import { InviteService } from '../../../core/services/invite.service';
 import { RegisterInput } from '../../../shared/models';
 import { GroupMode, groupChoiceForm, groupChoiceValue } from '../group-choice/group-choice';
 import { RESEND_GAP_SECONDS } from '../../../shared/components/code-step/code-step';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 import { markFirstRun } from '../../../shared/utils/first-run';
+import { ringClosed } from '../ring-closed';
 import { TouchedErrorStateMatcher } from '../touched-error-matcher';
 import {
   PIN_PATTERN,
@@ -35,7 +38,7 @@ import {
 } from '../../../shared/utils/validators';
 
 type DetailStep = 'you' | 'pin' | 'group';
-type Step = DetailStep | 'code';
+type Step = DetailStep | 'code' | 'done';
 
 /** v16.1 (R66 AC2): the form's fields per step, in step order (server error names use these paths too). */
 const STEP_FIELDS: Record<DetailStep, readonly string[]> = {
@@ -52,6 +55,7 @@ const DETAIL_STEPS: readonly DetailStep[] = ['you', 'pin', 'group'];
  *    Step 3's Continue sends it all: the server checks everything, then emails a 6-digit code. No account exists yet.
  * 4. code — the shared CodeStep; the right code creates the account and signs in. "Change email" goes back to
  *    step 1 with everything still filled in.
+ * v26.1 (R125, design §82.6): the steps slide, a member card fills in, and a new group ends with its code to share.
  * A server error on a field (number / email / group code taken) → the step holding that field, error on it.
  */
 @Component({
@@ -80,8 +84,14 @@ export class RegisterPage {
     group: groupChoiceForm(), // v17.6: shared with the "no group yet" page (group-choice)
   });
   protected readonly step = signal<Step>('you');
-  /** 1–3 for the frame's step bar; 0 on the code step (the frame shows the logo row there). */
-  protected readonly stepNo = computed(() => DETAIL_STEPS.indexOf(this.step() as DetailStep) + 1);
+  /** 1–3 for the frame's step bar, 4 = "Last step" (the email code), 0 = done. */
+  protected readonly stepNo = computed(() => (this.step() === 'code' ? 4 : DETAIL_STEPS.indexOf(this.step() as DetailStep) + 1));
+  /** v26.1 (R125 AC15): which way the next step slides in; the first one doesn't. */
+  protected readonly goesBack = signal(false);
+  protected readonly moved = signal(false);
+  /** v26.1 (design §82.6): somebody who asked to join: the ring closes, then the waiting page. */
+  protected readonly joined = signal(false);
+  protected readonly invite = inject(InviteService);
   protected readonly stepWords = ['You', 'PIN', 'Group'] as const;
   protected readonly showPin = signal(false);
   protected readonly submitting = signal(false);
@@ -93,6 +103,18 @@ export class RegisterPage {
   protected readonly sentTo = signal('');
   protected readonly sentAt = signal(0);
   protected readonly codeError = signal<string | null>(null);
+
+  /** v26.1 (R125 AC16): what the member card shows. */
+  protected readonly typed = toSignal(
+    this.form.valueChanges.pipe(
+      startWith(null),
+      map(() => this.form.getRawValue()),
+    ),
+    { requireSync: true },
+  );
+  protected readonly cardMobile = computed(() => normalizeMobile(this.typed().mobile));
+  protected readonly pinsSame = computed(() => this.pinLengthOk() && this.typed().pin === this.typed().confirmPin);
+  protected readonly firstName = computed(() => this.typed().name.trim().split(/\s+/)[0]);
 
   private readonly emailInput =
     viewChild<ElementRef<HTMLInputElement>>('emailInput');
@@ -138,23 +160,32 @@ export class RegisterPage {
   /** Continue on step 1–3: check this step's fields; step 3 → the server checks everything and emails the code. */
   protected submit(): void {
     const step = this.step();
-    if (step === 'code' || this.submitting()) return;
+    if (step === 'code' || step === 'done' || this.submitting()) return;
     const controls = STEP_FIELDS[step].map((path) => this.form.get(path)!);
     if (controls.some((c) => c.invalid)) {
       controls.forEach((c) => c.markAsTouched());
       return;
     }
     this.formError.set(null);
-    if (step === 'group') this.sendCode(() => this.step.set('code'));
-    else this.step.set(DETAIL_STEPS[DETAIL_STEPS.indexOf(step) + 1]);
+    if (step === 'group') this.sendCode(() => this.go('code'));
+    else this.go(DETAIL_STEPS[DETAIL_STEPS.indexOf(step) + 1]);
+  }
+
+  private go(step: Step): void {
+    const all: readonly Step[] = [...DETAIL_STEPS, 'code', 'done'];
+    this.goesBack.set(all.indexOf(step) < all.indexOf(this.step()));
+    this.moved.set(true);
+    this.step.set(step);
   }
 
   /** The frame's Back: the step before (step 1 → Welcome). Everything typed stays. */
   protected stepBack(): void {
-    const i = DETAIL_STEPS.indexOf(this.step() as DetailStep);
+    const i = this.stepNo() - 1;
+    if (this.submitting()) return;
     this.formError.set(null);
+    this.codeError.set(null);
     if (i <= 0) void this.router.navigateByUrl('/welcome');
-    else this.step.set(DETAIL_STEPS[i - 1]);
+    else this.go(DETAIL_STEPS[i - 1]);
   }
 
   /** Step 2 "Resend code": the same request again (the server replaces the old code). */
@@ -209,8 +240,13 @@ export class RegisterPage {
     this.auth.registerVerify(this.sentTo(), code, this.token).subscribe({
       next: (me) => {
         // R67 AC1: a new group → Home shows "How a month works" once. Joiners wait for approval instead.
-        if (this.mode() === 'create' && me.kind === 'user') markFirstRun(me.user.id);
-        void this.router.navigateByUrl(homeUrl(me)); // dashboard (created) or pending page (joined)
+        if (this.mode() === 'create' && me.kind === 'user') {
+          markFirstRun(me.user.id);
+          this.go('done'); // v26.1 (R125 AC19): the code to share, then Open Home. Closed here: the next start opens Home.
+          return;
+        }
+        this.joined.set(true);
+        void ringClosed().then(() => this.router.navigateByUrl(homeUrl(me))); // the pending page
       },
       error: (err: HttpErrorResponse) => {
         this.submitting.set(false);
@@ -227,7 +263,7 @@ export class RegisterPage {
 
   /** "Change email" → step 1 with everything kept; focus the email field. */
   protected back(): void {
-    this.step.set('you');
+    this.go('you');
     this.codeError.set(null);
     afterNextRender(() => this.emailInput()?.nativeElement.focus(), {
       injector: this.injector,
@@ -247,7 +283,7 @@ export class RegisterPage {
       if (!applyServerErrors(this.form, err) && (anyMessage || !target)) this.formError.set(errorMessage(err));
     };
     if (target && target !== this.step()) {
-      this.step.set(target);
+      this.go(target);
       this.codeError.set(null);
       afterNextRender(apply, { injector: this.injector });
     } else {

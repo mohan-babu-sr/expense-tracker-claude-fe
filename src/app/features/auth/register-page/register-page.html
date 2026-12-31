@@ -1,21 +1,43 @@
 <!-- v16.1 (R66 AC2, board 1.05–1.08): one form in three steps, then the email code -->
 <app-auth-card
   [title]="
-    step() === 'you' ? 'Create account' : step() === 'pin' ? 'Choose a PIN' : step() === 'group' ? 'Your group' : 'Check your email'
+    step() === 'you'
+      ? 'Create account'
+      : step() === 'pin'
+        ? 'Choose a PIN'
+        : step() === 'group'
+          ? 'Your group'
+          : step() === 'code'
+            ? 'Check your email'
+            : 'Welcome, ' + firstName()
   "
   [subtitle]="
     step() === 'you'
       ? 'Tell us who you are. Your group comes next.'
       : step() === 'pin'
-        ? 'Use 4–6 digits. You\'ll use it to sign in and to see salaries.'
+        ? 'Use 4 to 6 digits. You\'ll use it to sign in and to see salaries.'
         : step() === 'group'
           ? 'A group is your household: everyone in it sees and adds the same expenses.'
-          : undefined
+          : step() === 'done'
+            ? 'Share this code with the people at home. You approve each one who joins.'
+            : undefined
   "
   [steps]="stepWords"
   [step]="stepNo()"
+  [fill]="(stepNo() - 1) / 4"
+  [icon]="step() === 'you' ? 'person_add' : step() === 'pin' ? 'lock' : step() === 'group' ? 'group' : 'mail'"
+  [closing]="step() === 'done' || joined()"
+  [card]="true"
   (stepBack)="stepBack()"
 >
+  <app-member-card
+    authSide
+    [name]="typed().name"
+    [mobile]="cardMobile()"
+    [locked]="pinsSame() && pinNotEasy()"
+    [group]="mode() === 'join' ? 'Asking to join' : typed().group.name"
+    [code]="typed().group.code"
+  />
   @if (formError(); as message) {
     <p class="auth-form__error" role="alert">
       <mat-icon aria-hidden="true">error</mat-icon>
@@ -34,13 +56,25 @@
       (resend)="resend()"
       (back)="back()"
     />
+  } @else if (step() === 'done') {
+    <app-celebrate [show]="true" />
+    <p class="register__code"><span class="cdk-visually-hidden">Group code: </span>{{ typed().group.code.trim().toUpperCase() }}</p>
+    <div class="register__end">
+      <a mat-flat-button class="app-primary" routerLink="/dashboard">Open Home</a>
+      <button matButton="tonal" class="app-big" type="button" (click)="invite.share(typed().group.code.trim().toUpperCase(), typed().group.name.trim())">
+        <mat-icon>share</mat-icon>
+        Share code
+      </button>
+    </div>
   } @else {
     <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       @switch (step()) {
         @case ('you') {
+          <div class="auth-pane" [class.is-back]="goesBack()" [class.is-first]="!moved()">
           <mat-form-field appearance="outline">
             <mat-label>Your name</mat-label>
             <input matInput formControlName="name" autocomplete="name" maxlength="40" />
+            <mat-icon matIconSuffix class="auth-ok" [class.is-on]="form.controls.name.valid" aria-hidden="true">check_circle</mat-icon>
             @if (form.controls.name.hasError('server')) {
               <mat-error>{{ form.controls.name.getError('server') }}</mat-error>
             } @else {
@@ -52,6 +86,7 @@
             <mat-label>Mobile number</mat-label>
             <span matTextPrefix>+91&nbsp;</span>
             <input matInput type="tel" inputmode="numeric" autocomplete="username" formControlName="mobile" maxlength="16" />
+            <mat-icon matIconSuffix class="auth-ok" [class.is-on]="form.controls.mobile.valid" aria-hidden="true">check_circle</mat-icon>
             <mat-hint>Only the admin can change it later.</mat-hint>
             @if (form.controls.mobile.hasError('server')) {
               <mat-error>{{ form.controls.mobile.getError('server') }}</mat-error>
@@ -75,6 +110,7 @@
               formControlName="email"
               maxlength="254"
             />
+            <mat-icon matIconSuffix class="auth-ok" [class.is-on]="form.controls.email.valid" aria-hidden="true">check_circle</mat-icon>
             <mat-hint>We'll email you a code to check it. You can use it to reset your PIN if you forget it.</mat-hint>
             @if (form.controls.email.hasError('server')) {
               <mat-error>{{ form.controls.email.getError('server') }}</mat-error>
@@ -100,8 +136,10 @@
               </p>
             }
           </div>
+          </div>
         }
         @case ('pin') {
+          <div class="auth-pane" [class.is-back]="goesBack()" [class.is-first]="!moved()">
           <mat-form-field appearance="outline">
             <mat-label>PIN (4–6 digits)</mat-label>
             <input
@@ -141,6 +179,7 @@
               formControlName="confirmPin"
               maxlength="6"
             />
+            <mat-icon matIconSuffix class="auth-ok" [class.is-on]="form.controls.confirmPin.valid" aria-hidden="true">check_circle</mat-icon>
             @if (form.controls.confirmPin.hasError('mismatch')) {
               <mat-error>PINs don't match</mat-error>
             } @else {
@@ -158,15 +197,19 @@
               <mat-icon aria-hidden="true">{{ pinNotEasy() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
               <span>Not an easy one like 1234 or 1111<span class="cdk-visually-hidden">{{ pinNotEasy() ? ' — done' : '' }}</span></span>
             </li>
-            <li>
-              <mat-icon aria-hidden="true">face</mat-icon>
-              <span>Face ID / fingerprint can be turned on after you sign in</span>
+            <li data-testid="pin-rule-same" [attr.data-met]="pinsSame()" [class.is-met]="pinsSame()">
+              <mat-icon aria-hidden="true">{{ pinsSame() ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+              <span>Both PINs are the same<span class="cdk-visually-hidden">{{ pinsSame() ? ' — done' : '' }}</span></span>
             </li>
           </ul>
+          <p class="auth-form__hint">Face ID / fingerprint can be turned on after you sign in.</p>
+          </div>
         }
         @case ('group') {
+          <div class="auth-pane" [class.is-back]="goesBack()" [class.is-first]="!moved()">
           <!-- v17.6: the same choice as the "no group yet" page (design §41.7) -->
           <app-group-choice [form]="form.controls.group" />
+          </div>
         }
       }
 

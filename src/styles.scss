@@ -545,6 +545,16 @@ html[data-moving='card'] :is(.trip__hero, .trip-card--moving) {
   view-transition-name: hero;
 }
 
+// v26.1 (R125 AC2, design §82.2): between the pages before signing in the ring goes along.
+html[data-moving='public'] .ring-mark--main {
+  view-transition-name: ring;
+}
+
+::view-transition-group(ring) {
+  animation-duration: 400ms;
+  animation-timing-function: #{v.$motion-easing};
+}
+
 ::view-transition {
   pointer-events: none; // a tap right after works
 }
@@ -598,13 +608,11 @@ html[data-moving='card'] :is(.trip__hero, .trip-card--moving) {
   box-shadow: 0 10px 24px var(--app-glow);
 }
 
-// v16.1 (R66 AC6): on a phone the guest pages have no card — the page is the surface — so their fields get the card
-// fill (DESIGN.md §6.2 "on the page: card fill"). From 600px they sit inside a card and stay as they are.
-@media (max-width: 599.98px) {
-  .auth-page .mat-mdc-form-field-appearance-outline .mat-mdc-text-field-wrapper {
-    border-radius: v.$radius-md;
-    background: var(--app-card);
-  }
+// v16.1 (R66 AC6), v26.1 (every width): the guest pages have no card, so their fields get the card fill (DESIGN.md §6.2
+// "on the page: card fill").
+.auth-page .mat-mdc-form-field-appearance-outline .mat-mdc-text-field-wrapper {
+  border-radius: v.$radius-md;
+  background: var(--app-card);
 }
 
 // ---------------------------------------------------------------------------

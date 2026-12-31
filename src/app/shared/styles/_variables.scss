@@ -144,15 +144,19 @@ $card-colors: (
 );
 $card-on: #ffffff;
 
-// v21.0 (R113 AC6, design §72.4): the landing page: (light, dark), the same in every colour theme. Emitted as --landing-* on that
-// page only (landing-page.scss), so the app's first load stays as small as it was. The gold is $brand-gold.
-$landing-colors: (
+// v21.0 (R113 AC6); v26.1 (R125, design §82.1): the pages before signing in: (light, dark), the same in every colour theme. Emitted as
+// --public-* on those pages only (shared/public/_public.scss), so the app's first load stays as small as it was. The gold is $brand-gold.
+$public-colors: (
   deep: (#063f31, #052c23),
-  deep-2: (#0a5441, #093a2e),
+  deep-2: (#0a5441, #0b4132),
   on-deep: (#ffffff, #ffffff),
   soft: (#cfe6de, #cfe6de), // text on the green
-  bar: (#7fb8a6, #7fb8a6), // regular payments, outlines
+  bar: (#7fb8a6, #7fb8a6), // outlines on the green
+  ring: (#0f6b54, #0f6b54),
+  ring-base: (rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14)),
+  card-from: (#0f7a5c, #0f7a5c), // the member card of Create account
+  card-to: (#0a5441, #0a5441),
   frame: (#05100d, #05100d), // the phone's edge
   on-gold: (#0d1117, #0d1117),
-  alt: (#f2f4f7, #0e1116), // every second part of the page
+  regular: (#3f8fd6, #5a9cf0), // regular payments in the sum
 );

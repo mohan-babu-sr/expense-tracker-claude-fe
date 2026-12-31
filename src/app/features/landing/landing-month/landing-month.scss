@@ -1,6 +1,25 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 @use '../landing' as l;
+@use '../../../shared/public/public' as p;
+
+@include p.reveal;
+
+@mixin track {
+  height: 10px;
+  border-radius: v.$radius-pill;
+  background: linear-gradient(90deg, var(--app-accent) var(--f), var(--app-card-muted) 0);
+}
+
+@mixin thumb {
+  box-sizing: border-box;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border: 7px solid var(--app-accent);
+  border-radius: 50%;
+  background: var(--app-card);
+}
 
 .wrap {
   @include l.wrap;
@@ -13,29 +32,17 @@
 .calc {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
-  border-radius: v.$radius-xl;
-  background: var(--app-card);
-  box-shadow: v.$shadow-raised;
+  align-items: center;
+  gap: 34px;
 
   @include l.two-col {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    border-radius: 32px;
-  }
-}
-
-.in,
-.out {
-  padding: 24px 20px;
-
-  @include m.tablet-up {
-    padding: 36px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 80px;
   }
 }
 
 .in {
   display: grid;
-  align-content: center;
   gap: 26px;
 }
 
@@ -63,71 +70,130 @@ input {
   height: v.$touch-target;
   margin: 0;
   border-radius: v.$radius-sm;
-  accent-color: var(--app-accent);
+  appearance: none;
+  background: none;
   cursor: pointer;
   touch-action: pan-y; // a finger along the slider moves it, up and down scrolls the page
 
   @include l.focus-ring(var(--app-accent));
+
+  &::-webkit-slider-runnable-track {
+    @include track;
+  }
+
+  &::-moz-range-track {
+    @include track;
+  }
+
+  &::-webkit-slider-thumb {
+    @include thumb;
+    margin-top: -10px;
+  }
+
+  &::-moz-range-thumb {
+    @include thumb;
+  }
 }
 
-.out {
-  @include l.deep;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.donut {
+  position: relative;
+  width: min(400px, 100%);
+  margin: auto;
+
+  svg {
+    display: block;
+    width: 100%;
+  }
+
+  circle {
+    fill: none;
+    stroke: var(--app-card-muted);
+    stroke-width: 7;
+    transform: rotate(-90deg);
+    transform-origin: center;
+
+    @include p.moves {
+      transition:
+        stroke-dasharray 0.5s p.$ease,
+        stroke-dashoffset 0.5s p.$ease;
+    }
+  }
+
+  .regular {
+    stroke: var(--public-regular);
+  }
+
+  .spending {
+    stroke: var(--app-accent);
+  }
+
+  .saved {
+    stroke: var(--app-brand-gold);
+  }
+}
+
+.middle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 0 18%;
+  text-align: center;
 
   p {
     margin: 0;
-    color: var(--landing-soft);
+    color: var(--app-muted);
+    font-size: 0.9375rem;
   }
 }
 
 .amount--big {
-  margin: 4px 0 6px;
-  font-size: clamp(2.5rem, 6.4vw, 4.75rem);
+  font-size: clamp(2rem, 5vw, 3.375rem);
 }
 
-.stack {
-  display: flex;
-  gap: 4px;
-  height: 64px;
-  margin: 28px 0 16px;
-
-  i {
-    border-radius: v.$radius-sm;
-
-    @include m.motion(width);
-  }
-}
-
-.regular {
-  background: var(--landing-bar);
-}
-
-.spending {
-  background: var(--landing-on-deep);
-}
-
-.saved {
-  background: var(--app-brand-gold);
+.hint {
+  max-width: 26em;
+  min-height: 3em;
+  margin: 16px auto 0;
+  text-align: center;
 }
 
 .key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: v.$space-2 20px;
-  font-size: 0.9375rem;
+  display: grid;
+  width: min(330px, 100%);
+  margin: 10px auto 0;
+  padding: 0;
+  list-style: none;
 
-  span {
+  li {
     display: flex;
     align-items: center;
-    gap: v.$space-2;
+    gap: 10px;
+    min-height: 36px;
+  }
+
+  b {
+    @include m.amount;
+    margin-left: auto;
+    font-weight: 700;
   }
 
   i {
-    width: 12px;
-    height: 12px;
-    border-radius: 4px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+  }
+
+  .regular {
+    background: var(--public-regular);
+  }
+
+  .spending {
+    background: var(--app-accent);
+  }
+
+  .saved {
+    background: var(--app-brand-gold);
   }
 }
 

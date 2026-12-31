@@ -10,6 +10,11 @@
   "
   [steps]="stepWords"
   [step]="stepNo()"
+  [fill]="fill()"
+  [icon]="step() === 'account' ? 'person' : step() === 'code' ? 'mail' : 'lock'"
+  [closing]="closing()"
+  sideTitle="A new PIN in a minute"
+  sideText="Your other devices are signed out when you change it."
   (stepBack)="stepBack()"
 >
   @if (formError(); as message) {
@@ -51,6 +56,7 @@
         (codeSubmit)="codeEntered($event)"
         (resend)="sendCode()"
         (back)="stepBack()"
+        (typed)="codeDigits.set($event)"
       />
 
       <p class="forgot__no-email">

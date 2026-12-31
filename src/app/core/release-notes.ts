@@ -235,4 +235,10 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'Refund on an expense: all or part of it, still one entry',
     'Dark mode is a soft black now, in all three colours',
   ],
+  '26.1': [
+    'New look for the pages before signing in, with movement: front page, sign in, create account, Terms and Privacy',
+    'Sign in: the ring fills with your PIN and closes when it is right',
+    'A new group ends with its code, ready to share',
+    'Six boxes for the email code',
+  ],
 };

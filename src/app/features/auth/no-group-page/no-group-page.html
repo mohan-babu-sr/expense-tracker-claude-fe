@@ -1,5 +1,5 @@
 <!-- v17.6 (R81 AC7, design §41.7): why, what stays, then join or create; Sign out / Delete my account -->
-<app-auth-card title="You're not in a group">
+<app-auth-card title="You're not in a group" icon="group" sideTitle="Join or start again" sideText="Your account stays. Only the group is missing.">
   @if (exit(); as e) {
     <p class="no-group__why">
       @if (e.reason === 'removed') {

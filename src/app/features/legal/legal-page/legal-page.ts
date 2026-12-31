@@ -1,8 +1,11 @@
 import { Location } from '@angular/common';
-import { Component, ElementRef, afterNextRender, inject, signal } from '@angular/core';
+import { Component, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LEGAL } from '../../../core/legal';
 import { AuthService } from '../../../core/services/auth.service';
+import { InstallService } from '../../../core/services/install.service';
+import { onScroll } from '../../../shared/public/on-scroll';
+import { prefersReducedMotion } from '../../../shared/utils/motion';
 import { LEGAL_TEXT, type LegalDoc } from '../legal-text';
 
 /**
@@ -52,6 +55,7 @@ const wordCount = (segs: Segment[]): number =>
  * summary, then **Read more** opens the full text under it. Plain strings only — no innerHTML.
  * v17.7 (R82 AC4, design §42.5): `?part=<id>` (e.g. `how-long` from Settings › What we keep) opens that part's full
  * text and scrolls it to the top (no smooth scroll when the device asks for reduced motion).
+ * v26.1 (R125, design §82.7): green top, a list of the parts that follows the reading, Open all parts, Terms ⇄ Privacy.
  * v17.7 (R82 AC5, design §42.7): a third doc, Questions and answers (`/questions`) — parts grouped under headings
  * (h2, each question an h3), Read more only where an answer has more, answers may link to Privacy policy parts.
  */
@@ -88,20 +92,71 @@ export class LegalPage {
     Math.round(this.parts.reduce((n, p) => n + wordCount(p.summary) + p.full.reduce((m, f) => m + wordCount(f), 0), 0) / WORDS_PER_MINUTE),
   );
 
+  /** v26.1 (R125 AC21): the list of parts; for the many questions their group headings. */
+  protected readonly list = this.parts.filter((p) => !this.isQuestions || p.heading).map((p) => ({ id: p.id, text: p.heading ?? p.title }));
+  protected readonly reading = signal(this.list[0].id);
+  protected readonly solid = signal(false);
+  protected readonly stuck = signal(false);
+  protected readonly docs = [
+    { id: 'terms', text: 'Terms' },
+    { id: 'privacy', text: 'Privacy' },
+  ];
+  /** Opened directly, so nothing to go back to. Terms ⇄ Privacy replaces the page and carries the answer along (AC22). */
+  private readonly direct: boolean;
+  protected readonly carried: { direct: boolean };
+  private readonly install = inject(InstallService);
+  protected readonly showSignIn = computed(() => !this.auth.me() && !this.install.isStandalone());
+
   /** Indexes of the parts whose full text is open. */
   protected readonly open = signal<ReadonlySet<number>>(new Set());
 
   constructor() {
+    const now = this.router.currentNavigation();
+    this.direct = (now?.extras.state?.['direct'] as boolean | undefined) ?? !now?.previousNavigation;
+    this.carried = { direct: this.direct };
+    onScroll((scroller) => this.look(scroller));
+
     const asked = this.route.snapshot.queryParamMap.get('part');
     const index = this.parts.findIndex((p) => p.id === asked);
     if (index < 0) return; // none / unknown → the page as usual
     this.open.set(new Set([index]));
-    afterNextRender(() => {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      this.host.nativeElement
-        .querySelector(`#part-${this.parts[index].id}`)
-        ?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
-    });
+    afterNextRender(() => this.show(this.parts[index].id));
+  }
+
+  private show(id: string): HTMLElement | null {
+    const part = this.host.nativeElement.querySelector<HTMLElement>(`#part-${id}`);
+    part?.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    return part;
+  }
+
+  /** A press in the list: scroll there and move the keyboard along, without a new step in the browser's history. */
+  protected jump(event: MouseEvent, id: string): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab, as for every link
+    event.preventDefault();
+    this.show(id)?.focus({ preventScroll: true });
+  }
+
+  /** Which part is being read: the last one whose top has passed the middle; at the very end the last. */
+  private look(scroller: HTMLElement): void {
+    const { scrollTop, clientHeight, scrollHeight } = scroller;
+    this.solid.set(scrollTop > 40);
+    const chips = this.host.nativeElement.querySelector<HTMLElement>('.legal__list')!;
+    this.stuck.set(chips.getBoundingClientRect().top <= parseFloat(getComputedStyle(chips).top) + 1);
+    const at = (id: string) => this.host.nativeElement.querySelector(`#part-${id}`)!.getBoundingClientRect().top;
+    const passed = this.list.filter((l) => at(l.id) < clientHeight * 0.45);
+    const id = (scrollTop > 0 && scrollTop + clientHeight > scrollHeight - 60 ? this.list : passed).at(-1)?.id ?? this.list[0].id;
+    if (id === this.reading()) return;
+    this.reading.set(id);
+    // The chips on a phone follow. Not scrollIntoView: it would move the page as well.
+    const chip = chips.children[this.list.findIndex((l) => l.id === id)] as HTMLElement;
+    chips.scrollTo({ left: chip.offsetLeft - 20, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }
+
+  private readonly withMore = this.parts.flatMap((p, i) => (p.full.length ? [i] : []));
+  protected readonly allOpen = computed(() => this.withMore.every((i) => this.open().has(i)));
+
+  protected toggleAll(): void {
+    this.open.set(new Set(this.allOpen() ? [] : this.withMore));
   }
 
   protected toggle(i: number): void {
@@ -117,7 +172,7 @@ export class LegalPage {
    * is nothing to go back to, so: Privacy & data (Help & about for the questions) when signed in, Welcome when signed out (design §38.2).
    */
   protected back(): void {
-    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
+    if (!this.direct) {
       this.location.back();
     } else if (this.auth.userMe()) {
       // The questions are linked from Help & about; the legal texts from Privacy & data.

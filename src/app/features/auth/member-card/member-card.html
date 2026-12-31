@@ -1,0 +1,9 @@
+<div class="who">
+  <span class="letter" [class.is-on]="shown()">{{ shown()[0]?.toUpperCase() || '?' }}</span>
+  <span class="text"><b>{{ shown() || 'Your name' }}</b><small>{{ mobile().trim() ? '+91 ' + mobile().trim() : 'Mobile number' }}</small></span>
+  <mat-icon class="lock" [class.is-on]="locked()">lock</mat-icon>
+</div>
+<div class="group">
+  <span class="text"><small>Group</small><b>{{ group().trim() || 'Not chosen yet' }}</b></span>
+  <span class="text text--end"><small>Code</small><b>{{ code().trim().toUpperCase() || '····' }}</b></span>
+</div>

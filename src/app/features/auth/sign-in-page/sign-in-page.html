@@ -2,6 +2,12 @@
 <app-auth-card
   [title]="emailStep() === 'code' ? 'Check your email' : 'Welcome back'"
   [subtitle]="emailStep() === 'code' ? undefined : 'Sign in to see your household\'s month.'"
+  [fill]="fill()"
+  [icon]="passkeyBusy() ? 'face' : method() === 'email' ? 'mail' : 'lock'"
+  [asking]="passkeyBusy() && !closing()"
+  [closing]="closing()"
+  sideTitle="Your month is waiting"
+  sideText="See what's left, what's due and who added what today."
 >
   <!-- R63: Mobile + PIN, or Email + code. Two separate fields so the mobile number keeps the iPhone number keypad. -->
   @if (emailStep() === 'email') {
@@ -29,6 +35,7 @@
         <mat-label>Mobile number</mat-label>
         <span matTextPrefix>+91&nbsp;</span>
         <input matInput type="tel" inputmode="numeric" autocomplete="username" formControlName="mobile" maxlength="16" />
+        <mat-icon matIconSuffix class="auth-ok" [class.is-on]="form.controls.mobile.valid" aria-hidden="true">check_circle</mat-icon>
         @if (form.controls.mobile.hasError('server')) {
           <mat-error>{{ form.controls.mobile.getError('server') }}</mat-error>
         } @else if (form.controls.mobile.hasError('mobile')) {
@@ -38,9 +45,10 @@
         }
       </mat-form-field>
 
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" [class.is-shaking]="wrong()" (animationend)="wrong.set(false)">
         <mat-label>PIN</mat-label>
         <input
+          #pinInput
           matInput
           [type]="showPin() ? 'text' : 'password'"
           inputmode="numeric"
@@ -58,7 +66,7 @@
         >
           <mat-icon>{{ showPin() ? 'visibility_off' : 'visibility' }}</mat-icon>
         </button>
-        <mat-error>PIN is required</mat-error>
+        <mat-error>@if (form.controls.pin.touched) {PIN is required}</mat-error>
       </mat-form-field>
       <!-- R61 AC5: the typed mobile number goes along in the router state (not the URL) to prefill the next page -->
       <a class="auth-link sign-in__forgot" routerLink="/forgot-pin" [state]="{ account: form.controls.mobile.value }">Forgot PIN?</a>
@@ -78,6 +86,7 @@
       <mat-form-field appearance="outline">
         <mat-label>Email</mat-label>
         <input matInput type="email" inputmode="email" autocomplete="email" formControlName="email" maxlength="254" />
+        <mat-icon matIconSuffix class="auth-ok" [class.is-on]="emailForm.controls.email.valid" aria-hidden="true">check_circle</mat-icon>
         <mat-hint>We'll email you a 6-digit code — no PIN needed.</mat-hint>
         @if (emailForm.controls.email.hasError('server')) {
           <mat-error>{{ emailForm.controls.email.getError('server') }}</mat-error>
@@ -102,6 +111,7 @@
       (codeSubmit)="verifyEmailCode($event)"
       (resend)="sendEmailCode()"
       (back)="backToEmail()"
+      (typed)="codeDigits.set($event)"
     />
   }
   @if (slowFlag.slow()) {

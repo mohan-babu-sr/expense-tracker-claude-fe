@@ -1,5 +1,5 @@
 <!-- v18.4 (R91 AC5–AC6, design §51.2) -->
-<app-auth-card [title]="firstTime ? 'Before you start' : 'Our terms have changed'">
+<app-auth-card [title]="firstTime ? 'Before you start' : 'Our terms have changed'" icon="description" [closing]="saved()" sideTitle="Two short pages" sideText="In plain words first, the full text under each part.">
   @if (firstTime) {
     <p class="agree__text">Hi {{ name }}, your account is ready. Please read these two short pages first.</p>
     <div class="agree__consent" [class.is-error]="tickMissing()">

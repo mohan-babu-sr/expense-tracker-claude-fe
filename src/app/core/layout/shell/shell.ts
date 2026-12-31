@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, Signal, afterNextRender, afterRenderEffect, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, Signal, afterNextRender, afterRenderEffect, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
@@ -9,6 +9,7 @@ import { LaptopKeys } from '../../services/laptop-keys.service';
 import { SlimBarService } from '../../services/slim-bar.service';
 import { AppBadgeService } from '../../services/app-badge.service';
 import { InstallService } from '../../services/install.service';
+import { SettingsService } from '../../services/settings.service';
 import { SetupReturnService } from '../../services/setup-return.service';
 import { LayoutService } from '../../services/layout.service';
 import { LoadingService } from '../../services/loading.service';
@@ -69,6 +70,10 @@ export class Shell {
   private startY: number | null = null;
 
   constructor() {
+    // v26.1 (R125, design §82.2): the phone's status bar is green on the green pages.
+    const settings = inject(SettingsService);
+    const green = this.routeSignal('public', false);
+    effect(() => settings.publicPage.set(green()));
     inject(LaptopKeys); // R120 AC17: listens for N, / and ?
     this.keepPlaces();
     inject(AppBadgeService); // R56 AC2: keeps the installed app's icon count up to date (no-op where unsupported)
@@ -184,10 +189,10 @@ export class Shell {
   protected readonly bare = this.routeSignal('bare', true);
   /** v16.7 (R72 AC3): a task page — the phone shows no bottom bar. */
   protected readonly focus = this.routeSignal('focus', false);
-  /** v17.3 (design §38.2): Terms / Privacy — the bare column widens to 720px on tablet and laptop. */
-  protected readonly reading = this.routeSignal('reading', false);
-  /** v21.0 (design §72.2): the landing page — whole width, no padding, no loading or connection bar. */
+  /** v21.0 (design §72.2), v26.1: the whole width, no padding. */
   protected readonly full = this.routeSignal('full', false);
+  /** v26.1 (design §82.4): the landing page needs no server, so no loading or connection bar. */
+  protected readonly quiet = this.routeSignal('quiet', false);
 
   /**
    * The current page's flag, read again after every page change. v19.1 (R99, design §58): the shell is drawn only after

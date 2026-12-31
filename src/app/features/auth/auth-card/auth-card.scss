@@ -1,48 +1,149 @@
 @use 'variables' as v;
 @use 'mixins' as m;
+@use '../../../shared/public/public' as p;
 
-// v16.1 (R66, design §31.8). The shell's bare layout gives a 440px column; this fills its height.
+$halves: 900px;
+
+// v26.1 (R125, design §82.4). Phone and upright tablet: green side above, sheet below. From 900px: two halves.
 :host {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100dvh - #{v.$space-6} * 2);
+  @include p.colours;
+
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--public-deep);
   font-size: 1.0625rem; // DESIGN.md §3: body 17
-}
 
-// One soft accent glow at the top right of the page (follows the colour theme). Static: nothing to stop for
-// reduced motion. Fixed behind everything, so it stays put while a long form scrolls.
-.auth-card__glow {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    90% 45% at 80% 0%,
-    light-dark(
-      color-mix(in srgb, var(--app-accent) 14%, transparent),
-      color-mix(in srgb, var(--app-accent) 22%, transparent)
-    ),
-    transparent 70%
-  );
-}
-
-.auth-card__frame {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: v.$space-5;
-
-  // Tablet and laptop: one solid card, centred in the column.
-  @include m.tablet-up {
-    flex: none;
-    margin: auto 0;
-    padding: v.$space-6;
-    border-radius: v.$radius-xl;
-    background: var(--app-card);
-    box-shadow: v.$shadow-raised;
+  @media (min-width: $halves) {
+    grid-template: auto / 1fr 1fr;
   }
+}
+
+// ---- Green side ------------------------------------------------------------------------------------------------------
+.auth-card__side {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: v.$space-2;
+  min-width: 0;
+  padding: max(14px, env(safe-area-inset-top)) 20px 38px;
+  overflow: hidden;
+  background: radial-gradient(70% 60% at 50% 60%, var(--public-deep-2), transparent);
+  color: var(--public-on-deep);
+
+  @include m.tablet-up {
+    gap: v.$space-3;
+    padding: max(18px, env(safe-area-inset-top)) 20px 50px;
+  }
+
+  @media (min-width: $halves) {
+    position: sticky;
+    top: 0;
+    align-content: center;
+    gap: 26px;
+    height: 100vh;
+    height: 100svh;
+    padding: 28px 40px 60px;
+  }
+}
+
+.auth-card__brand {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+
+  @media (min-width: $halves) {
+    position: absolute;
+    top: 28px;
+    left: 40px;
+  }
+}
+
+.auth-card__ring {
+  width: 116px;
+
+  @include m.tablet-up {
+    width: 150px;
+    --ring-icon: 52px;
+  }
+
+  @media (min-width: $halves) {
+    width: min(300px, 38vh);
+    --ring-icon: min(92px, 12vh);
+  }
+
+  // The member card takes its place where there is not room for both.
+  .has-card & {
+    display: none;
+
+    @media (min-width: $halves) {
+      display: block;
+      width: min(200px, 24vh);
+      --ring-icon: min(64px, 8vh);
+    }
+  }
+}
+
+.auth-card__words {
+  display: none;
+  max-width: 24em;
+  text-align: center;
+
+  p {
+    margin: 0;
+    color: var(--public-soft);
+  }
+
+  .auth-card__big {
+    margin-bottom: 10px;
+    color: var(--public-on-deep);
+    font-size: clamp(1.875rem, 3vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+  }
+
+  @media (min-width: $halves) {
+    display: block;
+  }
+}
+
+// ---- Sheet -----------------------------------------------------------------------------------------------------------
+.auth-card__sheet {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-width: 0;
+  overflow-x: clip; // a step that slides in never makes the page wider
+  margin-top: -24px;
+  padding: 24px max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  border-radius: 32px 32px 0 0;
+  background: var(--app-bg);
+
+  @include m.tablet-up {
+    padding-top: 32px;
+    padding-bottom: 32px;
+  }
+
+  @media (min-width: $halves) {
+    align-content: center;
+    margin: 0;
+    padding: 40px;
+    border-radius: 40px 0 0 40px;
+  }
+}
+
+.auth-card__box {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  width: min(440px, 100%);
 }
 
 .auth-card__header {
@@ -51,25 +152,11 @@
   gap: v.$space-2;
 }
 
-.auth-card__brand {
-  display: flex;
-  align-items: center;
-  gap: v.$space-3;
-  margin-bottom: v.$space-4;
-  font-weight: 700;
-  font-size: 1.0625rem;
-}
-
-.auth-card__logo {
-  border-radius: 10px; // the tile's own corner at 40px (rx 15 of 64)
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--app-brand-to) 35%, transparent);
-}
-
 .auth-card__nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-left: calc(-1 * #{v.$space-2}); // the icon button's own padding lines its arrow up with the text
+  margin: -8px 0 0 calc(-1 * #{v.$space-2}); // the icon button's own padding lines its arrow up with the text
 }
 
 .auth-card__count {
@@ -83,7 +170,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: v.$space-2;
-  margin: 0 0 v.$space-4;
+  margin: 0 0 v.$space-2;
   padding: 0;
   list-style: none;
 }
@@ -97,12 +184,27 @@
 
 .auth-card__bar {
   height: 6px;
+  overflow: hidden;
   border-radius: v.$radius-pill;
-  background: var(--app-card-muted);
+  background: light-dark(color-mix(in srgb, var(--app-ink) 14%, transparent), var(--app-card-muted));
 
-  .is-done &,
-  .is-current & {
+  &::before {
+    content: '';
+    display: block;
+    height: 100%;
+    border-radius: inherit;
     background: var(--app-accent);
+    transform-origin: 0 0;
+    scale: 0 1;
+
+    @include p.moves {
+      transition: scale 0.6s p.$ease;
+    }
+  }
+
+  .is-done &::before,
+  .is-current &::before {
+    scale: 1;
   }
 }
 
@@ -131,24 +233,22 @@
 
 .auth-card__title {
   margin: 0;
-  font-size: 1.875rem;
+  font-size: 2rem;
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
   outline: none; // focused by code on a new step (not by the keyboard) — no ring around a heading
 }
 
 .auth-card__subtitle {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 1rem;
   line-height: 1.5;
   color: var(--app-muted);
 }
 
-// Phone: the body takes the free height, so a page can push its buttons to the bottom (Welcome).
 .auth-card__body {
   display: flex;
-  flex: 1 0 auto;
   flex-direction: column;
 }
 
@@ -158,11 +258,40 @@
   align-items: center;
   justify-content: center;
   gap: 0 v.$space-1;
+  margin-top: calc(-1 * #{v.$space-2});
   text-align: center;
   font-size: 0.9375rem;
   color: var(--app-muted);
 
   &:empty {
     display: none;
+  }
+}
+
+// ---- Movement --------------------------------------------------------------------------------------------------------
+@include p.moves {
+  .auth-card__slides:not(.is-first) {
+    animation: slide 0.5s p.$ease;
+  }
+
+  .is-back {
+    --from: -60px;
+  }
+
+  .is-asking {
+    animation: ask 0.7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 60px));
+  }
+}
+
+@keyframes ask {
+  to {
+    scale: 1.06;
   }
 }

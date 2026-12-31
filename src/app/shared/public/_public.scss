@@ -1,0 +1,144 @@
+// v26.1 (R125, design §82.1): what the pages before signing in share (landing, sign in, sign up, legal). Mixins only: nothing is emitted by @use.
+@use 'sass:list';
+@use 'variables' as v;
+
+/// The green and gold of these pages, the same in every colour theme. On the page's :host; everything inside inherits them.
+@mixin colours {
+  @each $name, $pair in v.$public-colors {
+    --public-#{$name}: light-dark(#{list.nth($pair, 1)}, #{list.nth($pair, 2)});
+  }
+}
+
+$ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+$spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+
+/// Everything that moves goes in here (AC4).
+@mixin moves {
+  @media (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}
+
+/// The look of `appReveal`. The directive adds `reveal` only when it can also take it away again, so nothing can stay hidden.
+/// `--n` on the element: the how-manieth of a group, each comes a little later.
+@mixin reveal {
+  .reveal {
+    opacity: 0;
+    translate: 0 34px;
+    transition:
+      opacity 0.7s $ease,
+      translate 0.8s $ease;
+    transition-delay: calc(var(--n, 0) * 90ms);
+  }
+
+  .reveal.is-in {
+    opacity: 1;
+    translate: 0;
+  }
+}
+
+/// White or gold ring around what the keyboard is on.
+@mixin focus($colour) {
+  &:focus-visible {
+    outline: 3px solid $colour;
+    outline-offset: 3px;
+  }
+}
+
+/// Around the pill: no height of its own, so the green top starts behind it, however tall large text makes the pill.
+@mixin float {
+  position: sticky;
+  z-index: 6;
+  top: max(8px, env(safe-area-inset-top));
+  height: 0;
+}
+
+/// The floating header of the landing and legal pages: see-through on the green top, a green pill after that (`is-solid`).
+@mixin pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+  width: min(1180px, 100% - 24px);
+  min-height: 60px;
+  margin: 0 auto;
+  padding: 0 10px 0 16px;
+  border-radius: 30px;
+  color: var(--public-on-deep);
+
+  @include moves {
+    transition:
+      background-color 0.35s,
+      box-shadow 0.35s;
+  }
+
+  &.is-solid {
+    background: var(--public-deep);
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.22);
+  }
+
+  a:focus-visible,
+  button:focus-visible {
+    outline: 3px solid var(--app-brand-gold);
+    outline-offset: 2px;
+  }
+}
+
+@mixin brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+
+  @media (max-width: 379.98px) {
+    gap: 8px;
+    font-size: 1.0625rem;
+  }
+}
+
+@mixin pill-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 22px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+
+  @media (max-width: 379.98px) {
+    padding: 0 8px;
+  }
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+}
+
+/// Opens softly: a grid row from nothing to its own height. Closed: out of sight, and `inert` in the template.
+@mixin fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+
+  > * {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  &.is-open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+
+  @include moves {
+    transition:
+      grid-template-rows 0.45s $ease,
+      visibility 0.45s;
+  }
+}

@@ -1,10 +1,10 @@
 <div class="wrap">
-  <div class="top">
+  <div class="top" appReveal>
     <h2>Your whole month in one simple sum</h2>
     <p>Salaries, minus regular payments, minus what you spend, is what you save. Move the sliders to try your own month.</p>
   </div>
   <div class="calc">
-    <div class="in">
+    <div class="in" appReveal>
       @for (s of sliders; track s.key) {
         <div>
           <div class="label">
@@ -17,6 +17,7 @@
             [id]="'landing-' + s.key"
             [min]="s.min"
             [max]="s.max"
+            [style.--f.%]="((values()[s.key] - s.min) / (s.max - s.min)) * 100"
             [value]="values()[s.key]"
             [attr.aria-valuetext]="rupees(values()[s.key])"
             (input)="change(s.key, $event)"
@@ -24,22 +25,27 @@
         </div>
       }
     </div>
-    <div class="out">
-      <div aria-live="polite" aria-atomic="true">
-        <p>{{ result().title }}</p>
-        <div class="amount amount--big">{{ result().amount }}</div>
-        <p>{{ result().hint }}</p>
+    <div class="out" appReveal>
+      <div class="donut">
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <circle cx="32" cy="32" r="26" />
+          @for (arc of result().arcs; track arc.part) {
+            <circle cx="32" cy="32" r="26" pathLength="100" [class]="arc.part" [attr.stroke-dasharray]="arc.percent + ' ' + (100 - arc.percent)" [attr.stroke-dashoffset]="-arc.from" />
+          }
+        </svg>
+        <div class="middle">
+          <p>{{ result().title }}</p>
+          <div class="amount amount--big">{{ rupees(shown()) }}</div>
+        </div>
       </div>
-      <div class="stack" aria-hidden="true">
-        @for (bar of result().bars; track bar.part) {
-          <i [class]="bar.part" [style.width.%]="bar.percent"></i>
+      <p class="hint">{{ result().hint }}</p>
+      <ul class="key">
+        @for (arc of result().arcs; track arc.part) {
+          <li><i [class]="arc.part" aria-hidden="true"></i>{{ arc.text }} <b>{{ rupees(arc.amount) }}</b></li>
         }
-      </div>
-      <div class="key" aria-hidden="true">
-        <span><i class="regular"></i>Regular payments</span>
-        <span><i class="spending"></i>Spending</span>
-        <span><i class="saved"></i>Saved</span>
-      </div>
+      </ul>
+      <!-- Said once the slider rests, not at every step of it -->
+      <p class="cdk-visually-hidden" aria-live="polite">{{ said() }}</p>
     </div>
   </div>
   <p class="note">Example amounts. Nothing you try here is saved or sent.</p>

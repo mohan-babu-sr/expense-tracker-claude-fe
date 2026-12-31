@@ -1,43 +1,31 @@
-<app-auth-card
-  title="Your household's money, beautifully clear."
-  subtitle="Everyone adds what they spend. Each month you see what's planned, what's left and what you saved."
->
-  <!-- A picture of the app, not real data: hidden from screen readers -->
-  <div authHero class="welcome__preview" aria-hidden="true">
-    <div class="welcome__card">
-      <span class="welcome__label">Left to spend · {{ month }}</span>
-      <span class="welcome__amount">₹18,270</span>
-      <svg class="welcome__spark" viewBox="0 0 300 56" preserveAspectRatio="none" focusable="false">
-        <defs>
-          <linearGradient id="welcome-spark" x1="0" y1="0" x2="0" y2="1">
-            <stop class="welcome__stop" offset="0" stop-opacity="0.35" />
-            <stop class="welcome__stop" offset="1" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M0 52 C30 49 50 44 75 40 S120 33 145 28 S190 22 215 18 L215 56 L0 56 Z" fill="url(#welcome-spark)" />
-        <path class="welcome__line" d="M0 52 C30 49 50 44 75 40 S120 33 145 28 S190 22 215 18" />
-        <circle class="welcome__dot" cx="215" cy="18" r="5" />
-      </svg>
+<!-- v26.1 (R125 AC1, design §82.4): the installed app's front door. The ring draws itself; the two cards are a picture, not data. -->
+<div class="welcome">
+  <header class="welcome__brand"><app-logo [size]="34" />ExpenseTracker</header>
+
+  <div class="welcome__stage" aria-hidden="true">
+    <app-ring class="welcome__ring" />
+    <div class="welcome__left">
+      <span>Left to spend in {{ month }}</span>
+      <b>₹18,270</b>
+      <i class="welcome__bar"><i></i></i>
     </div>
     <div class="welcome__toast">
       <span class="welcome__avatar">R</span>
-      <span><strong>Ravi</strong> added ₹140<br /><span class="welcome__muted">Auto · just now</span></span>
+      <span><b>Ravi added ₹140</b><small>Auto, just now</small></span>
     </div>
   </div>
 
-  <ul class="welcome__points" aria-label="What you get">
-    <li><mat-icon aria-hidden="true">group</mat-icon>Shared</li>
-    <li><mat-icon aria-hidden="true">calendar_month</mat-icon>Planned</li>
-    <li><mat-icon aria-hidden="true">lock</mat-icon>Private</li>
-  </ul>
+  <div class="welcome__words">
+    <h1>Your household's money, beautifully clear.</h1>
+    <p>Everyone adds what they spend. Each month you see what's planned, what's left and what you saved.</p>
 
-  <div class="welcome__actions">
-    <a mat-flat-button class="app-primary" routerLink="/register">Create account</a>
-    <a matButton="tonal" class="app-big" routerLink="/sign-in">Sign in</a>
+    <div class="welcome__actions">
+      <a class="welcome__button welcome__button--gold" routerLink="/register">Create account</a>
+      <a class="welcome__button" routerLink="/sign-in">Sign in</a>
+    </div>
     <p class="welcome__hint">Joining someone's group? Create an account and enter its group code.</p>
+    <!-- v17.4 (R79 AC1): no "Admin sign in" link — the admin page is unlisted (bookmarked by the owner).
+         v17.3 (R78 AC2): Terms · Privacy · Contact. -->
+    <app-legal-links />
   </div>
-
-  <!-- v17.4 (R79 AC1): no "Admin sign in" link — the admin page is unlisted (bookmarked by the owner).
-       v17.3 (R78 AC2): Terms · Privacy · Contact. -->
-  <app-legal-links authFooter />
-</app-auth-card>
+</div>

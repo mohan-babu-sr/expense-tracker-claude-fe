@@ -1,6 +1,9 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 @use '../landing' as l;
+@use '../../../shared/public/public' as p;
+
+@include p.reveal;
 
 .wrap {
   @include l.wrap;
@@ -30,11 +33,11 @@ ul {
 li {
   display: flex;
   gap: 14px;
-  color: var(--landing-soft);
+  color: var(--public-soft);
 
   b {
     display: block;
-    color: var(--landing-on-deep);
+    color: var(--public-on-deep);
   }
 
   mat-icon {

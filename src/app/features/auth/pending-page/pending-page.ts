@@ -8,6 +8,7 @@ import { AuthService, homeUrl } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmDialog } from '../../../shared/components/confirm-dialog/confirm-dialog';
 import { ChangeCodeSheet } from '../change-code-sheet/change-code-sheet';
+import { ringClosed } from '../ring-closed';
 import { ResponsiveDialogService } from '../../../core/services/responsive-dialog.service';
 
 /**
@@ -34,6 +35,7 @@ export class PendingPage {
   protected readonly me = this.auth.userMe;
   protected readonly checking = signal(false);
   protected readonly cancelling = signal(false);
+  protected readonly approved = signal(false);
   /** v17.7 (R82 AC6, design §42.8): when nobody in the group approves. */
   protected readonly writeToUs = supportMailto('ExpenseTracker — join request');
 
@@ -46,6 +48,11 @@ export class PendingPage {
           this.notification.error('Your request to join was not approved.');
         } else if (me.kind === 'user' && me.status === 'pending') {
           this.notification.success('Still waiting for approval.');
+          return;
+        } else {
+          // v26.1 (R125, design §82.4): in. The ring closes with its tick first.
+          this.approved.set(true);
+          void ringClosed().then(() => this.router.navigateByUrl(homeUrl(me)));
           return;
         }
         void this.router.navigateByUrl(homeUrl(me));

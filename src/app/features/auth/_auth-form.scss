@@ -1,5 +1,6 @@
 // Shared by the guest pages' forms (R13; v16.1 R66, design §31.8). Usage: @use '../auth-form';
 @use 'variables' as v;
+@use '../../shared/public/public' as p;
 
 .auth-form {
   display: flex;
@@ -8,6 +9,11 @@
 
   mat-form-field {
     width: 100%;
+  }
+
+  // A hint takes the space between two fields: a little more, or the next label touches it.
+  mat-form-field:has(mat-hint) + mat-form-field {
+    margin-top: 6px;
   }
 }
 
@@ -66,7 +72,7 @@
   display: flex;
   align-items: center;
   gap: v.$space-3;
-  margin: v.$space-4 0;
+  margin: v.$space-3 0;
   font-size: 0.8125rem;
   color: var(--app-muted);
 
@@ -109,4 +115,60 @@
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+// v26.1 (R125, design §82.5): a small tick in a field that is filled in right. Decoration: the field says what is wrong, not what is right.
+.auth-ok {
+  color: var(--app-accent);
+  scale: 0;
+
+  &.is-on {
+    scale: 1;
+  }
+
+  @include p.moves {
+    transition: scale 0.4s p.$spring;
+  }
+}
+
+// A step's fields slide in, from the other side when going back.
+.auth-pane {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-2;
+
+  @include p.moves {
+    &:not(.is-first) {
+      animation: auth-slide 0.5s p.$ease;
+    }
+  }
+
+  &.is-back {
+    --from: -60px;
+  }
+}
+
+.is-shaking {
+  @include p.moves {
+    animation: auth-shake 0.45s;
+  }
+}
+
+@keyframes auth-slide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 60px));
+  }
+}
+
+@keyframes auth-shake {
+  20%,
+  60% {
+    translate: -9px;
+  }
+
+  40%,
+  80% {
+    translate: 9px;
+  }
 }

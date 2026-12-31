@@ -1,0 +1,61 @@
+<ng-template #screen let-m>
+  @if (near()) {
+    <img alt="" width="780" height="1688" [src]="file(m.picture)" />
+  }
+</ng-template>
+<ng-template #lens let-m>
+  <div
+    class="lens"
+    [style.--x]="m.x"
+    [style.--y]="m.y"
+    [style.--lw]="m.w"
+    [style.--lh]="m.h"
+    [style.top.%]="m.top"
+    [style.background-image]="near() ? 'url(' + file(m.picture) + ')' : null"
+  ></div>
+</ng-template>
+
+@if (still()) {
+  <ol class="wrap still">
+    @for (m of moments; track m.picture) {
+      <li>
+        <div class="phone" aria-hidden="true">
+          <ng-container *ngTemplateOutlet="screen; context: { $implicit: m }" />
+          <ng-container *ngTemplateOutlet="lens; context: { $implicit: m }" />
+        </div>
+        <h2>{{ m.title }}</h2>
+        <p>{{ m.text }}</p>
+      </li>
+    }
+  </ol>
+} @else {
+  <div class="pin">
+    <div class="wrap">
+      <div class="show" aria-hidden="true">
+        <div class="phone">
+          @for (m of moments; track m.picture; let i = $index) {
+            <div class="screen" [class.is-on]="i <= now()"><ng-container *ngTemplateOutlet="screen; context: { $implicit: m }" /></div>
+          }
+          @for (m of moments; track m.picture; let i = $index) {
+            <div class="spot" [class.is-on]="i === now()"><ng-container *ngTemplateOutlet="lens; context: { $implicit: m }" /></div>
+          }
+        </div>
+      </div>
+      <div>
+        <div class="dots" aria-hidden="true">
+          @for (m of moments; track m.picture) {
+            <b></b>
+          }
+        </div>
+        <ol class="says">
+          @for (m of moments; track m.picture; let i = $index) {
+            <li [class.is-on]="i === now()" [class.is-past]="i < now()">
+              <h2>{{ m.title }}</h2>
+              <p>{{ m.text }}</p>
+            </li>
+          }
+        </ol>
+      </div>
+    </div>
+  </div>
+}

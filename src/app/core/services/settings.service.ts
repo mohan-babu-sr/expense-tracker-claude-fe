@@ -64,6 +64,8 @@ const PAGE_COLOURS: Readonly<Record<ColourTheme, readonly [string, string]>> = {
   lake: ['#dae8f2', DARK_PAGE],
   plum: ['#f1e3ee', DARK_PAGE],
 };
+/** v26.1: $public-colors `deep`. */
+const PUBLIC_COLOURS: readonly [string, string] = ['#063f31', '#052c23'];
 const TEXT_SIZES: readonly TextSize[] = ['small', 'default', 'large', 'larger'];
 const DENSITIES: readonly Density[] = ['comfortable', 'compact'];
 
@@ -81,6 +83,9 @@ function oneOf<T>(value: unknown, allowed: readonly T[], fallback: T): T {
 export class SettingsService {
   private readonly document = inject(DOCUMENT);
   private readonly state = signal<AppSettings>(this.load());
+
+  /** v26.1 (R125, design §82.2): a page with the green top is open (the shell sets it). */
+  readonly publicPage = signal(false);
 
   /** Current settings (read-only signal). */
   readonly settings = this.state.asReadonly();
@@ -134,7 +139,7 @@ export class SettingsService {
   private applyThemeColor(theme: ThemePreference, palette: ColourTheme): void {
     for (const meta of this.document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"][media]')) {
       const dark = theme === 'system' ? meta.media.includes('dark') : theme === 'dark';
-      meta.content = PAGE_COLOURS[palette][dark ? 1 : 0];
+      meta.content = (this.publicPage() ? PUBLIC_COLOURS : PAGE_COLOURS[palette])[dark ? 1 : 0];
     }
   }
 

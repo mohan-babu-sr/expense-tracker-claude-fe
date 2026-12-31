@@ -1,69 +1,92 @@
-<!-- v17.3 (R78 AC1, design §38.2): a reading page — Back, title, date line, info band, one card per part.
-     v17.7 (R82 AC5, design §42.7): Questions and answers — no date line, its own info band, cards grouped under
-     headings (h2), each question an h3. -->
-<article class="legal">
+<!-- v26.1 (R125 AC20–AC22, design §82.7): green top with the ring, the list of parts, then one card per part. Texts as before (R78, R82). -->
+<div class="legal__float">
+<div class="legal__bar" [class.is-solid]="solid()">
   <button mat-icon-button type="button" class="legal__back" aria-label="Back" (click)="back()">
     <mat-icon>arrow_back</mat-icon>
   </button>
-
-  <h1 class="legal__title">{{ title }}</h1>
-  @if (isQuestions) {
-    <p class="legal__info">
-      <mat-icon aria-hidden="true">info</mat-icon>
-      <span>The short answer first; tap Read more for the rest. Still stuck? Write to <a class="legal__link" [href]="'mailto:' + email">{{ email }}</a>.</span>
-    </p>
-  } @else {
-    <p class="legal__meta">Last updated {{ updated | date: 'd MMM y' }} · {{ minutes }} {{ minutes === 1 ? 'minute' : 'minutes' }} to read</p>
-
-    <p class="legal__info">
-      <mat-icon aria-hidden="true">info</mat-icon>
-      <span>Each part in plain words first. The full text sits under each part.</span>
-    </p>
+  <span class="legal__brand">ExpenseTracker</span>
+  @if (showSignIn()) {
+    <a class="legal__sign-in" routerLink="/sign-in">Sign in</a>
   }
+</div>
+</div>
 
-  <div class="legal__parts">
-    @for (part of parts; track part.id; let i = $index) {
-      @if (part.heading) {
-        <h2 class="legal__group" [class.is-first]="i === 0">{{ part.heading }}</h2>
-      }
-      <section class="legal__part" [id]="'part-' + part.id" [attr.aria-labelledby]="doc + '-title-' + i">
-        <div class="legal__head">
-          @if (part.icon) {
-            <span class="legal__chip" aria-hidden="true"><mat-icon>{{ part.icon }}</mat-icon></span>
-          }
-          <!-- Under a group heading the part is one level down (h3); the legal texts have no groups (h2). -->
-          @if (isQuestions) {
-            <h3 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h3>
-          } @else {
-            <h2 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h2>
-          }
-        </div>
-
-        <p class="legal__summary">
-          <ng-container *ngTemplateOutlet="text; context: { $implicit: part.summary }" />
+<article class="legal">
+  <header class="legal__top">
+    <app-ring class="legal__ring" />
+    <div class="wrap">
+      <h1 class="legal__title">{{ title }}</h1>
+      @if (isQuestions) {
+        <p class="legal__info">
+          The short answer first; tap Read more for the rest. Still stuck? Write to
+          <a class="legal__link" [href]="'mailto:' + email">{{ email }}</a>.
         </p>
+      } @else {
+        <p class="legal__meta">Last updated {{ updated | date: 'd MMM y' }} · {{ minutes }} {{ minutes === 1 ? 'minute' : 'minutes' }} to read</p>
+        <p class="legal__info">Each part in plain words first. The full text sits under each part.</p>
+        <nav class="legal__switch" aria-label="Legal pages">
+          @for (d of docs; track d.id) {
+            <a [routerLink]="'/' + d.id" replaceUrl [state]="carried" [class.is-on]="d.id === doc" [attr.aria-current]="d.id === doc ? 'page' : null">{{ d.text }}</a>
+          }
+        </nav>
+      }
+    </div>
+  </header>
 
-        @if (part.full.length) {
-          <button
-            type="button"
-            class="legal__more"
-            [class.is-open]="open().has(i)"
-            [attr.aria-expanded]="open().has(i)"
-            [attr.aria-controls]="doc + '-full-' + i"
-            (click)="toggle(i)"
-          >
-            Read more<span class="cdk-visually-hidden">: {{ part.title }}</span>
-            <mat-icon class="legal__chevron">expand_more</mat-icon>
-          </button>
+  <div class="wrap legal__body">
+    <nav class="legal__list" [class.is-stuck]="stuck()" aria-label="Parts">
+      @for (l of list; track l.id) {
+        <a [href]="'/' + doc + '#part-' + l.id" [class.is-on]="l.id === reading()" [attr.aria-current]="l.id === reading() ? 'true' : null" (click)="jump($event, l.id)">{{ l.text }}</a>
+      }
+    </nav>
 
-          <div class="legal__full" [id]="doc + '-full-' + i" [hidden]="!open().has(i)">
-            @for (paragraph of part.full; track $index) {
-              <p><ng-container *ngTemplateOutlet="text; context: { $implicit: paragraph }" /></p>
+    <div class="legal__parts">
+      <button type="button" class="legal__more legal__all" (click)="toggleAll()">{{ allOpen() ? 'Close all parts' : 'Open all parts' }}</button>
+      @for (part of parts; track part.id; let i = $index) {
+        @if (part.heading) {
+          <h2 class="legal__group" [class.is-first]="i === 0">{{ part.heading }}</h2>
+        }
+        <section class="legal__part" appReveal tabindex="-1" [class.is-open]="open().has(i)" [id]="'part-' + part.id" [attr.aria-labelledby]="doc + '-title-' + i">
+          <div class="legal__head">
+            @if (part.icon) {
+              <span class="legal__chip" aria-hidden="true"><mat-icon>{{ part.icon }}</mat-icon></span>
+            }
+            <!-- Under a group heading the part is one level down (h3); the legal texts have no groups (h2). -->
+            @if (isQuestions) {
+              <h3 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h3>
+            } @else {
+              <h2 class="legal__part-title" [id]="doc + '-title-' + i">{{ part.title }}</h2>
             }
           </div>
-        }
-      </section>
-    }
+
+          <p class="legal__summary">
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: part.summary }" />
+          </p>
+
+          @if (part.full.length) {
+            <button
+              type="button"
+              class="legal__more"
+              [class.is-open]="open().has(i)"
+              [attr.aria-expanded]="open().has(i)"
+              [attr.aria-controls]="doc + '-full-' + i"
+              (click)="toggle(i)"
+            >
+              Read more<span class="cdk-visually-hidden">: {{ part.title }}</span>
+              <mat-icon class="legal__chevron">expand_more</mat-icon>
+            </button>
+
+            <div class="legal__full" [id]="doc + '-full-' + i" [class.is-open]="open().has(i)" [inert]="!open().has(i)">
+              <div>
+                @for (paragraph of part.full; track $index) {
+                  <p><ng-container *ngTemplateOutlet="text; context: { $implicit: paragraph }" /></p>
+                }
+              </div>
+            </div>
+          }
+        </section>
+      }
+    </div>
   </div>
 </article>
 

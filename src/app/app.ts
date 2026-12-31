@@ -47,7 +47,7 @@ export class App {
         if (/^\/welcome($|[?#])/.test(e.url)) return;
         if (this.landing() && this.auth.unreachable()) void this.auth.tryAgain(); // the last try may be minutes old
         this.landing.set(false);
-      } else if (e instanceof NavigationEnd) this.landing.set(routeFlag(this.router.routerState.snapshot.root, 'full'));
+      } else if (e instanceof NavigationEnd) this.landing.set(routeFlag(this.router.routerState.snapshot.root, 'quiet'));
     });
     let wasUnreachable = false;
     effect(() => {

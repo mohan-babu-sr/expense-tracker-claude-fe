@@ -1,0 +1,206 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+@use '../landing' as l;
+@use '../../../shared/public/public' as p;
+
+:host {
+  position: relative;
+  display: block;
+  height: 480vh;
+  outline: none;
+
+  &.is-still {
+    height: auto;
+    padding: 68px 0;
+  }
+}
+
+.wrap {
+  @include l.wrap;
+}
+
+h2 {
+  margin: 0;
+  font-size: clamp(1.8125rem, 4.6vw, 3.625rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+p {
+  max-width: 27em;
+  margin: 14px 0 0;
+  color: var(--app-muted);
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pin {
+  position: sticky;
+  top: 0;
+  display: grid;
+  align-items: center;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+
+  .wrap {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 18px;
+    height: 100%;
+    padding-top: calc(86px + env(safe-area-inset-top));
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+  }
+
+  @include l.two-col {
+    .wrap {
+      grid-template: auto / 1.05fr 1fr;
+      align-items: center;
+      gap: 40px;
+      padding-top: 60px;
+      padding-bottom: 60px;
+    }
+  }
+}
+
+.show {
+  display: grid;
+  place-items: center;
+
+  .phone {
+    --w: min(262px, 26svh);
+
+    @include l.two-col {
+      --w: min(330px, 36svh);
+    }
+  }
+
+  @include l.two-col {
+    order: 2;
+  }
+}
+
+.phone {
+  @include l.phone;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 0.7s p.$ease;
+
+  &.is-on {
+    clip-path: inset(0);
+  }
+}
+
+// The important part, larger: the same picture file again, moved to the right place. --k is the size of one of its 390 points.
+.lens {
+  --k: min(calc((100vw - 40px) / var(--lw)), calc(var(--w) * 1.36 / var(--lw)), calc(var(--w) / 390 * 1.75));
+
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  width: calc(var(--lw) * var(--k));
+  height: calc(var(--lh) * var(--k));
+  border-radius: 20px;
+  background-color: var(--app-bg);
+  background-position: calc(-1 * var(--x) * var(--k)) calc(-1 * var(--y) * var(--k));
+  background-repeat: no-repeat;
+  background-size: calc(390 * var(--k)) calc(844 * var(--k));
+  box-shadow:
+    0 0 0 4px var(--app-brand-gold),
+    0 24px 50px rgba(0, 0, 0, 0.4);
+  translate: -50% 0;
+}
+
+.spot .lens {
+  opacity: 0;
+  scale: 0.55;
+  transition:
+    opacity 0.3s,
+    scale 0.55s p.$spring;
+}
+
+.spot.is-on .lens {
+  opacity: 1;
+  scale: 1;
+  transition-delay: 0.35s;
+}
+
+.dots {
+  display: flex;
+  gap: v.$space-2;
+  margin-bottom: 20px;
+
+  b {
+    flex: 1;
+    max-width: 64px;
+    height: 6px;
+    overflow: hidden;
+    border-radius: v.$radius-pill;
+    background: color-mix(in srgb, var(--app-ink) 15%, transparent);
+
+    &::after {
+      content: '';
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--app-accent);
+      transform-origin: 0 0;
+      scale: var(--f, 0) 1;
+    }
+  }
+}
+
+// All four in one place: the tallest makes the room, so large text fits too.
+.says {
+  display: grid;
+
+  li {
+    grid-area: 1 / 1;
+    opacity: 0;
+    translate: 0 26px;
+    transition:
+      opacity 0.35s,
+      translate 0.5s p.$ease;
+  }
+
+  .is-past {
+    translate: 0 -26px;
+  }
+
+  .is-on {
+    opacity: 1;
+    translate: 0;
+  }
+}
+
+// ---- Without movement ------------------------------------------------------------------------------------------------
+.still {
+  display: grid;
+  gap: 64px;
+
+  .phone {
+    --w: 230px;
+    margin: 12px auto 36px;
+  }
+
+  h2 {
+    font-size: clamp(1.625rem, 3vw, 2.25rem);
+  }
+
+  @include m.tablet-up {
+    grid-template-columns: 1fr 1fr;
+  }
+}

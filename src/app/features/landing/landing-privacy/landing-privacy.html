@@ -1,28 +1,28 @@
 <div class="wrap">
   <div>
-    <h2>Your money stays your business</h2>
+    <h2 appReveal>Your money stays your business</h2>
     <ul>
-      @for (p of points; track p.icon) {
-        <li>
+      @for (p of points; track p.icon; let n = $index) {
+        <li appReveal [style.--n]="n">
           <mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>
           <span><b>{{ p.title }}</b>{{ p.text }}</span>
         </li>
       }
     </ul>
   </div>
-  <div class="try">
+  <div class="try" appReveal>
     <div class="try__head">
       <h3>Someone looking?</h3>
-      <button type="button" (click)="hidden.set(!hidden())">
+      <button type="button" (click)="toggle()">
         <mat-icon aria-hidden="true">{{ hidden() ? 'visibility' : 'visibility_off' }}</mat-icon>
         {{ hidden() ? 'Show amounts' : 'Hide amounts' }}
       </button>
     </div>
     <p>One tap hides every amount in the app. Try it here.</p>
-    @for (a of amounts; track a.title) {
+    @for (a of amounts; track a.title; let i = $index) {
       <div class="row">
         <span class="text"><b>{{ a.title }}</b><small>{{ a.text }}</small></span>
-        <span class="amount">{{ show(a.value) }}</span>
+        <span class="amount">{{ shown()[i] }}</span>
       </div>
     }
   </div>

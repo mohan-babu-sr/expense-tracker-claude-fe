@@ -1,0 +1,13 @@
+<svg viewBox="8 8 48 48" focusable="false">
+  @if (fill() === null) {
+    <path class="track draws" pathLength="1" d="M36.4 15.6A17 17 0 1 1 15.6 36.4" />
+    <path class="slice draws draws--later" pathLength="1" d="M11.6 23.6A17 17 0 0 1 23.6 11.6" />
+  } @else {
+    <circle class="base" cx="32" cy="32" r="17" />
+    <path class="white" pathLength="1" [attr.stroke-dasharray]="length" [style.stroke-dashoffset]="offset()" d="M36.4 15.6A17 17 0 1 1 15.6 36.4" />
+    <path class="slice" d="M11.6 23.6A17 17 0 0 1 23.6 11.6" />
+  }
+</svg>
+@if (icon(); as name) {
+  <mat-icon class="icon">{{ name }}</mat-icon>
+}

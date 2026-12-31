@@ -87,27 +87,27 @@ const routes: Routes = [
   {
     path: 'terms',
     title: 'Terms of use · ExpenseTracker',
-    data: { bare: true, reading: true, doc: 'terms' },
+    data: { bare: true, full: true, public: true, doc: 'terms' },
     loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
   },
   {
     path: 'privacy',
     title: 'Privacy policy · ExpenseTracker',
-    data: { bare: true, reading: true, doc: 'privacy' },
+    data: { bare: true, full: true, public: true, doc: 'privacy' },
     loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
   },
   // v17.7 (R82 AC5, design §42.7): Questions and answers — the same reading page and chunk, open signed in or out.
   {
     path: 'questions',
     title: 'Questions and answers · ExpenseTracker',
-    data: { bare: true, reading: true, doc: 'questions' },
+    data: { bare: true, full: true, public: true, doc: 'questions' },
     loadChildren: () => import('./features/legal/legal-module').then((m) => m.LegalModule),
   },
   // v21.0 (R113, design §72.2): in a browser, before AuthModule's Welcome page. `full`: the whole width.
   {
     path: 'welcome',
     title: 'Welcome · ExpenseTracker',
-    data: { bare: true, full: true },
+    data: { bare: true, full: true, quiet: true, public: true },
     canMatch: [landingGuard],
     loadChildren: () => import('./features/landing/landing-module').then((m) => m.LandingModule),
   },
@@ -115,7 +115,7 @@ const routes: Routes = [
   // Last before '**' so the feature paths above match first. `bare`: no navigation around these pages.
   {
     path: '',
-    data: { bare: true },
+    data: { bare: true, full: true, public: true },
     loadChildren: () => import('./features/auth/auth-module').then((m) => m.AuthModule),
   },
   { path: '**', redirectTo: 'dashboard' },

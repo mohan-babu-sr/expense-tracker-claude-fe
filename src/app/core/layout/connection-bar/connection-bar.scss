@@ -22,3 +22,8 @@
   background: var(--app-accent-soft);
   color: var(--app-accent);
 }
+
+// v26.1 (design §82.4): over a page that brings its own padding.
+:host-context(.shell__content--full) .bar {
+  margin: max(#{v.$space-3}, env(safe-area-inset-top)) v.$space-4 v.$space-2;
+}

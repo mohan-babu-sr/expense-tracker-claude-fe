@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { prefersReducedMotion } from '../../../shared/utils/motion';
 import { MONEY_MASK } from '../../../shared/utils/privacy';
 import { rupees } from '../rupees';
 
@@ -22,5 +23,25 @@ export class LandingPrivacy {
     { title: 'Total saved', text: 'Goal: family trip', value: 150_000 },
   ];
   protected readonly hidden = signal(false);
-  protected readonly show = (value: number) => (this.hidden() ? MONEY_MASK : rupees(value));
+  protected readonly shown = signal(this.amounts.map((a) => rupees(a.value)));
+  private timer?: ReturnType<typeof setInterval>;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearInterval(this.timer));
+  }
+
+  /** v26.1 (R125 AC10): the digits run for a moment, one amount after the other comes to rest. */
+  protected toggle(): void {
+    this.hidden.update((hidden) => !hidden);
+    const end = this.amounts.map((a) => (this.hidden() ? MONEY_MASK : rupees(a.value)));
+    clearInterval(this.timer);
+    let round = prefersReducedMotion() ? 99 : 0;
+    const step = () => {
+      round++;
+      this.shown.set(end.map((text, i) => (round > 7 + i * 3 ? text : rupees(this.amounts[i].value).replace(/\d/g, () => String(Math.floor(Math.random() * 10))))));
+      if (round > 7 + end.length * 3) clearInterval(this.timer);
+    };
+    this.timer = setInterval(step, 45);
+    step();
+  }
 }

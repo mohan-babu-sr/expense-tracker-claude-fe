@@ -1,0 +1,237 @@
+@use 'variables' as v;
+@use '../landing' as l;
+@use '../../../shared/public/public' as p;
+
+.wrap {
+  @include l.wrap;
+}
+
+.button {
+  @include l.button;
+}
+
+.button--gold {
+  @include l.gold;
+}
+
+.button--ghost {
+  @include l.ghost;
+}
+
+.actions {
+  @include l.actions;
+}
+
+// ---- Top -------------------------------------------------------------------------------------------------------------
+.hero {
+  @include l.deep;
+  display: grid;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: calc(104px + env(safe-area-inset-top));
+  overflow: hidden;
+  background: radial-gradient(60% 60% at 78% 45%, var(--public-deep-2), transparent) var(--public-deep);
+
+  .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    gap: 34px;
+  }
+
+  @include l.two-col {
+    padding-top: 70px;
+
+    .wrap {
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    }
+  }
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.75rem, 7.4vw, 5.75rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.055em;
+
+  // Each word in its own window, a little larger than the letters so nothing is cut off.
+  span {
+    display: inline-block;
+    margin: -0.1em -0.06em -0.2em 0;
+    padding: 0.1em 0.06em 0.2em 0;
+    overflow: hidden;
+    vertical-align: top;
+  }
+
+  b {
+    display: inline-block;
+    font-weight: inherit;
+  }
+}
+
+.hero__copy {
+  position: relative;
+  z-index: 1;
+}
+
+.hero__lead {
+  max-width: 29em;
+  margin: 22px 0 30px;
+  color: var(--public-soft);
+  font-size: clamp(1.125rem, 2vw, 1.3125rem);
+  line-height: 1.5;
+}
+
+.hero__fine {
+  margin: 18px 0 0;
+  color: var(--public-soft);
+  font-size: 0.9375rem;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  height: min(640px, 84svh);
+  perspective: 1400px;
+
+  @include l.two-col {
+    height: min(720px, 88svh);
+  }
+}
+
+.stage__ring {
+  --size: min(465px, 94vw, 110svh);
+
+  position: absolute;
+  top: calc(50% - var(--size) / 2);
+  left: calc(50% - var(--size) / 2);
+  width: var(--size);
+  rotate: calc(var(--h, 0) * 150deg);
+}
+
+// It stands at an angle and straightens while the page scrolls away (--h 0 → 1); --tx, --ty from the pointer.
+.stage__phone {
+  @include l.phone;
+
+  --w: 296px;
+  margin-top: 12px;
+
+  @include l.two-col {
+    --w: 326px;
+  }
+
+  @include p.moves {
+    transform: rotateX(calc((14 - var(--h, 0) * 14 + var(--ty, 0)) * 1deg)) rotateY(calc((-18 + var(--h, 0) * 18 + var(--tx, 0)) * 1deg))
+      rotateZ(calc((5 - var(--h, 0) * 5) * 1deg)) translateY(calc(var(--h, 0) * -30px));
+    transition: transform 0.25s ease-out;
+    animation: land 1.2s p.$ease 0.25s both;
+  }
+}
+
+.toast {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 12px 12px;
+  border-radius: 20px;
+  background: var(--app-card);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+  color: var(--app-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+
+  small {
+    display: block;
+    color: var(--app-muted);
+    font-weight: 500;
+  }
+}
+
+.toast--a {
+  top: 45%;
+  left: 0;
+  translate: 0 calc(var(--h, 0) * -120px);
+
+  @include l.two-col {
+    top: 52%;
+    left: -14px;
+  }
+}
+
+.toast--b {
+  right: 0;
+  bottom: 18%;
+  translate: 0 calc(var(--h, 0) * 90px);
+
+  @include l.two-col {
+    right: -16px;
+  }
+}
+
+.toast__sq {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--app-accent);
+  color: var(--app-on-accent);
+  font-weight: 800;
+}
+
+.toast__sq--ravi {
+  background: var(--member-1);
+  color: var(--on-member-1);
+}
+
+@include p.moves {
+  h1 b {
+    animation: up 0.9s p.$ease calc(var(--n) * 85ms + 0.1s) both;
+  }
+
+  .late {
+    animation: rise 0.8s p.$ease 0.5s both;
+  }
+
+  .toast {
+    animation: pop 0.6s p.$spring 1.25s both;
+  }
+
+  .toast--b {
+    animation-delay: 1.6s;
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translateY(125%) rotate(6deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    translate: 0 180px;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}

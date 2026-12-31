@@ -7,12 +7,12 @@
     <p class="invite__hint">People type this code when they create an account. You approve them here.</p>
     <div class="invite__code">
       <span class="invite__value">{{ g.code }}</span>
-      <button mat-icon-button type="button" class="invite__copy" aria-label="Copy code" matTooltip="Copy code" (click)="copyCode(g.code)">
+      <button mat-icon-button type="button" class="invite__copy" aria-label="Copy code" matTooltip="Copy code" (click)="invite.copy(g.code)">
         <mat-icon>content_copy</mat-icon>
       </button>
     </div>
     <div class="invite__actions">
-      <button matButton="tonal" type="button" (click)="shareInvite(g.code, g.name)">
+      <button matButton="tonal" type="button" (click)="invite.share(g.code, g.name)">
         <mat-icon>share</mat-icon>
         Share invite
       </button>

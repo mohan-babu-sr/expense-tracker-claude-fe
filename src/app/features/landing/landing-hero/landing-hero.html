@@ -1,0 +1,33 @@
+<div class="hero" (pointermove)="lean($event)">
+  <div class="wrap">
+    <div class="hero__copy">
+      <!-- Every word rises by itself; read out it is one sentence -->
+      <h1>@for (word of title; track word; let n = $index) {<span [style.--n]="n"><b>{{ word }}</b></span>&ngsp;}</h1>
+      <p class="hero__lead late">Everyone at home adds what they spend. You all see what's planned, what's left and what you saved this month.</p>
+      <div class="actions late">
+        <a class="button button--gold" routerLink="/register">Create account</a>
+        <a class="button button--ghost" routerLink="/welcome" fragment="story" (click)="month.emit()">See a month</a>
+      </div>
+      <p class="hero__fine late">Free to use. Opens in your browser, on phone and laptop.</p>
+    </div>
+    <div class="stage">
+      <app-ring class="stage__ring" />
+      <!-- A real picture of Home with example data: tools/qa/journeys/ui/landing-picture.e2e.ts takes it (design §82.3). -->
+      <div class="stage__phone">
+        <img
+          width="780"
+          height="1688"
+          fetchpriority="high"
+          [src]="'landing/home-' + scheme() + '.webp'"
+          alt="Home in the app: ₹18,270 left to spend in December, of ₹50,000, and on pace"
+        />
+      </div>
+      <div class="toast toast--a" aria-hidden="true">
+        <span class="toast__sq toast__sq--ravi">R</span><span>Ravi added ₹140<small>Auto, just now</small></span>
+      </div>
+      <div class="toast toast--b" aria-hidden="true">
+        <span class="toast__sq"><mat-icon>check</mat-icon></span><span>Internet bill paid<small>₹999, on time</small></span>
+      </div>
+    </div>
+  </div>
+</div>

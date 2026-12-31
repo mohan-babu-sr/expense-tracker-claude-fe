@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { errorMessage } from '../../../core/interceptors/error.interceptor';
@@ -8,6 +8,7 @@ import { LEGAL } from '../../../core/legal';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { applyServerErrors } from '../../../shared/utils/server-errors';
+import { ringClosed } from '../ring-closed';
 import { slowRequestFlag } from '../../../shared/utils/slow-request';
 import { PIN_PATTERN, mobileOrEmail, notEasyPin, sameAs } from '../../../shared/utils/validators';
 
@@ -59,6 +60,12 @@ export class ForgotPinPage {
   protected readonly sentAt = signal(0);
   protected readonly showPin = signal(false);
   protected readonly slowFlag = slowRequestFlag();
+
+  /** v26.1 (R125 AC12–AC13): the ring fills with the code, then with the new PIN, and closes with a tick. */
+  protected readonly codeDigits = signal(0);
+  private readonly newPin = toSignal(this.pinForm.controls.newPin.valueChanges, { initialValue: '' });
+  protected readonly fill = computed(() => (this.step() === 'code' ? this.codeDigits() / 6 : this.step() === 'pin' ? this.newPin().length / 4 : 0));
+  protected readonly closing = signal(false);
 
   constructor() {
     const { newPin, confirmPin } = this.pinForm.controls;
@@ -114,8 +121,10 @@ export class ForgotPinPage {
     this.codeError.set(null);
     this.auth.resetPin(this.account(), this.code, this.pinForm.controls.newPin.value).subscribe({
       next: (me) => {
-        this.notify.success('PIN changed. Your other devices were signed out.');
-        void this.router.navigateByUrl(this.auth.landingUrl(me));
+        this.closing.set(true);
+        void ringClosed()
+          .then(() => this.router.navigateByUrl(this.auth.landingUrl(me)))
+          .then(() => this.notify.success('PIN changed. Your other devices were signed out.'));
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);

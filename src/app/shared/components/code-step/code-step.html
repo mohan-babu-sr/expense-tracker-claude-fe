@@ -7,26 +7,35 @@
     </span>
   </p>
 
-  <mat-form-field appearance="outline">
-    <mat-label>6-digit code</mat-label>
-    <input
-      #codeInput
-      matInput
-      class="code-step__input"
-      [formControl]="code"
-      type="text"
-      inputmode="numeric"
-      autocomplete="one-time-code"
-      maxlength="12"
-      enterkeyhint="done"
-    />
-    <mat-hint>It works for 10 minutes.</mat-hint>
-    @if (code.hasError('server')) {
-    <mat-error>{{ code.getError('server') }}</mat-error>
-    } @else {
-    <mat-error>Enter the 6-digit code</mat-error>
-    }
-  </mat-form-field>
+  <!-- v26.1 (R125 AC18, design §82.6): six boxes, but one real field over them: Mail's code, paste and screen readers work as before. -->
+  <div class="code-step__field" [class.is-wrong]="code.touched && code.invalid">
+    <label class="code-step__label" [attr.for]="id">6-digit code</label>
+    <div class="code-step__boxes">
+      <input
+        #codeInput
+        class="code-step__input"
+        [id]="id"
+        [formControl]="code"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="12"
+        enterkeyhint="done"
+        [attr.aria-invalid]="code.touched && code.invalid"
+        [attr.aria-describedby]="id + '-hint'"
+      />
+      @for (place of places; track place) {
+        <span class="code-step__box" aria-hidden="true" [class.is-filled]="!!digits()[place]" [class.is-now]="place === now6()">{{ digits()[place] }}</span>
+      }
+    </div>
+    <p class="code-step__under" [id]="id + '-hint'" [attr.role]="code.touched && code.invalid ? 'alert' : null">
+      @if (code.touched && code.invalid) {
+        {{ code.getError('server') ?? 'Enter the 6-digit code' }}
+      } @else {
+        It works for 10 minutes.
+      }
+    </p>
+  </div>
 
   <ng-content />
 

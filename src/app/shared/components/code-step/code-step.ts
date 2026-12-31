@@ -18,6 +18,7 @@ import { FormControl, Validators } from '@angular/forms';
 /** Seconds before "Resend code" works again (R61 AC2 — the server refuses earlier with 429). */
 export const RESEND_GAP_SECONDS = 60;
 const CODE_PATTERN = /^\d{6}$/;
+let nextId = 0;
 
 /**
  * "Enter the 6-digit code we emailed you" step (R61 AC2, AC4–AC5, AC7, AC11; design §27.5) — shared by Create account,
@@ -26,6 +27,7 @@ const CODE_PATTERN = /^\d{6}$/;
  *   <app-code-step [sentTo]="email()" [sentAt]="sentAt()" [busy]="busy()" [error]="codeError()"
  *                  (codeSubmit)="verify($event)" (resend)="resend()" (back)="step.set('details')" />
  *
+ * - v26.1 (R125 AC18): drawn as six boxes; `typed` tells how many are filled (Sign in's ring).
  * - One numeric field with `autocomplete="one-time-code"`: iOS offers the code from Mail above the keyboard. The
  *   user types the code (no link to open Safari), so the flow stays inside the installed app.
  * - `autoSubmit`: submits as soon as 6 digits are in (typed or autofilled). Off when the page projects more fields
@@ -63,6 +65,13 @@ export class CodeStep {
   readonly submitAttempt = output<void>();
   readonly resend = output<void>();
   readonly back = output<void>();
+  readonly typed = output<number>();
+
+  protected readonly id = `code-step-${nextId++}`;
+  protected readonly places = [0, 1, 2, 3, 4, 5] as const;
+  protected readonly digits = signal('');
+  /** The box the next digit goes to. */
+  protected readonly now6 = computed(() => Math.min(5, this.digits().length));
 
   protected readonly code = new FormControl('', {
     nonNullable: true,
@@ -109,6 +118,8 @@ export class CodeStep {
         if (digits !== value) {
           this.code.setValue(digits, { emitEvent: false });
         }
+        this.digits.set(digits);
+        this.typed.emit(digits.length);
         if (this.autoSubmit() && CODE_PATTERN.test(digits) && !this.busy())
           this.codeSubmit.emit(digits);
       });

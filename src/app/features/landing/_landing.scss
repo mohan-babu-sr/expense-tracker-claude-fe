@@ -14,12 +14,12 @@ $two-col-min: 861px;
 /// A part of the page: air above and below, room for the header when a link scrolls to it.
 @mixin section {
   display: block;
-  padding: 68px 0;
-  scroll-margin-top: 56px;
+  padding: 72px 0;
+  scroll-margin-top: 20px;
   outline: none; // focused by the header links; the heading in view says where you are
 
   @include two-col {
-    padding: 96px 0;
+    padding: clamp(96px, 10vw, 130px) 0;
   }
 }
 
@@ -30,16 +30,16 @@ $two-col-min: 861px;
 }
 
 @mixin deep {
-  background: var(--landing-deep);
-  color: var(--landing-on-deep);
+  background: var(--public-deep);
+  color: var(--public-on-deep);
 }
 
 @mixin h2 {
   margin: 0;
-  font-size: clamp(1.875rem, 4.2vw, 2.875rem);
+  font-size: clamp(2.125rem, 5vw, 3.75rem);
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.035em;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
 
@@ -71,12 +71,25 @@ $two-col-min: 861px;
   }
 }
 
-/// White card with example rows inside a tinted panel.
-@mixin card {
-  padding: v.$space-4;
-  border-radius: v.$radius-lg;
-  background: var(--app-card);
-  box-shadow: v.$shadow-card;
+/// The phone around a picture of the app (390 × 844). `--w` = its width.
+@mixin phone {
+  position: relative;
+  flex: none;
+  width: var(--w);
+  aspect-ratio: 390 / 844;
+  border-radius: calc(var(--w) * 0.15);
+  background: var(--public-frame);
+  box-shadow:
+    0 0 0 9px var(--public-frame),
+    0 0 0 10.5px var(--public-bar),
+    0 50px 80px rgba(0, 0, 0, 0.42);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
 }
 
 @mixin amount {
@@ -89,8 +102,8 @@ $two-col-min: 861px;
 @mixin row {
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 54px;
+  gap: 14px;
+  min-height: 62px;
   padding: 8px 0; // text over several lines keeps off the lines between rows
 
   & + & {
@@ -104,7 +117,6 @@ $two-col-min: 861px;
 
   b {
     display: block;
-    font-size: 0.9375rem;
     font-weight: 700;
     line-height: 1.3;
   }
@@ -112,7 +124,7 @@ $two-col-min: 861px;
   small {
     display: block;
     color: var(--app-muted);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     line-height: 1.35;
   }
 }
@@ -143,5 +155,32 @@ $two-col-min: 861px;
   &:focus-visible {
     outline: 3px solid $color;
     outline-offset: 3px;
+  }
+}
+
+@mixin gold {
+  background: var(--app-brand-gold);
+  color: var(--public-on-gold);
+}
+
+@mixin ghost {
+  box-shadow: inset 0 0 0 1.5px var(--public-bar);
+  color: var(--public-on-deep);
+}
+
+/// Buttons side by side; on a phone one below the other, the whole width.
+@mixin actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-3;
+
+  a {
+    flex: 1 1 100%;
+
+    @include focus-ring(var(--app-brand-gold));
+
+    @include m.tablet-up {
+      flex: none;
+    }
   }
 }

@@ -1,52 +1,66 @@
-<!-- v16.1 (R66 AC6): one soft accent glow at the top of the page — decoration only, never moves -->
-<div class="auth-card__glow" aria-hidden="true"></div>
+<!-- v26.1 (R125, design §82.4): green side with the ring, and the sheet with the page's words and fields -->
+<div class="auth-card__side" [class.has-card]="card()">
+  <div class="auth-card__brand">
+    <app-logo class="auth-card__logo" [size]="34" />
+    <span>ExpenseTracker</span>
+  </div>
+  <app-ring class="auth-card__ring" [fill]="closing() ? 1 : fill()" [icon]="closing() ? 'check' : icon()" [class.is-asking]="asking()" />
+  <ng-content select="[authSide]" />
+  @if (sideTitle(); as words) {
+    <div class="auth-card__words">
+      <p class="auth-card__big">{{ words }}</p>
+      <p>{{ sideText() }}</p>
+    </div>
+  }
+</div>
 
-<div class="auth-card__frame">
-  <header class="auth-card__header">
-    @if (step() >= 1 && steps().length) {
-      <div class="auth-card__nav">
-        <button mat-icon-button type="button" class="auth-card__back" aria-label="Back" (click)="stepBack.emit()">
-          <mat-icon>arrow_back</mat-icon>
-        </button>
-        <span class="auth-card__count">Step {{ step() }} of {{ steps().length }}</span>
-      </div>
-      <ol class="auth-card__steps" aria-label="Steps">
-        @for (word of steps(); track word; let i = $index) {
-          <li
-            class="auth-card__stepitem"
-            [class.is-done]="i + 1 < step()"
-            [class.is-current]="i + 1 === step()"
-            [attr.aria-current]="i + 1 === step() ? 'step' : null"
-          >
-            <span class="auth-card__bar" aria-hidden="true"></span>
-            <span class="auth-card__word">
-              @if (i + 1 < step()) {
-                <mat-icon aria-hidden="true">check</mat-icon><span class="cdk-visually-hidden">Done: </span>
-              }
-              {{ word }}
-            </span>
-          </li>
-        }
-      </ol>
-    } @else {
-      <div class="auth-card__brand">
-        <app-logo class="auth-card__logo" [size]="40" />
-        <span>ExpenseTracker</span>
-      </div>
-    }
-    <ng-content select="[authHero]" />
-    <ng-content select="[authEyebrow]" />
-    <h1 #titleEl class="auth-card__title" tabindex="-1">{{ title() }}</h1>
-    @if (subtitle()) {
-      <p class="auth-card__subtitle">{{ subtitle() }}</p>
-    }
-  </header>
+<div class="auth-card__sheet">
+  <div class="auth-card__box">
+    <header class="auth-card__header">
+      @if (step() >= 1 && steps().length) {
+        <div class="auth-card__nav">
+          <button mat-icon-button type="button" class="auth-card__back" aria-label="Back" (click)="stepBack.emit()">
+            <mat-icon>arrow_back</mat-icon>
+          </button>
+          <span class="auth-card__count">{{ step() > steps().length ? 'Last step' : 'Step ' + step() + ' of ' + steps().length }}</span>
+        </div>
+        <ol class="auth-card__steps" aria-label="Steps">
+          @for (word of steps(); track word; let i = $index) {
+            <li
+              class="auth-card__stepitem"
+              [class.is-done]="i + 1 < step()"
+              [class.is-current]="i + 1 === step()"
+              [attr.aria-current]="i + 1 === step() ? 'step' : null"
+            >
+              <span class="auth-card__bar" aria-hidden="true"></span>
+              <span class="auth-card__word">
+                @if (i + 1 < step()) {
+                  <mat-icon aria-hidden="true">check</mat-icon><span class="cdk-visually-hidden">Done: </span>
+                }
+                {{ word }}
+              </span>
+            </li>
+          }
+        </ol>
+      }
+      <ng-content select="[authEyebrow]" />
+      <!-- A new title is a new element, so it slides in with its step -->
+      @for (words of [title()]; track words) {
+        <div class="auth-card__slides" [class.is-back]="goesBack()" [class.is-first]="first()">
+          <h1 #titleEl class="auth-card__title" tabindex="-1">{{ words }}</h1>
+          @if (subtitle()) {
+            <p class="auth-card__subtitle">{{ subtitle() }}</p>
+          }
+        </div>
+      }
+    </header>
 
-  <section class="auth-card__body">
-    <ng-content />
-  </section>
+    <section class="auth-card__body">
+      <ng-content />
+    </section>
 
-  <footer class="auth-card__footer">
-    <ng-content select="[authFooter]" />
-  </footer>
+    <footer class="auth-card__footer">
+      <ng-content select="[authFooter]" />
+    </footer>
+  </div>
 </div>

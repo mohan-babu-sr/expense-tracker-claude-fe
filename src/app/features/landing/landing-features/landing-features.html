@@ -1,10 +1,10 @@
 <div class="wrap">
-  <div class="top"><h2>Made for homes where more than one person spends</h2></div>
+  <div class="top" appReveal><h2>Made for homes where more than one person spends</h2></div>
   <div class="grid">
-    <div class="feature">
+    <div class="feature" appReveal>
       <h3>Everyone adds, everyone sees</h3>
-      <p>Start a group and share its code. A member approves each new person before they can see anything.</p>
-      <div class="card">
+      <p>Share your group's code. A member approves each new person before they can see anything.</p>
+      <div class="demo">
         @for (p of people; track p.name) {
           <div class="row">
             <span class="tile" [class]="'tile--' + p.member" aria-hidden="true">{{ p.name[0] }}</span>
@@ -13,67 +13,71 @@
           </div>
         }
         <div class="row">
-          <span class="tile" aria-hidden="true"><mat-icon>hourglass_top</mat-icon></span>
-          <span class="text"><b>Meera wants to join</b><small>Waiting for a member</small></span>
-          <span class="pill">Approve</span>
-        </div>
-        <div class="row">
-          <span class="tile" aria-hidden="true"><mat-icon>group</mat-icon></span>
-          <span class="text"><b>Group code</b><small>HOME-2026</small></span>
-          <span class="pill">Share</span>
+          <span class="tile tile--5" aria-hidden="true">M</span>
+          <span class="text"><b>Meera</b><small>{{ joined() ? 'Just joined' : 'Wants to join' }}</small></span>
+          <button type="button" class="go" [class.is-on]="joined()" [attr.aria-pressed]="joined()" (click)="joined.set(!joined())">
+            {{ joined() ? 'Joined' : 'Approve' }}
+          </button>
         </div>
       </div>
     </div>
 
-    <div class="feature">
+    <div class="feature" appReveal [style.--n]="1">
       <h3>Budgets that warn you early</h3>
       <p>Set a limit for each person and each category. You get a notice at 80%, not when it's too late.</p>
-      <div class="card">
+      <div class="demo">
+        <div class="note"><mat-icon aria-hidden="true">warning</mat-icon><span>Food budget at 85%. ₹1,080 left for this month.</span></div>
         @for (b of budgets; track b.name) {
-          <div class="budget" [class]="'budget--' + b.status">
+          <div class="budget" [class.is-close]="b.percent >= 80">
             <div class="budget__line"><b>{{ b.name }}</b><b>{{ rupees(b.limit - b.spent) }} left</b></div>
             <div class="bar" aria-hidden="true"><i [style.width.%]="b.percent"></i></div>
-            <div class="budget__line budget__line--small">
-              <span>{{ rupees(b.spent) }} of {{ rupees(b.limit) }}</span>
-              <span class="status"><mat-icon aria-hidden="true">{{ b.icon }}</mat-icon>{{ b.word }}</span>
-            </div>
+            <small>{{ rupees(b.spent) }} of {{ rupees(b.limit) }}</small>
           </div>
         }
       </div>
     </div>
 
-    <div class="feature">
+    <div class="feature feature--third" appReveal>
       <h3>Bills you won't forget</h3>
-      <p>Rent, school fees, insurance: get a reminder before the day, then tick it off.</p>
-      <div class="card">
+      <p>A reminder before the day, then tick it off. Try it.</p>
+      <div class="demo">
         @for (b of bills; track b.name) {
           @let ticked = done().has(b.name);
-          <div class="row row--tall" [class.row--done]="ticked">
-            <span class="text"><b>{{ b.name }}</b><small>{{ ticked ? 'Done' : b.due }}</small></span>
-            <span class="money">{{ rupees(b.amount) }}</span>
+          <div class="row" [class.row--done]="ticked">
             <button type="button" class="tick" [attr.aria-pressed]="ticked" [attr.aria-label]="'Mark ' + b.name + ' done'" (click)="tick(b.name)">
               <mat-icon aria-hidden="true">check</mat-icon>
             </button>
+            <span class="text"><b>{{ b.name }}</b><small>{{ ticked ? 'Done' : b.due }}</small></span>
+            <span class="money">{{ rupees(b.amount) }}</span>
           </div>
         }
       </div>
     </div>
 
-    <div class="feature">
-      <h3>Savings you can follow</h3>
-      <p>Compare what you planned to save with what you did save, and watch your goal get closer.</p>
-      <div class="card">
-        <span class="small">Family trip goal</span>
-        <div class="goal">
-          <span class="goal__amount">{{ rupees(150000) }}</span><span class="small">of {{ rupees(200000) }}</span>
+    <div class="feature feature--third" appReveal [style.--n]="1">
+      <h3>Credit cards, clear</h3>
+      <p>What's on the next bill, what to pay and by when. Only the last 4 digits.</p>
+      <div class="demo">
+        <div class="cards" aria-hidden="true">
+          <div class="card card--back"><i></i><span>Travel card<small>•••• 7306</small></span></div>
+          <div class="card"><i></i><span>Everyday card<small>•••• 4821, ₹8,000 by 15 Jan</small></span></div>
         </div>
-        <div class="bar bar--big" aria-hidden="true"><i [style.width.%]="75"></i></div>
-        @for (m of months; track m.name) {
-          <div class="row">
-            <span class="text"><b>{{ m.name }}</b><small>Planned {{ rupees(m.planned) }}</small></span>
-            <span class="money">Saved {{ rupees(m.saved) }}</span>
-          </div>
-        }
+      </div>
+    </div>
+
+    <div class="feature feature--third" appReveal [style.--n]="2" (appRevealSeen)="run()">
+      <h3>Savings you can follow</h3>
+      <p>What you planned to save against what you did, month by month.</p>
+      <div class="demo">
+        <div class="chart" aria-hidden="true">
+          @for (height of chart; track $index; let n = $index) {
+            <b [style.height.%]="height" [style.--n]="n"></b>
+          }
+        </div>
+        <div class="row">
+          <span class="text"><b>Family trip goal</b><small>of {{ rupees(200000) }}</small></span>
+          <span class="money">{{ rupees(goal()) }}</span>
+        </div>
       </div>
     </div>
   </div>
